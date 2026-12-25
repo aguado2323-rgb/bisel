@@ -29,7 +29,6 @@ La línea de abajo dice siempre lo que hace cada uno en ese momento.
 
 ## Qué hace
 
-![Ficha de un juego](docs/ficha.webp)
 
 **Biblioteca.** Una categoría por consola a partir del nombre de cada carpeta (`ps2`, `switch`, `3ds`…). Agrupa los discos y descarta actualizaciones y DLC sueltos. Busca por título o por iniciales. Copia ROMs desde carpetas de red (Samba).
 
@@ -57,7 +56,6 @@ La línea de abajo dice siempre lo que hace cada uno en ese momento.
 
 **Dos pantallas.** Arriba, el arte del juego; abajo, las listas. Se pueden intercambiar y cada juego puede abrirse en la que quieras.
 
-![Las dos pantallas de la Thor](docs/dos-pantallas.webp)
 
 ## Personalizar
 
