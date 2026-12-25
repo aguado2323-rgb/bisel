@@ -120,9 +120,10 @@ for _ in $(seq 1 30); do
   L=$(adb shell cat /sdcard/v.xml | tr '>' '\n' | grep 'android.packageinstaller"' | grep -iE 'text="(install|instalar)"' | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1); [ -n "$L" ] && break
 done
 foto 52c-confirmar 0
-if [ -n "$L" ]; then set -- $(echo "$L" | tr -c '0-9\n' ' '); adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); fi
+if [ -n "$L" ]; then set -- $(echo "$L" | tr -c '0-9\n' ' '); adb logcat -c; adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); foto 52c2-instalando 2; fi
 for _ in $(seq 1 20); do adb shell pm path com.nanodata.armsx | grep -q package && break; sleep 2; done
-foto 52d-instalado 3
+foto 52d-instalado 3; adb logcat -d | grep -iE "INSTALL_|PackageInstaller|armsx" | cut -c1-250 | tail -25 > $S/instalar.txt
+anota "El Android virtual admite: $(adb shell getprop ro.product.cpu.abilist)"
 anota "ARMSX1 instalado desde Bisel: $(adb shell dumpsys package com.nanodata.armsx | grep -E 'versionName|installerPackageName' | tr -s ' \n' ' ')"
 adb uninstall com.nanodata.armsx >/dev/null 2>&1
 # Temas, colores y formas

@@ -119,9 +119,10 @@ class Actualizador(private val contexto: Context, private val ambito: CoroutineS
                     }
                     val info = contexto.packageManager.getPackageArchiveInfo(f.path, 0) ?: throw java.io.IOException("El archivo descargado no es una app")
                     if (info.packageName != g.paquete) throw java.io.IOException("El archivo es de otra app (${info.packageName})")
-                    entregar(f, g.paquete)
                 }
+                // Antes de entregarlo: Android puede contestar al momento.
                 ReceptorInstalacion.alTerminar[g.paquete] = { fallo -> if (fallo == null) { alInstalar(g.paquete, p.marca); avisar("${g.nombre} instalado") } else avisar("${g.nombre}: $fallo") }
+                withContext(Dispatchers.IO) { entregar(f, g.paquete) }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 avisar("${g.nombre}: ${e.message ?: "no se ha podido descargar"}")
@@ -169,7 +170,8 @@ class ReceptorInstalacion : BroadcastReceiver() {
             else -> alTerminar.remove(paquete)?.invoke(
                 when (estado) {
                     PackageInstaller.STATUS_FAILURE_ABORTED -> "instalación cancelada"
-                    PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "la versión instalada tiene otra firma. Desinstálala antes (haz copia de tus partidas)"
+                    PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "no es compatible con esta consola o es más antigua que la instalada"
+                    PackageInstaller.STATUS_FAILURE_CONFLICT -> "la versión instalada tiene otra firma. Desinstálala antes (haz copia de tus partidas)"
                     PackageInstaller.STATUS_FAILURE_STORAGE -> "no hay sitio"
                     else -> intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "Android no la ha aceptado"
                 }
