@@ -383,7 +383,7 @@ private fun Casilla(k: Categoria, elegida: Boolean, modifier: Modifier, alTocar:
         val estrecha = maxWidth < 84.dp
         // Esperando en pequeño: solo la imagen.
         if (maxHeight < 110.dp && maxWidth > maxHeight) return@BoxWithConstraints Box(Modifier.fillMaxSize(), Alignment.Center) {
-            if (suya != null && como != ImagenConsola.NOMBRE) DibujoConsola(suya, if (como == ImagenConsola.LOGO) Arte.LOGO else Arte.PORTADA, Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp))
+            if (suya != null && como != ImagenConsola.NOMBRE) DibujoConsola(suya, Caratulas.arte(como), Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp))
             else Texto(k.corto, 15f, Modifier.padding(horizontal = 6.dp), peso = 700, lineas = 1, alinear = TextAlign.Center)
         }
         if (suya != null && como != ImagenConsola.JUEGOS) return@BoxWithConstraints ConsolaDibujada(k, suya, como, maxHeight > maxWidth * .9f, estrecha)
@@ -420,10 +420,10 @@ private fun BoxScope.ConsolaDibujada(k: Categoria, consola: Consola, como: Image
             Texto(n, 15f, color = c.mu, lineas = 1)
         }
         else -> if (alta) Column(Modifier.fillMaxSize()) {
-            DibujoConsola(consola, Arte.PORTADA, Modifier.weight(1f).fillMaxWidth().padding(if (estrecha) 7.dp else 11.dp))
+            DibujoConsola(consola, Caratulas.arte(como), Modifier.weight(1f).fillMaxWidth().padding(if (estrecha) 7.dp else 11.dp))
             Column(Modifier.padding(horizontal = if (estrecha) 7.dp else 11.dp, vertical = if (estrecha) 6.dp else 8.dp)) { nombre(if (estrecha) 15f else 18f); Texto(n, 15f, color = c.mu, alto = 1.2f, lineas = 1) }
         } else {
-            DibujoConsola(consola, Arte.PORTADA, Modifier.align(Alignment.CenterEnd).fillMaxHeight().aspectRatio(1.05f, matchHeightConstraintsFirst = true).padding(8.dp))
+            DibujoConsola(consola, Caratulas.arte(como), Modifier.align(Alignment.CenterEnd).fillMaxHeight().aspectRatio(1.05f, matchHeightConstraintsFirst = true).padding(8.dp))
             Column(Modifier.fillMaxHeight().padding(start = 12.dp, top = 10.dp, bottom = 9.dp), Arrangement.SpaceBetween) { nombre(19f); Texto(n, 15f, color = c.mu, lineas = 1) }
         }
     }
@@ -458,7 +458,7 @@ private fun Ancha(titulo: String, detalle: String, juegos: List<Juego>, elegida:
             val suya = categoria?.let { Consolas.porId(it.id) }?.takeIf { como != ImagenConsola.JUEGOS }
             if (suya != null) Box(Modifier.fillMaxSize().redondo(7).background(c.s1), Alignment.Center) {
                 if (como == ImagenConsola.NOMBRE) Texto(categoria.corto, 26f, peso = 750, lineas = 1)
-                else DibujoConsola(suya, if (como == ImagenConsola.LOGO) Arte.LOGO else Arte.PORTADA, Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp)) { Texto(categoria.corto, 26f, Modifier.align(Alignment.Center), peso = 750, lineas = 1) }
+                else DibujoConsola(suya, Caratulas.arte(como), Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp)) { Texto(categoria.corto, 26f, Modifier.align(Alignment.Center), peso = 750, lineas = 1) }
             } else if (j.consola == Consolas.ANDROID) ImagenJuego(j, Arte.FONDO, Modifier.fillMaxSize().redondo(7), juegos) { PortadaEscrita(j, "") }
             else ImagenJuego(j, if (LocalAjustes.current.imagenJuegos == Arte.LOGO) Arte.LOGO else Arte.FONDO, Modifier.fillMaxSize().redondo(7).background(c.s1).alpha(if (j.remoto != null) .5f else 1f), juegos, if (LocalAjustes.current.imagenJuegos == Arte.LOGO) ContentScale.Fit else ContentScale.Crop) { Box(Modifier.fillMaxSize().background(c.s2).padding(12.dp), Alignment.CenterStart) { Texto(categoria?.corto ?: j.titulo, 20f, peso = 700, alto = 1.1f, lineas = 2) } }
         }

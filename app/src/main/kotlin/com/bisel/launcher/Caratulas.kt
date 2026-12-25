@@ -109,6 +109,9 @@ object Caratulas {
     /** Si se ha elegido una imagen para una consola, se usa aunque las demás enseñen carátulas de juegos. */
     fun modo(id: String, a: Ajustes): ImagenConsola = if (a.imagenConsolas == ImagenConsola.JUEGOS && elegidaConsola(id, Arte.PORTADA) != null) ImagenConsola.DIBUJO else a.imagenConsolas
 
+    /** De qué imagen sale cada forma de enseñar una consola. */
+    fun arte(como: ImagenConsola): Arte = when (como) { ImagenConsola.LOGO -> Arte.LOGO; ImagenConsola.ICONO -> Arte.ICONO; else -> Arte.PORTADA }
+
     fun conIcono(id: String, a: Ajustes): Boolean = Consolas.porId(id) != null && (elegidaConsola(id, Arte.ICONO) != null || a.imagenConsolas == ImagenConsola.DIBUJO || a.imagenConsolas == ImagenConsola.FOTO)
 
     /** Modelo 3D de una consola, si se le ha puesto uno. */

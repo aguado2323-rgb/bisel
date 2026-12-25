@@ -683,12 +683,30 @@ class FasesTest {
         val casos = mapOf("snes pal" to "snes", "ps3" to "ps3", "wiiware" to "wii", "mame" to "arcade", "Nintendo_3DS-hero" to "3ds", "PlayStation 2 (white)" to "ps2", "Game Boy Advance" to "gba", "favorites" to null, "ps5" to null, "PS1" to "psx")
         casos.forEach { (n, c) -> assertEquals(c, PaqueteImagenes.consola(n)?.id, n) }
         val nombres = "switch 2,wiiware,n64 alt,nes alt,gb alt,snes alt,snes,n3ds,nes alt 2,wiiu,gba,gc,nes,wii alt 2,nds,n64,gbc,wii alt,wii,switch,gb,ps4,ps5,psvita,psp,ps1,ps3,ps2,genesis alt,megadrive,dreamcast,gamegear,segacd,sega32x,genesis,saturn".split(",")
-        val puestas = LinkedHashMap<String, String>()
-        PaqueteImagenes.ordenar(nombres.map { n -> PaqueteImagenes.Imagen("$n.png", 1) { "".byteInputStream() } }).forEach { x -> PaqueteImagenes.consola(x.nombre)?.let { puestas.putIfAbsent(it.id, x.nombre) } }
-        println("PAQUETE $puestas")
+        fun img(r: String) = PaqueteImagenes.Imagen(r, 1) { "".byteInputStream() }
+        val puestas = PaqueteImagenes.repartir(nombres.map { img("Black iisu Icons/platforms/$it.png") }).filter { it.consola != null }.associate { it.consola!!.id to it.imagen.nombre }
         listOf("snes", "wii", "switch", "megadrive", "nes", "ps3", "ps2", "gba", "n64").forEach { assertEquals(it, puestas[it]) }
         assertEquals(null, PaqueteImagenes.consola("switch 2"))
         val d = carpeta(); escribir(d, "sony/ps2.png", "x"); escribir(d, "leeme.txt", "x")
-        assertEquals("sony/ps2.png", PaqueteImagenes.leer(d, setOf("png")) { it.single().ruta })
+        assertEquals("sony/ps2.png", PaqueteImagenes.leer(d, setOf("png")) { it.single().ruta.substringAfter("/") })
+    }
+
+    @Test
+    fun paquetesDeIisuYCocoon() {
+        fun img(r: String) = PaqueteImagenes.Imagen(r, 1) { "".byteInputStream() }
+        fun ver(vararg r: String, oscuro: Boolean = true) = PaqueteImagenes.repartir(r.map(::img), oscuro = oscuro).map { "${it.consola?.id}|${it.juego}|${it.app}|${it.arte}|${it.imagen.nombre}" }.sorted()
+        assertEquals(listOf("snes|null|null|FONDO|background", "snes|null|null|ICONO|dark_icon", "snes|null|null|LOGO|title"), ver("monkeyicons/snes/icon.png", "monkeyicons/snes/dark_icon.png", "monkeyicons/snes/title.png", "monkeyicons/snes/background.jpg", "monkeyicons/snes/slide_1.png"))
+        assertEquals(listOf("snes|null|null|ICONO|icon"), ver("m/snes/icon.png", "m/snes/dark_icon.png", oscuro = false))
+        assertEquals(listOf("nds|null|null|LOGO|nds_title"), ver("nds_title.png"))
+        assertEquals(listOf("gba|Golden Sun|null|FONDO|hero_1", "gba|Golden Sun|null|ICONO|icon"), ver("assets/media/roms/consoles/gba/Golden Sun/icon.png", "assets/media/roms/consoles/gba/Golden Sun/hero_1.png", "assets/media/roms/consoles/gba/Golden Sun/hero_2.png"))
+        assertEquals(listOf("null|null|com.netflix.mediaclient|ICONO|icon"), ver("assets/media/android/apps/com.netflix.mediaclient/icon.png"))
+        assertEquals(listOf("gba|null|null|FONDO|hero", "gba|null|null|ICONO|icon"), ver("t/smart_folders/by_platform/gba/hero.png", "t/smart_folders/by_platform/gba/icon.png", "t/smart_folders/favorites/icon.png", "t/icon_overlays/gba/mask.png", "t/wallpapers/main.png", "t/preview.png"))
+        assertEquals(listOf("snes|null|null|FONDO|snes pal"), ver("heroes/snes pal.gif"))
+        val d = carpeta()
+        escribir(d, "theme.json", """{"name":"Noche","author":"Ana","theme_mode":"oled","color_scheme":{"accent":"#FF336699","text":"#ffffff"}}""")
+        escribir(d, "wallpapers/main.webp", "x"); escribir(d, "wallpapers/top.mp4", "x"); escribir(d, "sounds/navigate.ogg", "x")
+        PaqueteImagenes.conTema(d) { t ->
+            assertEquals("Noche|Ana|OLED|${0x336699}|main|top|[navigate]", "${t!!.nombre}|${t.autor}|${t.modo}|${t.acento}|${t.principal?.nombre}|${t.externo?.nombre}|${t.sonidos.keys}")
+        }
     }
 }

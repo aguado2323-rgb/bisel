@@ -92,11 +92,21 @@ object Sonidos {
     )
     private var anterior = 0L
 
+    /** Sonidos de un tema de Cocoon que Bisel sabe usar, con sus nombres. */
+    val nombres = setOf("navigate", "select", "back", "error", "folder_open")
+
     fun preparar(contexto: Context, estado: Estado) {
         val sonidos = SoundPool.Builder().setMaxStreams(4)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
         val mover = sonidos.load(contexto, R.raw.mover, 1)
         val aceptar = sonidos.load(contexto, R.raw.aceptar, 1)
+        val propios = HashMap<String, Int>()
+        fun leerPropios() {
+            propios.values.forEach(sonidos::unload); propios.clear()
+            java.io.File(Biblioteca.publica, "sonidos").listFiles()?.forEach { f -> val n = f.nameWithoutExtension; if (n in nombres) sonidos.load(f.path, 1).let { if (it != 0) propios[n] = it } }
+        }
+        runCatching { leerPropios() }
+        estado.alCambiarSonidos = { runCatching { leerPropios() } }
         val vibrador = contexto.getSystemService(VibratorManager::class.java).defaultVibrator
         estado.alTocar = tocar@{ t ->
             val g = golpes.getValue(t)
@@ -105,7 +115,9 @@ object Sonidos {
             if (t == Toque.MOVER && ahora - anterior < 95) return@tocar
             anterior = ahora
             val v = g.fuerza * estado.ajustes.volumenInterfaz / 50f
-            if (v > 0) sonidos.play(if (g.acepta) aceptar else mover, v.coerceAtMost(1f), v.coerceAtMost(1f), 1, 0, g.altura)
+            val suyo = when (t) { Toque.MOVER, Toque.SECCION -> propios["navigate"]; Toque.ACEPTAR -> propios["select"]; Toque.VOLVER -> propios["back"]; Toque.ERROR -> propios["error"]; Toque.TOPE -> null }
+            if (v > 0 && suyo != null) (estado.ajustes.volumenInterfaz / 100f).let { sonidos.play(suyo, it, it, 1, 0, 1f) }
+            else if (v > 0) sonidos.play(if (g.acepta) aceptar else mover, v.coerceAtMost(1f), v.coerceAtMost(1f), 1, 0, g.altura)
             if (estado.ajustes.vibracion && g.vibra != null) vibrador.vibrate(VibrationEffect.createPredefined(g.vibra))
         }
     }

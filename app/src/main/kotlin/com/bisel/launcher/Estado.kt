@@ -1587,15 +1587,71 @@ class Estado(
         ambito.launch { runCatching { biblioteca.ponerModelo(consola, f.name) { f.copyTo(it, true) } }.onSuccess { avisar("Modelo puesto") }.onFailure { avisar(explicar(it), true) } }
     })
 
-    fun cargarPaquete(arte: Arte) = explorar(Exploracion("Paquete de imágenes", "Un .zip, o cualquier imagen de la carpeta del paquete: se usan todas las que haya con ella.", setOf("zip") + IMAGENES + "gif") { f ->
-        ambito.launch {
-            avisar("Leyendo el paquete")
-            runCatching { biblioteca.ponerPaquete(if (f.extension.equals("zip", true)) f else f.parentFile ?: f, arte, soloApps.map(::comoJuego), juegos) { i, n -> ambito.launch { bajandoModelo = i.toFloat() / n.coerceAtLeast(1) } } }
-                .onSuccess { (c, o) -> avisar(if (c + o == 0) "Ningún archivo se llama como una de tus consolas" else "$c consolas" + if (o > 0) " y $o apps y juegos" else "") }
-                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; avisar(explicar(it), true) }
-            bajandoModelo = null
-        }
+    fun cargarPaquete(arte: Arte?) = explorar(Exploracion("Cargar un paquete", "Un .zip, o cualquier archivo de la carpeta del paquete: se usa todo lo que haya con él.", setOf("zip", "json") + IMAGENES + "gif") { f ->
+        leerPaquete(if (f.extension.equals("zip", true)) f else f.parentFile ?: f, arte)
     })
+
+    /** Temas de Cocoon y colecciones de iiSU que ya están en esta consola. */
+    var paquetesCerca by mutableStateOf<List<Pair<String, File>>>(emptyList())
+        private set
+
+    fun buscarPaquetes() {
+        ambito.launch {
+            paquetesCerca = withContext(Dispatchers.IO) {
+                val sd = android.os.Environment.getExternalStorageDirectory()
+                val medios = File(sd, "Android/media")
+                val iisu = File(medios, "com.iisulauncher/iiSULauncher/assets").takeIf { it.isDirectory }
+                val sitios = sd.listFiles { d -> d.isDirectory && d.name != "Android" && d.name != "Bisel" }.orEmpty().toList() + medios.listFiles { d -> "cocoon" in d.name }.orEmpty().flatMap { d -> listOf(d) + d.listFiles { x -> x.isDirectory }.orEmpty() }
+                listOfNotNull(iisu?.let { "Lo que tienes en iiSU" to it }) + sitios.flatMap { File(it, "themes").listFiles { t -> File(t, "theme.json").isFile }.orEmpty().toList() }.take(20).map { it.name to it }
+            }
+        }
+    }
+
+    private var leyendoPaquete: Job? = null
+
+    fun leerPaquete(f: File, arte: Arte?) {
+        if (leyendoPaquete?.isActive == true) return avisar("Todavía se está cargando otro paquete")
+        ambito.launch {
+            val t = if (arte != null) null else runCatching { withContext(Dispatchers.IO) { com.bisel.nucleo.PaqueteImagenes.conTema(f) { x -> x?.let { listOf(it.nombre, it.autor, it.modo ?: "", it.acento, it.principal != null || it.externo != null, it.sonidos.keys.count { n -> n in Sonidos.nombres }) } } } }.getOrNull()
+            if (t == null) return@launch ponerPaquete(f, arte, null)
+            val trae = listOfNotNull("imágenes de consolas", "fondos de pantalla".takeIf { t[4] == true }, "sonidos".takeIf { t[5] != 0 }, "color de acento".takeIf { t[3] != null })
+            preguntar(Dialogo("${t[0]}", (if (t[1] != "") "Tema de Cocoon, de ${t[1]}. " else "Tema de Cocoon. ") + "Puede traer ${trae.joinToString(", ")}. Lo que solo entiende Cocoon, como sus marcos, no se usa.",
+                listOf("Solo imágenes" to { ponerPaquete(f, null, null) }, "Todo" to { ponerPaquete(f, null, t) })))
+        }
+    }
+
+    private fun ponerPaquete(f: File, arte: Arte?, tema: List<Any?>?) {
+        leyendoPaquete = ambito.launch {
+            avisar("Leyendo el paquete")
+            bajandoModelo = 0f
+            try {
+                val p = biblioteca.ponerPaquete(f, arte, ajustes.oscuro, soloApps.map(::comoJuego), juegos) { i, n -> ambito.launch { if (bajandoModelo != null) bajandoModelo = i.toFloat() / n.coerceAtLeast(1) } }
+                if ((p.consolas[Arte.ICONO] ?: 0) > 0) cambiar { copy(imagenConsolas = ImagenConsola.ICONO) }
+                if (tema != null) {
+                    val (abajo, arriba) = biblioteca.ponerTema(f)
+                    cambiar {
+                        var a = this
+                        (tema[3] as? Int)?.let { a = a.copy(acento = Acento.PROPIO, acentoPropio = it) }
+                        when (tema[2]) { "LIGHT" -> a = a.copy(oscuro = false); "OLED" -> a = a.copy(oscuro = true, tono = Tono.PURO); "DARK" -> a = a.copy(oscuro = true) }
+                        val principal = abajo ?: arriba
+                        if (principal != null) a = a.copy(fondo = Fondo.IMAGEN, fondoArriba = (if (doble) arriba ?: principal else principal).absolutePath, fondoAbajo = principal.absolutePath)
+                        a
+                    }
+                    if (tema[5] != 0) alCambiarSonidos()
+                }
+                val c = p.consolas.values.sum()
+                val partes = listOfNotNull(if (c > 0) "$c de consolas" else null, if (p.juegos > 0) "${p.juegos} juegos" else null, if (p.apps > 0) "${p.apps} apps" else null)
+                if (partes.isNotEmpty()) avisar("Imágenes puestas: ${partes.joinToString(", ")}") else if (tema != null) avisar("Tema puesto") else avisar("Ningún archivo se llama como una consola, un juego o una app de aquí", true)
+            } catch (x: kotlinx.coroutines.CancellationException) { throw x } catch (x: Exception) { avisar(explicar(x), true) } finally { bajandoModelo = null }
+        }
+    }
+
+    /** Lo pone la aplicación, que es quien carga los sonidos. */
+    var alCambiarSonidos: () -> Unit = {}
+
+    val sonidosPropios: Boolean get() = File(Biblioteca.publica, "sonidos").list()?.isNotEmpty() == true
+
+    fun quitarSonidos() { File(Biblioteca.publica, "sonidos").deleteRecursively(); alCambiarSonidos(); avisar("Vuelven los sonidos de Bisel") }
 
     fun quitarModelo(consola: String) { ambito.launch { biblioteca.quitarModelo(consola); avisar("Modelo quitado") } }
 

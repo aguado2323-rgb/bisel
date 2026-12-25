@@ -80,7 +80,7 @@ enum class CambioArte(val nombre: String) { FUNDIDO("Fundido"), DESLIZAR("Desliz
 /** Lo que se ve en grande al ponerse sobre una consola. */
 enum class FondoConsola(val nombre: String) { CONSOLA("La propia consola"), JUEGOS("Un juego suyo") }
 
-enum class ImagenConsola(val nombre: String) { JUEGOS("Carátula de un juego"), DIBUJO("Dibujo"), FOTO("Foto"), LOGO("Logo"), NOMBRE("Solo el nombre") }
+enum class ImagenConsola(val nombre: String) { JUEGOS("Carátula de un juego"), DIBUJO("Dibujo"), FOTO("Foto"), ICONO("Icono"), LOGO("Logo"), NOMBRE("Solo el nombre") }
 
 /** Fondos animados que dibuja Bisel, sin archivos. */
 enum class Animado(val nombre: String) { ONDAS("Ondas"), AURORA("Aurora"), NIEBLA("Niebla"), LUCES("Luces"), TRAMA("Trama") }

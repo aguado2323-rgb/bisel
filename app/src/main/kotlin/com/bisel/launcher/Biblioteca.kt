@@ -41,7 +41,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -491,40 +491,73 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         leerConsolas()
     }
 
-    /**
-     * Pone las imágenes de un paquete: cada una a la consola que diga su nombre y, si son iconos, también a las
-     * apps y los juegos que se llamen igual. Devuelve cuántas de cada.
-     */
-    suspend fun ponerPaquete(f: File, arte: Arte, apps: List<Juego>, juegos: List<Juego>, avance: (Int, Int) -> Unit): Pair<Int, Int> {
-        var deConsolas = 0
-        val nuevas = ArrayList<Pair<Juego, String>>()
+    /** Lo que se ha puesto de un paquete. */
+    class Puesto(val consolas: Map<Arte, Int>, val juegos: Int, val apps: Int) { val total get() = consolas.values.sum() + juegos + apps }
+
+    /** Reparte las imágenes de un paquete de Cocoon, de iiSU o suelto entre consolas, juegos y apps. Con [arte], todas son de esa clase. */
+    suspend fun ponerPaquete(f: File, arte: Arte?, oscuro: Boolean, apps: List<Juego>, juegos: List<Juego>, avance: (Int, Int) -> Unit): Puesto {
+        val deConsolas = HashMap<Arte, Int>()
+        val nuevas = ArrayList<Triple<Juego, Arte, String>>()
         withContext(Dispatchers.IO) {
             PaqueteImagenes.leer(f, Caratulas.extensiones.toSet() + "gif") { sueltas ->
-                val l = PaqueteImagenes.ordenar(sueltas)
-                val porNombre = (juegos + apps).groupBy { Buscar.clave(it.titulo) }
-                val hechas = HashSet<String>()
-                l.forEachIndexed { i, x ->
+                val l = PaqueteImagenes.repartir(sueltas, arte, oscuro)
+                fun claves(j: Juego) = setOf(Buscar.clave(j.titulo), Buscar.clave(j.nombreArchivo.replace(Regex("""[(\[].*"""), "")))
+                val porNombre = HashMap<String, MutableList<Juego>>()
+                (juegos + apps).forEach { j -> claves(j).filter { it.isNotEmpty() }.forEach { k -> porNombre.getOrPut(k) { ArrayList() } += j } }
+                val porPaquete = (juegos + apps).filter { it.consola == Consolas.ANDROID }.associateBy { it.ruta }
+                val ahora = System.currentTimeMillis() / 1000
+                l.forEachIndexed { i, p ->
+                    ensureActive()
                     avance(i, l.size)
-                    val c = PaqueteImagenes.consola(x.nombre)
-                    if (c != null && hechas.add(c.id)) {
-                        val d = File(Caratulas.carpetaConsola(c.id), arte.carpeta).apply { mkdirs() }
+                    val x = p.imagen
+                    if (x.tamano > 120_000_000) return@forEachIndexed
+                    val clase = p.arte ?: porForma(x)
+                    val suyos = when {
+                        p.app != null -> listOfNotNull(porPaquete[p.app])
+                        p.juego != null -> porNombre[Buscar.clave(p.juego!!)].orEmpty().filter { p.consola == null || it.consola == p.consola!!.id }
+                        else -> emptyList()
+                    }
+                    if (p.app == null && p.juego == null && p.consola != null) {
+                        val d = File(Caratulas.carpetaConsola(p.consola!!.id), clase.carpeta).apply { mkdirs() }
                         val parte = File(d, "nueva.tmp")
                         x.abrir().use { de -> parte.outputStream().use { de.copyTo(it, 256 * 1024) } }
                         d.listFiles()?.filter { it.name.startsWith("elegida") }?.forEach { it.delete() }
-                        parte.renameTo(File(d, "elegida.${System.currentTimeMillis() / 1000}.${x.extension}"))
-                        deConsolas++
-                    } else if (c == null && arte == Arte.ICONO && x.tamano < 20_000_000) porNombre[Buscar.clave(x.nombre)]?.forEach { j ->
-                        val d = Caratulas.propias(j, arte).apply { mkdirs() }
-                        val destino = File(d, "${j.nombreArchivo}.${System.currentTimeMillis() / 1000}.${x.extension}")
-                        x.abrir().use { de -> destino.outputStream().use { de.copyTo(it) } }
-                        nuevas += j to destino.absolutePath
+                        if (parte.renameTo(File(d, "elegida.$ahora.${x.extension}"))) deConsolas.merge(clase, 1, Int::plus)
+                    } else suyos.forEach { j ->
+                        val d = Caratulas.propias(j, clase).apply { mkdirs() }
+                        val destino = File(d, "${j.nombreArchivo}.$ahora.${x.extension}")
+                        x.abrir().use { de -> destino.outputStream().use { de.copyTo(it, 256 * 1024) } }
+                        nuevas += Triple(j, clase, destino.absolutePath)
                     }
                 }
             }
         }
-        nuevas.forEach { (j, r) -> poner(j, (fichas[j.id] ?: Datos()).poner(arte, r)) }
+        nuevas.groupBy { it.first }.forEach { (j, l) -> poner(j, l.fold(fichas[j.id] ?: Datos()) { d, (_, a, r) -> d.poner(a, r) }) }
         leerConsolas()
-        return deConsolas to nuevas.size
+        val (enApps, enJuegos) = nuevas.map { it.first }.distinct().partition { j -> apps.any { it.id == j.id } }
+        return Puesto(deConsolas, enJuegos.size, enApps.size)
+    }
+
+    /** Sin nada que diga qué es: las cuadradas son iconos, las altas carátulas y las anchas fondos. */
+    private fun porForma(x: PaqueteImagenes.Imagen): Arte {
+        val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        runCatching { x.abrir().use { android.graphics.BitmapFactory.decodeStream(it.buffered(), null, o) } }
+        val r = if (o.outHeight > 0) o.outWidth.toFloat() / o.outHeight else 1.8f
+        return if (r < .85f) Arte.PORTADA else if (r < 1.2f) Arte.ICONO else Arte.FONDO
+    }
+
+    /** Copia los fondos y los sonidos de un tema a la carpeta de Bisel. Devuelve los dos fondos: principal y de arriba. */
+    suspend fun ponerTema(f: File): Pair<File?, File?> = withContext(Dispatchers.IO) {
+        PaqueteImagenes.conTema(f) { t ->
+            if (t == null) return@conTema null to null
+            val d = File(publica, "temas/${Buscar.clave(t.nombre).ifEmpty { "tema" }}").apply { mkdirs() }
+            fun copia(x: PaqueteImagenes.Imagen?, nombre: String): File? = x?.let { i -> File(d, "$nombre.${System.currentTimeMillis() / 1000}.${i.extension}").also { s -> i.abrir().use { de -> s.outputStream().use { de.copyTo(it) } } } }
+            if (t.sonidos.isNotEmpty()) {
+                val s = File(publica, "sonidos").apply { deleteRecursively(); mkdirs() }
+                t.sonidos.forEach { (n, x) -> if (n in Sonidos.nombres) x.abrir().use { de -> File(s, "$n.${x.extension}").outputStream().use { de.copyTo(it) } } }
+            }
+            copia(t.principal, "abajo") to copia(t.externo, "arriba")
+        }
     }
 
     fun creditoModelo(id: String): String = runCatching { File(Caratulas.carpetaConsola(id), "3d/credito.txt").readText() }.getOrDefault("")

@@ -83,7 +83,7 @@ object Paginas {
             "regiones" -> "Regiones preferidas" to "Con varias ediciones, se usan la carátula, el nombre y la fecha de la primera que exista. Izquierda y derecha cambian el orden."
             "datosFicha" -> "Qué se ve de cada juego" to "Lo que elijas sale en su ficha, si se sabe. En Datos está siempre todo."
             "mosca" -> "La mosca" to "Un aviso pequeño en una esquina mientras Bisel hace algo."
-            "paquete" -> "Cargar un paquete" to "Bisel reconoce cada consola por el nombre del archivo: ps2.png, snes pal.gif… Elige qué contiene."
+            "paquete" -> "Cargar un paquete" to "Imágenes hechas por la comunidad para Cocoon, iiSU y otros."
             "modelo" -> "Modelo 3D" to (Consolas.porId(v.dato)?.nombre ?: "")
             "modelos" -> "Elige un modelo" to "Los más valorados, primero."
             "bisel" -> "Actualizar Bisel" to "Tus ajustes, favoritos y partidas se conservan."
@@ -193,12 +193,15 @@ object Paginas {
                 add(Renglon("Elegir un archivo", ".glb", "Un modelo que tengas en la consola.", abrir = { e.modeloPropio(v.dato) }))
                 if (Caratulas.modelo(v.dato) != null) { add(Renglon("Autor", "", e.biblioteca.creditoModelo(v.dato))); add(Renglon("Quitar el modelo", "", "Vuelve la foto.", verbo = "Quitar", abrir = { e.quitarModelo(v.dato) })) }
             }
-            "paquete" -> listOf(
-                Renglon("Fondos de consolas", "", "Lo que se ve en grande. Valen los heros animados en GIF o WebP.", abrir = { e.cargarPaquete(Arte.FONDO) }),
-                Renglon("Imágenes de consolas", "", "La de su casilla en el inicio.", abrir = { e.cargarPaquete(Arte.PORTADA) }),
-                Renglon("Iconos", "", "De consolas y también de las apps y los juegos que se llamen igual.", abrir = { e.cargarPaquete(Arte.ICONO) }),
-                Renglon("Logos de consolas", "", "Sustituyen al nombre en grande.", abrir = { e.cargarPaquete(Arte.LOGO) })
-            )
+            "paquete" -> buildList {
+                add(Renglon("Elegir un archivo", ".zip", "Temas de Cocoon, paquetes de iiSU y colecciones sueltas. Bisel mira qué es cada imagen.", verbo = "Buscar", abrir = { e.cargarPaquete(null) }))
+                e.paquetesCerca.forEach { (n, f) -> add(Renglon(n, if (f.path.contains("iisulauncher")) "iiSU" else "Cocoon", "Está en esta consola. Se copia a Bisel sin tocar el original.", verbo = "Usar", abrir = { e.leerPaquete(f, null) })) }
+                add(Renglon("Todo son fondos", "", "Si Bisel no acierta: lo que se ve en grande. Valen los animados en GIF o WebP.", abrir = { e.cargarPaquete(Arte.FONDO) }))
+                add(Renglon("Todo son fotos de consolas", "", "La imagen de su casilla en el inicio.", abrir = { e.cargarPaquete(Arte.PORTADA) }))
+                add(Renglon("Todo son iconos", "", "De consolas, y también de las apps y los juegos que se llamen igual.", abrir = { e.cargarPaquete(Arte.ICONO) }))
+                add(Renglon("Todo son logos", "", "Sustituyen al nombre en grande.", abrir = { e.cargarPaquete(Arte.LOGO) }))
+                if (e.sonidosPropios) add(Renglon("Quitar los sonidos del tema", "", "Vuelven los de Bisel.", verbo = "Quitar", abrir = { e.quitarSonidos() }))
+            }
             "modelos" -> e.modelos.map { m -> Renglon(m.nombre, if (m.tamano > 0) Descargas.tamano(m.tamano) else "", "${m.autor}. ${m.licencia}.", imagen = m.miniatura, id = m.id, verbo = "Poner", abrir = { if (e.bajandoModelo == null) e.ponerModelo(v.dato, m) }) }
             "categorias" -> e.todas.map { c ->
                 val oculta = c.id in a.ocultas
@@ -441,7 +444,7 @@ object Paginas {
             add(Renglon("Logo en lugar del título", siNo(a.logos), "Cuando el juego o la consola lo tienen.", cambiar = { e.cambiar { copy(logos = !logos) } }))
             add(Renglon("Título bajo la carátula", siNo(a.titulosVisibles), cambiar = { e.cambiar { copy(titulosVisibles = !titulosVisibles) } }))
             add(buscarFaltan(e))
-            add(Renglon("Cargar un paquete", "", "Colecciones hechas para Cocoon, iiSU o ES-DE, con un archivo por consola. También GIF animados.", abrir = ir(e, "paquete")))
+            add(Renglon("Cargar un paquete", "", "Temas de Cocoon, paquetes de iiSU y colecciones con un archivo por consola. También GIF animados.", abrir = { e.buscarPaquetes(); e.ir(Vista.Lista("paquete")) }))
             add(Renglon("De dónde salen", "", "Orden de las fuentes y cuentas.", abrir = ir(e, "fuentes")))
         }
     }
