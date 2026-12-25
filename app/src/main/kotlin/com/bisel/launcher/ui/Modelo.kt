@@ -92,7 +92,9 @@ private fun Giratorio(archivo: File, modifier: Modifier, alEstar: (Boolean) -> U
     }
 }
 
-private class Visor(contexto: Context, vista: TextureView) {
+private class Visor(contexto: Context, private val vista: TextureView) {
+    private val ayuda = UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK).apply { isOpaque = false }
+    private var ancho = 0
     private val motor: Engine
     private val visor: ModelViewer
     private val centro = FloatArray(16)
@@ -100,14 +102,13 @@ private class Visor(contexto: Context, vista: TextureView) {
     init {
         preparar
         motor = Engine.create()
-        visor = ModelViewer(vista, motor, UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK).apply { isOpaque = false }, null)
+        visor = ModelViewer(vista, motor, ayuda, null)
         visor.cameraFocalLength = 36f
         visor.view.blendMode = com.google.android.filament.View.BlendMode.TRANSLUCENT
         visor.scene.skybox = null
         visor.view.setShadowingEnabled(false)
-        // El suavizado por muestreo lo hace cualquier gráfica; el de después (FXAA) hay controladores que no lo compilan, y Filament cierra la app.
-        visor.view.antiAliasing = com.google.android.filament.View.AntiAliasing.NONE
-        visor.view.multiSampleAntiAliasingOptions = visor.view.multiSampleAntiAliasingOptions.apply { enabled = true; sampleCount = 4 }
+        // Sin retoques posteriores: hay controladores que no los compilan, y Filament cierra la app. Los bordes se suavizan dibujando más grande.
+        visor.view.isPostProcessingEnabled = false
         visor.renderer.clearOptions = visor.renderer.clearOptions.apply { clear = true; clearColor = floatArrayOf(0f, 0f, 0f, 0f) }
         motor.lightManager.let { l -> val i = l.getInstance(visor.light); l.setDirection(i, .45f, -1f, -.75f); l.setIntensity(i, 55_000f) }
         runCatching { iluminar(contexto) }.onFailure { Log.w("Bisel", "Sin luz de estudio", it) }
@@ -151,6 +152,11 @@ private class Visor(contexto: Context, vista: TextureView) {
         Matrix.rotateM(m, 0, -28f + segundos * 20f, 0f, 1f, 0f)
         Matrix.multiplyMM(r, 0, m, 0, centro, 0)
         motor.transformManager.let { it.setTransform(it.getInstance(a.root), r) }
+        if (vista.width > 0 && vista.width != ancho) {
+            ancho = vista.width
+            val mas = (2400f / maxOf(vista.width, vista.height)).coerceIn(1f, 1.75f)
+            ayuda.setDesiredSize((vista.width * mas).toInt(), (vista.height * mas).toInt())
+        }
         visor.render(t)
         vistos++
     }
