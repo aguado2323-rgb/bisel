@@ -1,0 +1,60 @@
+name: Compilar APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: compilar
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Probar y compilar
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew --no-daemon :nucleo:test :app:assemblePruebas 2>&1 | tee build.log || {
+            { grep -E "^e: " build.log | head -40; grep -E "FAILED|AssertionError" build.log | head -10; grep -E -A6 "What went wrong" build.log | head -14; } | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          }
+
+      - name: Nombrar el APK
+        run: |
+          mkdir -p salida
+          cp app/build/outputs/apk/pruebas/*.apk "salida/bisel-pruebas-0.1.$GITHUB_RUN_NUMBER.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bisel-pruebas
+          path: salida/*.apk
+          if-no-files-found: error
+
+      # Cada compilación correcta se publica como versión preliminar: Obtainium la detecta solo.
+      - name: Publicar versión preliminar
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          name: Bisel 0.1.${{ github.run_number }} (pruebas)
+          prerelease: true
+          files: salida/*.apk
+          body: Edición de pruebas. Se instala aparte de la definitiva.
+          fail_on_unmatched_files: true

@@ -1,0 +1,94 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+android {
+    namespace = "com.bisel.launcher"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.bisel.launcher"
+        minSdk = 33
+        targetSdk = 34
+        // En GitHub Actions el número de compilación siempre sube, y así Android acepta la actualización.
+        val compilacion = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+        versionCode = (compilacion ?: 0) + 1
+        versionName = if (compilacion != null) "0.1.$compilacion" else "0.1.0-local"
+        ndk { abiFilters += "arm64-v8a" }
+    }
+
+    signingConfigs {
+        // Clave pública de pruebas: solo firma la edición de pruebas, que se instala con otro nombre de paquete.
+        create("pruebas") {
+            storeFile = file("pruebas.jks")
+            storePassword = "biselpruebas"
+            keyAlias = "pruebas"
+            keyPassword = "biselpruebas"
+        }
+        create("definitiva") {
+            System.getenv("BISEL_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }?.let {
+                storeFile = file(it)
+                storePassword = System.getenv("BISEL_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("BISEL_KEY_ALIAS")
+                keyPassword = System.getenv("BISEL_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        create("pruebas") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".pruebas"
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            signingConfig = signingConfigs.getByName("pruebas")
+            matchingFallbacks += "release"
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            signingConfigs.getByName("definitiva").let { if (it.storeFile != null) signingConfig = it }
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+        freeCompilerArgs.add("-opt-in=androidx.compose.ui.text.ExperimentalTextApi")
+    }
+}
+
+dependencies {
+    implementation(project(":nucleo"))
+    val composeBom = platform("androidx.compose:compose-bom:2025.02.00")
+    implementation(composeBom)
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.activity:activity-compose:1.10.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+}
