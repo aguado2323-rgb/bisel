@@ -34,6 +34,8 @@ jobs:
         run: |
           mkdir -p capturas; chmod +x gradlew; set -o pipefail
           # Dos ediciones: la publicada es solo para arm64 y este Android es x86, así que la nueva la sirve la propia prueba.
+          if [ "${{ matrix.parte }}" = fondoviejo ]; then git fetch -q --depth 1 origin 1828df454b7c77949c9af81cc11582b79ef50e16; git checkout -q FETCH_HEAD -- app nucleo; rm -f app/src/main/kotlin/com/bisel/launcher/Iconos.kt app/src/main/kotlin/com/bisel/launcher/ui/Listas.kt; fi
+          if [ "${{ matrix.parte }}" = fondoliso ]; then sed -i 's/Box(modifier.fundido(0f to if (s.canScrollBackward).*vertical = true)) {/Box(modifier) {/' app/src/main/kotlin/com/bisel/launcher/ui/Listas.kt; grep -n "Box(modifier) {" app/src/main/kotlin/com/bisel/launcher/ui/Listas.kt; fi
           if [ "${{ matrix.parte }}" = actualiza ]; then
             sed -i '/launcher.pruebas/s#https://github.com/aguado2323-rgb/bisel#http://10.0.2.2/a/bisel#' app/src/main/assets/emuladores.json
             GITHUB_RUN_NUMBER=99 ./gradlew --no-daemon :app:assemblePruebas > build.log 2>&1 || { tail -40 build.log > capturas/compilar.txt; exit 1; }
