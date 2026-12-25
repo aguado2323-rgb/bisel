@@ -17,7 +17,7 @@ tecla $DER $DER; foto r02-ps2 1.5; tecla $A; foto r03-carpeta 3; tecla $DER $ABA
 tecla $A; foto r05-ficha 3; tecla $R1; foto r06-vecino 2; tecla $DER; foto r06b-boton 1; tecla $Y; foto r07-opciones 2; tecla $B $B; foto r08-vuelta 1.5
 tecla $SEL; foto r09-rapido 2; tecla $ABAJO $DER; foto r09b-rapido 1; tecla $B
 abre_ajuste 0; foto r10-aspecto 3; tecla $B; foto r11-ajustes 2; veces 13 $ABAJO; foto r11b-ajustes-fin 2; veces 13 $ARRIBA; tecla $A $ABAJO $ABAJO $A; foto r12-colores 2; tecla $B; veces 10 $ABAJO; foto r13-fin 1.5; tecla $A; foto r14-pregunta 1.5; tecla $B
-abre_ajuste 6; foto r15-apps 3; abre_ajuste 1; veces 5 $ABAJO; tecla $A; foto r16-categorias 2
+abre_ajuste 6; foto r15-apps 3; abre_ajuste 1; veces 7 $ABAJO; tecla $A; foto r16-categorias 2
 inicio; tecla $X; foto r17-sugerir 2; tecla $X; foto r17b-otro 2; tecla $ABAJO $ABAJO $ABAJO $DER; foto r17c-rato 2; inicio
 # PSP: ficha con manual, jugar y volver
 tecla $DER $DER $DER $DER $A $A; foto r20-ficha-psp 3; adb shell input keyevent $START; foto r21-abriendo .05; foto r22-jugando 4; tecla 4; sleep 5; foto r23-vuelta 1

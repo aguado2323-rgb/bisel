@@ -167,7 +167,8 @@ fun BoxScope.Avisar(estado: Estado) {
     var visto by remember { mutableStateOf<Aviso?>(null) }
     if (a != null) visto = a
     val tecleando = estado.vista == Vista.Escribir || estado.vista == Vista.Buscar
-    val donde = if (tecleando) Modifier.align(Alignment.TopEnd).padding(top = 64.dp) else Modifier.align(Alignment.BottomEnd).padding(bottom = 54.dp)
+    val donde = if (tecleando) Modifier.align(Alignment.TopEnd).padding(top = 64.dp) else if (estado.enHoja(estado.vista) && !estado.doble) Modifier.align(Alignment.BottomStart).padding(start = 40.dp, bottom = 54.dp)
+        else Modifier.align(Alignment.BottomEnd).padding(bottom = 54.dp)
     AnimatedVisibility(a != null, donde.padding(end = if (estado.doble) 14.dp else 40.dp), enter = slideInVertically(tween(160)) { if (tecleando) -it / 2 else it / 2 } + fadeIn(tween(160)), exit = fadeOut(tween(160))) {
         val x = visto ?: return@AnimatedVisibility
         Row(Modifier.widthIn(max = 440.dp).background(c.fg, esquina(12)), verticalAlignment = Alignment.CenterVertically) {

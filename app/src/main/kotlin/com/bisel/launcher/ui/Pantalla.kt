@@ -522,7 +522,7 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
                     // En la ficha hay texto seguido: necesita un fondo tranquilo aunque el arte sea muy claro.
                     if (conArte(x) && estado.ajustes.oscuro) Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to c.bg.copy(alpha = .9f), .5f to c.bg.copy(alpha = .72f), .8f to Color.Transparent)))
                     // Las secciones y la hora se leen sobre cualquier imagen.
-                    if (estado.ajustes.oscuro) Box(Modifier.fillMaxWidth().height(92.dp).background(Brush.verticalGradient(listOf(c.bg.copy(alpha = .72f), Color.Transparent))))
+                    if (estado.ajustes.oscuro) Box(Modifier.fillMaxWidth().height(104.dp).background(Brush.verticalGradient(0f to c.bg.copy(alpha = .92f), .5f to c.bg.copy(alpha = .72f), 1f to Color.Transparent)))
                 }
             }
         }

@@ -22,12 +22,14 @@ De momento se publica la edición de pruebas. Va firmada con una clave pública 
 | X | Favorito. Sobre una consola, te sugiere un juego |
 | Select | Menú rápido: volumen, brillo, rendimiento y actividad |
 | L1, R1 | Cambiar de sección o, en una ficha, de juego |
-| L2, R2 | Saltar de letra |
+| L2, R2 | Filtrar dentro de una consola: todos, jugados, favoritos, sin empezar |
 | Stick derecho | Página arriba y abajo, y salto de letra a los lados |
 
 La línea de abajo dice siempre lo que hace cada uno en ese momento.
 
 ## Qué hace
+
+**Inicio.** Seguir jugando, consolas, favoritos, por empezar y más jugados, cada una en su fila. Eliges cuáles se ven.
 
 **Biblioteca.** Una categoría por consola a partir del nombre de cada carpeta (`ps2`, `switch`, `3ds`…). Agrupa los discos y descarta actualizaciones y DLC sueltos. Busca por título o por iniciales. Copia ROMs desde carpetas de red (Samba).
 
@@ -105,6 +107,8 @@ GitHub compila y publica una versión con cada cambio en `main`. En local: `./gr
 El flujo [Capturas](.github/workflows/capturas.yml) prueba la app en un Android virtual, con una y dos pantallas y con un mando virtual, contra un RomM y un Samba de verdad y con emuladores de mentira que comprueban lo que reciben.
 
 ## Licencia y créditos
+
+Los dibujos de los menús son de [Lucide](https://lucide.dev), con licencia [ISC](licencias/Lucide-ISC.txt).
 
 [GPL-3.0](LICENSE). Los datos de lanzamiento de los emuladores se han contrastado con [Argosy](https://github.com/rommapp/argosy-launcher), también GPL-3.0. La fuente Archivo tiene licencia [OFL](licencias/Archivo-OFL.txt).
 
