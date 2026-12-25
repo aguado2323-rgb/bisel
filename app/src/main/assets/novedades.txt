@@ -1,5 +1,7 @@
-Detrás de cada juego se ve su hero, no una captura. Los que ya tenías mal se corrigen solos.
-El hero se pide primero a SteamGridDB y, sin cuenta, a Steam. Antes ganaba la primera captura de RomM.
-También lo tienen los juegos que solo están en RomM: se busca al quedarte sobre ellos.
-Si un juego no tiene hero, se ve su carátula difuminada. Se cambia en Ajustes, Aspecto, Imágenes.
-Al elegir un hero a mano, las capturas salen al final y con su nombre.
+El logo va donde quieras: nueve sitios, tamaño y placa, en Ajustes, Aspecto, Logo y título. En Cartel, ahora sale en el centro.
+El hero se encuadra solo buscando lo importante. Se puede fijar para todos o, con Y, para un juego.
+Las flechas de los ajustes se tocan con el dedo para subir y bajar. Al tocar el renglón en el tope, vuelve al principio.
+En las listas, cada consola lleva su icono. Y al pasar por ellas, arriba se ve la consola también en Vitrina.
+Con tres columnas o más, Cartel pasa a carátulas para que no se corten los nombres.
+Atenuar lo demás ya no oscurece los menús.
+Si Bisel se cierra solo, el motivo queda en Ajustes, Sistema, Último cierre.
