@@ -334,8 +334,12 @@ class PrincipalActivity : Base() {
         }
     }
 
+    override fun onStop() { super.onStop(); Arranque.bien(this) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        Arranque.empieza(this)
         super.onCreate(savedInstanceState)
+        if (Arranque.seguro && savedInstanceState == null) estado.contarCierres()
         estado.verVideo = { estado.video = true }
         estado.revisarPantallas = ::asegurarSecundaria
         if (savedInstanceState == null && intent.hasCategory(Intent.CATEGORY_HOME)) estado.alEncender()

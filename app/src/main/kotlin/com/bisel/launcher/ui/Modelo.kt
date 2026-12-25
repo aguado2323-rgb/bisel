@@ -53,7 +53,7 @@ fun ConsolaGrande(consola: Consola, modifier: Modifier = Modifier, quieta: Boole
     val paso by animateFloatAsState(if (lista) 1f else 0f, tween(400), label = "modelo")
     Box(modifier.background(Brush.radialGradient(listOf(c.ac.copy(alpha = .20f), Color.Transparent))), Alignment.Center) {
         if (paso < 1f) DibujoConsola(consola, Arte.PORTADA, Modifier.fillMaxSize().alpha(1f - paso), foto = true)
-        if (modelo != null && !quieta) {
+        if (modelo != null && !quieta && !com.bisel.launcher.Arranque.seguro) {
             // Al pasar deprisa por las consolas no se carga el modelo de todas.
             var toca by remember(modelo) { mutableStateOf(false) }
             // Si la última vez la gráfica no pudo con este modelo, no se vuelve a intentar: Bisel es la pantalla de inicio.
@@ -105,6 +105,9 @@ private class Visor(contexto: Context, vista: TextureView) {
         visor.view.blendMode = com.google.android.filament.View.BlendMode.TRANSLUCENT
         visor.scene.skybox = null
         visor.view.setShadowingEnabled(false)
+        // El suavizado por muestreo lo hace cualquier gráfica; el de después (FXAA) hay controladores que no lo compilan, y Filament cierra la app.
+        visor.view.antiAliasing = com.google.android.filament.View.AntiAliasing.NONE
+        visor.view.multiSampleAntiAliasingOptions = visor.view.multiSampleAntiAliasingOptions.apply { enabled = true; sampleCount = 4 }
         visor.renderer.clearOptions = visor.renderer.clearOptions.apply { clear = true; clearColor = floatArrayOf(0f, 0f, 0f, 0f) }
         motor.lightManager.let { l -> val i = l.getInstance(visor.light); l.setDirection(i, .45f, -1f, -.75f); l.setIntensity(i, 55_000f) }
         runCatching { iluminar(contexto) }.onFailure { Log.w("Bisel", "Sin luz de estudio", it) }

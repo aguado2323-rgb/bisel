@@ -1971,6 +1971,8 @@ class Estado(
         preguntar(Dialogo("Bisel ${sistema.version}", resumir(sistema.novedades()), listOf("Entendido" to {})))
     }
 
+    fun contarCierres() = preguntar(Dialogo("Bisel se ha cerrado varias veces", "Esta vez arranca sin fondo de pantalla ni modelos 3D. Si acabas de poner uno, quítalo o cámbialo y vuelve a abrir Bisel.", listOf("Entendido" to {}, "Quitar el fondo" to { cambiar { copy(fondo = Fondo.LISO) } })))
+
     fun verNovedades() = preguntar(Dialogo("Bisel ${sistema.version}", resumir(sistema.novedades()), listOf("Entendido" to {})))
 
     /** Pregunta por versiones nuevas. Si la lista de apps viene de una dirección, antes la vuelve a leer por si ha cambiado. */

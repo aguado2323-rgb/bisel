@@ -1,5 +1,5 @@
 # La consola en grande, su modelo 3D y las imágenes a mano de juegos, consolas y apps.
-pip install -q --break-system-packages trimesh >/dev/null 2>&1
+pip install -q --break-system-packages trimesh pillow >/dev/null 2>&1
 python3 - <<'PY'
 import trimesh, numpy as np
 from trimesh.visual.material import PBRMaterial
