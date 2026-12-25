@@ -1,3 +1,6 @@
+# El código es público: los nombres se dejan para que un cierre se pueda leer.
+-dontobfuscate
+-keepattributes SourceFile,LineNumberTable
 # Samba: smbj elige cifrados por nombre y mbassador llama a métodos anotados.
 -keep class com.hierynomus.** { *; }
 -keep class net.engio.mbassy.** { *; }

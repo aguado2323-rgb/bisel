@@ -78,12 +78,15 @@ enum class CambioArte(val nombre: String) { FUNDIDO("Fundido"), DESLIZAR("Desliz
 
 /** Qué se ve en la casilla de cada consola. */
 /** Lo que se ve en grande al ponerse sobre una consola. */
-enum class FondoConsola(val nombre: String) { CONSOLA("La propia consola"), JUEGOS("Un juego suyo") }
+enum class FondoConsola(val nombre: String) { CONSOLA("La propia consola"), LOGO("Solo su logo"), JUEGOS("Un juego suyo") }
 
 enum class ImagenConsola(val nombre: String) { JUEGOS("Carátula de un juego"), DIBUJO("Dibujo"), FOTO("Foto"), ICONO("Icono"), LOGO("Logo"), FOTO_LOGO("Foto y logo"), NOMBRE("Solo el nombre");
     val conFoto get() = this == FOTO || this == FOTO_LOGO
     val conLogo get() = this == LOGO || this == FOTO_LOGO
 }
+
+/** Cómo se ven los juegos dentro de una consola. */
+enum class VistaJuegos(val nombre: String) { CUADRICULA("Carátulas"), LISTA("Lista") }
 
 /** Cómo se colocan las consolas en el inicio de Escaparate. */
 enum class Colocacion(val nombre: String) { AUTOMATICA("Automático"), FILA("En una fila"), CUADROS("En cuadrados") }
@@ -287,10 +290,15 @@ data class Ajustes(
     val logoTamano: Int = 100,
     val logoPlaca: Boolean = false,
     val logoDatos: Boolean = true,
+    /** Tamaño, en la pantalla grande, de la foto de cada consola y de su logo. */
+    val consolaTamano: Int = 100,
+    val consolaLogo: Int = 100,
     val dibujo: Dibujo = Dibujo.PLANO,
     val logos: Boolean = true,
     // Lo que se ve
     val pistas: Boolean = true,
+    /** Con dos pantallas, también en el inicio, en las consolas y en la ficha. */
+    val pistasSiempre: Boolean = false,
     val reloj: Boolean = true,
     val bateria: Boolean = true,
     // Distribución
@@ -303,6 +311,9 @@ data class Ajustes(
     val forma: Forma = Forma.CONSOLA,
     val titulosVisibles: Boolean = false,
     val rejillaConsola: Map<String, List<Int>> = emptyMap(),
+    val vistaJuegos: VistaJuegos = VistaJuegos.CUADRICULA,
+    /** Las consolas que se ven de otra manera. */
+    val vistaConsola: Map<String, VistaJuegos> = emptyMap(),
     val ocultas: Set<String> = emptySet(),
     val ordenCategorias: List<String> = emptyList(),
     val ordenJuegos: OrdenJuegos = OrdenJuegos.TITULO,
@@ -380,6 +391,12 @@ data class Ajustes(
     val encimaRincon: Rincon = Rincon.ARRIBA_IZQUIERDA,
     val encimaTamano: Int = 100,
     val encimaPlaca: Int = 55,
+    /** Dónde se ha arrastrado, en milésimas de la pantalla. Vacío, en su rincón. */
+    val encimaSitio: List<Int> = emptyList(),
+    /** En la otra pantalla, no en la del juego. */
+    val encimaOtra: Boolean = false,
+    /** Al tocar los datos se abren sus opciones. Si no, los toques pasan al juego. */
+    val encimaTocable: Boolean = true,
     val panelJuego: Boolean = true,
     val botonAyn: Boolean = false,
     // PC, streaming y PS5
@@ -406,15 +423,20 @@ data class Ajustes(
         historial = historial.mapValues { (_, r) -> Registro(r.ultima, 0, r.otras + (cual to r.minutos)) }
     )
 
+    fun enLista(consola: String?): Boolean = tema == Tema.CARTEL || tema == Tema.TIPOGRAFICO || (vistaConsola[consola] ?: vistaJuegos) == VistaJuegos.LISTA
+
+    /** En alguna parte hacen falta los iconos de los juegos. */
+    val conIconos: Boolean get() = imagenJuegos == Arte.ICONO || vistaJuegos == VistaJuegos.LISTA || VistaJuegos.LISTA in vistaConsola.values
+
     /** El aspecto, sin nada personal, para guardarlo o pasárselo a alguien. */
     fun soloAspecto() = Ajustes(
         tema = tema, oscuro = oscuro, acento = acento, acentoPropio = acentoPropio, tono = tono, fondo = if (fondo == Fondo.IMAGEN) Fondo.LISO else fondo, esquinas = esquinas,
         seleccion = seleccion, seleccionPaleta = seleccionPaleta, seleccionPropia = seleccionPropia, marca = marca, grosor = grosor, aumento = aumento, atenuar = atenuar,
         letra = letra, titulares = titulares, tipografia = tipografia, trazo = trazo, transicion = transicion, cambioArte = cambioArte, ritmo = ritmo,
         fondoAnimado = fondoAnimado, fondoVelo = fondoVelo, fondoDesenfoque = fondoDesenfoque, fondoLugar = fondoLugar,
-        imagenJuegos = imagenJuegos, imagenConsolas = imagenConsolas, fondoConsolas = fondoConsolas, sinHero = sinHero, encuadre = encuadre, logoSitio = logoSitio, logoTamano = logoTamano, logoPlaca = logoPlaca, logoDatos = logoDatos, dibujo = dibujo, logos = logos, pistas = pistas, reloj = reloj, bateria = bateria,
+        imagenJuegos = imagenJuegos, imagenConsolas = imagenConsolas, fondoConsolas = fondoConsolas, sinHero = sinHero, encuadre = encuadre, logoSitio = logoSitio, logoTamano = logoTamano, logoPlaca = logoPlaca, logoDatos = logoDatos, consolaTamano = consolaTamano, consolaLogo = consolaLogo, pistasSiempre = pistasSiempre, dibujo = dibujo, logos = logos, pistas = pistas, reloj = reloj, bateria = bateria,
         columnasJuegos = columnasJuegos, filasJuegos = filasJuegos, columnasConsolas = columnasConsolas, consolasEn = consolasEn, filasConsolas = filasConsolas, desplazamiento = desplazamiento,
-        forma = forma, titulosVisibles = titulosVisibles, rejillaConsola = rejillaConsola, ocultas = ocultas, ordenCategorias = ordenCategorias, ordenJuegos = ordenJuegos,
+        forma = forma, titulosVisibles = titulosVisibles, rejillaConsola = rejillaConsola, vistaJuegos = vistaJuegos, vistaConsola = vistaConsola, ocultas = ocultas, ordenCategorias = ordenCategorias, ordenJuegos = ordenJuegos,
         pestanasOcultas = pestanasOcultas, filasInicio = filasInicio, filtros = filtros
     )
 
@@ -423,9 +445,10 @@ data class Ajustes(
         seleccion = a.seleccion, seleccionPaleta = a.seleccionPaleta, seleccionPropia = a.seleccionPropia and 0xFFFFFF, marca = a.marca, grosor = a.grosor.coerceIn(GROSOR), aumento = a.aumento.coerceIn(AUMENTO), atenuar = a.atenuar.coerceIn(ATENUAR),
         letra = a.letra.coerceIn(LETRA), titulares = a.titulares.coerceIn(TITULARES), tipografia = a.tipografia, trazo = a.trazo, transicion = a.transicion, cambioArte = a.cambioArte, ritmo = a.ritmo,
         fondoAnimado = a.fondoAnimado, fondoVelo = a.fondoVelo.coerceIn(VELO), fondoDesenfoque = a.fondoDesenfoque.coerceIn(DESENFOQUE), fondoLugar = a.fondoLugar,
-        imagenJuegos = a.imagenJuegos, imagenConsolas = a.imagenConsolas, fondoConsolas = a.fondoConsolas, sinHero = a.sinHero, encuadre = a.encuadre, logoSitio = a.logoSitio, logoTamano = a.logoTamano.coerceIn(LOGO), logoPlaca = a.logoPlaca, logoDatos = a.logoDatos, dibujo = a.dibujo, logos = a.logos, pistas = a.pistas, reloj = a.reloj, bateria = a.bateria,
+        imagenJuegos = a.imagenJuegos, imagenConsolas = a.imagenConsolas, fondoConsolas = a.fondoConsolas, sinHero = a.sinHero, encuadre = a.encuadre, logoSitio = a.logoSitio, logoTamano = a.logoTamano.coerceIn(LOGO), logoPlaca = a.logoPlaca, logoDatos = a.logoDatos, consolaTamano = a.consolaTamano.coerceIn(LOGO), consolaLogo = a.consolaLogo.coerceIn(LOGO), pistasSiempre = a.pistasSiempre, dibujo = a.dibujo, logos = a.logos, pistas = a.pistas, reloj = a.reloj, bateria = a.bateria,
         columnasJuegos = a.columnasJuegos.coerceIn(0, 10), filasJuegos = a.filasJuegos.coerceIn(0, 10), columnasConsolas = a.columnasConsolas.coerceIn(0, 10), consolasEn = a.consolasEn, filasConsolas = a.filasConsolas.coerceIn(0, 10),
         desplazamiento = a.desplazamiento, forma = a.forma, titulosVisibles = a.titulosVisibles,
+        vistaJuegos = a.vistaJuegos, vistaConsola = a.vistaConsola,
         rejillaConsola = a.rejillaConsola.filterValues { it.size == 2 }.mapValues { r -> r.value.map { it.coerceIn(0, 10) } }, ocultas = a.ocultas, ordenCategorias = a.ordenCategorias,
         ordenJuegos = a.ordenJuegos, pestanasOcultas = a.pestanasOcultas, filasInicio = a.filasInicio, filtros = a.filtros
     )

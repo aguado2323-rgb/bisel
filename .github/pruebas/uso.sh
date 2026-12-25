@@ -17,7 +17,7 @@ tecla $B $B
 tecla $L1; foto 18-ajustes
 veces 7 $ABAJO; tecla $A $DER; foto 19-partidas
 tecla $R1; tecla $B; tecla $DER $DER $DER $DER; foto 20-psp; tecla $A $A; foto 21-ficha-psp 3
-tecla $START; foto 22-jugando 4
+tecla $A; foto 22-jugando 4
 adb logcat -d -s FALSO:I | sed 's/.*FALSO *: //' > $S/lanzado-psp.txt
 tecla 4; sleep 7; foto 23-vuelta 1
 anota "PSP leído: $(grep -c 'leido=Success(2048)' $S/lanzado-psp.txt) (1 es correcto)"
@@ -42,18 +42,18 @@ api -o /tmp/partida.zip "http://localhost:8080/api/saves/$SID/content"
 anota "Partida subida tras cerrarse Bisel: $(python3 -c "import zipfile; z=zipfile.ZipFile('/tmp/partida.zip'); print({n: z.read(n).decode() for n in z.namelist() if n.endswith('DATA.BIN')})") (77 o 78 y la ranura 5)"
 inicio
 # Un juego de varios discos, desde la búsqueda
-tecla $R1 $R1 $R1 $R1 $R1; sleep 1; escribir 'dos discos'; tecla 66; tecla $A; foto 28d-varios 2; tecla $START; sleep 8; foto 28e-varios-descargado 1
+tecla $R1 $R1 $R1 $R1 $R1; sleep 1; escribir 'dos discos'; tecla 66; tecla $A; foto 28d-varios 2; tecla $A; sleep 8; foto 28e-varios-descargado 1
 anota "Dos discos: $(adb shell "ls '$R/ps2/Dos discos'" | tr '\n' ' ')"
 inicio; tecla $ABAJO; tecla $PAG; veces 7 $DER
 # Descarga desde RomM
 foto 29-inicio-gba; tecla $A; foto 30-carpeta-gba 2
-tecla $DER $DER $DER; foto 31-remoto; tecla $A; foto 32-ficha-remota 2; tecla $START; foto 33-descargando 1; sleep 8; foto 34-descargado 1
+tecla $DER $DER $DER; foto 31-remoto; tecla $A; foto 32-ficha-remota 2; tecla $A; foto 33-descargando 1; sleep 8; foto 34-descargado 1
 anota "Cometa descargado: $(adb shell sha1sum $R/gba/Cometa.gba | cut -d' ' -f1) esperado $(sha1sum /tmp/romm/library/roms/gba/Cometa.gba | cut -d' ' -f1)"
 inicio
 # Buscar, PC, apps
 tecla $L1 $L1; veces 12 $X; escribir 'con'; foto 35-buscar 2
 tecla $L1 $L1 $L1 $L1; foto 36-pc 3
-tecla $A; foto 37-ficha-pc 2; adb logcat -c; tecla $START; sleep 3; adb logcat -d -s FALSO:I | sed 's/.*FALSO *: //' > $S/lanzado-pc.txt; tecla 4; sleep 2
+tecla $A; foto 37-ficha-pc 2; adb logcat -c; tecla $A; sleep 3; adb logcat -d -s FALSO:I | sed 's/.*FALSO *: //' > $S/lanzado-pc.txt; tecla 4; sleep 2
 anota "GameNative: $(grep -c 'app_id=.*Integer' $S/lanzado-pc.txt) entero, $(grep 'game_source' $S/lanzado-pc.txt)"
 tecla $B; tecla $R1 $R1 $R1; foto 38-apps 2
 # Ajustes, uno a uno
@@ -76,7 +76,7 @@ for _ in $(seq 1 30); do adb shell pm path org.ppsspp.ppsspp | grep -q package &
 foto 52d-instalado 3
 anota "PPSSPP instalado desde Bisel: $(adb shell dumpsys package org.ppsspp.ppsspp | grep -E 'versionName|installerPackageName' | tr -s ' \n' ' ')"
 adb shell appops set --uid org.ppsspp.ppsspp MANAGE_EXTERNAL_STORAGE allow
-inicio; tecla $R1 $R1 $R1 $R1 $R1; sleep 1; veces 12 $X; escribir 'orbita'; tecla 66; tecla $A; foto 52e-ficha 2; tecla $START; foto 52f-ppsspp-real 12
+inicio; tecla $R1 $R1 $R1 $R1 $R1; sleep 1; veces 12 $X; escribir 'orbita'; tecla 66; tecla $A; foto 52e-ficha 2; tecla $A; foto 52f-ppsspp-real 12
 anota "Delante: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | tr -s ' ')"
 adb shell am force-stop org.ppsspp.ppsspp; abrir; sleep 4; inicio
 fallos 1
@@ -90,9 +90,9 @@ veces 5 $START; foto 62-doble-inicio 5
 tecla $DER $DER; foto 63-doble-mando 2
 tecla $A $DER $A; foto 64-doble-ficha 3
 # Intercambiar pantallas está en el menú rápido
-tecla $B $B $SEL; tecla $ABAJO $ABAJO $ABAJO $DER; foto 65-doble-intercambio 3; tecla $IZQ $B
+tecla $B $B $START; tecla $ABAJO $ABAJO $ABAJO $DER; foto 65-doble-intercambio 3; tecla $IZQ $B
 abre_ajuste 0; foto 66-doble-ajustes 3
-inicio; tecla $PAG; veces 8 $DER; tecla $A $A; adb logcat -c; tecla $START; foto 67-doble-jugando 4
+inicio; tecla $PAG; veces 8 $DER; tecla $A $A; adb logcat -c; tecla $A; foto 67-doble-jugando 4
 adb logcat -d -s FALSO:I | sed 's/.*FALSO *: //' > $S/lanzado-doble.txt
 adb shell input -d 0 keyevent 4; sleep 5; foto 68-doble-vuelta 1
 inicio; tecla $R1 $R1 $R1 $R1 $R1; escribir 'orb'; foto 69-doble-buscar 2

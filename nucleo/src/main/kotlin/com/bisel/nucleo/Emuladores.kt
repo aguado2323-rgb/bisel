@@ -26,6 +26,7 @@ object Emuladores {
             accion = o.texto("accion") ?: "android.intent.action.VIEW",
             entrega = Entrega.valueOf((o.texto("entrega") ?: "uri").uppercase()),
             extra = o.texto("extra"),
+            tipo = o.texto("tipo"),
             dosPantallas = (o["dosPantallas"] as? JsonPrimitive)?.booleanOrNull ?: false,
             nucleos = (o["nucleos"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.content } ?: emptyMap(),
             extensiones = o.lista("extensiones").toSet(),
@@ -76,7 +77,7 @@ object Emuladores {
         val e = instalado.emulador
         val ruta = juego.ruta
         return when (e.entrega) {
-            Entrega.URI -> Orden(instalado.paquete, e.actividad, e.accion, e.fijos, ruta, e.extra)
+            Entrega.URI -> Orden(instalado.paquete, e.actividad, e.accion, e.fijos, ruta, e.extra, e.tipo)
             Entrega.RUTA -> Orden(instalado.paquete, e.actividad, e.accion, e.fijos + ((e.extra ?: "path") to ruta), null, null)
             Entrega.TIENDA -> {
                 val numero = JuegosPc.numero(leer(ruta)) ?: error("${juego.nombreArchivo} no contiene el número del juego")

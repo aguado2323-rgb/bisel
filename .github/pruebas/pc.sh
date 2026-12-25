@@ -27,18 +27,18 @@ adb shell "mkdir -p /sdcard/Documents/GameNative/juegos /sdcard/Documents/droidd
 falso() { adb logcat -d -s FALSO:I | sed 's/.*FALSO *: //' | tail -${1:-9} | tr '\n' ';'; adb logcat -c; }
 sin_asistente; sleep 6
 seccion() { inicio; for _ in $(seq 1 $1); do tecla $R1; done; sleep .8; }
-seccion 1; foto p01-pc 2; tecla $ABAJO; foto p02-pc-anadir 1; tecla $A; sleep 25; foto p03-pc-encontrados 2; tecla $ARRIBA; foto p04-pc-juego 3; tecla $A; foto p05-pc-ficha 3; adb logcat -c; tecla $START; sleep 6; anota "PC: $(falso)"; abrir; sleep 2
-adb shell am force-stop com.droiddeck.launcher; seccion 1; tecla $ARRIBA; veces 6 $DER; foto p06-pc-otro 2; adb logcat -c; tecla $START; sleep 6; anota "PC, otro: $(falso)"; abrir; sleep 2
+seccion 1; foto p01-pc 2; tecla $ABAJO; foto p02-pc-anadir 1; tecla $A; sleep 25; foto p03-pc-encontrados 2; tecla $ARRIBA; foto p04-pc-juego 3; tecla $A; foto p05-pc-ficha 3; adb logcat -c; tecla $A; sleep 6; anota "PC: $(falso)"; abrir; sleep 2
+adb shell am force-stop com.droiddeck.launcher; seccion 1; tecla $ARRIBA; veces 6 $DER; foto p06-pc-otro 2; adb logcat -c; jugar; sleep 6; anota "PC, otro: $(falso)"; abrir; sleep 2
 seccion 2; foto p10-streaming 2; tecla $A; sleep 16; foto p11-pc-hallado 1; tecla $DER; tecla $A; sleep 1; escribir ana; tecla $START; sleep 1; escribir 'clave-1'; tecla $START; sleep 10; foto p12-streaming-juegos 3; tecla $ARRIBA; foto p13-streaming-juego 3
-anota "Archivos: $(adb shell ls $R/streaming | tr '\n' ' ')"; adb logcat -c; tecla $START; sleep 6; anota "Streaming: $(falso 11)"; abrir; sleep 2
-seccion 2; tecla $ABAJO; foto p14-equipo 2; adb logcat -c; tecla $A; sleep 4; anota "Abrir PC: $(falso)"; abrir; sleep 1; seccion 2; tecla $ABAJO; tecla $Y; foto p15-equipo-opciones 1.5
+anota "Archivos: $(adb shell ls $R/streaming | tr '\n' ' ')"; adb logcat -c; jugar; sleep 6; anota "Streaming: $(falso 11)"; abrir; sleep 2
+seccion 2; tecla $ABAJO; tecla $IZQ $IZQ; foto p14-equipo 2; adb logcat -c; tecla $A; sleep 4; anota "Abrir PC: $(falso)"; abrir; sleep 1; seccion 2; tecla $ABAJO; tecla $IZQ $IZQ; tecla $Y; foto p15-equipo-opciones 1.5
 # PS5
 seccion 3; foto p20-ps5 2; abre_ajuste 8; tecla $DER; foto p20b-ajustes 1; veces 2 $ABAJO; tecla $A; foto p21-ps5-ajustes 1.5; veces 8 $ABAJO; tecla $A; sleep 1; escribir 'Salon'; tecla $START; sleep 1; escribir '10.0.2.2'; tecla $START; sleep 2; seccion 3; sleep 3; foto p22-ps5-jugando 2
-tecla $DER; tecla $A; foto p23-widgets 2; tecla $A; sleep 3; foto p24-permiso 1; adb shell appwidget grantbind --package $P --user 0; tecla $B; sleep 1; seccion 3; tecla $DER; tecla $A; sleep 1; tecla $A; sleep 4; foto p25-nombre 1; escribir 'Astro Bot'; tecla $START; sleep 12; seccion 3; foto p26-ps5-juego 3
-tecla $ARRIBA; adb logcat -c; tecla $START; sleep 6; anota "Widget: $(falso)"; abrir; sleep 2
+tecla $ABAJO $ABAJO $ARRIBA $IZQ $IZQ $IZQ $DER; foto p22b 1; tecla $A; foto p23-widgets 2; tecla $A; sleep 3; foto p24-permiso 1; adb shell appwidget grantbind --package $P --user 0; tecla $B; sleep 1; seccion 3; tecla $IZQ $IZQ $IZQ $DER; tecla $A; sleep 1; tecla $A; sleep 4; foto p25-nombre 1; escribir 'Astro Bot'; tecla $START; sleep 12; seccion 3; foto p26-ps5-juego 3
+tecla $ARRIBA; adb logcat -c; jugar; sleep 6; anota "Widget: $(falso)"; abrir; sleep 2
 # Menú rápido y pantallas
-adb shell appops set $P WRITE_SETTINGS allow; inicio; tecla $SEL; foto p30-rapido 1; tecla $ABAJO; tecla $IZQ $IZQ $IZQ; foto p31-brillo 1; anota "Brillo: $(adb shell settings get system screen_brightness)"; tecla $B
-adb shell settings put global overlay_display_devices "1240x1080/320"; sleep 4; abrir; sleep 3; inicio; foto p40-doble 2; tecla $SEL; foto p41-doble-rapido 1.5; veces 3 $ABAJO; tecla $IZQ $IZQ; foto p42-brillo-abajo 1; tecla $B
-adb shell input keyevent --longpress $SEL; foto p43-tras-mantener 2; tecla 107; foto p44-cambiadas 2; tecla 107; foto p45-vuelta 2
+adb shell appops set $P WRITE_SETTINGS allow; inicio; tecla $START; foto p30-rapido 1; tecla $ABAJO; tecla $IZQ $IZQ $IZQ; foto p31-brillo 1; anota "Brillo: $(adb shell settings get system screen_brightness)"; tecla $B
+adb shell settings put global overlay_display_devices "1240x1080/320"; sleep 4; abrir; sleep 3; inicio; foto p40-doble 2; tecla $START; foto p41-doble-rapido 1.5; veces 3 $ABAJO; tecla $IZQ $IZQ; foto p42-brillo-abajo 1; tecla $B
+tecla $SEL; foto p44-cambiadas 2; tecla $SEL; foto p45-vuelta 2
 seccion 2; tecla $ABAJO; foto p46-doble-streaming 3; seccion 3; foto p47-doble-ps5 3
 kill $AN; adb shell settings put global overlay_display_devices none; fallos 1; anota "Cierres: $(grep -c 'Process: com.bisel' $S/fallos-pc-1.txt)"

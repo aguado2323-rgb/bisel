@@ -333,7 +333,10 @@ class Estado(
     val enAsistente: Boolean get() = vista is Vista.Asistente || pila.firstOrNull() is Vista.Asistente
 
     /** Ajustes con una pantalla: las secciones a la izquierda y la que se está viendo, a la derecha. */
-    fun enDosPaneles(v: Vista): Boolean = !doble && !enAsistente && (v == AJUSTES || Paginas.seccionDe(v) != null)
+    fun enDosPaneles(v: Vista): Boolean = (!doble || sesion == null) && !enAsistente && (v == AJUSTES || Paginas.seccionDe(v) != null)
+
+    /** Con dos pantallas, los ajustes van en la grande y la pequeña enseña cómo queda. */
+    val ajustesArriba: Boolean get() = doble && enDosPaneles(vista)
 
     val doble: Boolean get() = segunda != null && ajustes.dosPantallas
 
@@ -635,11 +638,10 @@ class Estado(
         }
         is Vista.Carpeta -> listOf(rejillaJuegos(listaJuegos(v).size, v.categoria))
         is Vista.Ficha -> juegoDe(v)?.let { j ->
-            val e = if (j.remoto != null) 0 else emuladores(j).size
             val n = accionesFicha(j).size
             // Con una pantalla, los botones van en fila y el emulador se cambia en Opciones. Con dos hay sitio para todo.
             if (!doble) listOf(Zona(Z_ACCIONES, n, n))
-            else listOf(Zona(Z_ACCIONES, 1, 1), Zona(Z_MAS, n - 1, if (n > 5) 3 else (n - 1).coerceAtLeast(1), if (n > 5) 2 else 1), Zona(Z_EMULADORES, e, 1, e.coerceIn(1, 3)), Zona(Z_PANTALLA, if (j.remoto == null) Destino.entries.size else 0, Destino.entries.size))
+            else listOf(Zona(Z_ACCIONES, 1, 1), Zona(Z_MAS, n - 1, if (n > 5) 3 else (n - 1).coerceAtLeast(1), if (n > 5) 2 else 1), Zona(Z_VALORES, valoresFicha(j).size, 1, valoresFicha(j).size.coerceAtLeast(1)))
         } ?: emptyList()
         is Vista.Logros -> listOf(Zona(Z_LOGROS, biblioteca.progreso[v.juego]?.logros?.size ?: 0, 1, 6))
         is Vista.Imagenes -> {
@@ -663,7 +665,10 @@ class Estado(
 
     private fun fila(nombre: String, total: Int) = Zona(nombre, total, total.coerceAtLeast(1), 1, Desplazamiento.HORIZONTAL)
 
-    private fun rejillaApps(total: Int, filas: Int) = Zona(Z_APPS, total, if (doble) 5 else 8, filas, ajustes.desplazamiento)
+    /** Las listas están en la pantalla pequeña. Con las pantallas cambiadas hay casi el doble de ancho. */
+    private val chica: Boolean get() = doble && (sesion?.let { it.pantalla == Display.DEFAULT_DISPLAY } ?: !ajustes.intercambiar)
+
+    private fun rejillaApps(total: Int, filas: Int) = Zona(Z_APPS, total, if (chica) 5 else 8, filas, ajustes.desplazamiento)
 
     /** El inicio de Escaparate son dos filas que se deslizan, salvo que se hayan fijado filas o columnas. */
     val enCintas: Boolean get() = ajustes.tema == Tema.ESCAPARATE && when (ajustes.consolasEn) {
@@ -680,7 +685,7 @@ class Estado(
     private fun filasPara(columnas: Int, forma: Float): Int {
         // En las listas, hasta dos columnas siguen siendo renglones. A partir de ahí el nombre no cabe y se pasa a casillas.
         if (ajustes.tema == Tema.TIPOGRAFICO || ajustes.tema == Tema.CARTEL && columnas <= 2) return (7f * 100 / ajustes.letra.coerceAtLeast(100)).roundToInt()
-        val (ancho, alto) = if (doble) 532 to 350 else when (ajustes.tema) { Tema.CARTEL -> 372 to 400; Tema.VITRINA -> 572 to 350; Tema.PANORAMICO -> 880 to 262; else -> 880 to 270 }
+        val (ancho, alto) = if (chica) 532 to 400 else if (doble) 880 to 420 else when (ajustes.tema) { Tema.CARTEL -> 372 to 400; Tema.VITRINA -> 572 to 350; Tema.PANORAMICO -> 880 to 262; else -> 880 to 270 }
         val casilla = (ancho.toFloat() / columnas - 12) / forma + if (ajustes.titulosVisibles || ajustes.tema == Tema.PANORAMICO) 30 else 8
         return (alto / casilla).roundToInt().coerceIn(1, 8)
     }
@@ -688,15 +693,15 @@ class Estado(
     private fun rejillaConsolas(): Zona {
         if (enCintas) return fila(Z_CONSOLAS, carpetas.size)
         val (c, f) = when (ajustes.tema) {
-            Tema.ESCAPARATE -> if (doble) 4 to 2 else 8 to 1
+            Tema.ESCAPARATE -> if (chica) 4 to 2 else 8 to 1
             Tema.VITRINA -> 1 to 1
             Tema.CARTEL -> 1 to 8
-            Tema.PANORAMICO -> if (doble) 3 to 3 else 4 to 2
-            Tema.TIPOGRAFICO -> if (doble) 2 to 4 else 1 to 8
+            Tema.PANORAMICO -> if (chica) 3 to 3 else 4 to 2
+            Tema.TIPOGRAFICO -> if (chica) 2 to 4 else 1 to 8
         }
         // Con menos de tres, en la pantalla de abajo cada consola ocuparía una tira entera.
-        val columnas = ajustes.columnasConsolas.siNo(c).let { if (enCuadros) it.coerceAtLeast(if (doble) 3 else 5) else it }
-        if (enCuadros) return Zona(Z_CONSOLAS, carpetas.size, columnas, ((if (doble) 225f else 170f) / ((if (doble) 532f else 880f) / columnas)).toInt().coerceAtLeast(1), ajustes.desplazamiento)
+        val columnas = ajustes.columnasConsolas.siNo(c).let { if (enCuadros) it.coerceAtLeast(if (chica) 3 else 5) else it }
+        if (enCuadros) return Zona(Z_CONSOLAS, carpetas.size, columnas, ((if (chica) 280f else if (doble) 300f else 170f) / ((if (chica) 532f else 880f) / columnas)).toInt().coerceAtLeast(1), ajustes.desplazamiento)
         return Zona(Z_CONSOLAS, carpetas.size, columnas, ajustes.filasConsolas.siNo(if (columnas == c) f else filasPara(columnas, if (ajustes.tema == Tema.PANORAMICO) 1.6f else .9f)), ajustes.desplazamiento)
     }
 
@@ -706,11 +711,12 @@ class Estado(
         val ancha = forma > 1.2f
         fun caben(ancho: Int, alto: Int) = (ancho / (alto * forma)).roundToInt().coerceIn(2, 10)
         val (c, f) = when (ajustes.tema) {
-            Tema.ESCAPARATE -> if (doble) (if (ancha) 3 to 3 else caben(532, 176) to 2) else (if (ancha) 5 else caben(880, 124)) to 2
-            Tema.VITRINA -> if (ancha) 3 to 3 else caben(if (doble) 532 else 572, 180) to 2
+            Tema.ESCAPARATE -> if (chica) (if (ancha) 3 to 3 else if (forma > .9f) caben(532, 138) to 3 else caben(532, 196) to 2) else if (doble) (if (ancha) 5 to 3 else if (forma > .9f) caben(880, 134) to 3 else caben(880, 190) to 2) else (if (ancha) 5 else caben(880, 124)) to 2
+            Tema.VITRINA -> if (ancha) 3 to 3 else caben(if (chica) 532 else 572, 180) to 2
             Tema.CARTEL, Tema.TIPOGRAFICO -> 1 to 8
-            Tema.PANORAMICO -> if (doble) 3 to 3 else 4 to 2
+            Tema.PANORAMICO -> if (chica) 3 to 3 else 4 to 2
         }
+        if (ajustes.enLista(categoria) && ajustes.tema != Tema.CARTEL && ajustes.tema != Tema.TIPOGRAFICO) return Zona(Z_JUEGOS, total, 1, ((if (doble) 8f else if (ajustes.tema == Tema.PANORAMICO || ajustes.tema == Tema.ESCAPARATE) 5f else 7f) * 100 / ajustes.letra.coerceAtLeast(100)).roundToInt(), ajustes.desplazamiento)
         val propia = ajustes.rejillaConsola[categoria]
         val columnas = (propia?.getOrNull(0) ?: ajustes.columnasJuegos).siNo(c)
         return Zona(Z_JUEGOS, total, columnas, (propia?.getOrNull(1) ?: ajustes.filasJuegos).siNo(if (columnas == c) f else filasPara(columnas, if (ajustes.tema == Tema.PANORAMICO) 1.9f else forma)), ajustes.desplazamiento)
@@ -796,6 +802,10 @@ class Estado(
             // Y la izquierda vuelve a la columna de la que se viene.
             if (d == Direccion.IZQUIERDA && enDosPaneles(vista) && vista != AJUSTES && pila.isNotEmpty()) { if (!repetida) volver(); return }
             return tope(d, repetida)
+        }
+        if (z.getOrNull(antes.zona)?.nombre == Z_VALORES && (d == Direccion.IZQUIERDA || d == Direccion.DERECHA)) {
+            if (!repetida) { juegoFicha?.let { valoresFicha(it).getOrNull(antes.indice) }?.cambiar?.invoke(if (d == Direccion.DERECHA) 1 else -1); sonar(Toque.MOVER) }
+            return
         }
         var ahora = antes.mover(d, z)
         if (ahora == antes) return tope(d, repetida)
@@ -911,6 +921,9 @@ class Estado(
         if (directo || repetido) aceptar()
     }
 
+    /** Start puede ser dos cosas aquí: pulsado, el menú; mantenido, jugar. */
+    fun conJugar(): Boolean = abriendo == null && dialogo == null && !rapido && Botones.de(this).let { Boton.JUGAR in it }
+
     /** Un botón del mando. Primero lo que esté encima de todo: una pregunta o el menú rápido. */
     fun pulsar(b: Boton) {
         if (abriendo != null) return
@@ -920,7 +933,8 @@ class Estado(
         }
         if (rapido) return when (b) {
             Boton.A -> tocarRapido(enRapido)
-            Boton.B, Boton.SELECT -> { sonar(Toque.VOLVER); rapido = false }
+            Boton.B, Boton.START -> { sonar(Toque.VOLVER); rapido = false }
+            Boton.SELECT -> if (segunda != null) { rapido = false; cambiarPantallas() } else { sonar(Toque.VOLVER); rapido = false }
             else -> sonar(Toque.TOPE)
         }
         (Botones.de(this)[b] ?: return sonar(Toque.TOPE)).orden()
@@ -1207,8 +1221,7 @@ class Estado(
             Z_APPS -> appsDe(vista).getOrNull(i)?.let(::abrirApp)
             Z_EQUIPOS -> fichasDe(vista).getOrNull(i)?.orden?.invoke()
             Z_ACCIONES, Z_MAS -> juegoFicha?.let { j -> accionesFicha(j).getOrNull(if (zona == Z_MAS) i + 1 else i)?.orden?.invoke() }
-            Z_EMULADORES -> juegoFicha?.let { j -> emuladores(j).getOrNull(i)?.let { elegirEmulador(j, it) } }
-            Z_PANTALLA -> juegoFicha?.let { j -> cambiar { copy(destinoJuego = destinoJuego + (j.id to Destino.entries[i])) } }
+            Z_VALORES -> juegoFicha?.let { j -> valoresFicha(j).getOrNull(i)?.cambiar?.invoke(1) }
             Z_ARTES -> if (hallazgos.isNotEmpty()) mover(Direccion.ABAJO)
             Z_OPCIONES -> hallazgos.getOrNull(i)?.let(::ponerImagen)
             Z_PIE -> (vista as? Vista.Imagenes)?.let { v -> pieImagenes(v, i) }
@@ -1298,6 +1311,17 @@ class Estado(
 
     /** Un botón de la ficha. */
     class AccionFicha(val texto: String, val detalle: String = "", val avance: Float? = null, val activa: Boolean = false, val orden: () -> Unit)
+
+    /** Lo que se cambia en la propia ficha con dos pantallas, a izquierda y derecha. */
+    class ValorFicha(val nombre: String, val valor: String, val nota: String = "", val cambiar: (Int) -> Unit)
+
+    fun valoresFicha(j: Juego): List<ValorFicha> = if (j.remoto != null) emptyList() else buildList {
+        val lista = emuladores(j)
+        val puesto = emulador(j)
+        if (lista.size > 1 && puesto != null) add(ValorFicha("Jugar con", nombre(puesto), when (puesto.paquete) { ajustes.emuladorJuego[j.id] -> "Solo este juego"; ajustes.emuladorConsola[j.consola] -> "El habitual"; else -> "" }) { p -> elegirEmulador(j, lista[(lista.indexOf(puesto) + p).mod(lista.size)]) })
+        val d = destino(j)
+        add(ValorFicha("Pantalla", when (d) { Destino.AUTOMATICO -> "Automática"; Destino.ARRIBA -> "Arriba"; Destino.ABAJO -> "Abajo" }) { p -> cambiar { copy(destinoJuego = destinoJuego + (j.id to Destino.entries[(d.ordinal + p).mod(Destino.entries.size)])) } })
+    }
 
     /** El primero es el grande: jugar, descargar o instalar lo que falta. */
     fun accionesFicha(j: Juego): List<AccionFicha> = buildList {
@@ -1429,6 +1453,12 @@ class Estado(
     val vieneDeFicha: Boolean get() = pila.lastOrNull() is Vista.Ficha
 
     fun intercambiar() = cambiar { copy(intercambiar = !intercambiar) }
+
+    /** De carátulas a lista y al revés, solo en esta consola. */
+    fun cambiarVista(consola: String) = cambiar {
+        val nueva = if (enLista(consola)) VistaJuegos.CUADRICULA else VistaJuegos.LISTA
+        copy(vistaConsola = if (nueva == vistaJuegos) vistaConsola - consola else vistaConsola + (consola to nueva))
+    }
 
     fun ponerRejilla(consola: String, columnas: Int? = null, filas: Int? = null) = cambiar {
         val a = rejillaConsola[consola] ?: listOf(columnasJuegos, filasJuegos)
@@ -2516,6 +2546,7 @@ class Estado(
         almacen.guardar(ajustes)
         gustos()
         recolocar()
+        if (!antes.conIconos && ajustes.conIconos && ajustes.caratulasSolas) completarImagenes(Busqueda.FALTAN)
         if (antes.dosPantallas != ajustes.dosPantallas) revisarPantallas?.invoke()
         if (antes.imagenConsolas != ajustes.imagenConsolas || (!antes.logos && ajustes.logos)) biblioteca.completarConsolas(juegos, ajustes)
     }
@@ -2560,8 +2591,7 @@ class Estado(
         const val Z_APPS = "apps"
         const val Z_PC = "pc"
         const val Z_ACCIONES = "acciones"
-        const val Z_EMULADORES = "emuladores"
-        const val Z_PANTALLA = "pantalla"
+        const val Z_VALORES = "valores"
         const val Z_MAS = "mas"
         const val Z_LOGROS = "logros"
         const val Z_ARTES = "artes"

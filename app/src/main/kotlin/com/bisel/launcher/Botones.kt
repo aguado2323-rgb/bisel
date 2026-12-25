@@ -2,7 +2,7 @@ package com.bisel.launcher
 
 import com.bisel.launcher.Estado.Companion as Z
 
-enum class Boton(val rotulo: String) { A("A"), B("B"), X("X"), Y("Y"), START("Start"), SELECT("Select"), L1("L1"), R1("R1"), L2("L2"), R2("R2") }
+enum class Boton(val rotulo: String) { A("A"), B("B"), X("X"), Y("Y"), START("Start"), SELECT("Select"), /** Start sin soltar. */ JUGAR("Mantén Start"), L1("L1"), R1("R1"), L2("L2"), R2("R2") }
 
 /** Lo que hace un botón ahora mismo. Sin [texto] lo hace, pero la línea de ayuda no lo cuenta. */
 class Accion(val texto: String, val orden: () -> Unit)
@@ -11,8 +11,8 @@ class Accion(val texto: String, val orden: () -> Unit)
  * Qué hace cada botón en cada sitio. El mando obedece a esta tabla y la línea de ayuda la lee, así que lo
  * que se anuncia y lo que ocurre no pueden ser cosas distintas.
  *
- * A abre, B vuelve, Start juega, Y abre las opciones, X marca favorito o sugiere, Select saca el menú
- * rápido, L1 y R1 cambian de sección y L2 y R2 saltan de letra.
+ * A abre, B vuelve, Start saca el menú rápido y, si se mantiene, juega. Y abre las opciones, X marca favorito
+ * o sugiere, Select cambia las pantallas de sitio, L1 y R1 cambian de sección y L2 y R2 saltan de letra.
  */
 object Botones {
     fun de(e: Estado, v: Vista = e.vista): Map<Boton, Accion> = buildMap {
@@ -20,7 +20,8 @@ object Botones {
         fun letras() { pon(Boton.L2, "") { e.saltarLetra(-1) }; pon(Boton.R2, "Letra") { e.saltarLetra(1) } }
         fun volver(texto: String = "Volver") = pon(Boton.B, texto, e::volver)
         if (v !is Vista.Asistente && !e.enAsistente) {
-            pon(Boton.SELECT, "Menú", e::abrirRapido)
+            pon(Boton.START, "Menú", e::abrirRapido)
+            if (e.segunda != null) pon(Boton.SELECT, "Cambiar pantallas", e::cambiarPantallas) else pon(Boton.SELECT, "", e::abrirRapido)
             pon(Boton.L1, "") { e.pestana(-1) }
             pon(Boton.R1, "") { e.pestana(1) }
         }
@@ -31,7 +32,7 @@ object Botones {
                     "" -> if (v == Vista.Inicio && !e.buscando && e.todas.isEmpty()) pon(Boton.A, if (e.acceso) "Elegir carpeta" else "Dar permiso", e::aceptar)
                     Z.Z_CONSOLAS, Z.Z_FICHAS -> e.carpetas.getOrNull(i)?.let { k ->
                         pon(Boton.A, if (zona == Z.Z_FICHAS) "Ver sus juegos" else "Abrir", e::aceptar)
-                        k.juegos.filter { it.id in e.ajustes.historial && it.remoto == null }.maxByOrNull { e.ajustes.historial[it.id]?.ultima ?: 0 }?.let { j -> pon(Boton.START, "Seguir con " + j.titulo.let { t -> if (t.length > 22) t.take(20).trimEnd() + "…" else t }) { e.jugar(j) } }
+                        k.juegos.filter { it.id in e.ajustes.historial && it.remoto == null }.maxByOrNull { e.ajustes.historial[it.id]?.ultima ?: 0 }?.let { j -> pon(Boton.JUGAR, "Seguir con " + j.titulo.let { t -> if (t.length > 22) t.take(20).trimEnd() + "…" else t }) { e.jugar(j) } }
                         pon(Boton.X, "Sugerir juego") { e.ponme(k.id) }
                         pon(Boton.Y, "Opciones", e::opciones)
                     }
@@ -46,7 +47,7 @@ object Botones {
                     else -> e.juegoDestacado(v)?.let { j ->
                         val directo = e.juegaAlAceptar(zona, j)
                         pon(Boton.A, if (directo) e.verboJugar(j) else "Abrir", e::aceptar)
-                        if (!directo) pon(Boton.START, e.verboJugar(j)) { e.jugar(j) }
+                        if (!directo) pon(Boton.JUGAR, e.verboJugar(j)) { e.jugar(j) }
                         pon(Boton.X, "Favorito") { e.marcarFavorito(j) }
                         pon(Boton.Y, "Opciones", e::opciones)
                     }
@@ -58,7 +59,7 @@ object Botones {
                 val j = e.juegoDe(v)
                 pon(Boton.A, "Elegir", e::aceptar)
                 if (j != null) {
-                    if (!e.descargando(j)) pon(Boton.START, e.verboJugar(j)) { e.jugar(j) }
+                    if (!e.descargando(j)) pon(Boton.JUGAR, e.verboJugar(j)) { e.jugar(j) }
                     pon(Boton.X, "Favorito") { e.marcarFavorito(j) }
                     pon(Boton.Y, "Opciones", e::opciones)
                 }
@@ -85,7 +86,7 @@ object Botones {
             is Vista.Info -> {
                 pon(Boton.A, "") { e.mover(com.bisel.nucleo.Direccion.ABAJO) }
                 e.juegoDe(v)?.let { j ->
-                    if (!e.descargando(j)) pon(Boton.START, e.verboJugar(j)) { e.jugar(j) }
+                    if (!e.descargando(j)) pon(Boton.JUGAR, e.verboJugar(j)) { e.jugar(j) }
                     pon(Boton.X, "Buscar datos") { e.buscarDatos(j) }
                     pon(Boton.Y, "Opciones", e::opciones)
                 }
@@ -98,7 +99,7 @@ object Botones {
                 pon(Boton.Y, "Espacio") { e.teclear(" ") }
                 pon(Boton.START, "Hecho", e::terminarEscritura)
                 // Un roce no debe tirar lo que se lleva escrito.
-                remove(Boton.L1); remove(Boton.R1); remove(Boton.SELECT)
+                remove(Boton.L1); remove(Boton.R1); remove(Boton.SELECT); remove(Boton.JUGAR)
                 volver("Cancelar")
             }
             is Vista.Asistente -> {
@@ -111,7 +112,7 @@ object Botones {
                 if (r != null && (r.abrir != null || r.cambiar != null)) pon(Boton.A, r.verbo ?: if (r.abrir != null) "Elegir" else "Cambiar", e::aceptar)
                 if (v == Z.PONME) {
                     pon(Boton.X, "Otro") { e.otra() }
-                    e.juegoDe(v)?.let { j -> pon(Boton.START, if (r?.verbo == e.verboJugar(j)) "" else e.verboJugar(j)) { e.jugar(j) } }
+                    e.juegoDe(v)?.let { j -> pon(Boton.JUGAR, if (r?.verbo == e.verboJugar(j)) "" else e.verboJugar(j)) { e.jugar(j) } }
                 }
                 if (v == Z.VISTA_JUEGO) { if (Consola.disponible) pon(Boton.B, "Volver al juego", e::volverAlJuego) } else volver()
             }

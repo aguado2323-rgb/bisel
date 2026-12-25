@@ -189,6 +189,8 @@ fun colores(a: Ajustes): Colores {
 
 val LocalColores = staticCompositionLocalOf { Oled }
 val LocalAjustes = staticCompositionLocalOf { Ajustes() }
+/** Se está dibujando en la pantalla grande, de 960 puntos, y no en la pequeña. */
+val LocalGrande = staticCompositionLocalOf { true }
 
 /** Redondeo según lo que haya elegido el usuario. */
 @Composable
@@ -492,10 +494,11 @@ private fun ArteDe(q: Cuadro, modifier: Modifier, contentScale: ContentScale, al
         else if (elegida != null) Imagenes(listOf(elegida), modifier, contentScale, false, 1f, alEstar, LocalAjustes.current.encuadre, q.foco) { }
         else {
             LaunchedEffect(Unit) { alEstar(true) }
-            BoxWithConstraints(modifier) {
+            if (LocalAjustes.current.fondoConsolas != com.bisel.launcher.FondoConsola.LOGO) BoxWithConstraints(modifier) {
+                val t = LocalAjustes.current.consolaTamano / 100f
                 val ancha = maxWidth > 700.dp
                 val baja = maxHeight < 200.dp
-                ConsolaGrande(q.consola, Modifier.align(BiasAlignment(if (ancha) q.lado * .92f else 0f, 0f)).padding(bottom = maxHeight * .22f).width(maxWidth * if (ancha) .46f else .7f).height(maxHeight * .72f), quieta = baja)
+                ConsolaGrande(q.consola, Modifier.align(BiasAlignment(if (ancha) q.lado * .92f else 0f, 0f)).padding(bottom = maxHeight * if (t > 1.1f) .1f else .22f).width(maxWidth * ((if (ancha) .46f else .7f) * t).coerceAtMost(1f)).height(maxHeight * (.72f * t).coerceAtMost(if (t > 1.1f) .9f else .78f)), quieta = baja)
             }
         }
     } else if (q.juego != null) {

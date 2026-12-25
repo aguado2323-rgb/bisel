@@ -102,8 +102,8 @@ class NucleoTest {
         assertEquals("/r/Uno.nsp", eden.archivoUri)
         assertTrue(eden.extras.isEmpty())
         val azahar = Emuladores.orden(Instalado(c.getValue("azahar"), "io.github.rfandango.azahar"), Juego("b", "Dos", "3ds", "/r/Dos.cci"))
-        assertEquals(mapOf("SelectedGame" to "/r/Dos.cci"), azahar.extras)
-        assertNull(azahar.archivoUri)
+        assertTrue(azahar.extras.isEmpty())
+        assertEquals("/r/Dos.cci" to "application/octet-stream", azahar.archivoUri to azahar.tipo)
         val retro = Emuladores.orden(Instalado(c.getValue("retroarch"), "com.retroarch.aarch64"), Juego("c", "Tres", "gba", "/r/Tres.gba"))
         assertEquals("/data/data/com.retroarch.aarch64/cores/mgba_libretro_android.so", retro.extras["LIBRETRO"])
     }

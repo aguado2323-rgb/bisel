@@ -90,7 +90,7 @@ class Sistema(val contexto: Context) {
         }
         orden.archivoUri?.let { ruta ->
             val uri: Uri = FileProvider.getUriForFile(contexto, contexto.packageName + ".archivos", File(ruta))
-            intent.data = uri
+            if (orden.tipo != null) intent.setDataAndType(uri, orden.tipo) else intent.data = uri
             intent.clipData = ClipData.newRawUri(null, uri)
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             contexto.grantUriPermission(orden.paquete, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)

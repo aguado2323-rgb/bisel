@@ -9,6 +9,8 @@ foto() { sleep "${2:-1.5}"; adb exec-out screencap -p > "$S/$1.png"; }
 tecla() { adb shell input keyevent "$@"; sleep 0.35; }
 veces() { adb shell input keyevent $(yes "$2" | head -n "$1" | tr '\n' ' '); sleep 0.35; }
 escribir() { adb shell input text "'$1'"; sleep 0.6; }
+# Start sin soltar: juega sin pasar por la ficha.
+jugar() { adb shell input keyevent --longpress 108; sleep 0.5; }
 abrir() { adb shell am start -W --display 0 -n $P/com.bisel.launcher.PrincipalActivity >/dev/null; }
 anota() { echo "$*" | tee -a $S/comprobaciones-$PARTE.txt; }
 api() { curl -s -u admin:Bisel-1234 -H 'Content-Type: application/json' "$@"; }

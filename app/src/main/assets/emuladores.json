@@ -32,7 +32,7 @@
     { "id": "ppsspp", "nombre": "PPSSPP", "consolas": ["psp"], "paquetes": ["org.ppsspp.ppsspp", "org.ppsspp.ppssppgold", "org.ppsspp.ppsspplegacy"], "actividad": "org.ppsspp.ppsspp.PpssppActivity", "entrega": "uri",
       "origenes": { "org.ppsspp.ppsspp": { "url": "https://www.ppsspp.org/download/", "tipo": "web", "apk": "/[0-9]+(?:_[0-9]+){1,2}/ppsspp\\.apk$" } },
       "partidas": { "rutas": ["PSP/SAVEDATA", "Android/data/{paquete}/files/PSP/SAVEDATA"], "cola": "PSP/SAVEDATA", "carpetas": ["{codigo}*"], "codigo": "sony" } },
-    { "id": "azahar", "nombre": "Azahar", "consolas": ["3ds"], "paquetes": ["io.github.rfandango.azahar", "io.github.rfandango.azahar*", "org.azahar_emu.azahar", "org.azahar_emu.*", "io.github.lime3ds.*"], "actividad": "org.citra.citra_emu.activities.EmulationActivity", "entrega": "ruta", "extra": "SelectedGame", "dosPantallas": true,
+    { "id": "azahar", "nombre": "Azahar", "consolas": ["3ds"], "paquetes": ["io.github.rfandango.azahar", "io.github.rfandango.azahar*", "org.azahar_emu.azahar", "org.azahar_emu.*", "io.github.lime3ds.*"], "actividad": "org.citra.citra_emu.activities.EmulationActivity", "entrega": "uri", "tipo": "application/octet-stream", "dosPantallas": true,
       "origenes": {
         "io.github.rfandango.azahar": { "url": "https://github.com/rfandango/azahar-rf" },
         "org.azahar_emu.azahar": { "url": "https://github.com/azahar-emu/azahar", "apk": "vanilla" }

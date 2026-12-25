@@ -292,7 +292,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     fun artes(a: Ajustes): Set<Arte> = buildSet {
         add(Arte.PORTADA); add(Arte.FONDO)
         if (a.logos || a.imagenJuegos == Arte.LOGO) add(Arte.LOGO)
-        if (a.imagenJuegos == Arte.ICONO) add(Arte.ICONO)
+        if (a.conIconos) add(Arte.ICONO)
     }
 
     private fun consulta(j: Juego, titulo: String, artes: Set<Arte>): Consulta {

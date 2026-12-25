@@ -135,7 +135,7 @@ object Paginas {
         "enpantalla" to mapOf("Ayuda de botones" to "Siempre a la vista"),
         "mosca" to mapOf("Enseñar la mosca" to "Aviso", "Imágenes y datos" to "De qué avisa"),
         "paquete" to mapOf("Elegir un archivo" to "Reconocer solo", "Todo son fondos" to "Decir qué contiene", "Quitar los sonidos del tema" to "Sonidos"),
-        "rejillas" to mapOf("Filas del inicio" to "Inicio", "Columnas de juegos" to "Cuadrícula", "Categorías" to "Qué aparece"),
+        "rejillas" to mapOf("Filas del inicio" to "Inicio", "Los juegos se ven en" to "Cuadrícula", "Categorías" to "Qué aparece"),
         "biblioteca" to mapOf("Añadir carpeta" to "Carpetas", "Orden" to "Juegos"),
         "fuentes" to mapOf("Buscar lo que falta" to "Buscar", "Parar la búsqueda" to "Buscar", "Regiones preferidas" to "Qué prefieres", "Buscar al añadir juegos" to "Automático"),
         "romm" to mapOf("Aprobar en el móvil" to "Conectar", "Actualizar catálogo" to "Catálogo", "Partidas" to "Partidas", "Desconectar" to "Cuenta"),
@@ -243,15 +243,19 @@ object Paginas {
                 Renglon("Dónde", a.logoSitio.nombre, if (e.segunda == null && a.tema != Tema.CARTEL && a.tema != Tema.PANORAMICO) "Con una sola pantalla, en este tema va siempre arriba: debajo están las listas." else if (a.tema == Tema.VITRINA || a.tema == Tema.TIPOGRAFICO) "Este tema no pone el arte detrás, así que tiene su propio sitio." else "Sobre el arte del juego o de la consola.", cambiar = { p -> e.cambiar { copy(logoSitio = logoSitio.gira(p, Sitio.entries)) } }),
                 Renglon("Tamaño del logo", "${a.logoTamano} %", repite = true, cambiar = { p -> e.cambiar { copy(logoTamano = (logoTamano + p * 10).coerceIn(Ajustes.LOGO)) } }),
                 Renglon("Placa detrás", siNo(a.logoPlaca), "Un recuadro liso, para que se lea sobre cualquier imagen. Sin ella se oscurece un poco el arte.", cambiar = { e.cambiar { copy(logoPlaca = !logoPlaca) } }),
-                Renglon("Datos debajo", siNo(a.logoDatos), "Cuánto has jugado o cuántos juegos hay.", cambiar = { e.cambiar { copy(logoDatos = !logoDatos) } })
+                Renglon("Datos debajo", siNo(a.logoDatos), "Cuánto has jugado o cuántos juegos hay.", cambiar = { e.cambiar { copy(logoDatos = !logoDatos) } }),
+                Renglon("En grande, de cada consola", a.fondoConsolas.nombre, "Para un hero a pantalla completa, ponte sobre la consola, pulsa Y, entra en Imágenes y elige Fondo. Ahí se puede buscar con otras palabras.", cambiar = { p -> e.cambiar { copy(fondoConsolas = fondoConsolas.gira(p, FondoConsola.entries)) } }),
+                Renglon("Tamaño de la consola", "${a.consolaTamano} %", "La foto que se ve en grande.", repite = true, cambiar = { p -> e.cambiar { copy(consolaTamano = (consolaTamano + p * 10).coerceIn(Ajustes.LOGO)) } }),
+                Renglon("Tamaño de su logo", "${a.consolaLogo} %", "El logo de la consola, aparte del de los juegos.", repite = true, cambiar = { p -> e.cambiar { copy(consolaLogo = (consolaLogo + p * 10).coerceIn(Ajustes.LOGO)) } })
             )
-            "enpantalla" -> listOf(
+            "enpantalla" -> listOfNotNull(
                 Renglon("Ayuda de botones", siNo(a.pistas), "La línea de abajo que dice qué hace cada botón.", cambiar = { e.cambiar { copy(pistas = !pistas) } }),
+                Renglon("Ayuda en las listas", siNo(a.pistasSiempre), "Con dos pantallas, también en el inicio, en las consolas y en la ficha. Sin ella, ese sitio es para las carátulas.", cambiar = { e.cambiar { copy(pistasSiempre = !pistasSiempre) } }).takeIf { a.pistas && e.segunda != null },
                 Renglon("Reloj", siNo(a.reloj), cambiar = { e.cambiar { copy(reloj = !reloj) } }),
                 Renglon("Batería", siNo(a.bateria), cambiar = { e.cambiar { copy(bateria = !bateria) } }),
                 Renglon("La mosca", if (a.mosca) "Sí" else "No", "El aviso pequeño que dice qué está haciendo Bisel y cuánto le falta.", abrir = ir(e, "mosca"))
             )
-            "mosca" -> listOf(Renglon("Enseñar la mosca", siNo(a.mosca), "Aunque la quites, todo sigue estando en Select, Actividad.", cambiar = { e.cambiar { copy(mosca = !mosca) } })) +
+            "mosca" -> listOf(Renglon("Enseñar la mosca", siNo(a.mosca), "Aunque la quites, todo sigue estando en Start, Actividad.", cambiar = { e.cambiar { copy(mosca = !mosca) } })) +
                 if (!a.mosca) emptyList() else Cosa.entries.map { c -> Renglon(c.nombre, siNo(c in a.moscaCosas), c.lema, cambiar = { e.cambiar { copy(moscaCosas = if (c in moscaCosas) moscaCosas - c else moscaCosas + c) } }) }
             "jugando" -> jugando(e)
             "alJugar" -> alJugar(e)
@@ -268,6 +272,7 @@ object Paginas {
             "rejillas" -> listOf(
                 Renglon("Filas del inicio", "${a.filasInicio.size + 2}", "Además de Seguir jugando y Consolas. En el tema Escaparate.", abrir = ir(e, "filasInicio")),
                 Renglon("Filtros en cada consola", siNo(a.filtros), "Todos, jugados, favoritos y sin empezar, con L2 y R2.", cambiar = { e.cambiar { copy(filtros = !filtros) } }),
+                Renglon("Los juegos se ven en", a.vistaJuegos.nombre, "La lista lleva el icono de cada juego. Para una sola consola, ponte encima y pulsa Y.", cambiar = { p -> e.cambiar { copy(vistaJuegos = vistaJuegos.gira(p, VistaJuegos.entries), vistaConsola = emptyMap()) } }).takeIf { a.tema != Tema.CARTEL && a.tema != Tema.TIPOGRAFICO },
                 Renglon("Columnas de juegos", auto(a.columnasJuegos), columnas, cambiar = { p -> e.cambiar { copy(columnasJuegos = vuelta(columnasJuegos, p)) } }),
                 Renglon("Filas de juegos", auto(a.filasJuegos), "El resto se alcanza desplazando.", cambiar = { p -> e.cambiar { copy(filasJuegos = vuelta(filasJuegos, p)) } }),
                 Renglon("Consolas en Escaparate", a.consolasEn.nombre, "En automático: una fila con una pantalla y cuadrados con dos.", cambiar = { p -> e.cambiar { copy(consolasEn = consolasEn.gira(p, Colocacion.entries)) } }),
@@ -410,7 +415,7 @@ object Paginas {
             "pantallas" -> buildList {
                 if (e.segunda != null) {
                     add(Renglon("Pantallas", if (a.dosPantallas) "Las dos" else "Solo una", "Con una sola, la otra queda libre para otra app.", cambiar = { e.cambiar { copy(dosPantallas = !dosPantallas) } }))
-                    if (a.dosPantallas) add(Renglon("Controles", if (a.intercambiar) "Arriba" else "Abajo", "En qué pantalla están las listas. Se cambia en cualquier momento manteniendo Select o pulsando el stick derecho.", cambiar = { e.cambiar { copy(intercambiar = !intercambiar) } }))
+                    if (a.dosPantallas) add(Renglon("Controles", if (a.intercambiar) "Arriba" else "Abajo", "En qué pantalla están las listas. Se cambia en cualquier momento con Select. Los ajustes y el menú rápido salen siempre en la grande.", cambiar = { e.cambiar { copy(intercambiar = !intercambiar) } }))
                 }
                 add(Renglon("Botones A y B", if (a.botonesCambiados) "B acepta" else "A acepta", "Cámbialo si tu consola los tiene al revés.", cambiar = { e.cambiar { copy(botonesCambiados = !botonesCambiados) } }))
                 add(Renglon("Escribir desde el móvil", siNo(a.escribirMovil), "Al escribir sale un código para abrir el teclado en tu móvil. Cómodo con las claves largas.", cambiar = { e.cambiar { copy(escribirMovil = !escribirMovil) } }))
@@ -560,7 +565,9 @@ object Paginas {
             if (a.encima != Encima.NO) {
                 if (!e.sistema.puedeEncima()) add(Renglon("Falta un permiso", "Dar", "Android tiene que dejar a Bisel mostrarse sobre otras apps.", principal = true, abrir = { e.ponerEncima(a.encima) }))
                 if (a.encima != Encima.FPS) add(Renglon("Qué datos", "${a.encimaDatos.size}", a.encimaDatos.sorted().joinToString(", ") { it.nombre.lowercase() }.replaceFirstChar { it.uppercase() }, abrir = ir(e, "datosJuego")))
-                add(Renglon("Rincón", a.encimaRincon.nombre, cambiar = { p -> e.cambiar { copy(encimaRincon = encimaRincon.gira(p, Rincon.entries)) } }))
+                add(Renglon("Rincón", if (a.encimaSitio.isEmpty()) a.encimaRincon.nombre else "Donde lo dejaste", cambiar = { p -> e.cambiar { copy(encimaRincon = if (encimaSitio.isEmpty()) encimaRincon.gira(p, Rincon.entries) else encimaRincon, encimaSitio = emptyList()) } }))
+                add(Renglon("Se toca", siNo(a.encimaTocable), "Mientras juegas, toca los datos para abrir sus opciones o arrástralos a otro sitio. Si dices que no, los toques pasan al juego.", cambiar = { e.cambiar { copy(encimaTocable = !encimaTocable) } }))
+                if (e.segunda != null) add(Renglon("En qué pantalla", if (a.encimaOtra) "En la otra" else "En la del juego", cambiar = { e.cambiar { copy(encimaOtra = !encimaOtra) } }))
                 add(Renglon("Tamaño", "${a.encimaTamano} %", repite = true, cambiar = { p -> e.cambiar { copy(encimaTamano = (encimaTamano + p * 10).coerceIn(70, 200)) } }))
                 add(Renglon("Fondo de los datos", if (a.encimaPlaca == 0) "No" else "${a.encimaPlaca} %", "Una placa negra detrás, más o menos transparente.", repite = true, cambiar = { p -> e.cambiar { copy(encimaPlaca = (encimaPlaca + p * 5).coerceIn(0, 100)) } }))
                 if (!Consola.disponible) add(Renglon("Sobre los FPS", "", "Las imágenes por segundo, la gráfica y el ventilador solo se pueden leer con el servicio de las consolas AYN. Aquí verás el resto."))
@@ -649,8 +656,9 @@ object Paginas {
                 val puesto = hay.firstOrNull { it.paquete == a.emuladorConsola[id] } ?: hay.firstOrNull()
                 if (puesto != null) add(Renglon("Emulador", e.nombre(puesto), "Con el que se abren sus juegos, salvo los que tengan uno propio.", cambiar = { d -> e.cambiar { copy(emuladorConsola = emuladorConsola + (id to puesto.gira(d, hay).paquete)) } }))
             }
-            add(Renglon("Columnas", auto(r?.get(0) ?: a.columnasJuegos), columnas, cambiar = { p -> e.ponerRejilla(id, columnas = vuelta(r?.get(0) ?: a.columnasJuegos, p)) }))
-            add(Renglon("Filas", auto(r?.get(1) ?: a.filasJuegos), cambiar = { p -> e.ponerRejilla(id, filas = vuelta(r?.get(1) ?: a.filasJuegos, p)) }))
+            if (a.tema != Tema.CARTEL && a.tema != Tema.TIPOGRAFICO) add(Renglon("Sus juegos se ven en", if (a.enLista(id)) VistaJuegos.LISTA.nombre else VistaJuegos.CUADRICULA.nombre, "La lista lleva el icono de cada juego.", cambiar = { e.cambiarVista(id) }))
+            if (!a.enLista(id) || a.tema == Tema.CARTEL || a.tema == Tema.TIPOGRAFICO) add(Renglon("Columnas", auto(r?.get(0) ?: a.columnasJuegos), columnas, cambiar = { p -> e.ponerRejilla(id, columnas = vuelta(r?.get(0) ?: a.columnasJuegos, p)) }))
+            if (!a.enLista(id) || a.tema == Tema.CARTEL || a.tema == Tema.TIPOGRAFICO) add(Renglon("Filas", auto(r?.get(1) ?: a.filasJuegos), cambiar = { p -> e.ponerRejilla(id, filas = vuelta(r?.get(1) ?: a.filasJuegos, p)) }))
             if (r != null) add(Renglon("Filas y columnas como las demás", "", "Olvida los valores propios de esta consola.", abrir = { e.cambiar { copy(rejillaConsola = rejillaConsola - id) } }))
             add(Renglon("Lugar en el inicio", "${e.todas.indexOfFirst { it.id == id } + 1} de ${e.todas.size}", "Izquierda la adelanta y derecha la atrasa.", cambiar = { p -> moverCategoria(e, id, p) }))
             add(Renglon("En el inicio", if (oculta) "Oculta" else "Visible", "Oculta, sus juegos siguen saliendo al buscar.", cambiar = { e.cambiar { copy(ocultas = if (oculta) ocultas - id else ocultas + id) } }))
@@ -896,7 +904,7 @@ object Paginas {
 
     private fun volumen(e: Estado) = Renglon("Volumen", "${e.volumen} %", repite = true, cambiar = { p -> e.ponerVolumen(e.volumen + p * 7) })
 
-    /** El menú de Select: lo que se necesita sin salir de donde se está. */
+    /** El menú de Start: lo que se necesita sin salir de donde se está. */
     fun rapido(e: Estado): List<Renglon> = vestir("rapido", rapidos(e))
 
     /** El de cada pantalla que tenga la consola, por el camino que esa consola permita. */
@@ -916,7 +924,7 @@ object Paginas {
     }
 
     private fun rapidos(e: Estado): List<Renglon> = buildList {
-        if (e.segunda != null && e.ajustes.dosPantallas) add(Renglon("Intercambiar pantallas", "", "También manteniendo Select o pulsando el stick derecho.", verbo = "Cambiar", abrir = { e.cambiarPantallas() }))
+        if (e.segunda != null && e.ajustes.dosPantallas) add(Renglon("Intercambiar pantallas", "", "También con Select.", verbo = "Cambiar", abrir = { e.cambiarPantallas() }))
         add(volumen(e))
         val c = controles(e).filter { it.cambiar != null }
         addAll(brillos(e)); addAll(c.filter { it.titulo in listOf("Rendimiento", "Ventilador") })
@@ -1106,7 +1114,7 @@ object Paginas {
         if (e.segunda != null) add(Paso("pantallas", "Dos pantallas", "Arriba se ve el arte del juego y abajo están las listas. Select las intercambia."))
         add(Paso("logros", "Logros y carátulas", "Son opcionales. Sin cuentas, Bisel usa RomM y las miniaturas de Libretro."))
         add(Paso("inicio", "Al encender", "Con Bisel como inicio, la consola arranca aquí con un vídeo corto."))
-        add(Paso("fin", "Listo", "Start abre el juego elegido. X elige con qué emulador. L1 y R1 cambian de sección."))
+        add(Paso("fin", "Listo", "A abre lo elegido y Start, el menú rápido. Si mantienes Start, juegas sin pasar por la ficha. L1 y R1 cambian de sección."))
     }
 
     fun siguiente(e: Estado, paso: Int) {

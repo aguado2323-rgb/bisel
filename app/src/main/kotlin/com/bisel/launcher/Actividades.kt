@@ -212,22 +212,23 @@ object Mando {
         KeyEvent.KEYCODE_BUTTON_L1 to Boton.L1, KeyEvent.KEYCODE_BUTTON_R1 to Boton.R1, KeyEvent.KEYCODE_BUTTON_L2 to Boton.L2, KeyEvent.KEYCODE_BUTTON_R2 to Boton.R2
     )
 
-    // Select abre el menú al soltarlo; si se mantiene, cambia las pantallas de sitio.
-    private var selectPendiente: Runnable? = null
+    // Start abre el menú al soltarlo; si se mantiene, juega.
+    private var startPendiente: Runnable? = null
 
-    private fun select(estado: Estado, e: KeyEvent): Boolean {
+    private fun start(estado: Estado, e: KeyEvent): Boolean {
+        fun jugar() { startPendiente?.let(reloj::removeCallbacks); startPendiente = null; estado.pulsar(Boton.JUGAR) }
         if (e.action == KeyEvent.ACTION_DOWN) {
-            if (e.repeatCount == 0) selectPendiente = Runnable { selectPendiente = null; estado.cambiarPantallas() }.also { reloj.postDelayed(it, 550) }
-        } else selectPendiente?.let { reloj.removeCallbacks(it); selectPendiente = null; if (!e.isCanceled) estado.pulsar(Boton.SELECT) }
+            if (e.repeatCount == 0) startPendiente = Runnable(::jugar).also { reloj.postDelayed(it, 550) } else if (e.isLongPress && startPendiente != null) jugar()
+        } else startPendiente?.let { reloj.removeCallbacks(it); startPendiente = null; if (!e.isCanceled) estado.pulsar(Boton.START) }
         return true
     }
 
     fun tecla(estado: Estado, e: KeyEvent): Boolean {
         val baja = e.action == KeyEvent.ACTION_DOWN
         if (!estado.video && estado.segunda != null && !estado.enAsistente) {
-            if (e.keyCode == KeyEvent.KEYCODE_BUTTON_SELECT) return select(estado, e)
             if (e.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR) { if (baja && e.repeatCount == 0) estado.cambiarPantallas(); return true }
         }
+        if (e.keyCode == KeyEvent.KEYCODE_BUTTON_START && !estado.video && (startPendiente != null || estado.conJugar())) return start(estado, e)
         if (estado.video) {
             // Cualquier botón salta el vídeo de bienvenida, menos los del volumen.
             if (e.keyCode == KeyEvent.KEYCODE_VOLUME_UP || e.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || e.keyCode == KeyEvent.KEYCODE_VOLUME_MUTE) return false

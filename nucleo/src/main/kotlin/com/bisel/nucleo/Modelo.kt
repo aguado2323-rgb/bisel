@@ -64,6 +64,8 @@ data class Emulador(
     val actividad: String? = null,
     val accion: String = "android.intent.action.VIEW",
     val entrega: Entrega = Entrega.URI,
+    /** Tipo con el que hay que mandar el archivo. Desde Android 13, lo que no cuadra con lo que declara la app no le llega. */
+    val tipo: String? = null,
     /** Nombre del extra que lleva la ruta o la URI. */
     val extra: String? = null,
     /** El emulador reparte por sí mismo la imagen entre las dos pantallas. */
@@ -98,5 +100,7 @@ data class Orden(
     /** Ruta del archivo que debe viajar como URI de contenido, si procede. */
     val archivoUri: String?,
     /** Extra que repite la URI como texto, si el emulador lo pide. */
-    val extraUri: String?
+    val extraUri: String?,
+    /** Tipo del archivo, si hay que decirlo. */
+    val tipo: String? = null
 )
