@@ -1,0 +1,178 @@
+package com.bisel.launcher
+
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentSender
+import android.content.pm.PackageInstaller
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.bisel.nucleo.Actualizar
+import com.bisel.nucleo.Emulador
+import com.bisel.nucleo.Origen
+import com.bisel.nucleo.Publicacion
+import com.bisel.nucleo.Red
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
+
+/** Una app que Bisel puede instalar o poner al día. */
+data class Gestionada(
+    val paquete: String,
+    val nombre: String,
+    val origen: Origen,
+    val consolas: List<String>,
+    val version: String?,
+    val instaladaEl: Long = 0,
+    val ultima: Publicacion? = null,
+    val fallo: String? = null,
+    val nueva: Boolean = false
+)
+
+/** Busca e instala versiones nuevas de los emuladores desde donde las publica cada proyecto. */
+class Actualizador(private val contexto: Context, private val ambito: CoroutineScope) {
+    var apps by mutableStateOf<List<Gestionada>>(emptyList())
+        private set
+    var buscando by mutableStateOf(false)
+        private set
+    /** Paquete y porcentaje de lo que se está descargando. */
+    var progreso by mutableStateOf<Pair<String, Int>?>(null)
+        private set
+    private var trabajo: Job? = null
+
+    val novedades: Int get() = apps.count { it.nueva }
+
+    /** Reconstruye la lista con lo instalado, conservando lo que ya se había averiguado. */
+    fun preparar(catalogo: List<Emulador>, otras: Map<String, Origen>, instaladas: List<AppInstalada>, a: Ajustes) {
+        val nombres = instaladas.associateBy { it.paquete }
+        val origenes = LinkedHashMap<String, Triple<String, Origen, List<String>>>()
+        catalogo.forEach { e -> e.origenes.forEach { (p, o) -> origenes[p] = Triple(nombres[p]?.nombre ?: nombreDe(e, p), o, e.consolas) } }
+        otras.forEach { (p, o) -> if (p in nombres || p == contexto.packageName) origenes.putIfAbsent(p, Triple(nombres[p]?.nombre ?: "Bisel", o, emptyList())) }
+        a.importadas.forEach { (p, o) -> if (o.tipo != Origen.Tipo.OBTAINIUM) origenes[p] = Triple(nombres[p]?.nombre ?: o.nombre, o.origen, origenes[p]?.third ?: emptyList()) }
+        val antes = apps.associateBy { it.paquete }
+        apps = origenes.map { (p, d) ->
+            val info = runCatching { contexto.packageManager.getPackageInfo(p, 0) }.getOrNull()
+            val vieja = antes[p]
+            Gestionada(p, d.first, d.second, d.third, info?.versionName ?: info?.let { "?" }, info?.lastUpdateTime ?: 0, vieja?.ultima, vieja?.fallo).marcar(a)
+        }.sortedWith(compareBy({ !it.nueva }, { it.version == null }, { it.nombre.lowercase() }))
+    }
+
+    private fun nombreDe(e: Emulador, paquete: String) = e.nombre + when { "nightly" in paquete -> " Nightly"; paquete.startsWith("io.github.rfandango") -> " RF"; "edenduo" in paquete -> " Duo"; else -> "" }
+
+    private fun Gestionada.marcar(a: Ajustes) =
+        copy(nueva = version != null && ultima != null && paquete !in a.fijadas && Actualizar.hayNueva(version, ultima, a.instaladas[paquete], instaladaEl))
+
+    fun buscar(a: Ajustes, solo: String? = null, alTerminar: () -> Unit = {}) {
+        if (trabajo?.isActive == true) return
+        trabajo = ambito.launch {
+            buscando = true
+            try {
+                val turno = Semaphore(4)
+                // GitHub deja 60 consultas por hora sin cuenta: solo se pregunta por lo instalado.
+                val hechas = apps.filter { if (solo != null) it.paquete == solo else it.version != null }.map { g ->
+                    async(Dispatchers.IO) { turno.withPermit { runCatching { Actualizar.ultima(g.origen, a.espera) }.fold({ g.copy(ultima = it, fallo = if (it == null) "No hay ninguna versión para esta consola" else null) }, { g.copy(fallo = it.message ?: "Sin respuesta") }) } }
+                }.awaitAll().associateBy { it.paquete }
+                apps = apps.map { g -> hechas[g.paquete]?.marcar(a) ?: g }.sortedWith(compareBy({ !it.nueva }, { it.version == null }, { it.nombre.lowercase() }))
+            } finally {
+                buscando = false
+            }
+            alTerminar()
+        }
+    }
+
+    fun puedeInstalar(): Boolean = contexto.packageManager.canRequestPackageInstalls()
+
+    fun pedirPermiso() {
+        contexto.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.fromParts("package", contexto.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** Descarga el APK y se lo entrega a Android, que pide confirmación la primera vez. */
+    fun instalar(g: Gestionada, espera: Int, avisar: (String) -> Unit, alInstalar: (String, String) -> Unit) {
+        if (progreso != null) return avisar("Espera a que termine la instalación anterior")
+        progreso = g.paquete to 0
+        ambito.launch {
+            val f = File(contexto.cacheDir, "apk/${g.paquete}.apk")
+            try {
+                val p = g.ultima ?: withContext(Dispatchers.IO) { Actualizar.ultima(g.origen, espera) } ?: throw java.io.IOException("No hay ninguna versión para esta consola")
+                withContext(Dispatchers.IO) {
+                    File(f.path + ".parte").delete()
+                    var antes = -1
+                    Red.descargar(p.paquete.url, f) { hecho, total ->
+                        val n = if (total > 0) (hecho * 100 / total).toInt() else 0
+                        if (n != antes) { antes = n; ambito.launch { if (progreso?.first == g.paquete) progreso = g.paquete to n } }
+                    }
+                    val info = contexto.packageManager.getPackageArchiveInfo(f.path, 0) ?: throw java.io.IOException("El archivo descargado no es una app")
+                    if (info.packageName != g.paquete) throw java.io.IOException("El archivo es de otra app (${info.packageName})")
+                    entregar(f, g.paquete)
+                }
+                ReceptorInstalacion.alTerminar[g.paquete] = { fallo -> if (fallo == null) { alInstalar(g.paquete, p.etiqueta); avisar("${g.nombre} instalado") } else avisar("${g.nombre}: $fallo") }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                avisar("${g.nombre}: ${e.message ?: "no se ha podido descargar"}")
+            } finally {
+                progreso = null
+                f.delete()
+            }
+        }
+    }
+
+    private fun entregar(f: File, paquete: String) {
+        val instalador = contexto.packageManager.packageInstaller
+        val datos = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(paquete)
+            setSize(f.length())
+            // Si la app la instaló Bisel, Android puede actualizarla sin preguntar.
+            setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        }
+        val id = instalador.createSession(datos)
+        instalador.openSession(id).use { s ->
+            s.openWrite("base.apk", 0, f.length()).use { salida -> f.inputStream().use { it.copyTo(salida, 256 * 1024) }; s.fsync(salida) }
+            s.commit(remitente(id))
+        }
+    }
+
+    private fun remitente(id: Int): IntentSender = PendingIntent.getBroadcast(
+        contexto, id, Intent(contexto, ReceptorInstalacion::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+    ).intentSender
+
+    /** Lo que Bisel no sabe leer (webs, F-Droid) se lo pasa a Obtainium. */
+    fun abrirEnObtainium(url: String): Boolean = runCatching {
+        contexto.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("obtainium://add/$url")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.isSuccess
+}
+
+class ReceptorInstalacion : BroadcastReceiver() {
+    override fun onReceive(contexto: Context, intent: Intent) {
+        val paquete = intent.getStringExtra(PackageInstaller.EXTRA_PACKAGE_NAME) ?: ""
+        when (val estado = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                val pregunta = intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) ?: return
+                runCatching { contexto.startActivity(pregunta.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
+            PackageInstaller.STATUS_SUCCESS -> alTerminar.remove(paquete)?.invoke(null)
+            else -> alTerminar.remove(paquete)?.invoke(
+                when (estado) {
+                    PackageInstaller.STATUS_FAILURE_ABORTED -> "instalación cancelada"
+                    PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "la versión instalada tiene otra firma. Desinstálala antes (haz copia de tus partidas)"
+                    PackageInstaller.STATUS_FAILURE_STORAGE -> "no hay sitio"
+                    else -> intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "Android no la ha aceptado"
+                }
+            )
+        }
+    }
+
+    companion object {
+        val alTerminar = HashMap<String, (String?) -> Unit>()
+    }
+}

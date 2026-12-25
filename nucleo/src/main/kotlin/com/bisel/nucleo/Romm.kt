@@ -1,0 +1,215 @@
+package com.bisel.nucleo
+
+import java.io.File
+import java.time.OffsetDateTime
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+/** Dónde está el servidor y cómo identificarse. [acceso] es el valor completo de la cabecera Authorization. */
+data class CuentaRomm(val url: String, val acceso: String)
+
+data class PlataformaRomm(val id: Int, val slug: String, val carpeta: String, val nombre: String, val juegos: Int) {
+    val consola: Consola? get() = Consolas.porCarpeta(carpeta) ?: Consolas.porCarpeta(slug) ?: Consolas.porCarpeta(nombre)
+}
+
+/** Lo que se sabe de un juego, venga de donde venga. Sirve igual para RomM que para los buscadores. */
+data class Datos(
+    val titulo: String? = null,
+    val portada: String? = null,
+    val fondo: String? = null,
+    val resumen: String? = null,
+    val ano: Int? = null,
+    val generos: List<String> = emptyList(),
+    val empresa: String? = null,
+    /** De 0 a 100. */
+    val nota: Int? = null,
+    /** Identificador en RetroAchievements. */
+    val logros: Int? = null,
+    val fuente: String? = null
+) {
+    /** Completa lo que falta aquí con lo que traiga [otros]. */
+    fun con(otros: Datos?): Datos = if (otros == null) this else Datos(
+        titulo ?: otros.titulo, portada ?: otros.portada, fondo ?: otros.fondo, resumen ?: otros.resumen, ano ?: otros.ano,
+        generos.ifEmpty { otros.generos }, empresa ?: otros.empresa, nota ?: otros.nota, logros ?: otros.logros, fuente ?: otros.fuente
+    )
+
+    val vacio: Boolean get() = portada == null && fondo == null && resumen == null && ano == null
+}
+
+data class JuegoRomm(
+    val id: Int,
+    val consola: String,
+    val archivo: String,
+    val titulo: String,
+    val tamano: Long,
+    /** Se compone de varios archivos y el servidor lo entrega en un .zip. */
+    val varios: Boolean,
+    val datos: Datos
+)
+
+data class PartidaRomm(val id: Int, val archivo: String, val tamano: Long, val fecha: Long, val emulador: String?, val ranura: String?)
+
+/** Cliente de RomM. Vale desde la versión 4, con usuario y contraseña o con código de emparejamiento. */
+class Romm(val cuenta: CuentaRomm) {
+    private val base = cuenta.url
+    private val cabeceras = mapOf("Authorization" to cuenta.acceso)
+
+    private fun pedir(ruta: String): JsonElement = Red.exigir("$base/api/$ruta", cabeceras = cabeceras, espera = 60_000).json
+
+    /** Comprueba que la identificación vale. Devuelve el nombre del usuario. */
+    fun usuario(): String = pedir("users/me").texto("username") ?: "usuario"
+
+    fun plataformas(): List<PlataformaRomm> = pedir("platforms").lista.mapNotNull { p ->
+        PlataformaRomm(
+            p.entero("id") ?: return@mapNotNull null, p.texto("slug") ?: "", p.texto("fs_slug") ?: p.texto("slug") ?: "",
+            p.texto("display_name") ?: p.texto("name") ?: "", p.entero("rom_count") ?: 0
+        )
+    }
+
+    fun juegos(plataforma: PlataformaRomm): List<JuegoRomm> {
+        val consola = plataforma.consola ?: return emptyList()
+        val salida = mutableListOf<JuegoRomm>()
+        val pagina = 250
+        while (true) {
+            // Las versiones antiguas usan platform_id y las nuevas platform_ids; cada una ignora la otra.
+            val r = pedir("roms?" + Red.consulta("platform_ids" to plataforma.id, "platform_id" to plataforma.id, "limit" to pagina, "offset" to salida.size, "order_by" to "name", "order_dir" to "asc"))
+            val lote = if (r is JsonArray) r else r.en("items").lista
+            salida += lote.mapNotNull { juego(it, consola) }
+            val total = r.entero("total") ?: salida.size
+            if (r is JsonArray || lote.isEmpty() || salida.size >= total || lote.size < pagina) return salida.distinctBy { it.id }
+        }
+    }
+
+    private fun juego(o: JsonElement, consola: Consola): JuegoRomm? {
+        val archivo = o.texto("fs_name") ?: o.texto("file_name") ?: return null
+        if (o.si("missing_from_fs") || o.si("is_physical") || o.si("is_metadata_only")) return null
+        val m = o.en("metadatum")
+        val fecha = m.largo("first_release_date") ?: o.largo("first_release_date")
+        return JuegoRomm(
+            id = o.entero("id") ?: return null,
+            consola = consola.id,
+            archivo = nombreSeguro(archivo),
+            titulo = o.texto("name") ?: Escaner.titulo(archivo.substringBeforeLast('.')),
+            tamano = o.largo("fs_size_bytes") ?: o.largo("file_size_bytes") ?: 0,
+            varios = o.si("has_multiple_files") || o.si("multi"),
+            datos = Datos(
+                titulo = o.texto("name"),
+                portada = recurso(o.texto("path_cover_large") ?: o.texto("path_cover_l")) ?: o.texto("url_cover")?.let(::completa),
+                fondo = o.textos("merged_screenshots").firstOrNull()?.let(::recurso),
+                resumen = o.texto("summary"),
+                ano = fecha?.let { ano(it) },
+                generos = m.textos("genres").ifEmpty { o.textos("genres") }.take(3),
+                empresa = (m.textos("developers") + m.textos("companies")).firstOrNull(),
+                nota = m.decimal("average_rating")?.toInt()?.takeIf { it in 1..100 },
+                logros = o.entero("ra_id"),
+                fuente = "romm"
+            )
+        )
+    }
+
+    private fun recurso(ruta: String?): String? = when {
+        ruta == null -> null
+        ruta.startsWith("http") -> ruta
+        ruta.startsWith("/assets") -> base + ruta.replace(" ", "%20")
+        else -> "$base/assets/romm/resources/" + ruta.trimStart('/').replace(" ", "%20")
+    }
+
+    private fun completa(url: String) = if (url.startsWith("//")) "https:$url" else url
+
+    fun descargar(juego: JuegoRomm, destino: File, seguir: () -> Boolean, avance: (Long, Long) -> Unit) =
+        Red.descargar("$base/api/roms/${juego.id}/content/${Red.codificar(juego.archivo)}", destino, cabeceras, seguir, avance)
+
+    // Partidas
+
+    fun partidas(rom: Int): List<PartidaRomm> = pedir("saves?" + Red.consulta("rom_id" to rom)).lista.mapNotNull { s ->
+        if (s.si("missing_from_fs")) return@mapNotNull null
+        PartidaRomm(s.entero("id") ?: return@mapNotNull null, s.texto("file_name") ?: "", s.largo("file_size_bytes") ?: 0, fecha(s.texto("updated_at")), s.texto("emulator"), s.texto("slot"))
+    }.sortedByDescending { it.fecha }
+
+    fun subirPartida(rom: Int, archivo: String, datos: ByteArray, emulador: String, ranura: String): PartidaRomm {
+        val r = Red.formulario("$base/api/saves?" + Red.consulta("rom_id" to rom, "emulator" to emulador, "slot" to ranura), "POST", cabeceras, listOf(Parte("saveFile", archivo, datos)))
+        if (!r.correcta) throw FalloRed(Red.explicar(r.codigo), r.codigo)
+        val s = r.json
+        return PartidaRomm(s.entero("id") ?: 0, s.texto("file_name") ?: archivo, s.largo("file_size_bytes") ?: datos.size.toLong(), fecha(s.texto("updated_at")), s.texto("emulator"), s.texto("slot"))
+    }
+
+    fun bajarPartida(id: Int): ByteArray = Red.exigir("$base/api/saves/$id/content", cabeceras = cabeceras, espera = 120_000).cuerpo
+
+    // Ajustes compartidos entre consolas (RomM reciente)
+
+    /** Nulo si todavía no hay nada guardado. Falla con 404 de ruta en servidores que no lo admiten. */
+    fun leerDatos(clave: String): Pair<String, String?>? {
+        val r = Red.pedir("$base/api/users/me/appdata/$ESPACIO/$clave", cabeceras = cabeceras)
+        if (r.codigo == 404) return null
+        if (!r.correcta) throw FalloRed(Red.explicar(r.codigo), r.codigo)
+        return r.texto to r.cabecera("etag")
+    }
+
+    /** Escribe solo si nadie lo ha cambiado desde que se leyó. */
+    fun guardarDatos(clave: String, texto: String, etiqueta: String?): Boolean {
+        val condicion = if (etiqueta != null) mapOf("If-Match" to etiqueta) else mapOf("If-None-Match" to "*")
+        val r = Red.pedir("$base/api/users/me/appdata/$ESPACIO/$clave", "PUT", cabeceras + condicion, texto.toByteArray(), "application/octet-stream")
+        if (r.codigo == 412) return false
+        if (r.codigo == 404 || r.codigo == 405) throw FalloRed("Tu versión de RomM no guarda ajustes de aplicaciones", r.codigo)
+        if (!r.correcta) throw FalloRed(Red.explicar(r.codigo), r.codigo)
+        return true
+    }
+
+    companion object {
+        const val ESPACIO = "bisel"
+
+        /** Permisos que pide Bisel: leer la biblioteca y leer y escribir tus partidas. */
+        private val permisos = listOf("me.read", "me.write", "roms.read", "platforms.read", "assets.read", "assets.write", "roms.user.read", "roms.user.write")
+
+        /** Acepta "192.168.1.10:8080", con o sin http y con o sin barra final. */
+        fun direccion(texto: String): String {
+            val t = texto.trim().trimEnd('/').removeSuffix("/api").trimEnd('/')
+            if (t.isEmpty()) throw FalloRed("Falta la dirección del servidor")
+            return if (t.startsWith("http://") || t.startsWith("https://")) t else {
+                val local = Regex("""^(localhost|\d+\.\d+\.\d+\.\d+|[^./]+|[^/]+\.(local|lan|home))(:\d+)?(/.*)?$""").matches(t)
+                (if (local) "http://" else "https://") + t
+            }
+        }
+
+        /** Versión del servidor. Sirve para comprobar la dirección antes de pedir nada más. */
+        fun version(url: String): String {
+            val r = Red.exigir("$url/api/heartbeat", espera = 10_000)
+            return r.json.en("SYSTEM").texto("VERSION") ?: r.json.texto("VERSION") ?: throw FalloRed("Ahí responde algo, pero no es RomM")
+        }
+
+        fun emparejar(url: String, codigo: String): CuentaRomm {
+            val limpio = codigo.uppercase().filter { it.isLetterOrDigit() }
+            val r = Red.pedir("$url/api/client-tokens/exchange", "POST", cuerpo = buildJsonObject { put("code", limpio) }.toString().toByteArray(), tipo = "application/json")
+            if (r.codigo == 404) throw FalloRed("El código no vale o ha caducado. Dura un minuto: genera otro en RomM.", 404)
+            if (!r.correcta) throw FalloRed(Red.explicar(r.codigo), r.codigo)
+            return CuentaRomm(url, "Bearer " + (r.json.texto("raw_token") ?: throw FalloRed("RomM no ha devuelto la clave")))
+        }
+
+        /** Entra con usuario y contraseña y, si el servidor lo admite, los cambia por una clave propia que se puede revocar. */
+        fun entrar(url: String, usuario: String, clave: String): CuentaRomm {
+            val basica = "Basic " + java.util.Base64.getEncoder().encodeToString("$usuario:$clave".toByteArray())
+            val directa = CuentaRomm(url, basica)
+            Romm(directa).usuario()
+            val cuerpo = buildJsonObject { put("name", "Bisel"); put("scopes", JsonArray(permisos.map(::JsonPrimitive))) }.toString().toByteArray()
+            val r = runCatching { Red.pedir("$url/api/client-tokens", "POST", mapOf("Authorization" to basica), cuerpo, "application/json") }.getOrNull()
+            val propia = r?.takeIf { it.correcta }?.let { runCatching { it.json.texto("raw_token") }.getOrNull() }
+            return if (propia != null) CuentaRomm(url, "Bearer $propia") else directa
+        }
+
+        fun fecha(texto: String?): Long = texto?.let { t ->
+            runCatching { OffsetDateTime.parse(t).toInstant().toEpochMilli() }.getOrNull()
+                ?: runCatching { java.time.LocalDateTime.parse(t.replace(' ', 'T')).toInstant(java.time.ZoneOffset.UTC).toEpochMilli() }.getOrNull()
+        } ?: 0
+
+        /** RomM usa milisegundos; IGDB, segundos. */
+        internal fun ano(marca: Long): Int? = java.time.Instant.ofEpochMilli(if (kotlin.math.abs(marca) < 100_000_000_000L) marca * 1000 else marca)
+            .atZone(java.time.ZoneOffset.UTC).year.takeIf { it in 1960..2100 }
+
+        /** El nombre llega del servidor: nunca puede salirse de la carpeta. */
+        fun nombreSeguro(nombre: String): String = nombre.substringAfterLast('/').substringAfterLast('\\')
+            .replace(Regex("[\\u0000-\\u001f:*?\"<>|]"), "_").trim().trimStart('.').ifEmpty { "juego" }
+    }
+}

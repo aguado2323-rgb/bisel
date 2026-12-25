@@ -1,0 +1,73 @@
+package com.bisel.launcher.ui
+
+import android.graphics.Matrix
+import android.graphics.SurfaceTexture
+import android.media.MediaPlayer
+import android.net.Uri
+import android.view.Surface
+import android.view.TextureView
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.viewinterop.AndroidView
+import com.bisel.launcher.Biblioteca
+import com.bisel.launcher.Bienvenida
+import com.bisel.launcher.Estado
+import com.bisel.launcher.R
+import java.io.File
+import kotlinx.coroutines.delay
+
+/**
+ * Vídeo de bienvenida. La pantalla principal lleva el sonido; la segunda, su propia imagen. Si algo
+ * falla, se pasa directamente al inicio: nunca debe dejar la consola parada.
+ */
+@Composable
+fun Video(estado: Estado, principal: Boolean) {
+    val caja = remember { arrayOfNulls<MediaPlayer>(1) }
+    LaunchedEffect(Unit) { delay(15_000); estado.video = false }
+    DisposableEffect(Unit) { onDispose { caja[0]?.release(); caja[0] = null } }
+    Box(Modifier.fillMaxSize().background(Color.Black).toque("Saltar") { estado.video = false }) {
+        AndroidView(
+            factory = { contexto ->
+                val lienzo = TextureView(contexto)
+                lienzo.apply {
+                    surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                        override fun onSurfaceTextureAvailable(s: SurfaceTexture, ancho: Int, alto: Int) {
+                            val propio = File(Biblioteca.publica, "bienvenida.mp4").takeIf { principal && it.canRead() }
+                            val origen = propio?.let(Uri::fromFile) ?: Uri.parse("android.resource://${contexto.packageName}/" + if (principal) R.raw.bienvenida else R.raw.bienvenida_abajo)
+                            runCatching {
+                                caja[0] = MediaPlayer().apply {
+                                    setDataSource(contexto, origen)
+                                    setSurface(Surface(s))
+                                    if (!principal || estado.ajustes.bienvenida == Bienvenida.SILENCIO) setVolume(0f, 0f)
+                                    setOnVideoSizeChangedListener { _, w, h -> if (w > 0 && h > 0) encajar(lienzo, ancho, alto, w, h) }
+                                    setOnPreparedListener { it.start() }
+                                    setOnCompletionListener { if (principal) estado.video = false }
+                                    setOnErrorListener { _, _, _ -> if (principal) estado.video = false; true }
+                                    prepareAsync()
+                                }
+                            }.onFailure { if (principal) estado.video = false }
+                        }
+
+                        override fun onSurfaceTextureSizeChanged(s: SurfaceTexture, ancho: Int, alto: Int) = Unit
+                        override fun onSurfaceTextureDestroyed(s: SurfaceTexture): Boolean = true
+                        override fun onSurfaceTextureUpdated(s: SurfaceTexture) = Unit
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+    }
+}
+
+/** Llena la pantalla sin deformar la imagen: recorta lo que sobre. */
+private fun encajar(v: TextureView, ancho: Int, alto: Int, w: Int, h: Int) {
+    val escala = maxOf(ancho.toFloat() / w, alto.toFloat() / h)
+    v.setTransform(Matrix().apply { setScale(w * escala / ancho, h * escala / alto, ancho / 2f, alto / 2f) })
+}

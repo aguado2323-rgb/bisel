@@ -1,16 +1,74 @@
 {
-  "nota": "Datos de lanzamiento contrastados con la lista de Argosy (GPL-3.0) y con la documentación de cada emulador. El primero de cada consola es el que se usa por defecto.",
+  "nota": "Datos de lanzamiento contrastados con la lista de Argosy (GPL-3.0) y con la documentación de cada emulador. El primero de cada consola es el que se usa por defecto. Las direcciones de actualización son las mismas que usa Obtainium.",
   "emuladores": [
-    { "id": "eden", "nombre": "Eden", "consolas": ["switch"], "paquetes": ["dev.eden.eden_nightly", "dev.eden.eden_emulator", "dev.eden.*", "dev.legacy.eden*"], "actividad": "org.yuzu.yuzu_emu.activities.EmulationActivity", "accion": "android.nfc.action.TECH_DISCOVERED", "entrega": "uri", "origen": "https://git.eden-emu.dev/eden-ci/nightly" },
-    { "id": "peanuts", "nombre": "Peanuts Native", "consolas": ["switch"], "paquetes": ["dev.nxnative.android.peanuts"], "actividad": "dev.peanuts.launch.LaunchActivity", "accion": "android.intent.action.MAIN", "entrega": "ruta", "extra": "game", "dosPantallas": true, "origen": "https://github.com/igawa6/peanuts-native" },
-    { "id": "armsx3", "nombre": "ARMSX3", "consolas": ["ps3"], "paquetes": ["com.armsx3", "com.armsx3.play"], "actividad": "com.armsx2.BootSplashActivity", "accion": "android.intent.action.MAIN", "entrega": "ruta", "extra": "path", "origen": "https://github.com/ARMSX2/ARMSX3" },
-    { "id": "armsx2", "nombre": "ARMSX2", "consolas": ["ps2"], "paquetes": ["com.armsx2", "com.armsx2.*"], "actividad": "com.armsx2.MainActivity", "entrega": "uri", "origen": "https://github.com/ARMSX2/ARMSX2" },
-    { "id": "armsx2_play", "nombre": "ARMSX2 (Play Store)", "consolas": ["ps2"], "paquetes": ["come.nanodata.armsx2", "come.nanodata.armsx2.*"], "actividad": "kr.co.iefriends.pcsx2.activities.MainActivity", "entrega": "uri" },
-    { "id": "armsx1", "nombre": "ARMSX1", "consolas": ["psx"], "paquetes": ["com.nanodata.armsx"], "actividad": "com.armsx2.BootSplashActivity", "accion": "android.intent.action.MAIN", "entrega": "ruta", "extra": "path", "origen": "https://github.com/ARMSX2/ARMSX1" },
-    { "id": "ppsspp", "nombre": "PPSSPP", "consolas": ["psp"], "paquetes": ["org.ppsspp.ppsspp", "org.ppsspp.ppssppgold", "org.ppsspp.ppsspplegacy"], "actividad": "org.ppsspp.ppsspp.PpssppActivity", "entrega": "uri" },
-    { "id": "azahar", "nombre": "Azahar", "consolas": ["3ds"], "paquetes": ["io.github.rfandango.azahar", "io.github.rfandango.azahar*", "org.azahar_emu.azahar", "org.azahar_emu.*", "io.github.lime3ds.*"], "actividad": "org.citra.citra_emu.activities.EmulationActivity", "entrega": "ruta", "extra": "SelectedGame", "dosPantallas": true, "origen": "https://github.com/rfandango/azahar-rf" },
-    { "id": "watermelon", "nombre": "WatermelonDS", "consolas": ["nds"], "paquetes": ["me.magnum.melondualds", "me.magnum.melondualds.nightly"], "actividad": "me.magnum.melonds.ui.emulator.EmulatorActivity", "accion": "me.magnum.melondualds.LAUNCH_ROM", "entrega": "uri", "extra": "uri", "dosPantallas": true, "origen": "https://github.com/SapphireRhodonite/WatermelonDS" },
-    { "id": "melonds", "nombre": "melonDS", "consolas": ["nds"], "paquetes": ["me.magnum.melonds", "me.magnum.melonds.nightly"], "actividad": "me.magnum.melonds.ui.emulator.EmulatorActivity", "accion": "me.magnum.melonds.LAUNCH_ROM", "entrega": "uri", "extra": "uri", "dosPantallas": true, "origen": "https://github.com/rafaelvcaetano/melonDS-android" },
-    { "id": "retroarch", "nombre": "RetroArch", "consolas": ["psx", "psp", "nds", "gba", "gbc", "gb", "n64", "snes", "nes", "dreamcast", "saturn", "megadrive", "mastersystem", "gamegear", "arcade"], "paquetes": ["com.retroarch.aarch64", "com.retroarch"], "actividad": "com.retroarch.browser.retroactivity.RetroActivityFuture", "entrega": "retroarch", "nucleos": { "psx": "swanstation", "psp": "ppsspp", "nds": "melondsds", "gba": "mgba", "gbc": "gambatte", "gb": "gambatte", "n64": "mupen64plus_next_gles3", "snes": "snes9x", "nes": "mesen", "dreamcast": "flycast", "saturn": "yabasanshiro", "megadrive": "genesis_plus_gx", "mastersystem": "genesis_plus_gx", "gamegear": "genesis_plus_gx", "arcade": "fbneo" } }
-  ]
+    { "id": "eden", "nombre": "Eden", "consolas": ["switch"], "paquetes": ["dev.eden.eden_nightly", "dev.eden.eden_emulator", "dev.igawa6.edenduo", "dev.eden.*", "dev.legacy.eden*"], "actividad": "org.yuzu.yuzu_emu.activities.EmulationActivity", "accion": "android.nfc.action.TECH_DISCOVERED", "entrega": "uri",
+      "origenes": {
+        "dev.eden.eden_nightly": { "url": "https://nightly.eden-emu.dev/latest/release.json", "tipo": "release_json", "apk": "Eden-Android-.*-standard\\.apk$" },
+        "dev.eden.eden_emulator": { "url": "https://stable.eden-emu.dev/latest/release.json", "tipo": "release_json", "apk": "Eden-Android-.*-standard\\.apk$" },
+        "dev.igawa6.edenduo": { "url": "https://github.com/igawa6/eden-duo" }
+      },
+      "partidas": { "rutas": ["Android/data/{paquete}/files/nand/user/save"], "nivel": 3 } },
+    { "id": "peanuts", "nombre": "Peanuts Native", "consolas": ["switch"], "paquetes": ["dev.nxnative.android.peanuts"], "actividad": "dev.peanuts.launch.LaunchActivity", "accion": "android.intent.action.MAIN", "entrega": "ruta", "extra": "game", "dosPantallas": true,
+      "origenes": { "dev.nxnative.android.peanuts": { "url": "https://github.com/igawa6/peanuts-native" } },
+      "partidas": { "rutas": ["Android/data/{paquete}/files/saves"], "nivel": 1 } },
+    { "id": "citron", "nombre": "Citron", "consolas": ["switch"], "paquetes": ["org.citron.emu", "org.citron.*"], "actividad": "org.citron.citron_emu.activities.EmulationActivity", "entrega": "uri",
+      "partidas": { "rutas": ["Android/data/{paquete}/files/nand/user/save"], "nivel": 3 } },
+    { "id": "armsx3", "nombre": "ARMSX3", "consolas": ["ps3"], "paquetes": ["com.armsx3", "com.armsx3.play"], "actividad": "com.armsx2.BootSplashActivity", "accion": "android.intent.action.MAIN", "entrega": "ruta", "extra": "path",
+      "origenes": { "com.armsx3": { "url": "https://github.com/ARMSX2/ARMSX3" } },
+      "partidas": { "rutas": ["Android/data/{paquete}/files/config/dev_hdd0/home/00000001/savedata"], "nivel": 1 } },
+    { "id": "armsx2", "nombre": "ARMSX2", "consolas": ["ps2"], "paquetes": ["com.armsx2", "com.armsx2.*"], "actividad": "com.armsx2.MainActivity", "entrega": "uri",
+      "origenes": {
+        "com.armsx2": { "url": "https://github.com/ARMSX2/ARMSX2" },
+        "com.armsx2.nightly": { "url": "https://github.com/ARMSX2/ARMSX2", "apk": "Android-arm64\\.apk$", "titulo": "nightly", "preliminares": true }
+      },
+      "tarjetaComun": true },
+    { "id": "armsx2_play", "nombre": "ARMSX2 (Play Store)", "consolas": ["ps2"], "paquetes": ["come.nanodata.armsx2", "come.nanodata.armsx2.*"], "actividad": "kr.co.iefriends.pcsx2.activities.MainActivity", "entrega": "uri", "tarjetaComun": true },
+    { "id": "armsx1", "nombre": "ARMSX1", "consolas": ["psx"], "paquetes": ["com.nanodata.armsx"], "actividad": "com.armsx2.BootSplashActivity", "accion": "android.intent.action.MAIN", "entrega": "ruta", "extra": "path",
+      "origenes": { "com.nanodata.armsx": { "url": "https://github.com/ARMSX2/ARMSX1" } },
+      "tarjetaComun": true },
+    { "id": "duckstation", "nombre": "DuckStation", "consolas": ["psx"], "paquetes": ["com.github.stenzek.duckstation"], "actividad": "com.github.stenzek.duckstation.EmulationActivity", "accion": "android.intent.action.MAIN", "entrega": "ruta", "extra": "bootPath", "fijos": { "resumeState": false } },
+    { "id": "ppsspp", "nombre": "PPSSPP", "consolas": ["psp"], "paquetes": ["org.ppsspp.ppsspp", "org.ppsspp.ppssppgold", "org.ppsspp.ppsspplegacy"], "actividad": "org.ppsspp.ppsspp.PpssppActivity", "entrega": "uri",
+      "origenes": { "org.ppsspp.ppsspp": { "url": "https://www.ppsspp.org/download/", "tipo": "web", "apk": "/[0-9]+(?:_[0-9]+){1,2}/ppsspp\\.apk$" } },
+      "partidas": { "rutas": ["PSP/SAVEDATA", "Android/data/{paquete}/files/PSP/SAVEDATA"], "nivel": 1 } },
+    { "id": "azahar", "nombre": "Azahar", "consolas": ["3ds"], "paquetes": ["io.github.rfandango.azahar", "io.github.rfandango.azahar*", "org.azahar_emu.azahar", "org.azahar_emu.*", "io.github.lime3ds.*"], "actividad": "org.citra.citra_emu.activities.EmulationActivity", "entrega": "ruta", "extra": "SelectedGame", "dosPantallas": true,
+      "origenes": {
+        "io.github.rfandango.azahar": { "url": "https://github.com/rfandango/azahar-rf" },
+        "org.azahar_emu.azahar": { "url": "https://github.com/azahar-emu/azahar", "apk": "vanilla" }
+      },
+      "partidas": { "rutas": ["Azahar/sdmc/Nintendo 3DS", "azahar-emu/sdmc/Nintendo 3DS", "Android/data/{paquete}/files/sdmc/Nintendo 3DS"], "nivel": 5 } },
+    { "id": "watermelon", "nombre": "WatermelonDS", "consolas": ["nds"], "paquetes": ["me.magnum.melondualds", "me.magnum.melondualds.nightly"], "actividad": "me.magnum.melonds.ui.emulator.EmulatorActivity", "accion": "me.magnum.melondualds.LAUNCH_ROM", "entrega": "uri", "extra": "uri", "dosPantallas": true,
+      "origenes": { "me.magnum.melondualds": { "url": "https://github.com/SapphireRhodonite/WatermelonDS" } },
+      "partidas": { "rutas": ["{rom}", "melonDS/saves", "Android/data/{paquete}/files/saves"], "modo": "archivo", "extensiones": ["sav", "srm"] } },
+    { "id": "melonds", "nombre": "melonDS", "consolas": ["nds"], "paquetes": ["me.magnum.melonds", "me.magnum.melonds.nightly"], "actividad": "me.magnum.melonds.ui.emulator.EmulatorActivity", "accion": "me.magnum.melonds.LAUNCH_ROM", "entrega": "uri", "extra": "uri", "dosPantallas": true,
+      "origenes": {
+        "me.magnum.melonds": { "url": "https://github.com/rafaelvcaetano/melonDS-android" },
+        "me.magnum.melonds.nightly": { "url": "https://github.com/rafaelvcaetano/melonDS-android", "apk": ".*nightly.*", "preliminares": true }
+      },
+      "partidas": { "rutas": ["{rom}", "melonDS/saves", "Android/data/{paquete}/files/saves"], "modo": "archivo", "extensiones": ["sav", "srm"] } },
+    { "id": "dolphin", "nombre": "Dolphin", "consolas": ["gc", "wii"], "paquetes": ["org.dolphinemu.dolphinemu", "org.dolphinemu.handheld", "com.joeyos.dolphinemu", "org.dolphinemu.mmjr*"], "actividad": "org.dolphinemu.dolphinemu.ui.main.MainActivity", "accion": "android.intent.action.MAIN", "entrega": "uri", "extra": "AutoStartFile",
+      "origenes": { "com.joeyos.dolphinemu": { "url": "https://github.com/JoeysRetroHandhelds/DolphinCS" } } },
+    { "id": "cemu", "nombre": "Cemu", "consolas": ["wiiu"], "paquetes": ["info.cemu.cemu"], "actividad": "info.cemu.cemu.emulation.EmulationActivity", "entrega": "uri", "dosPantallas": true,
+      "origenes": { "info.cemu.cemu": { "url": "https://github.com/SSimco/Cemu" } } },
+    { "id": "flycast", "nombre": "Flycast", "consolas": ["dreamcast"], "paquetes": ["com.flycast.emulator"], "actividad": "com.flycast.emulator.MainActivity", "entrega": "uri" },
+    { "id": "mupen", "nombre": "M64Plus FZ", "consolas": ["n64"], "paquetes": ["org.mupen64plusae.v3.fzurita", "org.mupen64plusae.v3.fzurita.*"], "actividad": "paulscode.android.mupen64plusae.SplashActivity", "entrega": "uri" },
+    { "id": "gamenative", "nombre": "GameNative", "consolas": ["pc"], "extensiones": ["steam", "gog", "epic", "amazon", "pcgame"], "paquetes": ["app.gamenative"], "actividad": "app.gamenative.MainActivity", "accion": "app.gamenative.LAUNCH_GAME", "entrega": "tienda", "extra": "app_id", "numerico": true, "extraTienda": "game_source",
+      "origenes": { "app.gamenative": { "url": "https://github.com/utkarshdalal/GameNative" } } },
+    { "id": "droiddeck", "nombre": "DroidDeck", "consolas": ["pc"], "extensiones": ["steam", "gog", "epic", "amazon"], "paquetes": ["com.droiddeck.launcher"], "actividad": "com.droiddeck.launcher.FrontEndActivity", "accion": "com.droiddeck.launcher.LAUNCH_GAME", "entrega": "tienda", "extra": "app_id", "extraTienda": "game_source",
+      "origenes": { "com.droiddeck.launcher": { "url": "https://github.com/Droid-Deck/DroidDeck" } } },
+    { "id": "gamehub", "nombre": "GameHub", "consolas": ["pc"], "extensiones": ["steam"], "paquetes": ["gamehub.lite", "gamehub.lite.*", "com.xiaoji.egggame"], "actividad": "com.xj.landscape.launcher.ui.gamedetail.GameDetailActivity", "accion": "gamehub.lite.LAUNCH_GAME", "entrega": "tienda", "extra": "steamAppId", "fijos": { "autoStartGame": true },
+      "origenes": { "gamehub.lite": { "url": "https://github.com/Producdevity/gamehub-lite" } } },
+    { "id": "nightjar", "nombre": "Nightjar", "consolas": ["pc"], "extensiones": ["art"], "paquetes": ["com.butterpollo.client", "com.butterpollo.client.*"], "actividad": "com.limelight.ShortcutTrampoline", "entrega": "uri" },
+    { "id": "retroarch", "nombre": "RetroArch", "consolas": ["psx", "psp", "nds", "gba", "gbc", "gb", "n64", "snes", "nes", "dreamcast", "saturn", "megadrive", "mastersystem", "gamegear", "arcade"], "paquetes": ["com.retroarch.aarch64", "com.retroarch"], "actividad": "com.retroarch.browser.retroactivity.RetroActivityFuture", "entrega": "retroarch",
+      "nucleos": { "psx": "swanstation", "psp": "ppsspp", "nds": "melondsds", "gba": "mgba", "gbc": "gambatte", "gb": "gambatte", "n64": "mupen64plus_next_gles3", "snes": "snes9x", "nes": "mesen", "dreamcast": "flycast", "saturn": "yabasanshiro", "megadrive": "genesis_plus_gx", "mastersystem": "genesis_plus_gx", "gamegear": "genesis_plus_gx", "arcade": "fbneo" },
+      "partidas": { "rutas": ["RetroArch/saves", "{rom}", "Android/data/{paquete}/files/saves"], "modo": "archivo", "extensiones": ["srm", "sav", "mcr"] } }
+  ],
+  "apps": {
+    "com.limelight": { "url": "https://github.com/moonlight-stream/moonlight-android" },
+    "com.limelight.noir": { "url": "https://github.com/ClassicOldSong/moonlight-android", "preliminares": true },
+    "com.limelight.qiin": { "url": "https://github.com/qiin2333/moonlight-vplus" },
+    "psplay.grill.com": { "url": "https://github.com/streamingdv/PSPlay-Application-Hosting", "apk": "PXPlay_Android.*\\.apk" },
+    "dev.imranr.obtainium": { "url": "https://github.com/ImranR98/Obtainium" },
+    "com.bisel.launcher": { "url": "https://github.com/aguado2323-rgb/bisel" },
+    "com.bisel.launcher.pruebas": { "url": "https://github.com/aguado2323-rgb/bisel", "preliminares": true, "apk": "pruebas" }
+  }
 }

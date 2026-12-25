@@ -23,15 +23,23 @@ object Escaner {
 
     fun escanear(raices: List<File>): List<Juego> {
         val juegos = LinkedHashMap<String, Juego>()
+        // El identificador no lleva la ruta: así favoritos y tiempos valen en otra consola o en otra tarjeta.
+        fun anadir(j: Juego) {
+            val igual = juegos[j.id]
+            when {
+                igual == null -> juegos[j.id] = j
+                igual.ruta != j.ruta -> (j.id + "@" + j.ruta.substringBeforeLast('/').substringAfterLast('/')).let { juegos.putIfAbsent(it, j.copy(id = it)) }
+            }
+        }
         raices.distinctBy { it.absolutePath }.filter { it.isDirectory }.forEach { raiz ->
             val propia = Consolas.porCarpeta(raiz.name)
             if (propia != null) {
-                deConsola(raiz, propia).forEach { juegos.putIfAbsent(it.id, it) }
+                deConsola(raiz, propia).forEach(::anadir)
             } else {
                 hijos(raiz).filter { it.isDirectory && !esIgnorada(it) }.forEach { carpeta ->
-                    Consolas.porCarpeta(carpeta.name)?.let { consola -> deConsola(carpeta, consola).forEach { juegos.putIfAbsent(it.id, it) } }
+                    Consolas.porCarpeta(carpeta.name)?.let { consola -> deConsola(carpeta, consola).forEach(::anadir) }
                 }
-                sueltos(raiz).forEach { juegos.putIfAbsent(it.id, it) }
+                sueltos(raiz).forEach(::anadir)
             }
         }
         return juegos.values.sortedWith(compareBy({ it.consola }, { claveOrden(it.titulo) }))
@@ -50,7 +58,7 @@ object Escaner {
     }
 
     private fun reunir(carpeta: File, consola: Consola, profundidad: Int, archivos: MutableList<File>, carpetasJuego: MutableList<File>) {
-        hijos(carpeta).forEach { f ->
+        hijos(carpeta).sortedBy { it.isDirectory }.forEach { f ->
             when {
                 f.isDirectory && esIgnorada(f) -> Unit
                 f.isDirectory && consola.id == "ps3" && esJuegoPs3(f) -> carpetasJuego += f
@@ -89,8 +97,10 @@ object Escaner {
         return juegos
     }
 
+    fun identificador(consola: String, archivo: String) = "$consola:$archivo"
+
     private fun juego(consola: Consola, archivo: File, discos: List<File>) = Juego(
-        id = consola.id + ":" + archivo.absolutePath,
+        id = identificador(consola.id, archivo.name),
         titulo = titulo(if (archivo.isDirectory) archivo.name.removeSuffix(".ps3") else archivo.nameWithoutExtension),
         consola = consola.id,
         ruta = archivo.absolutePath,

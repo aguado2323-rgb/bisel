@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -72,11 +73,14 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import coil.compose.AsyncImage
+import com.bisel.launcher.Ajustes
 import com.bisel.launcher.AppInstalada
 import com.bisel.launcher.Caratulas
+import com.bisel.launcher.Esquinas
 import com.bisel.launcher.Imagen
 import com.bisel.launcher.R
 import com.bisel.launcher.Sistema
+import com.bisel.nucleo.Datos
 import com.bisel.nucleo.Desplazamiento
 import com.bisel.nucleo.Juego
 import com.bisel.nucleo.Zona
@@ -88,7 +92,18 @@ data class Colores(val bg: Color, val s1: Color, val s2: Color, val fg: Color, v
 val Oled = Colores(Color.Black, Color(0xFF121214), Color(0xFF1E1E21), Color(0xFFF5F5F2), Color(0xFFA5A5A1), Color(0xFF2B2B2E), Color(0xFFFF7033), Color.Black)
 val Claro = Colores(Color(0xFFF7F7F5), Color.White, Color(0xFFE8E8E4), Color(0xFF131314), Color(0xFF5C5C58), Color(0xFFD8D8D3), Color(0xFFB53C06), Color.White)
 
+fun colores(a: Ajustes): Colores = (if (a.oscuro) Oled else Claro).let { it.copy(ac = Color(if (a.oscuro) a.acento.oscuro else a.acento.claro)) }
+
 val LocalColores = staticCompositionLocalOf { Oled }
+val LocalAjustes = staticCompositionLocalOf { Ajustes() }
+
+/** Redondeo según lo que haya elegido el usuario. */
+@Composable
+fun esquina(base: Int): RoundedCornerShape = when (LocalAjustes.current.esquinas) {
+    Esquinas.RECTAS -> RoundedCornerShape(0.dp)
+    Esquinas.SUAVES -> RoundedCornerShape(base.dp)
+    Esquinas.REDONDAS -> RoundedCornerShape((base * 1.9f).dp)
+}
 
 private val familias = HashMap<Int, FontFamily>()
 
@@ -138,8 +153,8 @@ fun Modifier.toque(etiqueta: String, elegido: Boolean = false, alTocar: () -> Un
 
 /** Marco de selección: separado del contenido, para que se vea sobre cualquier imagen. */
 @Composable
-fun Modifier.marco(elegido: Boolean, radio: Dp = 12.dp): Modifier =
-    this.border(2.dp, if (elegido) LocalColores.current.fg else Color.Transparent, RoundedCornerShape(radio)).padding(5.dp)
+fun Modifier.marco(elegido: Boolean, radio: Int = 12): Modifier =
+    this.border(2.dp, if (elegido) LocalColores.current.fg else Color.Transparent, esquina(radio)).padding(5.dp)
 
 fun Modifier.fundido(vararg paradas: Pair<Float, Color>, vertical: Boolean = false): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -148,20 +163,29 @@ fun Modifier.fundido(vararg paradas: Pair<Float, Color>, vertical: Boolean = fal
         drawRect(if (vertical) Brush.verticalGradient(*paradas) else Brush.horizontalGradient(*paradas), blendMode = BlendMode.DstIn)
     }
 
-/** Prueba cada imagen posible hasta que una carga. Mientras tanto, o si no hay ninguna, muestra [sustituta]. */
+/**
+ * Prueba cada imagen posible hasta que una carga. Mientras tanto, o si no hay ninguna, muestra
+ * [sustituta]. Con [otros] sigue buscando en más juegos: así una consola enseña arte aunque al
+ * primero le falte.
+ */
 @Composable
 fun ImagenJuego(
     juego: Juego,
     tipo: Imagen,
     modifier: Modifier = Modifier,
-    alinear: Alignment = Alignment.Center,
+    otros: List<Juego> = emptyList(),
+    contentScale: ContentScale = ContentScale.Crop,
     sustituta: @Composable BoxScope.() -> Unit = {}
 ) {
-    key(juego.id, tipo) {
+    val datos = LocalDatos.current
+    val propios = datos(juego)
+    key(juego.id, tipo, propios) {
         val candidatas by produceState<List<Any>>(emptyList()) {
             value = withContext(Dispatchers.IO) {
-                val propias = Caratulas.candidatas(juego, tipo)
-                if (tipo == Imagen.FONDO) propias + Caratulas.candidatas(juego, Imagen.PORTADA) else propias
+                (listOf(juego) + otros.filter { it.id != juego.id }.take(5)).flatMap { j ->
+                    val d = if (j.id == juego.id) propios else datos(j)
+                    Caratulas.candidatas(j, tipo, d) + if (tipo == Imagen.FONDO) Caratulas.candidatas(j, Imagen.PORTADA, d) else emptyList()
+                }
             }
         }
         var intento by remember { mutableIntStateOf(0) }
@@ -171,18 +195,16 @@ fun ImagenJuego(
             if (!lista) sustituta()
             if (modelo != null) {
                 AsyncImage(
-                    model = modelo,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    alignment = alinear,
-                    onSuccess = { lista = true },
-                    onError = { Caratulas.fallo(modelo); intento++ }
+                    model = modelo, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = contentScale,
+                    onSuccess = { lista = true }, onError = { Caratulas.fallo(modelo); intento++ }
                 )
             }
         }
     }
 }
+
+/** Ficha de un juego. La pone la pantalla, para que ninguna pieza dependa del estado entero. */
+val LocalDatos = staticCompositionLocalOf<(Juego) -> Datos?> { { null } }
 
 /** Carátula escrita, para los juegos sin imagen. */
 @Composable
@@ -213,6 +235,7 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
     if (zona.total == 0) return
     val columnas = zona.columnas.coerceAtLeast(1)
     val filas = zona.filas.coerceAtLeast(1)
+    val milis = LocalAjustes.current.ritmo.milis
     BoxWithConstraints(modifier) {
         val puntos = zona.flujo == Desplazamiento.PAGINAS && zona.total > zona.porPagina
         val altoUtil = maxHeight - if (puntos) 16.dp else 0.dp
@@ -222,14 +245,14 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
         when (zona.flujo) {
             Desplazamiento.VERTICAL -> {
                 val s = rememberLazyGridState()
-                LaunchedEffect(elegido, zona) { s.mostrar(elegido) }
+                LaunchedEffect(elegido, zona) { s.mostrar(elegido, milis) }
                 LazyVerticalGrid(GridCells.Fixed(columnas), Modifier.fillMaxSize(), s, horizontalArrangement = separar, verticalArrangement = separar) {
                     items(zona.total) { i -> celda(i, Modifier.fillMaxWidth().height(alto)) }
                 }
             }
             Desplazamiento.HORIZONTAL -> {
                 val s = rememberLazyGridState()
-                LaunchedEffect(elegido, zona) { s.mostrar(elegido) }
+                LaunchedEffect(elegido, zona) { s.mostrar(elegido, milis) }
                 LazyHorizontalGrid(GridCells.Fixed(filas), Modifier.fillMaxSize(), s, horizontalArrangement = separar, verticalArrangement = separar) {
                     items(zona.total) { i -> celda(i, Modifier.width(ancho).fillMaxHeight()) }
                 }
@@ -237,7 +260,7 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
             Desplazamiento.PAGINAS -> {
                 val paginas = (zona.total + zona.porPagina - 1) / zona.porPagina
                 val p = rememberPagerState { paginas }
-                LaunchedEffect(elegido, zona) { if (elegido >= 0) p.animateScrollToPage((elegido / zona.porPagina).coerceAtMost(paginas - 1), animationSpec = tween(220)) }
+                LaunchedEffect(elegido, zona) { if (elegido >= 0) (elegido / zona.porPagina).coerceAtMost(paginas - 1).let { if (milis == 0) p.scrollToPage(it) else p.animateScrollToPage(it, animationSpec = tween(milis)) } }
                 HorizontalPager(p, Modifier.fillMaxWidth().height(altoUtil), pageSpacing = espacio) { pagina ->
                     Column(Modifier.fillMaxSize(), verticalArrangement = separar) {
                         repeat(filas) { f ->
@@ -262,21 +285,24 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
 }
 
 /** Desplaza lo justo para que el elemento elegido se vea entero. */
-private suspend fun LazyGridState.mostrar(i: Int) {
+private suspend fun LazyGridState.mostrar(i: Int, milis: Int) {
     if (i < 0) return
     val info = layoutInfo
     val visible = info.visibleItemsInfo.firstOrNull { it.index == i }
     if (visible == null) {
-        if (info.visibleItemsInfo.isEmpty()) scrollToItem(i) else animateScrollToItem(i)
+        if (info.visibleItemsInfo.isEmpty() || milis == 0) scrollToItem(i) else animateScrollToItem(i)
         return
     }
     val vertical = info.orientation == Orientation.Vertical
     val inicio = if (vertical) visible.offset.y else visible.offset.x
     val fin = inicio + if (vertical) visible.size.height else visible.size.width
-    when {
-        inicio < info.viewportStartOffset -> animateScrollBy((inicio - info.viewportStartOffset).toFloat())
-        fin > info.viewportEndOffset -> animateScrollBy((fin - info.viewportEndOffset).toFloat())
+    val falta = when {
+        inicio < info.viewportStartOffset -> inicio - info.viewportStartOffset
+        fin > info.viewportEndOffset -> fin - info.viewportEndOffset
+        else -> return
     }
+    if (milis == 0) scrollBy(falta.toFloat()) else animateScrollBy(falta.toFloat(), tween(milis))
 }
 
-fun Modifier.redondo(r: Dp) = clip(RoundedCornerShape(r))
+@Composable
+fun Modifier.redondo(r: Int) = clip(esquina(r))

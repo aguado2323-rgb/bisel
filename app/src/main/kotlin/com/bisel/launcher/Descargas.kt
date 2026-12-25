@@ -1,0 +1,132 @@
+package com.bisel.launcher
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.IBinder
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.bisel.nucleo.Consolas
+import com.bisel.nucleo.FalloRed
+import com.bisel.nucleo.JuegoRomm
+import java.io.File
+import java.io.IOException
+import java.util.zip.ZipInputStream
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+data class Descarga(val juego: JuegoRomm, val hecho: Long = 0, val total: Long = juego.tamano, val fallo: String? = null) {
+    val porcentaje: Int get() = if (total > 0) (hecho * 100 / total).toInt().coerceIn(0, 100) else 0
+}
+
+/** Cola de descargas de RomM, de una en una. */
+class Descargas(private val contexto: Context, private val ambito: CoroutineScope, private val cuentas: Cuentas, private val alTerminar: (JuegoRomm) -> Unit) {
+    var cola by mutableStateOf<List<Descarga>>(emptyList())
+        private set
+    private var trabajo: Job? = null
+    @Volatile private var cancelada: Int? = null
+
+    fun de(id: Int): Descarga? = cola.firstOrNull { it.juego.id == id }
+
+    fun pedir(j: JuegoRomm, raices: List<String>, avisar: (String) -> Unit) {
+        if (de(j.id)?.fallo == null && de(j.id) != null) return
+        cola = cola.filterNot { it.juego.id == j.id } + Descarga(j)
+        if (trabajo?.isActive == true) return
+        trabajo = ambito.launch {
+            runCatching { contexto.startForegroundService(Intent(contexto, ServicioDescargas::class.java)) }
+            try {
+                while (true) {
+                    val d = cola.firstOrNull { it.fallo == null } ?: break
+                    val r = withContext(Dispatchers.IO) { runCatching { bajar(d.juego, carpeta(d.juego, raices)) } }
+                    r.onSuccess {
+                        cola = cola.filterNot { it.juego.id == d.juego.id }
+                        alTerminar(d.juego)
+                    }.onFailure { e ->
+                        if (cancelada == d.juego.id) cola = cola.filterNot { it.juego.id == d.juego.id } else {
+                            cambiar(d.juego.id) { copy(fallo = e.message ?: "No se ha podido descargar") }
+                            avisar("${d.juego.titulo}: ${e.message}")
+                        }
+                    }
+                    cancelada = null
+                }
+            } finally {
+                contexto.stopService(Intent(contexto, ServicioDescargas::class.java))
+            }
+        }
+    }
+
+    fun cancelar(id: Int) {
+        if (cola.firstOrNull { it.fallo == null }?.juego?.id == id) cancelada = id else cola = cola.filterNot { it.juego.id == id }
+    }
+
+    private fun cambiar(id: Int, f: Descarga.() -> Descarga) { cola = cola.map { if (it.juego.id == id) it.f() else it } }
+
+    /** La carpeta de esa consola que ya exista o, si no hay, una nueva en la primera raíz. */
+    private fun carpeta(j: JuegoRomm, raices: List<String>): File {
+        raices.map(::File).firstOrNull { Consolas.porCarpeta(it.name)?.id == j.consola }?.let { return it }
+        raices.forEach { r -> File(r).listFiles()?.firstOrNull { it.isDirectory && Consolas.porCarpeta(it.name)?.id == j.consola }?.let { return it } }
+        return File(raices.firstOrNull() ?: throw IOException("Elige antes una carpeta de ROMs"), j.consola)
+    }
+
+    private fun bajar(j: JuegoRomm, carpeta: File) {
+        val servidor = cuentas.romm ?: throw FalloRed("RomM no está conectado")
+        carpeta.mkdirs()
+        val libre = carpeta.usableSpace
+        // Los juegos de varios archivos llegan en un .zip y hay que tener sitio para las dos copias.
+        if (libre < j.tamano * (if (j.varios) 2 else 1) + 64L * 1024 * 1024) throw IOException("No hay sitio: hacen falta ${tamano(j.tamano)} y quedan ${tamano(libre)}")
+        var ultimo = 0L
+        val destino = File(carpeta, if (j.varios) j.archivo + ".bisel.zip" else j.archivo)
+        servidor.descargar(j, destino, { cancelada != j.id }) { hecho, total ->
+            val ahora = System.currentTimeMillis()
+            if (ahora - ultimo > 250) {
+                ultimo = ahora
+                ambito.launch { cambiar(j.id) { copy(hecho = hecho, total = if (total > 0) total else this.total) } }
+            }
+        }
+        if (j.varios) try { extraer(destino, File(carpeta, j.archivo)) } finally { destino.delete() }
+    }
+
+    private fun extraer(zip: File, destino: File) {
+        val raiz = destino.canonicalPath + File.separator
+        ZipInputStream(zip.inputStream().buffered()).use { z ->
+            while (true) {
+                val e = z.nextEntry ?: break
+                val f = File(destino, e.name)
+                if (!f.canonicalPath.startsWith(raiz)) throw IOException("El paquete contiene rutas no válidas")
+                if (e.isDirectory) f.mkdirs() else { f.parentFile?.mkdirs(); f.outputStream().use { z.copyTo(it, 256 * 1024) } }
+            }
+        }
+    }
+
+    companion object {
+        fun tamano(b: Long): String = when {
+            b >= 1_000_000_000 -> "%.1f GB".format(java.util.Locale("es", "ES"), b / 1e9)
+            b >= 1_000_000 -> "${b / 1_000_000} MB"
+            else -> "${(b / 1000).coerceAtLeast(1)} KB"
+        }
+    }
+}
+
+/** Mantiene viva la descarga mientras se juega. */
+class ServicioDescargas : Service() {
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val gestor = getSystemService(NotificationManager::class.java)
+        gestor.createNotificationChannel(NotificationChannel("descargas", "Descargas", NotificationManager.IMPORTANCE_LOW))
+        val aviso = Notification.Builder(this, "descargas").setSmallIcon(R.drawable.icono).setContentTitle("Descargando de RomM").setOngoing(true).build()
+        runCatching { startForeground(1, aviso, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) }.onFailure { stopSelf() }
+        return START_NOT_STICKY
+    }
+
+    /** Android limita el tiempo de este tipo de servicio. */
+    override fun onTimeout(startId: Int) = stopSelf()
+}

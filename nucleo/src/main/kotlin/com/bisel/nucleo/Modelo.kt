@@ -22,7 +22,9 @@ data class Juego(
     val consola: String,
     val ruta: String,
     /** Rutas de todos los discos, en orden, cuando el juego tiene más de uno. */
-    val discos: List<String> = emptyList()
+    val discos: List<String> = emptyList(),
+    /** Está en RomM pero no en la consola. */
+    val remoto: JuegoRomm? = null
 ) {
     /** Nombre del archivo sin extensión, tal y como está en el disco. */
     val nombreArchivo: String
@@ -39,6 +41,9 @@ enum class Entrega {
 
     /** RetroArch: ruta, núcleo y configuración en extras. */
     RETROARCH,
+
+    /** Juegos de PC: el archivo contiene el número del juego en su tienda. */
+    TIENDA,
 
     /** Solo se abre la app. */
     ABRIR
@@ -59,9 +64,21 @@ data class Emulador(
     val dosPantallas: Boolean = false,
     /** Núcleo de RetroArch por consola. */
     val nucleos: Map<String, String> = emptyMap(),
-    /** Repositorio desde el que se actualiza, para la pantalla de apps. */
-    val origen: String? = null
-)
+    /** Si no está vacío, solo abre archivos con estas extensiones. */
+    val extensiones: Set<String> = emptySet(),
+    /** Extras que se envían siempre. */
+    val fijos: Map<String, Any> = emptyMap(),
+    /** TIENDA: si el número viaja como entero, y el extra que lleva el nombre de la tienda. */
+    val numerico: Boolean = false,
+    val extraTienda: String? = null,
+    /** De dónde se actualiza, por paquete. */
+    val origenes: Map<String, Origen> = emptyMap(),
+    val partidas: ReglaPartidas? = null,
+    /** Guarda todas las partidas en una tarjeta común: copiarla pisaría las de otros juegos. */
+    val tarjetaComun: Boolean = false
+) {
+    fun abre(juego: Juego): Boolean = juego.consola in consolas && (extensiones.isEmpty() || juego.ruta.substringAfterLast('.').lowercase() in extensiones)
+}
 
 enum class Destino { AUTOMATICO, ARRIBA, ABAJO }
 
@@ -70,7 +87,8 @@ data class Orden(
     val paquete: String,
     val actividad: String?,
     val accion: String,
-    val extras: Map<String, String>,
+    /** Texto, entero o booleano. */
+    val extras: Map<String, Any>,
     /** Ruta del archivo que debe viajar como URI de contenido, si procede. */
     val archivoUri: String?,
     /** Extra que repite la URI como texto, si el emulador lo pide. */

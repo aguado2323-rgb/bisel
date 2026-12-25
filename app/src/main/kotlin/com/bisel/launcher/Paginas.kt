@@ -1,0 +1,464 @@
+package com.bisel.launcher
+
+import android.provider.Settings
+import com.bisel.nucleo.Consolas
+import com.bisel.nucleo.Desplazamiento
+import com.bisel.nucleo.Direccion
+import com.bisel.nucleo.Equipos
+import com.bisel.nucleo.Origen
+import com.bisel.nucleo.Romm
+import com.bisel.nucleo.Steam
+import com.bisel.nucleo.SteamGridDb
+import com.bisel.nucleo.Consulta
+import com.bisel.nucleo.RetroLogros
+import java.io.File
+
+/** Contenido de todas las listas: ajustes, menús de cada juego y asistente de configuración. */
+object Paginas {
+    private fun <T> T.gira(paso: Int, todos: List<T>): T = todos[(todos.indexOf(this) + paso).mod(todos.size)]
+
+    private fun siNo(b: Boolean) = if (b) "Sí" else "No"
+    private fun auto(n: Int) = if (n == 0) "Automático" else n.toString()
+    private fun vuelta(actual: Int, paso: Int) = (actual + paso).mod(11)
+    private val columnas = "Cuántos elementos se ven a la vez en cada fila. En Automático decide el tema. También puedes cambiarlo al vuelo con L2 y R2."
+
+    /** Título grande y texto de cada página. */
+    fun rotulo(e: Estado, v: Vista): Pair<String, String> = when (v) {
+        is Vista.Lista -> when (v.id) {
+            "ajustes" -> "Ajustes" to "Todo lo que se puede cambiar en Bisel."
+            "aspecto" -> "Aspecto" to "Los cambios se ven al momento en la muestra."
+            "rejillas" -> "Distribución" to "Cuántos iconos se ven y cómo se recorren."
+            "consola" -> (Consolas.porId(v.dato)?.nombre ?: "Consola") to "Estos valores solo valen para esta consola."
+            "categorias" -> "Categorías" to "Elige qué se ve en el inicio y en qué orden."
+            "pestanas" -> "Secciones" to "Lo que aparece arriba, entre L1 y R1."
+            "biblioteca" -> "Biblioteca" to "Cada subcarpeta con nombre de consola se convierte en una categoría."
+            "ocultos" -> "Juegos ocultos" to "Elige uno para que vuelva a verse."
+            "fuentes" -> "Carátulas y datos" to "Se pregunta en este orden hasta encontrar el juego. Izquierda y derecha mueven cada sitio."
+            "romm" -> "RomM" to "Tu servidor: catálogo, descargas, carátulas y partidas."
+            "cuentas" -> "Cuentas" to "Las claves se guardan cifradas en esta consola."
+            "apps" -> "Emuladores y apps" to "Se descargan de donde los publica cada proyecto."
+            "app" -> (e.actualizador.apps.firstOrNull { it.paquete == v.dato }?.nombre ?: "App") to v.dato
+            "partidas" -> "Partidas" to "Bisel guarda en RomM lo que cambia mientras juegas y hace una copia antes de sustituir nada."
+            "equipos" -> "PC y PS5" to "Los equipos desde los que juegas en streaming."
+            "equipo" -> (e.ajustes.equipos.getOrNull(v.dato.toIntOrNull() ?: -1)?.nombre ?: "Equipo") to ""
+            "steam" -> "Añadir juego" to "Elige el juego de la tienda de Steam."
+            "pantallas" -> "Pantallas y controles" to ""
+            "arranque" -> "Al encender" to "Qué pasa cuando arranca la consola."
+            "sistema" -> "Sistema" to ""
+            "juego" -> (e.porId[v.dato]?.titulo ?: "Juego") to "Más opciones"
+            "partida" -> (e.porId[v.dato]?.titulo ?: "Juego") to "Partida guardada"
+            "copias" -> "Copias" to "Al recuperar una, la partida actual también se guarda aquí."
+            "perfil" -> "Rendimiento" to "Se aplica al abrir el juego y al salir vuelve a como estaba."
+            else -> "" to ""
+        }
+        is Vista.Asistente -> pasos(e).getOrNull(v.paso)?.let { it.titulo to it.texto } ?: ("Bisel" to "")
+        else -> "" to ""
+    }
+
+    fun renglones(e: Estado, v: Vista): List<Renglon> = when (v) {
+        is Vista.Lista -> lista(e, v)
+        is Vista.Asistente -> asistente(e, v.paso)
+        else -> emptyList()
+    }
+
+    private fun ir(e: Estado, id: String, dato: String = ""): () -> Unit = { e.ir(Vista.Lista(id, dato)) }
+
+    private fun lista(e: Estado, v: Vista.Lista): List<Renglon> {
+        val a = e.ajustes
+        return when (v.id) {
+            "ajustes" -> listOf(
+                Renglon("Aspecto", a.tema.nombre, "Tema, color, fondo, letra y esquinas.", abrir = ir(e, "aspecto")),
+                Renglon("Distribución", "", "Filas, columnas, desplazamiento, categorías y secciones.", abrir = ir(e, "rejillas")),
+                Renglon("Biblioteca", if (e.buscando) "Buscando" else "${e.cuantosLocales} juegos", "Carpetas de ROMs, orden y juegos ocultos.", abrir = ir(e, "biblioteca")),
+                Renglon("Carátulas y datos", e.biblioteca.actividad ?: "", "De dónde salen las imágenes y las fichas.", abrir = ir(e, "fuentes")),
+                Renglon("RomM", if (e.biblioteca.cuentas.romm != null) "${e.biblioteca.romm.size} juegos" else "Sin conectar", "Tu servidor de juegos.", abrir = ir(e, "romm")),
+                Renglon("Cuentas", "", "RetroAchievements, SteamGridDB, IGDB y ScreenScraper.", abrir = ir(e, "cuentas")),
+                Renglon("Emuladores y apps", e.actualizador.novedades.let { if (it > 0) "$it por actualizar" else "" }, "Instalar y poner al día los emuladores.", abrir = ir(e, "apps")),
+                Renglon("Partidas", if (a.partidasSolas) "Automáticas" else "A mano", "Guardarlas en RomM y seguir en otra consola.", abrir = ir(e, "partidas")),
+                Renglon("PC y PS5", "", "Equipos, encendido a distancia y juegos de PC.", abrir = ir(e, "equipos")),
+                Renglon("Pantallas y controles", "", "Reparto de pantallas, botones, sonido y vibración.", abrir = ir(e, "pantallas")),
+                Renglon("Al encender", "", "Usar Bisel como inicio y vídeo de bienvenida.", abrir = ir(e, "arranque")),
+                Renglon("Sistema", BuildConfig.VERSION_NAME, "Ajustes de Android, copia de seguridad y versión.", abrir = ir(e, "sistema"))
+            )
+            "aspecto" -> aspecto(e) + listOf(
+                Renglon("Tamaño de letra", "${a.letra} %", "Se nota sobre todo en las listas.", cambiar = { p -> e.cambiar { copy(letra = (letra + p * 5).coerceIn(Ajustes.LETRA)) } }),
+                Renglon("Animaciones", a.ritmo.nombre, "Velocidad con la que se desplazan las listas.", cambiar = { p -> e.cambiar { copy(ritmo = ritmo.gira(p, Ritmo.entries)) } }),
+                Renglon("Ayuda de botones", siNo(a.pistas), "La línea de abajo que dice qué hace cada botón.", cambiar = { e.cambiar { copy(pistas = !pistas) } }),
+                Renglon("Reloj", siNo(a.reloj), cambiar = { e.cambiar { copy(reloj = !reloj) } }),
+                Renglon("Batería", siNo(a.bateria), cambiar = { e.cambiar { copy(bateria = !bateria) } }),
+                Renglon("Guardar este estilo", "", "Crea un archivo en la carpeta Bisel que puedes copiar a otra consola o compartir.", abrir = { guardarEstilo(e) }),
+                Renglon("Cargar un estilo", "", "Elige un archivo de estilo guardado antes. Solo cambia el aspecto y la distribución.", abrir = { e.pedirArchivo?.invoke("estilo") }),
+                Renglon("Volver al aspecto original", "", "Deja el aspecto y la distribución como el primer día.", abrir = { e.cambiar { conAspecto(Ajustes()) }; e.avisar("Aspecto original") })
+            )
+            "rejillas" -> listOf(
+                Renglon("Columnas de juegos", auto(a.columnasJuegos), columnas, cambiar = { p -> e.cambiar { copy(columnasJuegos = vuelta(columnasJuegos, p)) } }),
+                Renglon("Filas de juegos", auto(a.filasJuegos), "El resto se alcanza desplazando.", cambiar = { p -> e.cambiar { copy(filasJuegos = vuelta(filasJuegos, p)) } }),
+                Renglon("Columnas de consolas", auto(a.columnasConsolas), columnas, cambiar = { p -> e.cambiar { copy(columnasConsolas = vuelta(columnasConsolas, p)) } }),
+                Renglon("Filas de consolas", auto(a.filasConsolas), cambiar = { p -> e.cambiar { copy(filasConsolas = vuelta(filasConsolas, p)) } }),
+                Renglon("Desplazamiento", nombre(a.desplazamiento), "En vertical, en horizontal o pasando páginas enteras.", cambiar = { p -> e.cambiar { copy(desplazamiento = desplazamiento.gira(p, Desplazamiento.entries)) } }),
+                Renglon("Categorías", "${e.categoriasVisibles.size} de ${e.todas.size}", "Qué consolas se ven y en qué orden.", abrir = ir(e, "categorias")),
+                Renglon("Secciones", "${e.pestanas.size} de ${Pestana.entries.size}", "Quita las pestañas que no uses.", abrir = ir(e, "pestanas"))
+            ) + e.todas.filter { Consolas.porId(it.id) != null }.map { c ->
+                Renglon("Solo en ${c.nombre}", a.rejillaConsola[c.id]?.let { "${auto(it[0])} × ${auto(it[1])}" } ?: "Como las demás", "Filas y columnas propias para esta consola.", abrir = ir(e, "consola", c.id))
+            }
+            "consola" -> {
+                val r = a.rejillaConsola[v.dato]
+                listOf(
+                    Renglon("Columnas", auto(r?.get(0) ?: a.columnasJuegos), cambiar = { p -> e.ponerRejilla(v.dato, columnas = vuelta(r?.get(0) ?: a.columnasJuegos, p)) }),
+                    Renglon("Filas", auto(r?.get(1) ?: a.filasJuegos), cambiar = { p -> e.ponerRejilla(v.dato, filas = vuelta(r?.get(1) ?: a.filasJuegos, p)) }),
+                    Renglon("Como las demás", if (r == null) "Puesto" else "", "Olvida los valores propios de esta consola.", abrir = { e.cambiar { copy(rejillaConsola = rejillaConsola - v.dato) } })
+                )
+            }
+            "categorias" -> e.todas.map { c ->
+                val oculta = c.id in a.ocultas
+                Renglon(c.nombre, if (oculta) "Oculta" else "Visible", "Pulsa para mostrarla u ocultarla. Izquierda la sube y derecha la baja.",
+                    cambiar = { p -> moverCategoria(e, c.id, p) }, abrir = { e.cambiar { copy(ocultas = if (oculta) ocultas - c.id else ocultas + c.id) } })
+            }
+            "pestanas" -> Pestana.entries.filter { it != Pestana.JUEGOS && it != Pestana.AJUSTES }.map { p ->
+                val oculta = p in a.pestanasOcultas
+                Renglon(p.nombre, if (oculta) "Oculta" else "Visible", cambiar = { e.cambiar { copy(pestanasOcultas = if (oculta) pestanasOcultas - p else pestanasOcultas + p) } })
+            }
+            "biblioteca" -> a.raices.map { r -> Renglon(r, "Quitar", "Bisel deja de mirar en esta carpeta. No borra nada.", abrir = { e.cambiar { copy(raices = raices - r) }; e.escanear() }) } + listOf(
+                Renglon("Añadir carpeta", abrir = { e.paquetePartidas = null; e.pedirCarpeta?.invoke() }),
+                Renglon("Volver a buscar juegos", if (e.buscando) "Buscando" else "${e.cuantosLocales} juegos", "Úsalo después de copiar ROMs nuevas.", abrir = { e.escanear(); e.avisar("Buscando juegos") }),
+                Renglon("Orden", a.ordenJuegos.nombre, "Dentro de cada consola.", cambiar = { p -> e.cambiar { copy(ordenJuegos = ordenJuegos.gira(p, OrdenJuegos.entries)) } }),
+                Renglon("Juegos ocultos", a.ocultos.size.toString(), abrir = ir(e, "ocultos"))
+            )
+            "ocultos" -> a.ocultos.map { id -> Renglon(e.porId[id]?.titulo ?: id.substringAfter(':'), Consolas.porId(id.substringBefore(':'))?.corto ?: "", abrir = { e.cambiar { copy(ocultos = ocultos - id) } }) }
+                .ifEmpty { listOf(Renglon("No hay ninguno", "", "Para ocultar un juego, abre su ficha y entra en Más opciones.")) }
+            "fuentes" -> listOf(
+                Renglon("Buscar solas", siNo(a.caratulasSolas), "Al encontrar juegos nuevos, busca sus carátulas sin preguntar.", cambiar = { e.cambiar { copy(caratulasSolas = !caratulasSolas) } }),
+                Renglon("Buscar las que faltan", e.biblioteca.actividad ?: "", "Las imágenes se guardan en Bisel/media, en la consola.", abrir = { if (e.biblioteca.actividad != null) e.biblioteca.parar() else e.completarCaratulas(true) })
+            ) + a.fuentes.mapIndexed { i, f ->
+                val lista = f == "romm" && e.biblioteca.cuentas.romm != null || f == "libretro" || e.biblioteca.cuentas.fuente(f) != null
+                Renglon("${i + 1}. ${e.biblioteca.nombre(f)}", if (f in a.fuentesApagadas) "No usar" else if (lista) "Usar" else "Falta la cuenta", fuente(f),
+                    cambiar = { p -> e.cambiar { copy(fuentes = fuentes.toMutableList().apply { val n = (i + p).coerceIn(indices); add(n, removeAt(i)) }) }; if (i + p in a.fuentes.indices) e.mover(if (p > 0) Direccion.ABAJO else Direccion.ARRIBA) },
+                    abrir = { if (!lista) e.ir(Vista.Lista(if (f == "romm") "romm" else "cuentas")) else e.cambiar { copy(fuentesApagadas = if (f in fuentesApagadas) fuentesApagadas - f else fuentesApagadas + f) } })
+            }
+            "romm" -> romm(e)
+            "cuentas" -> cuentas(e)
+            "apps" -> listOf(
+                Renglon("Buscar novedades", if (e.actualizador.buscando) "Buscando" else "", "Pregunta a cada proyecto por su última versión.", abrir = { e.actualizador.buscar(a) { e.avisar(if (e.actualizador.novedades == 0) "Todo está al día" else "${e.actualizador.novedades} por actualizar") } })
+            ) + e.actualizador.apps.map { g ->
+                val estado = when {
+                    e.actualizador.progreso?.first == g.paquete -> "${e.actualizador.progreso?.second} %"
+                    g.version == null -> "Sin instalar"
+                    g.nueva -> "Hay ${g.ultima?.etiqueta?.take(18)}"
+                    g.paquete in a.fijadas -> "Fijada"
+                    g.fallo != null -> "Sin datos"
+                    g.ultima != null -> "Al día"
+                    else -> g.version.take(18)
+                }
+                Renglon(g.nombre, estado, g.fallo ?: listOfNotNull(g.version?.let { "Instalada: $it" }, g.ultima?.let { "Publicada: ${it.etiqueta}" }, g.consolas.mapNotNull { Consolas.porId(it)?.corto }.take(4).joinToString(", ").ifEmpty { null }).joinToString("\n"), abrir = ir(e, "app", g.paquete))
+            } + a.importadas.filter { it.value.tipo == Origen.Tipo.OBTAINIUM }.map { (_, o) ->
+                Renglon(o.nombre, "En Obtainium", "Esta web solo la sabe leer Obtainium.", abrir = { if (!e.actualizador.abrirEnObtainium(o.url)) e.avisar("Obtainium no está instalado") })
+            } + listOf(
+                Renglon("Esperar antes de actualizar", if (a.espera == 0) "No" else "${a.espera} días", "Ignora lo publicado hace menos de esos días, por si sale con fallos.", cambiar = { p -> e.cambiar { copy(espera = espera.gira(p, listOf(0, 3, 7, 14))) } }),
+                Renglon("Avisar de novedades", siNo(a.avisarNovedades), "Una consulta al día.", cambiar = { e.cambiar { copy(avisarNovedades = !avisarNovedades) } }),
+                Renglon("Importar de Obtainium", if (a.importadas.isEmpty()) "" else "${a.importadas.size} apps", "En Obtainium, exporta tus apps a un archivo y elígelo aquí.", abrir = { e.pedirArchivo?.invoke("obtainium") })
+            )
+            "app" -> app(e, v.dato)
+            "partidas" -> buildList {
+                add(Renglon("Subir al terminar de jugar", siNo(a.partidasSolas), "Si en RomM hay una más nueva, no la sustituye: te pregunta en la ficha del juego.", cambiar = { e.cambiar { copy(partidasSolas = !partidasSolas) } }))
+                add(Renglon("Compartir favoritos y tiempos", siNo(a.compartir), "Lleva favoritos, tiempo jugado y títulos a tus otras consolas con Bisel. Necesita un RomM reciente.", cambiar = { e.cambiar { copy(compartir = !compartir) }; if (e.ajustes.compartir) e.compartirPronto(true) }))
+                if (Consola.disponible) add(Renglon("Leer carpetas protegidas", siNo(a.protegidas), "En pruebas. Usa el servicio de AYN para llegar a las partidas que Eden, Peanuts o ARMSX3 guardan en Android/data.", cambiar = { e.cambiar { copy(protegidas = !protegidas) } }))
+                add(Renglon("Partidas conocidas", a.partidas.size.toString(), "Juegos cuya partida ya sabe localizar Bisel."))
+            }
+            "equipos" -> a.equipos.mapIndexed { i, q -> Renglon(q.nombre, if (q.ps5) "PS5" else "PC", q.direccion, abrir = ir(e, "equipo", i.toString())) } + listOf(
+                Renglon("Añadir un PC", abrir = { nuevoEquipo(e, false) }),
+                Renglon("Añadir una PS5", abrir = { nuevoEquipo(e, true) }),
+                Renglon("Añadir juego de PC", "", "Busca en Steam y lo abre con GameNative, DroidDeck o GameHub. Si esas apps ya exportan sus juegos a tu carpeta de ROMs, aparecen solos.", abrir = { buscarSteam(e) })
+            )
+            "equipo" -> equipo(e, v.dato.toIntOrNull() ?: -1)
+            "steam" -> encontradosSteam.map { s -> Renglon(s.titulo, "", abrir = { anadirSteam(e, s) }, imagen = Steam.portada(s.app)) }.ifEmpty { listOf(Renglon("No hay resultados", "", abrir = { e.volver() })) }
+            "pantallas" -> buildList {
+                if (e.segunda != null) {
+                    add(Renglon("Pantallas", if (a.dosPantallas) "Las dos" else "Solo una", "Con una sola, la otra queda libre para otra app.", cambiar = { e.cambiar { copy(dosPantallas = !dosPantallas) } }))
+                    if (a.dosPantallas) add(Renglon("Controles", if (a.intercambiar) "Arriba" else "Abajo", "En qué pantalla están las listas. También con Select.", cambiar = { e.cambiar { copy(intercambiar = !intercambiar) } }))
+                }
+                add(Renglon("Botones A y B", if (a.botonesCambiados) "B acepta" else "A acepta", "Cámbialo si tu consola los tiene al revés.", cambiar = { e.cambiar { copy(botonesCambiados = !botonesCambiados) } }))
+                add(Renglon("Sonidos", siNo(a.sonidos), "Un golpe suave al moverse y al aceptar.", cambiar = { e.cambiar { copy(sonidos = !sonidos) } }))
+                add(Renglon("Vibración", siNo(a.vibracion), cambiar = { e.cambiar { copy(vibracion = !vibracion) } }))
+            }
+            "arranque" -> listOf(
+                Renglon("Usar Bisel como inicio", if (e.sistema.esInicio()) "Puesto" else "", "La consola arranca en Bisel y el botón de inicio vuelve aquí.", abrir = { e.sistema.abrir(Settings.ACTION_HOME_SETTINGS) }),
+                Renglon("Vídeo de bienvenida", a.bienvenida.nombre, "Se ve una vez al encender la consola. Cualquier botón lo salta.", cambiar = { p -> e.cambiar { copy(bienvenida = bienvenida.gira(p, Bienvenida.entries)) } }),
+                Renglon("Ver el vídeo", "", "Para usar el tuyo, guárdalo como Bisel/bienvenida.mp4.", abrir = { e.verVideo?.invoke() }),
+                Renglon("Repetir la configuración inicial", abrir = { e.raiz(Vista.Asistente(0)) })
+            )
+            "sistema" -> listOf(
+                Renglon("Ajustes de Android", abrir = { e.sistema.abrir(Settings.ACTION_SETTINGS) }),
+                Renglon("Guardar copia de los ajustes", "", "Todo menos las claves de tus cuentas, en la carpeta Bisel.", abrir = {
+                    e.probar("Guardando", { File(Biblioteca.publica, "ajustes.json").apply { parentFile?.mkdirs(); writeText(a.texto()) }; "Copia guardada en Bisel/ajustes.json" })
+                }),
+                Renglon("Recuperar copia de los ajustes", "", "Elige el archivo ajustes.json. Sustituye los ajustes actuales.", abrir = { e.pedirArchivo?.invoke("ajustes") }),
+                Renglon("Versión", BuildConfig.VERSION_NAME, "Código abierto, GPL-3.0. github.com/aguado2323-rgb/bisel")
+            )
+            "juego" -> juego(e, v.dato)
+            "partida" -> partida(e, v.dato)
+            "copias" -> e.porId[v.dato]?.let { j -> e.sincronia.listarCopias(j).map { f -> Renglon(e.sincronia.nombreCopia(f), "Recuperar", abrir = { e.recuperarCopia(j, f); e.volver() }) } }.orEmpty()
+                .ifEmpty { listOf(Renglon("Todavía no hay copias", "", "Se crean solas antes de sustituir una partida.")) }
+            "perfil" -> perfil(e, v.dato)
+            else -> emptyList()
+        }
+    }
+
+    private fun nombre(d: Desplazamiento) = when (d) {
+        Desplazamiento.VERTICAL -> "Vertical"
+        Desplazamiento.HORIZONTAL -> "Horizontal"
+        Desplazamiento.PAGINAS -> "Por páginas"
+    }
+
+    private fun aspecto(e: Estado): List<Renglon> = e.ajustes.let { a ->
+        listOf(
+            Renglon("Tema", a.tema.nombre, a.tema.lema, cambiar = { p -> e.cambiar { copy(tema = tema.gira(p, Tema.entries)) } }),
+            Renglon("Color", if (a.oscuro) "Negro OLED" else "Claro", cambiar = { e.cambiar { copy(oscuro = !oscuro) } }),
+            Renglon("Acento", a.acento.nombre, "El color de lo que destaca.", cambiar = { p -> e.cambiar { copy(acento = acento.gira(p, Acento.entries)) } }),
+            Renglon("Fondo", a.fondo.nombre, "Con el arte difuminado, el fondo toma el color del juego elegido.", cambiar = { p -> e.cambiar { copy(fondo = fondo.gira(p, Fondo.entries)) } }),
+            Renglon("Forma de las carátulas", a.forma.nombre, "La caja original cambia con cada consola: cuadrada en PS1, alta en Switch, ancha en Super Nintendo.", cambiar = { p -> e.cambiar { copy(forma = forma.gira(p, Forma.entries)) } }),
+            Renglon("Título bajo la carátula", siNo(a.titulosVisibles), cambiar = { e.cambiar { copy(titulosVisibles = !titulosVisibles) } }),
+            Renglon("Esquinas", a.esquinas.nombre, cambiar = { p -> e.cambiar { copy(esquinas = esquinas.gira(p, Esquinas.entries)) } })
+        )
+    }
+
+    private fun moverCategoria(e: Estado, id: String, paso: Int) {
+        val orden = e.todas.map { it.id }.toMutableList()
+        val i = orden.indexOf(id)
+        val n = i + paso
+        if (n !in orden.indices) return
+        orden.add(n, orden.removeAt(i))
+        e.cambiar { copy(ordenCategorias = orden + ordenCategorias.filter { it !in orden }) }
+        e.mover(if (paso > 0) Direccion.ABAJO else Direccion.ARRIBA)
+    }
+
+    private fun fuente(id: String) = when (id) {
+        "romm" -> "Las carátulas y fichas que ya tiene tu servidor."
+        "steamgriddb" -> "Carátulas verticales y fondos anchos. Clave gratuita. La mejor opción para Switch."
+        "screenscraper" -> "Fichas en español. Pide cuenta y, además, una clave de desarrollador."
+        "igdb" -> "Fichas completas. Pide una aplicación gratuita de Twitch."
+        else -> "Sin cuenta. Cubre bien las consolas clásicas; no tiene Switch."
+    }
+
+    private fun romm(e: Estado): List<Renglon> {
+        val a = e.ajustes
+        if (e.biblioteca.cuentas.romm == null) return conectarRomm(e) {}
+        return listOf(
+            Renglon("Actualizar catálogo", e.biblioteca.actividad ?: "${e.biblioteca.romm.size} juegos", e.secretos["romm.url"], abrir = { e.traerRomm() }),
+            Renglon("Mostrar lo que no está descargado", siNo(a.rommSinDescargar), "Aparece en cada consola, más apagado, y se descarga desde su ficha.", cambiar = { e.cambiar { copy(rommSinDescargar = !rommSinDescargar) } }),
+            Renglon("Partidas", if (a.partidasSolas) "Automáticas" else "A mano", abrir = ir(e, "partidas")),
+            Renglon("Desconectar", "", "Olvida el servidor. No borra juegos ni partidas.", abrir = { e.secretos["romm.url"] = ""; e.secretos["romm.acceso"] = ""; e.biblioteca.olvidarRomm(); e.avisar("RomM desconectado"); e.volver() })
+        )
+    }
+
+    private fun conectarRomm(e: Estado, alConectar: () -> Unit): List<Renglon> {
+        fun direccion(sigue: (String) -> Unit) = e.escribir("Dirección de RomM", "La misma que usas en el navegador, por ejemplo 192.168.1.20:8080", e.secretos["romm.url"]) { t ->
+            if (t.isNotEmpty()) e.probar("Buscando RomM", { val u = Romm.direccion(t); val ver = Romm.version(u); e.secretos["romm.url"] = u; "RomM $ver encontrado" }) { sigue(e.secretos["romm.url"]) }
+        }
+        fun hecho() { e.avisar("RomM conectado"); e.traerRomm(); alConectar() }
+        return listOf(
+            Renglon("Con un código", "", "En RomM abre tu perfil, crea una clave de aplicación y pulsa emparejar. El código dura un minuto, así que escribe antes la dirección.", abrir = {
+                direccion { u -> e.escribir("Código de RomM", "Las ocho letras y números que muestra RomM.") { c -> if (c.isNotEmpty()) e.probar("Conectando", { e.secretos["romm.acceso"] = Romm.emparejar(u, c).acceso; Romm(com.bisel.nucleo.CuentaRomm(u, e.secretos["romm.acceso"])).usuario().let { "Hola, $it" } }, ::hecho) } }
+            }),
+            Renglon("Con usuario y contraseña", "", "Bisel la cambia por una clave propia que puedes anular desde RomM. La contraseña no se guarda si tu versión lo admite.", abrir = {
+                direccion { u -> e.escribir("Usuario de RomM", "") { n -> if (n.isNotEmpty()) e.escribir("Contraseña de RomM", "Para $n", secreto = true) { c -> if (c.isNotEmpty()) e.probar("Conectando", { e.secretos["romm.acceso"] = Romm.entrar(u, n, c).acceso; "Hola, $n" }, ::hecho) } } }
+            })
+        )
+    }
+
+    private fun cuentas(e: Estado): List<Renglon> {
+        val s = e.secretos
+        fun estado(vararg k: String) = if (k.all { s[it].isNotEmpty() }) "Puesta" else "Sin poner"
+        return listOf(
+            Renglon("RetroAchievements", estado("ra.usuario", "ra.clave"), "Tu usuario y la clave web de retroachievements.org, en Ajustes, Claves. Puedes copiarla en el navegador y pegarla aquí.", abrir = { conectarLogros(e) }),
+            Renglon("SteamGridDB", estado("sgdb.clave"), "La clave está en tu perfil de steamgriddb.com, en Preferencias, API.", abrir = { conectarSteamGrid(e) }),
+            Renglon("IGDB", estado("igdb.id", "igdb.secreto"), "Crea una aplicación en dev.twitch.tv y copia el identificador y el secreto.", abrir = {
+                e.escribir("Identificador de Twitch", "Client ID", s["igdb.id"]) { i -> s["igdb.id"] = i; if (i.isNotEmpty()) e.escribir("Secreto de Twitch", "Client Secret", secreto = true) { c ->
+                    s["igdb.secreto"] = c
+                    e.probar("Comprobando IGDB", { e.biblioteca.cuentas.fuente("igdb")!!.opciones(Consulta("Gran Turismo", Consolas.porId("ps2")!!)); "IGDB conectado" })
+                } }
+            }),
+            Renglon("ScreenScraper", estado("ss.usuario", "ss.clave"), "Tu cuenta de screenscraper.fr.", abrir = {
+                e.escribir("Usuario de ScreenScraper", "", s["ss.usuario"]) { u -> s["ss.usuario"] = u; if (u.isNotEmpty()) e.escribir("Contraseña de ScreenScraper", "", secreto = true) { c -> s["ss.clave"] = c; e.avisar(if (s["ss.dev"].isEmpty()) "Guardada. Falta la clave de desarrollador" else "Guardada") } }
+            }),
+            Renglon("ScreenScraper: desarrollador", estado("ss.dev", "ss.devclave"), "Sin ella el sitio no responde. Se pide gratis en su foro, para el programa \"bisel\".", abrir = {
+                e.escribir("Identificador de desarrollador", "devid", s["ss.dev"]) { u -> s["ss.dev"] = u; if (u.isNotEmpty()) e.escribir("Clave de desarrollador", "devpassword", secreto = true) { c -> s["ss.devclave"] = c; e.avisar("Guardada") } }
+            })
+        )
+    }
+
+    private fun conectarLogros(e: Estado) = e.escribir("Usuario de RetroAchievements", "", e.secretos["ra.usuario"]) { u ->
+        e.secretos["ra.usuario"] = u
+        if (u.isNotEmpty()) e.escribir("Clave web", "La clave web de tu página de ajustes, no la contraseña.", secreto = true) { c ->
+            e.secretos["ra.clave"] = c
+            if (c.isNotEmpty()) e.probar("Comprobando", { "RetroAchievements conectado: ${RetroLogros(u, c).comprobar()} puntos" })
+        }
+    }
+
+    private fun conectarSteamGrid(e: Estado) = e.escribir("Clave de SteamGridDB", "Son 32 letras y números.", secreto = true) { c ->
+        e.secretos["sgdb.clave"] = c
+        if (c.isNotEmpty()) e.probar("Comprobando", { SteamGridDb(c).datos(Consulta("Portal 2", Consolas.porId("pc")!!)); "SteamGridDB conectado" })
+    }
+
+    private fun app(e: Estado, paquete: String): List<Renglon> {
+        val g = e.actualizador.apps.firstOrNull { it.paquete == paquete } ?: return emptyList()
+        val a = e.ajustes
+        val emulador = e.catalogo.firstOrNull { paquete in it.origenes }
+        return buildList {
+            val bajando = e.actualizador.progreso?.takeIf { it.first == paquete }
+            add(Renglon(if (g.version == null) "Instalar" else if (g.nueva) "Actualizar" else "Volver a instalar", bajando?.let { "${it.second} %" } ?: g.ultima?.etiqueta?.take(20) ?: "",
+                "Android pide confirmación la primera vez. Si la versión instalada viene de otro sitio con otra firma, no se puede sustituir.", abrir = {
+                    if (!e.actualizador.puedeInstalar()) { e.avisar("Permite a Bisel instalar apps y vuelve a pulsar"); e.actualizador.pedirPermiso() }
+                    else e.actualizador.instalar(g, a.espera, e::avisar) { p, etiqueta -> e.cambiar { copy(instaladas = instaladas + (p to etiqueta)) }; e.actualizarSistema() }
+                }))
+            add(Renglon("Buscar versión nueva", if (e.actualizador.buscando) "Buscando" else "", g.fallo ?: "", abrir = { e.actualizador.buscar(a, paquete) { e.avisar(e.actualizador.apps.firstOrNull { it.paquete == paquete }?.let { it.fallo ?: if (it.nueva) "Hay una versión nueva" else "Está al día" } ?: "") } }))
+            add(Renglon("Quedarse en esta versión", siNo(paquete in a.fijadas), "Deja de avisar de versiones nuevas de esta app.", cambiar = { e.cambiar { copy(fijadas = if (paquete in fijadas) fijadas - paquete else fijadas + paquete) }; e.actualizarSistema() }))
+            if (emulador?.partidas != null || emulador != null && !emulador.tarjetaComun) add(Renglon("Carpeta de partidas", a.carpetaPartidas[paquete]?.substringAfterLast('/') ?: "Automática", a.carpetaPartidas[paquete] ?: "Indícala si cambiaste la carpeta dentro del emulador.", abrir = {
+                if (paquete in a.carpetaPartidas) e.cambiar { copy(carpetaPartidas = carpetaPartidas - paquete) } else { e.paquetePartidas = paquete; e.pedirCarpeta?.invoke() }
+            }))
+            add(Renglon("Abrir en Obtainium", "", g.origen.url, abrir = { if (!e.actualizador.abrirEnObtainium(g.origen.url)) e.avisar("Obtainium no está instalado") }))
+        }
+    }
+
+    // PC y PS5
+
+    private fun nuevoEquipo(e: Estado, ps5: Boolean) = e.escribir(if (ps5) "Nombre de la PS5" else "Nombre del PC", "", if (ps5) "PS5" else "PC") { n ->
+        if (n.isNotEmpty()) e.escribir("Dirección de $n", "La IP en tu red, por ejemplo 192.168.1.30") { d ->
+            if (d.isNotEmpty()) { e.cambiar { copy(equipos = equipos + EquipoGuardado(n, ps5, d)) }; e.avisar("$n añadido") }
+        }
+    }
+
+    private fun equipo(e: Estado, i: Int): List<Renglon> {
+        val q = e.ajustes.equipos.getOrNull(i) ?: return emptyList()
+        fun cambiar(f: EquipoGuardado.() -> EquipoGuardado) = e.cambiar { copy(equipos = equipos.mapIndexed { n, x -> if (n == i) x.f() else x }) }
+        return buildList {
+            add(Renglon("Comprobar si está encendido", q.direccion, abrir = { e.probar("Preguntando a ${q.nombre}", { "${q.nombre}: ${Equipos.estado(q.equipo).nombre.lowercase()}" }) }))
+            if (!q.ps5) add(Renglon("Encender", if (q.mac.isEmpty()) "Falta la MAC" else "", "El PC debe tener activado el encendido por red (Wake on LAN).", abrir = { if (q.mac.isEmpty()) e.avisar("Escribe antes la dirección MAC") else e.probar("Encendiendo", { Equipos.despertar(q.equipo); "Señal enviada a ${q.nombre}" }) }))
+            else add(Renglon("Encender y jugar", "", "PXPlay la despierta al conectar. Bisel no puede abrir un juego concreto de la PS5.", abrir = { e.appsPc.firstOrNull { it.paquete == "psplay.grill.com" || it.paquete == "com.playstation.remoteplay" }?.let { e.sistema.abrir(it, 0) } ?: e.avisar("PXPlay no está instalado") }))
+            add(Renglon("Cambiar dirección", q.direccion, abrir = { e.escribir("Dirección de ${q.nombre}", "", q.direccion) { t -> if (t.isNotEmpty()) cambiar { copy(direccion = t) } } }))
+            if (!q.ps5) add(Renglon("Dirección MAC", q.mac.ifEmpty { "Sin poner" }, "Doce letras y números, por ejemplo A0:B1:C2:D3:E4:F5.", abrir = { e.escribir("MAC de ${q.nombre}", "", q.mac) { t -> if (t.isEmpty() || Equipos.mac(t) != null) cambiar { copy(mac = t) } else e.avisar("Esa dirección MAC no es válida") } }))
+            add(Renglon("Quitar", abrir = { e.volver(); e.cambiar { copy(equipos = equipos.filterIndexed { n, _ -> n != i }) } }))
+        }
+    }
+
+    private var encontradosSteam: List<Steam.Encontrado> = emptyList()
+
+    private fun buscarSteam(e: Estado) = e.escribir("Juego de PC", "Escribe el nombre como aparece en Steam.") { t ->
+        if (t.isNotEmpty()) e.probar("Buscando en Steam", { encontradosSteam = Steam.buscar(t); "${encontradosSteam.size} resultados" }) { e.ir(Vista.Lista("steam")) }
+    }
+
+    private fun anadirSteam(e: Estado, s: Steam.Encontrado) {
+        val raiz = e.ajustes.raices.firstOrNull() ?: return e.avisar("Elige antes una carpeta de ROMs")
+        e.volver()
+        e.probar("Añadiendo ${s.titulo}", { com.bisel.nucleo.JuegosPc.crear(File(raiz, "steam"), s.titulo, s.app); "${s.titulo} añadido" }) { e.escanear() }
+    }
+
+    // Menús de un juego
+
+    private fun juego(e: Estado, id: String): List<Renglon> {
+        val j = e.porId[id] ?: return emptyList()
+        val a = e.ajustes
+        return buildList {
+            add(Renglon("Cambiar carátula", "", "Elige entre las que ofrecen tus fuentes.", abrir = { e.volver(); e.abrirCorregir(j) }))
+            add(Renglon("Cambiar título", j.titulo, abrir = { e.escribir("Título", "Solo cambia cómo se ve en Bisel.", j.titulo) { t -> e.cambiar { copy(titulos = if (t.isEmpty()) titulos - id else titulos + (id to t)) }; e.compartirPronto() } }))
+            if (j.remoto == null) {
+                add(Renglon("Emulador para toda la consola", e.emulador(j)?.let(e::nombre) ?: "", "Usa el emulador de este juego en todos los de ${Consolas.porId(j.consola)?.nombre}.", abrir = { e.emulador(j)?.let { i -> e.cambiar { copy(emuladorConsola = emuladorConsola + (j.consola to i.paquete), emuladorJuego = emuladorJuego - id) }; e.avisar("${e.nombre(i)} es ahora el habitual") } }))
+                if (Consola.disponible) add(Renglon("Rendimiento", a.perfiles[id]?.rendimiento?.let { Consola.rendimientos.getOrNull(it) } ?: "Sin cambios", abrir = ir(e, "perfil", id)))
+                if (e.biblioteca.cuentas.romm == null) add(Renglon("Partida", "", "Conecta RomM para guardarla en tu servidor.", abrir = ir(e, "romm")))
+            }
+            add(Renglon("Ocultar", "", "Deja de verse en Bisel. El archivo no se toca.", abrir = { e.cambiar { copy(ocultos = ocultos + id) }; e.irAInicio(); e.avisar("${j.titulo} oculto"); e.compartirPronto() }))
+            add(Renglon("Archivo", j.ruta.substringAfterLast('/'), j.ruta))
+        }
+    }
+
+    private fun partida(e: Estado, id: String): List<Renglon> {
+        val j = e.porId[id] ?: return emptyList()
+        val impedimento = e.sincronia.impedimento(e.emulador(j), j, e.ajustes)
+        if (impedimento != null) return listOf(Renglon("No se puede sincronizar", "", impedimento), Renglon("Copias en la consola", e.sincronia.listarCopias(j).size.toString(), abrir = ir(e, "copias", id)))
+        val remota = e.partidaRemota?.takeIf { it.first == id }?.second ?: ""
+        return listOf(
+            Renglon("Traer de RomM", remota, "Sustituye la partida de esta consola. Antes guarda una copia. Cierra el emulador para que no la pise al salir.", abrir = { e.moverPartida(j, Sincronia.Orden.BAJAR) }),
+            Renglon("Subir a RomM", "", "Guarda la partida de esta consola como la más reciente. RomM conserva las anteriores.", abrir = { e.moverPartida(j, Sincronia.Orden.SUBIR) }),
+            Renglon("Copias en la consola", e.sincronia.listarCopias(j).size.toString(), abrir = ir(e, "copias", id)),
+            Renglon("Subir al terminar de jugar", siNo(e.ajustes.partidasSolas), "Vale para todos los juegos.", cambiar = { e.cambiar { copy(partidasSolas = !partidasSolas) } })
+        )
+    }
+
+    private fun perfil(e: Estado, id: String): List<Renglon> {
+        val j = e.porId[id] ?: return emptyList()
+        val p = e.ajustes.perfiles[id] ?: Perfil()
+        fun poner(n: Perfil) = e.cambiar { copy(perfiles = if (n == Perfil()) perfiles - id else perfiles + (id to n)) }
+        return listOf(
+            Renglon("Rendimiento", p.rendimiento?.let { Consola.rendimientos.getOrNull(it) } ?: "Sin cambios", cambiar = { d -> poner(p.copy(rendimiento = p.rendimiento.gira(d, listOf(null, 0, 1, 2)))) }),
+            Renglon("Ventilador", p.ventilador?.let { Consola.ventiladores[it] } ?: "Sin cambios", cambiar = { d -> poner(p.copy(ventilador = p.ventilador.gira(d, listOf<Int?>(null) + Consola.ventiladores.keys))) }),
+            Renglon("Usar en toda la consola", "", "Vale para los juegos de ${Consolas.porId(j.consola)?.nombre} que no tengan uno propio.", abrir = { e.cambiar { copy(perfiles = perfiles + ("consola:" + j.consola to p)) }; e.avisar("Guardado para ${Consolas.porId(j.consola)?.nombre}") })
+        )
+    }
+
+    private fun guardarEstilo(e: Estado) = e.escribir("Nombre del estilo", "Se guarda en Bisel/estilos.", e.ajustes.tema.nombre) { n ->
+        if (n.isNotEmpty()) e.probar("Guardando", {
+            val f = File(Biblioteca.publica, "estilos/${Romm.nombreSeguro(n)}.json")
+            f.parentFile?.mkdirs()
+            f.writeText(e.ajustes.soloAspecto().texto())
+            "Guardado en Bisel/estilos"
+        })
+    }
+
+    // Asistente de configuración
+
+    class Paso(val id: String, val titulo: String, val texto: String)
+
+    fun pasos(e: Estado): List<Paso> = buildList {
+        add(Paso("hola", "Hola", "Vamos a dejar Bisel a tu gusto. Son un par de minutos y todo se puede cambiar después en Ajustes."))
+        add(Paso("permiso", "Tus archivos", "Bisel necesita acceso a los archivos para encontrar tus ROMs, sus carátulas y las partidas."))
+        add(Paso("carpetas", "Tus juegos", "Elige la carpeta que contiene tus consolas. Cada subcarpeta (ps2, switch, 3ds) será una categoría."))
+        add(Paso("romm", "Tu servidor", "Si usas RomM, verás también los juegos que no has descargado, con sus carátulas."))
+        add(Paso("emuladores", "Tus emuladores", "Con qué se abre cada consola. Cambia con izquierda y derecha."))
+        add(Paso("aspecto", "Tu estilo", "Prueba temas y colores. La muestra enseña tus juegos con cada cambio."))
+        if (e.segunda != null) add(Paso("pantallas", "Dos pantallas", "Arriba se ve el arte del juego y abajo están las listas. Select las intercambia."))
+        add(Paso("logros", "Logros y carátulas", "Son opcionales. Sin cuentas, Bisel usa RomM y las miniaturas de Libretro."))
+        add(Paso("inicio", "Al encender", "Con Bisel como inicio, la consola arranca aquí con un vídeo corto."))
+        add(Paso("fin", "Listo", "Start abre el juego elegido. X elige con qué emulador. L1 y R1 cambian de sección."))
+    }
+
+    fun siguiente(e: Estado, paso: Int) {
+        if (paso + 1 < pasos(e).size) return e.raiz(Vista.Asistente(paso + 1))
+        e.cambiar { copy(asistenteHecho = true) }
+        e.raiz(Vista.Inicio)
+        if (e.ajustes.caratulasSolas) e.completarCaratulas()
+    }
+
+    private fun asistente(e: Estado, paso: Int): List<Renglon> {
+        val a = e.ajustes
+        val p = pasos(e).getOrNull(paso) ?: return emptyList()
+        fun seguir(texto: String = "Siguiente") = Renglon(texto, principal = true, abrir = { siguiente(e, paso) })
+        return when (p.id) {
+            "hola" -> listOf(seguir("Empezar"), Renglon("Saltar todo", "", abrir = { e.cambiar { copy(asistenteHecho = true) }; e.raiz(Vista.Inicio) }))
+            "permiso" -> if (e.acceso) listOf(seguir(), Renglon("Acceso a los archivos", "Concedido")) else listOf(Renglon("Dar permiso", principal = true, abrir = { e.pedirAcceso?.invoke() }), seguir("Ahora no"))
+            "carpetas" -> listOf(seguir()) + a.raices.map { r -> Renglon(r, "Quitar", abrir = { e.cambiar { copy(raices = raices - r) }; e.escanear() }) } +
+                listOf(Renglon(if (a.raices.isEmpty()) "Elegir carpeta" else "Añadir otra", if (e.buscando) "Buscando" else "${e.cuantosLocales} juegos", abrir = { e.paquetePartidas = null; e.pedirCarpeta?.invoke() }))
+            "romm" -> if (e.biblioteca.cuentas.romm != null) listOf(seguir(), Renglon("RomM", e.biblioteca.actividad ?: "${e.biblioteca.romm.size} juegos")) else conectarRomm(e) {} + seguir("No uso RomM")
+            "emuladores" -> listOf(seguir()) + e.todas.filter { c -> Consolas.porId(c.id) != null }.map { c ->
+                val hay = e.emuladores(c.id)
+                val puesto = hay.firstOrNull { it.paquete == a.emuladorConsola[c.id] } ?: hay.firstOrNull()
+                val origen = e.actualizador.apps.firstOrNull { c.id in it.consolas && it.version == null }
+                if (puesto != null) Renglon(c.nombre, e.nombre(puesto), cambiar = { d -> e.cambiar { copy(emuladorConsola = emuladorConsola + (c.id to puesto.gira(d, hay).paquete)) } })
+                else Renglon(c.nombre, if (origen != null) "Instalar ${origen.nombre}" else "Falta emulador", "", abrir = { if (origen != null) e.ir(Vista.Lista("app", origen.paquete)) })
+            }
+            "aspecto" -> listOf(seguir()) + aspecto(e).take(6)
+            "pantallas" -> listOf(seguir()) + lista(e, Vista.Lista("pantallas")).take(3)
+            "logros" -> listOf(
+                seguir(),
+                Renglon("RetroAchievements", if (e.biblioteca.cuentas.logros != null) "Conectado" else "Conectar", abrir = { conectarLogros(e) }),
+                Renglon("SteamGridDB", if (e.biblioteca.cuentas.fuente("steamgriddb") != null) "Conectado" else "Conectar", "Imprescindible para las carátulas de Switch si no usas RomM.", abrir = { conectarSteamGrid(e) }),
+                Renglon("Buscar carátulas solas", siNo(a.caratulasSolas), cambiar = { e.cambiar { copy(caratulasSolas = !caratulasSolas) } })
+            )
+            "inicio" -> listOf(
+                Renglon("Usar Bisel como inicio", if (e.sistema.esInicio()) "Puesto" else "Elegir", abrir = { e.sistema.abrir(Settings.ACTION_HOME_SETTINGS) }),
+                Renglon("Vídeo de bienvenida", a.bienvenida.nombre, cambiar = { d -> e.cambiar { copy(bienvenida = bienvenida.gira(d, Bienvenida.entries)) } }),
+                Renglon("Ver el vídeo", abrir = { e.verVideo?.invoke() }),
+                seguir()
+            )
+            else -> listOf(seguir("Entrar en Bisel"))
+        }
+    }
+}

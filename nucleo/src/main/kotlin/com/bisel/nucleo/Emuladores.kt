@@ -1,11 +1,11 @@
 package com.bisel.nucleo
 
+import java.io.File
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -28,9 +28,28 @@ object Emuladores {
             extra = o.texto("extra"),
             dosPantallas = (o["dosPantallas"] as? JsonPrimitive)?.booleanOrNull ?: false,
             nucleos = (o["nucleos"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.content } ?: emptyMap(),
-            origen = o.texto("origen")
+            extensiones = o.lista("extensiones").toSet(),
+            fijos = (o["fijos"] as? JsonObject)?.mapValues { (_, v) -> v.jsonPrimitive.let { it.booleanOrNull ?: (if (it.isString) it.content else it.intOrNull ?: it.content) } } ?: emptyMap(),
+            numerico = o.si("numerico"),
+            extraTienda = o.texto("extraTienda"),
+            origenes = (o["origenes"] as? JsonObject)?.mapValues { (_, v) -> origen(v as JsonObject) } ?: emptyMap(),
+            partidas = (o["partidas"] as? JsonObject)?.let { p ->
+                ReglaPartidas(
+                    p.lista("rutas"), if (p.texto("modo") == "archivo") ReglaPartidas.Modo.ARCHIVO else ReglaPartidas.Modo.CARPETA,
+                    p.entero("nivel") ?: 1, p.lista("extensiones").toSet()
+                )
+            },
+            tarjetaComun = o.si("tarjetaComun")
         )
     }
+
+    /** Las demás apps que Bisel mantiene al día: las de PC, streaming y utilidades. */
+    fun leerApps(json: String): Map<String, Origen> =
+        (Json.parseToJsonElement(json).jsonObject["apps"] as? JsonObject)?.mapValues { (_, v) -> origen(v as JsonObject) } ?: emptyMap()
+
+    private fun origen(o: JsonObject) = Origen(
+        o.texto("url")!!, Origen.Tipo.valueOf((o.texto("tipo") ?: "github").uppercase()), o.texto("apk"), o.texto("titulo"), o.si("preliminares")
+    )
 
     fun coincide(patron: String, paquete: String): Boolean =
         if (patron.endsWith("*")) paquete.startsWith(patron.dropLast(1)) else patron == paquete
@@ -39,20 +58,33 @@ object Emuladores {
      * Emuladores instalados para una consola, en el orden del catálogo. Si hay varias ediciones del
      * mismo emulador (estable y nocturna, por ejemplo) salen todas, para poder elegir.
      */
-    fun disponibles(catalogo: List<Emulador>, consola: String, instalados: Collection<String>): List<Instalado> {
+    fun disponibles(catalogo: List<Emulador>, juego: Juego, instalados: Collection<String>): List<Instalado> =
+        instalados(catalogo.filter { it.abre(juego) }, instalados)
+
+    fun disponibles(catalogo: List<Emulador>, consola: String, instalados: Collection<String>): List<Instalado> =
+        instalados(catalogo.filter { consola in it.consolas }, instalados)
+
+    private fun instalados(posibles: List<Emulador>, instalados: Collection<String>): List<Instalado> {
         val usados = mutableSetOf<String>()
-        return catalogo.filter { consola in it.consolas }.flatMap { emulador ->
+        return posibles.flatMap { emulador ->
             emulador.paquetes.flatMap { patron -> instalados.filter { coincide(patron, it) }.sorted() }
                 .distinct().filter { usados.add(it) }.map { Instalado(emulador, it) }
         }
     }
 
-    fun orden(instalado: Instalado, juego: Juego, almacenamiento: String = "/storage/emulated/0"): Orden {
+    fun orden(instalado: Instalado, juego: Juego, almacenamiento: String = "/storage/emulated/0", leer: (String) -> String = { File(it).readText() }): Orden {
         val e = instalado.emulador
         val ruta = juego.ruta
         return when (e.entrega) {
-            Entrega.URI -> Orden(instalado.paquete, e.actividad, e.accion, emptyMap(), ruta, e.extra)
-            Entrega.RUTA -> Orden(instalado.paquete, e.actividad, e.accion, mapOf((e.extra ?: "path") to ruta), null, null)
+            Entrega.URI -> Orden(instalado.paquete, e.actividad, e.accion, e.fijos, ruta, e.extra)
+            Entrega.RUTA -> Orden(instalado.paquete, e.actividad, e.accion, e.fijos + ((e.extra ?: "path") to ruta), null, null)
+            Entrega.TIENDA -> {
+                val numero = JuegosPc.numero(leer(ruta)) ?: error("${juego.nombreArchivo} no contiene el número del juego")
+                val extras = LinkedHashMap<String, Any>(e.fijos)
+                extras[e.extra ?: "app_id"] = if (e.numerico) numero.toIntOrNull() ?: error("Número de juego no válido") else numero
+                e.extraTienda?.let { extras[it] = JuegosPc.tienda(ruta) }
+                Orden(instalado.paquete, e.actividad, e.accion, extras, null, null)
+            }
             Entrega.ABRIR -> Orden(instalado.paquete, null, "android.intent.action.MAIN", emptyMap(), null, null)
             Entrega.RETROARCH -> {
                 val nucleo = e.nucleos[juego.consola] ?: error("RetroArch no tiene núcleo para ${juego.consola}")
@@ -75,7 +107,5 @@ object Emuladores {
         }
     }
 
-    private fun JsonObject.texto(clave: String): String? = (this[clave] as? JsonPrimitive)?.contentOrNull
-
-    private fun JsonObject.lista(clave: String): List<String> = (this[clave] as? JsonArray)?.map { it.jsonPrimitive.content } ?: emptyList()
+    private fun JsonObject.lista(clave: String): List<String> = textos(clave)
 }

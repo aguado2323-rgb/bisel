@@ -1,10 +1,21 @@
 package com.bisel.launcher
 
 import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
 import com.bisel.nucleo.Desplazamiento
 import com.bisel.nucleo.Destino
-import org.json.JSONArray
-import org.json.JSONObject
+import com.bisel.nucleo.Equipo
+import com.bisel.nucleo.Origen
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 enum class Tema(val nombre: String, val lema: String) {
     ESCAPARATE("Escaparate", "El arte del juego manda y se funde con el fondo."),
@@ -14,77 +25,206 @@ enum class Tema(val nombre: String, val lema: String) {
     TIPOGRAFICO("Tipográfico", "Sin imágenes: letra enorme y listas.")
 }
 
+/** Color de lo que destaca. Cada uno tiene un tono para el negro y otro, más oscuro, para el claro. */
+enum class Acento(val nombre: String, val oscuro: Long, val claro: Long) {
+    NARANJA("Naranja", 0xFFFF7033, 0xFFB53C06),
+    ROJO("Rojo", 0xFFFF5A5F, 0xFFBF2130),
+    ROSA("Rosa", 0xFFFF74B1, 0xFFAD2269),
+    VIOLETA("Violeta", 0xFFAE92FF, 0xFF6440C9),
+    AZUL("Azul", 0xFF62A8FF, 0xFF1B5FBD),
+    TURQUESA("Turquesa", 0xFF35D0C0, 0xFF0B7168),
+    VERDE("Verde", 0xFF6CD66A, 0xFF25732A),
+    AMARILLO("Amarillo", 0xFFFFC83D, 0xFF7E5B00),
+    NEUTRO("Sin color", 0xFFF5F5F2, 0xFF131314)
+}
+
+enum class Forma(val nombre: String, val proporcion: Float?) {
+    CONSOLA("Como la caja original", null), VERTICAL("Vertical", .75f), ALTA("Alta", .667f), CUADRADA("Cuadrada", 1f), ANCHA("Ancha", 1.45f)
+}
+
+enum class Esquinas(val nombre: String, val radio: Int) { RECTAS("Rectas", 0), SUAVES("Suaves", 7), REDONDAS("Redondas", 16) }
+
+enum class Fondo(val nombre: String) { LISO("Liso"), VELADO("Arte difuminado") }
+
+enum class OrdenJuegos(val nombre: String) { TITULO("Por título"), RECIENTE("Último jugado"), TIEMPO("Más jugado"), ANO("Por año") }
+
+enum class Ritmo(val nombre: String, val milis: Int) { NORMAL("Normales", 220), RAPIDO("Rápidas", 110), NINGUNO("Sin animaciones", 0) }
+
+enum class Bienvenida(val nombre: String) { SONIDO("Con sonido"), SILENCIO("Sin sonido"), NO("No") }
+
+@Serializable
 data class Registro(val ultima: Long, val minutos: Int)
 
+/** Rendimiento y ventilador de las consolas AYN. Nulo: no tocar. */
+@Serializable
+data class Perfil(val rendimiento: Int? = null, val ventilador: Int? = null)
+
+/** Qué archivos son la partida de un juego y en qué punto coincidió con RomM por última vez. */
+@Serializable
+data class Partida(val emulador: String, val raiz: String, val unidades: Set<String>, val subida: String? = null, val vista: Long = 0)
+
+@Serializable
+data class EquipoGuardado(val nombre: String, val ps5: Boolean, val direccion: String, val mac: String = "") {
+    val equipo get() = Equipo(nombre, if (ps5) Equipo.Tipo.PS5 else Equipo.Tipo.PC, direccion, mac)
+}
+
+@Serializable
+data class OrigenGuardado(val nombre: String, val url: String, val tipo: Origen.Tipo, val apk: String? = null, val titulo: String? = null, val preliminares: Boolean = false) {
+    val origen get() = Origen(url, tipo, apk, titulo, preliminares)
+}
+
+/** Lo que tiene sentido llevar de una consola a otra. */
+@Serializable
+data class Compartidos(
+    val favoritos: Set<String> = emptySet(),
+    val historial: Map<String, Registro> = emptyMap(),
+    val titulos: Map<String, String> = emptyMap(),
+    val ocultos: Set<String> = emptySet()
+)
+
 /** Todo lo que el usuario puede cambiar, más favoritos e historial. Cero en filas o columnas es automático. */
+@Serializable
 data class Ajustes(
+    // Aspecto
     val tema: Tema = Tema.ESCAPARATE,
     val oscuro: Boolean = true,
-    val dosPantallas: Boolean = true,
-    val intercambiar: Boolean = false,
+    val acento: Acento = Acento.NARANJA,
+    val fondo: Fondo = Fondo.LISO,
+    val esquinas: Esquinas = Esquinas.SUAVES,
+    val letra: Int = 100,
+    val ritmo: Ritmo = Ritmo.NORMAL,
+    val pistas: Boolean = true,
+    val reloj: Boolean = true,
+    val bateria: Boolean = true,
+    // Distribución
     val columnasJuegos: Int = 0,
     val filasJuegos: Int = 0,
     val columnasConsolas: Int = 0,
     val filasConsolas: Int = 0,
     val desplazamiento: Desplazamiento = Desplazamiento.VERTICAL,
+    val forma: Forma = Forma.CONSOLA,
+    val titulosVisibles: Boolean = false,
+    val rejillaConsola: Map<String, List<Int>> = emptyMap(),
     val ocultas: Set<String> = emptySet(),
+    val ordenCategorias: List<String> = emptyList(),
+    val ordenJuegos: OrdenJuegos = OrdenJuegos.TITULO,
+    val pestanasOcultas: Set<Pestana> = emptySet(),
+    // Pantallas y controles
+    val dosPantallas: Boolean = true,
+    val intercambiar: Boolean = false,
+    val botonesCambiados: Boolean = false,
+    val sonidos: Boolean = false,
+    val vibracion: Boolean = false,
+    // Biblioteca
     val raices: List<String> = emptyList(),
     val emuladorConsola: Map<String, String> = emptyMap(),
     val emuladorJuego: Map<String, String> = emptyMap(),
     val destinoJuego: Map<String, Destino> = emptyMap(),
+    val perfiles: Map<String, Perfil> = emptyMap(),
     val favoritos: Set<String> = emptySet(),
-    val historial: Map<String, Registro> = emptyMap()
-)
+    val historial: Map<String, Registro> = emptyMap(),
+    val titulos: Map<String, String> = emptyMap(),
+    val ocultos: Set<String> = emptySet(),
+    // Carátulas y datos
+    val fuentes: List<String> = listOf("romm", "steamgriddb", "screenscraper", "igdb", "libretro"),
+    val fuentesApagadas: Set<String> = emptySet(),
+    val caratulasSolas: Boolean = true,
+    // RomM y partidas
+    val rommSinDescargar: Boolean = true,
+    val compartir: Boolean = false,
+    val partidasSolas: Boolean = false,
+    val partidas: Map<String, Partida> = emptyMap(),
+    val carpetaPartidas: Map<String, String> = emptyMap(),
+    val protegidas: Boolean = false,
+    // Emuladores y apps
+    val espera: Int = 0,
+    val avisarNovedades: Boolean = true,
+    val fijadas: Set<String> = emptySet(),
+    val instaladas: Map<String, String> = emptyMap(),
+    val importadas: Map<String, OrigenGuardado> = emptyMap(),
+    // PC y PS5
+    val equipos: List<EquipoGuardado> = emptyList(),
+    // Arranque
+    val bienvenida: Bienvenida = Bienvenida.SONIDO,
+    val asistenteHecho: Boolean = false
+) {
+    val compartidos get() = Compartidos(favoritos, historial, titulos, ocultos)
+
+    /** Se queda con lo más reciente de cada juego; los favoritos y títulos llegan ya decididos. */
+    fun conCompartidos(c: Compartidos) = copy(favoritos = c.favoritos, historial = c.historial, titulos = c.titulos, ocultos = c.ocultos)
+
+    /** El aspecto, sin nada personal, para guardarlo o pasárselo a alguien. */
+    fun soloAspecto() = Ajustes(
+        tema = tema, oscuro = oscuro, acento = acento, fondo = fondo, esquinas = esquinas, letra = letra, ritmo = ritmo, pistas = pistas, reloj = reloj, bateria = bateria,
+        columnasJuegos = columnasJuegos, filasJuegos = filasJuegos, columnasConsolas = columnasConsolas, filasConsolas = filasConsolas, desplazamiento = desplazamiento,
+        forma = forma, titulosVisibles = titulosVisibles, rejillaConsola = rejillaConsola, ocultas = ocultas, ordenCategorias = ordenCategorias, ordenJuegos = ordenJuegos,
+        pestanasOcultas = pestanasOcultas
+    )
+
+    fun conAspecto(a: Ajustes) = copy(
+        tema = a.tema, oscuro = a.oscuro, acento = a.acento, fondo = a.fondo, esquinas = a.esquinas, letra = a.letra.coerceIn(LETRA), ritmo = a.ritmo, pistas = a.pistas, reloj = a.reloj, bateria = a.bateria,
+        columnasJuegos = a.columnasJuegos.coerceIn(0, 10), filasJuegos = a.filasJuegos.coerceIn(0, 10), columnasConsolas = a.columnasConsolas.coerceIn(0, 10), filasConsolas = a.filasConsolas.coerceIn(0, 10),
+        desplazamiento = a.desplazamiento, forma = a.forma, titulosVisibles = a.titulosVisibles, rejillaConsola = a.rejillaConsola, ocultas = a.ocultas, ordenCategorias = a.ordenCategorias,
+        ordenJuegos = a.ordenJuegos, pestanasOcultas = a.pestanasOcultas
+    )
+
+    companion object {
+        val LETRA = 85..115
+        val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; encodeDefaults = false }
+        fun leer(texto: String): Ajustes = json.decodeFromString(texto)
+    }
+
+    fun texto(): String = json.encodeToString(this)
+}
 
 class Almacen(contexto: Context) {
     private val prefs = contexto.getSharedPreferences("bisel", Context.MODE_PRIVATE)
 
-    fun leer(): Ajustes = runCatching {
-        val o = JSONObject(prefs.getString("ajustes", null) ?: return Ajustes())
-        val base = Ajustes()
-        Ajustes(
-            tema = o.enumerado("tema", base.tema),
-            oscuro = o.optBoolean("oscuro", base.oscuro),
-            dosPantallas = o.optBoolean("dosPantallas", base.dosPantallas),
-            intercambiar = o.optBoolean("intercambiar", base.intercambiar),
-            columnasJuegos = o.optInt("columnasJuegos"),
-            filasJuegos = o.optInt("filasJuegos"),
-            columnasConsolas = o.optInt("columnasConsolas"),
-            filasConsolas = o.optInt("filasConsolas"),
-            desplazamiento = o.enumerado("desplazamiento", base.desplazamiento),
-            ocultas = o.textos("ocultas").toSet(),
-            raices = o.textos("raices"),
-            emuladorConsola = o.mapa("emuladorConsola") { it.toString() },
-            emuladorJuego = o.mapa("emuladorJuego") { it.toString() },
-            destinoJuego = o.mapa("destinoJuego") { Destino.valueOf(it.toString()) },
-            favoritos = o.textos("favoritos").toSet(),
-            historial = o.mapa("historial") { v -> (v as JSONObject).let { Registro(it.getLong("u"), it.getInt("m")) } }
-        )
-    }.getOrDefault(Ajustes())
+    fun leer(): Ajustes = prefs.getString("ajustes", null)?.let { t ->
+        runCatching { Ajustes.leer(t) }.onFailure { prefs.edit().putString("ajustes_rotos", t).apply() }.getOrNull()
+    } ?: Ajustes()
 
-    fun guardar(a: Ajustes) {
-        val o = JSONObject()
-            .put("tema", a.tema.name).put("oscuro", a.oscuro)
-            .put("dosPantallas", a.dosPantallas).put("intercambiar", a.intercambiar)
-            .put("columnasJuegos", a.columnasJuegos).put("filasJuegos", a.filasJuegos)
-            .put("columnasConsolas", a.columnasConsolas).put("filasConsolas", a.filasConsolas)
-            .put("desplazamiento", a.desplazamiento.name)
-            .put("ocultas", JSONArray(a.ocultas.toList()))
-            .put("raices", JSONArray(a.raices))
-            .put("emuladorConsola", JSONObject(a.emuladorConsola as Map<*, *>))
-            .put("emuladorJuego", JSONObject(a.emuladorJuego as Map<*, *>))
-            .put("destinoJuego", JSONObject(a.destinoJuego.mapValues { it.value.name } as Map<*, *>))
-            .put("favoritos", JSONArray(a.favoritos.toList()))
-            .put("historial", JSONObject().also { h -> a.historial.forEach { (k, r) -> h.put(k, JSONObject().put("u", r.ultima).put("m", r.minutos)) } })
-        prefs.edit().putString("ajustes", o.toString()).apply()
+    fun guardar(a: Ajustes) = prefs.edit().putString("ajustes", a.texto()).apply()
+
+    /** Número de encendido de la consola en el que ya se vio el vídeo de bienvenida. */
+    var arranque: Int
+        get() = prefs.getInt("arranque", -1)
+        set(v) = prefs.edit().putInt("arranque", v).apply()
+
+    var revisado: Long
+        get() = prefs.getLong("revisado", 0)
+        set(v) = prefs.edit().putLong("revisado", v).apply()
+}
+
+/** Claves de las cuentas, cifradas con una llave que no sale del almacén seguro de Android. */
+class Secretos(contexto: Context) {
+    private val prefs = contexto.getSharedPreferences("secretos", Context.MODE_PRIVATE)
+
+    private fun llave(): SecretKey {
+        val almacen = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (almacen.getKey(ALIAS, null) as? SecretKey)?.let { return it }
+        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
+            init(
+                KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build()
+            )
+        }.generateKey()
     }
 
-    private inline fun <reified E : Enum<E>> JSONObject.enumerado(clave: String, defecto: E): E =
-        runCatching { enumValueOf<E>(getString(clave)) }.getOrDefault(defecto)
+    operator fun get(clave: String): String = runCatching {
+        val (iv, datos) = (prefs.getString(clave, null) ?: return "").split(':').map { Base64.decode(it, Base64.NO_WRAP) }
+        String(Cipher.getInstance(MODO).apply { init(Cipher.DECRYPT_MODE, llave(), GCMParameterSpec(128, iv)) }.doFinal(datos))
+    }.getOrDefault("")
 
-    private fun JSONObject.textos(clave: String): List<String> = optJSONArray(clave)?.let { a -> List(a.length()) { a.getString(it) } } ?: emptyList()
+    operator fun set(clave: String, valor: String) {
+        if (valor.isEmpty()) return prefs.edit().remove(clave).apply()
+        val c = Cipher.getInstance(MODO).apply { init(Cipher.ENCRYPT_MODE, llave()) }
+        val datos = c.doFinal(valor.toByteArray())
+        prefs.edit().putString(clave, Base64.encodeToString(c.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(datos, Base64.NO_WRAP)).apply()
+    }
 
-    private fun <T> JSONObject.mapa(clave: String, valor: (Any) -> T): Map<String, T> = optJSONObject(clave)?.let { m ->
-        buildMap { m.keys().forEach { k -> runCatching { put(k, valor(m.get(k))) } } }
-    } ?: emptyMap()
+    private companion object {
+        const val ALIAS = "bisel"
+        const val MODO = "AES/GCM/NoPadding"
+    }
 }

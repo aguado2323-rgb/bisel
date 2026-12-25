@@ -2,6 +2,7 @@ package com.bisel.launcher
 
 import android.app.ActivityOptions
 import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -11,6 +12,7 @@ import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Environment
 import android.os.storage.StorageManager
+import android.provider.Settings
 import android.view.Display
 import androidx.core.content.FileProvider
 import com.bisel.nucleo.Consolas
@@ -65,7 +67,13 @@ class Sistema(private val contexto: Context) {
         val intent = Intent(orden.accion).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val actividad = orden.actividad
         if (actividad != null) intent.component = ComponentName(orden.paquete, actividad) else intent.setPackage(orden.paquete)
-        orden.extras.forEach { (clave, valor) -> intent.putExtra(clave, valor) }
+        orden.extras.forEach { (clave, valor) ->
+            when (valor) {
+                is Int -> intent.putExtra(clave, valor)
+                is Boolean -> intent.putExtra(clave, valor)
+                else -> intent.putExtra(clave, valor.toString())
+            }
+        }
         orden.archivoUri?.let { ruta ->
             val uri: Uri = FileProvider.getUriForFile(contexto, contexto.packageName + ".archivos", File(ruta))
             intent.data = uri
@@ -87,6 +95,13 @@ class Sistema(private val contexto: Context) {
         contexto.startActivity(intent, en(pantalla))
     }
 
+    fun portapapeles(): String? = contexto.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(contexto)?.toString()?.takeIf { it.isNotBlank() }
+
+    fun esInicio(): Boolean = pm.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.ResolveInfoFlags.of(0))?.activityInfo?.packageName == contexto.packageName
+
+    /** Cuántas veces se ha encendido la consola. */
+    fun encendidos(): Int = Settings.Global.getInt(contexto.contentResolver, Settings.Global.BOOT_COUNT, 0)
+
     fun abrir(accion: String, conPaquete: Boolean = false): Result<Unit> = runCatching {
         val intent = Intent(accion).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (conPaquete) intent.data = Uri.fromParts("package", contexto.packageName, null)
@@ -107,7 +122,7 @@ class Sistema(private val contexto: Context) {
         val paquetesPc = listOf(
             "com.droiddeck.*", "app.gamenative*", "com.xiaoji.egggame*", "gamehub.lite*", "com.butterpollo.client*", "com.limelight*",
             "com.moonlight*", "psplay.grill.com", "com.playstation.remoteplay", "com.valvesoftware.*", "com.winlator*", "com.micewine*",
-            "com.microsoft.xcloud*", "com.gamepass*", "com.nvidia.geforcenow*", "com.mobox*"
+            "com.butterpollo*", "com.microsoft.xcloud*", "com.gamepass*", "com.nvidia.geforcenow*", "com.mobox*"
         )
     }
 }

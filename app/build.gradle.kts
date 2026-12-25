@@ -4,6 +4,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 android {
@@ -17,7 +18,7 @@ android {
         // En GitHub Actions el número de compilación siempre sube, y así Android acepta la actualización.
         val compilacion = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
         versionCode = (compilacion ?: 0) + 1
-        versionName = if (compilacion != null) "0.1.$compilacion" else "0.1.0-local"
+        versionName = if (compilacion != null) "0.2.$compilacion" else "0.2.0-local"
         ndk {
             abiFilters += "arm64-v8a"
             // El Android virtual de las capturas es x86.
@@ -94,5 +95,6 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 }
