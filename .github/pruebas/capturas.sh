@@ -17,6 +17,9 @@ L2=104; R2=105; ARRIBA=19; ABAJO=20; IZQ=21; DER=22; A=96; B=97; X=99; Y=100; L1
 adb root; sleep 3; adb wait-for-device
 adb shell wm size 1920x1080; adb shell wm density 320
 adb shell settings put system accelerometer_rotation 0
+# Al Android virtual le cuesta arrancar: que sus propios avisos no se coman pulsaciones.
+adb shell settings put global hide_error_dialogs 1
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher >/dev/null 2>&1
 R=/sdcard/ROMs
 adb shell "mkdir -p $R/switch $R/ps3/Muestra.ps3/PS3_GAME $R/ps2 $R/psx $R/psp $R/n3ds $R/nds $R/gba $R/steam"
 adb shell "cd $R/switch && touch 'Cordillera [0100000000010000][v0].nsp' 'Cordillera [0100000000010800][v65536].nsp' 'Nortada.xci' 'Vias muertas.nsp'"
@@ -53,6 +56,11 @@ sin_asistente() {
   adb shell am force-stop $P; adb shell pm clear $P >/dev/null; adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
   abrir; sleep 4; tecla $ABAJO $A; sleep 6
 }
+# El mismo guion de sensores que lleva la app
+python3 - <<'PY'
+t=open('nucleo/src/main/kotlin/com/bisel/nucleo/Telemetria.kt').read()
+open('/tmp/medir.sh','w').write(t[t.index('val guion = """')+15:t.index('""".trimIndent()')].replace("${'$'}","$"))
+PY
 source ".github/pruebas/$PARTE.sh"
 adb logcat -d -s Bisel:I | cut -c1-250 > "$S/mensajes-$PARTE.txt"
 adb logcat -d | grep -E "FATAL|AndroidRuntime|bisel" | tail -60 > "$S/registro-$PARTE.txt"

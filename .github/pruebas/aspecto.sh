@@ -2,21 +2,13 @@
 
 lento() { adb shell settings put global animator_duration_scale "$1"; }
 
-# Un mando virtual: palancas y gatillos analógicos incluidos, como los de la consola.
-mando() { adb shell "echo '{\"id\":1,\"command\":\"inject\",\"events\":[$1]}' >&3"; }
-cat > /tmp/mando.sh <<'M'
-rm -f /data/local/tmp/orden; mkfifo /data/local/tmp/orden
-(uinput - < /data/local/tmp/orden > /data/local/tmp/mando.txt 2>&1 &)
-exec 3> /data/local/tmp/orden
-A='{"value":0,"minimum":-32768,"maximum":32767,"fuzz":0,"flat":4096,"resolution":0}'; G='{"value":0,"minimum":0,"maximum":255,"fuzz":0,"flat":0,"resolution":0}'
-echo '{"id":1,"command":"register","name":"Mando de prueba","vid":1118,"pid":654,"bus":"usb","configuration":[{"type":100,"data":[1,3]},{"type":101,"data":[304,305,307,308,310,311,314,315,316,317,318]},{"type":103,"data":[0,1,2,5,9,10,16,17]}],"abs_info":[{"code":0,"info":'$A'},{"code":1,"info":'$A'},{"code":2,"info":'$A'},{"code":5,"info":'$A'},{"code":9,"info":'$G'},{"code":10,"info":'$G'},{"code":16,"info":{"value":0,"minimum":-1,"maximum":1,"fuzz":0,"flat":0,"resolution":0}},{"code":17,"info":{"value":0,"minimum":-1,"maximum":1,"fuzz":0,"flat":0,"resolution":0}}]}' >&3
-sleep 3
-while read -r l < /data/local/tmp/teclas; do [ "$l" = fin ] && break; echo '{"id":1,"command":"inject","events":['$l']}' >&3; done
-M
-adb push /tmp/mando.sh /data/local/tmp/mando.sh >/dev/null
-adb shell "rm -f /data/local/tmp/teclas; mkfifo /data/local/tmp/teclas; nohup sh /data/local/tmp/mando.sh >/data/local/tmp/mando-sh.txt 2>&1 &"
+# Un mando virtual, con palancas y gatillos analógicos como los de la consola.
+coproc MANDO { adb shell uinput - > $S/mando.txt 2>&1; }
+E='{"value":0,"minimum":-32768,"maximum":32767,"fuzz":0,"flat":4096,"resolution":0}'; G='{"value":0,"minimum":0,"maximum":255,"fuzz":0,"flat":0,"resolution":0}'; H='{"value":0,"minimum":-1,"maximum":1,"fuzz":0,"flat":0,"resolution":0}'
+manda() { echo "$1" >&"${MANDO[1]}" 2>/dev/null; }
+manda '{"id":1,"command":"register","name":"Mando de prueba","vid":1118,"pid":654,"bus":"usb","configuration":[{"type":100,"data":[1,3]},{"type":101,"data":[304,305,307,308,310,311,314,315,316,317,318]},{"type":103,"data":[0,1,2,5,9,10,16,17]}],"abs_info":[{"code":0,"info":'$E'},{"code":1,"info":'$E'},{"code":2,"info":'$E'},{"code":5,"info":'$E'},{"code":9,"info":'$G'},{"code":10,"info":'$G'},{"code":16,"info":'$H'},{"code":17,"info":'$H'}]}'
 sleep 5
-ev() { adb shell "echo '$1' > /data/local/tmp/teclas"; sleep "${2:-.25}"; }
+ev() { manda '{"id":1,"command":"inject","events":['"$1"']}'; sleep "${2:-.25}"; }
 boton() { ev "1,$1,1,0,0,0" .08; ev "1,$1,0,0,0,0" .3; }   # 304 A, 305 B, 307 X, 308 Y, 310 L1, 311 R1, 314 Select, 315 Start
 cruz() { case $1 in arriba) ev "3,17,-1,0,0,0" .08; ev "3,17,0,0,0,0";; abajo) ev "3,17,1,0,0,0" .08; ev "3,17,0,0,0,0";; izq) ev "3,16,-1,0,0,0" .08; ev "3,16,0,0,0,0";; der) ev "3,16,1,0,0,0" .08; ev "3,16,0,0,0,0";; esac; }
 palanca() { ev "3,$1,$2,0,0,0" "${3:-.15}"; ev "3,$1,0,0,0,0" .4; }  # 0/1 izquierda, 2/5 derecha
@@ -24,7 +16,7 @@ palanca() { ev "3,$1,$2,0,0,0" "${3:-.15}"; ev "3,$1,0,0,0,0" .4; }  # 0/1 izqui
 # La configuración inicial entera sin tocar la pantalla, permiso de Android incluido
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE deny 2>/dev/null
 abrir; foto a01-hola 5
-anota "Mando: $(adb shell dumpsys input | grep -c 'Mando de prueba') apariciones; $(adb shell cat /data/local/tmp/mando.txt /data/local/tmp/mando-sh.txt | head -3 | tr '\n' ' ')"
+anota "Mando: $(adb shell dumpsys input | grep -c 'Mando de prueba') apariciones; $(head -c 300 $S/mando.txt | tr '\n' ' ')"
 boton 304; foto a02-permiso; boton 304; foto a03-permiso-android 4
 cruz abajo; foto a04-permiso-foco 1; boton 304; foto a05-permiso-dado 2
 anota "Permiso dado con el mando: $(adb shell appops get $P MANAGE_EXTERNAL_STORAGE | tr '\n' ' ')"
@@ -50,6 +42,15 @@ tecla $SEL; foto b06-opciones-android 2; veces 7 $B
 tecla $L1 $L1 $L1; foto b07-apps 3
 anota "Remontada no sale en Apps y Tablero sí: ver b07"
 tecla $Y; foto b08-opciones-app 2; veces 7 $B
+
+# Datos sobre el juego: aquí no hay servicio de AYN, así que salen los que Android enseña a cualquiera
+adb shell appops set --uid $P SYSTEM_ALERT_WINDOW allow
+abre_ajuste 10; foto b10-al-jugar 2; tecla $DER $DER; foto b11-una-linea 1; tecla $ABAJO $A; foto b12-datos 2; tecla $ABAJO $ABAJO $DER; tecla $B
+veces 7 $B; tecla $ABAJO $ABAJO; veces 9 $DER; tecla $A $START; foto b13-linea-sobre-juego 6
+adb push /tmp/medir.sh /data/local/tmp/medir.sh >/dev/null 2>&1; adb shell sh /data/local/tmp/medir.sh com.ejemplo.remontada > $S/medidas.txt 2>&1; adb shell dumpsys SurfaceFlinger --list | grep -i remontada > $S/capas.txt
+adb shell input keyevent 4; sleep 5
+abre_ajuste 10; tecla $DER; veces 2 $ABAJO; tecla $DER $DER; tecla $ABAJO $DER $DER $DER $DER; foto b14-columna 1; veces 7 $B; tecla $A $START; foto b15-columna-sobre-juego 6; adb shell input keyevent 4; sleep 5; foto b16-despues 1
+abre_ajuste 10; tecla $DER; veces 7 $B
 
 # Imágenes: juegos con carátula, icono, fondo o logo; consolas con dibujo, foto, logo o nombre
 abre_ajuste 0; veces 6 $ABAJO; tecla $A; foto c01-imagenes 3
@@ -116,5 +117,5 @@ tecla $ABAJO $ABAJO $Y $A; foto h06-doble-imagenes 9; veces 7 $B
 abre_ajuste 0; veces 5 $ABAJO; tecla $A $DER $DER $DER; foto h07-doble-animado 3; veces 7 $B; foto h08-doble-animado-inicio 3
 tecla $R1 $R1 $R1; sleep .5; veces 7 $B; tecla $L1; veces 5 $ABAJO; tecla $A $ABAJO $A; foto h09-doble-escribir 3
 adb shell settings put global overlay_display_devices none; sleep 2
-adb shell "echo fin > /data/local/tmp/teclas" &
+exec {MANDO[1]}>&- 2>/dev/null
 fallos 4

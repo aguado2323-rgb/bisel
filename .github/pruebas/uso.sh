@@ -68,7 +68,7 @@ tecla $A; foto 37-ficha-pc 2; adb logcat -c; tecla $START; sleep 3; adb logcat -
 anota "GameNative: $(grep -c 'app_id=.*Integer' $S/lanzado-pc.txt) entero, $(grep 'game_source' $S/lanzado-pc.txt)"
 tecla $B; tecla $R1; foto 38-apps 2
 # Ajustes, uno a uno
-n=40; for i in 0 1 2 3 4 5 6 8 9 10 11; do abre_ajuste $i; foto "$n-ajuste-$i" 2; n=$((n+1)); done
+n=40; for i in 0 1 2 3 4 5 6 8 9 10 11 12; do abre_ajuste $i; foto "$n-ajuste-$i" 2; n=$((n+1)); done
 abre_ajuste 1; veces 5 $ABAJO; tecla $A; foto 51-categorias 2; tecla $ABAJO $ABAJO $DER; foto 52-categoria-movida 1
 # Instalar un emulador de verdad, con la confirmación de Android, y abrir un juego con él
 toca() { # texto, filtro de la app
