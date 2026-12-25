@@ -325,7 +325,7 @@ fun Modifier.fundido(vararg paradas: Pair<Float, Color>, vertical: Boolean = fal
 
 /** Lo que hay que saber para pedir una imagen de un juego. */
 @Composable
-private fun candidatas(juego: Juego, arte: Arte, otros: List<Juego>, grande: Boolean): State<List<Any>?> {
+private fun candidatas(juego: Juego, arte: Arte, otros: List<Juego>, grande: Boolean = false): State<List<Any>?> {
     val datos = LocalDatos.current
     val sinHero = LocalAjustes.current.sinHero
     val propios = datos(juego)
