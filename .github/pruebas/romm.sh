@@ -19,7 +19,7 @@ curl -s -c /tmp/galletas $U/api/heartbeat | python3 -c "import json,sys; print('
 C=$(awk '/romm_csrftoken/{print $7}' /tmp/galletas)
 curl -s -o /dev/null -w 'usuario %{http_code}\n' -b /tmp/galletas -H "x-csrftoken: $C" -H 'Content-Type: application/json' -d '{"username":"admin","email":"a@bisel.test","password":"Bisel-1234","role":"admin"}' $U/api/users
 curl -s -u admin:Bisel-1234 -X POST -H 'Content-Type: application/json' -d '{}' -w '\nbusqueda %{http_code}\n' $U/api/tasks/scan | tail -2 | cut -c1-200
-for n in $(seq 1 40); do T=$(curl -s -u admin:Bisel-1234 "$U/api/roms?limit=10" | python3 -c "import json,sys; print(json.load(sys.stdin).get('total',0))" 2>/dev/null || echo 0); [ "$T" = 4 ] && break; sleep 3; done
+for n in $(seq 1 40); do T=$(curl -s -u admin:Bisel-1234 "$U/api/roms?limit=10" | python3 -c "import json,sys; print(json.load(sys.stdin).get('total',0))" 2>/dev/null || echo 0); [ "$T" = 5 ] && break; sleep 3; done
 echo "juegos en RomM: $T"
 [ "$T" = 4 ] || { docker logs romm 2>&1 | tail -40; exit 1; }
 # Y una carpeta compartida con los mismos juegos
