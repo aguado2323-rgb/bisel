@@ -6,7 +6,7 @@ Launcher para consolas portátiles Android, pensado para la AYN Thor (dos pantal
 
 ## Instalar
 
-1. Descarga el APK de la [última versión](../../releases/latest), o añade este repositorio a Obtainium.
+1. Descarga el APK de la [última versión](../../releases/latest). Las siguientes se instalan desde Ajustes, Sistema, Actualizar Bisel.
 2. Ábrelo y sigue la configuración inicial: permiso de archivos, carpeta de ROMs, RomM, emuladores, estilo y cuentas. Todo se puede saltar y cambiar después.
 3. En el penúltimo paso, ponlo como inicio. En la Thor hace falta para que las dos pantallas arranquen a la vez.
 
@@ -39,7 +39,11 @@ La línea de abajo dice siempre lo que hace cada uno en ese momento.
 
 **Imágenes y datos.** De cada juego, su descripción, estudio, género, jugadores, fecha, valoración, edad, saga y duración. Sin ninguna cuenta salen de Wikipedia, Wikidata y Libretro. Eliges el idioma, el orden de las regiones (España, Europa, mundo, Estados Unidos, Japón…) y qué datos se ven en la ficha.
 
-Carátula, fondo, logo e icono de cada juego, y foto, dibujo, logo o fondo de cada consola. Salen de RomM, SteamGridDB, ScreenScraper, IGDB, Libretro, Steam, RetroAchievements y Wikimedia Commons, o de un archivo tuyo. También usa las que ya tengas de ES-DE.
+Carátula, fondo, logo e icono de cada juego, y foto, dibujo, logo o fondo de cada consola. También de las apps. Se eligen a mano por clase y por sitio. Salen de RomM, SteamGridDB, ScreenScraper, IGDB, Libretro, Steam, RetroAchievements y Wikimedia Commons, o de un archivo tuyo. También usa las que ya tengas de ES-DE.
+
+**Temas de Cocoon y paquetes de iiSU.** Bisel lee sus .zip y lo que ya tengas de ellos en la consola: iconos, logos y fondos de consolas, juegos y apps, y de los temas de Cocoon también los fondos de pantalla, el color y los sonidos básicos. Los marcos y las carpetas inteligentes de Cocoon no se usan. Vale igual cualquier colección con un archivo por consola (`ps2.png`, `snes pal.gif`), fija o animada.
+
+**Consolas en 3D.** Ponle a cada consola un modelo `.glb`, tuyo o buscado en Sketchfab con una cuenta gratuita, y gira en grande al elegirla. Cada modelo se enseña con su autor y su licencia.
 
 **Manuales y guías.** Lee PDF y texto con el mando y recuerda por qué página ibas. En la Thor, en la pantalla de abajo mientras juegas. Los busca en RomM y ScreenScraper, y puedes añadir los tuyos.
 
@@ -74,6 +78,8 @@ Carátula, fondo, logo e icono de cada juego, y foto, dibujo, logo o fondo de ca
 - Qué categorías y secciones se ven y en qué orden.
 - Vídeo de bienvenida al encender. Para usar el tuyo, guárdalo como `Bisel/bienvenida.mp4`.
 - Los estilos se guardan en un archivo para llevarlos a otra consola.
+
+Si Bisel se cierra tres veces seguidas nada más abrirse, arranca sin fondo de pantalla ni 3D para que puedas quitar lo que falla.
 
 ## Límites conocidos
 

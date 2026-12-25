@@ -41,7 +41,12 @@ import com.bisel.nucleo.Emuladores
 import com.bisel.nucleo.Repeticion
 import kotlin.math.abs
 
-class BiselApp : Application() {
+class BiselApp : Application(), coil.ImageLoaderFactory {
+    /** Wikimedia rechaza las peticiones que no dicen de qué programa vienen. */
+    override fun newImageLoader() = coil.ImageLoader.Builder(this).okHttpClient {
+        okhttp3.OkHttpClient.Builder().addInterceptor { c -> c.proceed(c.request().newBuilder().header("User-Agent", com.bisel.nucleo.Red.agente).build()) }.build()
+    }.build()
+
     lateinit var sistema: Sistema
         private set
     lateinit var estado: Estado

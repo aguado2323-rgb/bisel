@@ -147,7 +147,7 @@ private class Visor(contexto: Context, private val vista: TextureView) {
         val a = visor.asset ?: return
         val m = FloatArray(16); val r = FloatArray(16)
         Matrix.setIdentityM(m, 0)
-        Matrix.translateM(m, 0, 0f, 0f, -4f)
+        Matrix.translateM(m, 0, 0f, .12f, -3.5f)
         Matrix.rotateM(m, 0, 14f, 1f, 0f, 0f)
         // Una vuelta cada dieciocho segundos, empezando de tres cuartos.
         Matrix.rotateM(m, 0, -28f + segundos * 20f, 0f, 1f, 0f)
