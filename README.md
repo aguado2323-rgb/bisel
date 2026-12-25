@@ -18,7 +18,7 @@ De momento se publica la edición de pruebas. Va firmada con una clave pública 
 
 **RomM.** Muestra también los juegos de tu servidor que no están en la consola y los descarga al elegirlos. Usa sus carátulas y fichas. Se conecta con un código de emparejamiento o con usuario y contraseña.
 
-**Partidas.** Al terminar de jugar sube a RomM lo que ha cambiado. Si en el servidor hay una más nueva, no la pisa. Antes de traer una partida guarda copia de la actual.
+**Partidas.** Al terminar de jugar puede subir a RomM la partida de ese juego, y traerla en otra consola. Si en el servidor hay una más nueva, avisa y eliges tú. Antes de sustituir una guarda copia de la actual en `Bisel/partidas`.
 
 **Carátulas y datos.** RomM, SteamGridDB, ScreenScraper, IGDB, Libretro y Steam, en el orden que elijas, y también las que ya tengas de ES-DE. La carátula de cada juego se puede cambiar a mano.
 
@@ -45,6 +45,7 @@ De momento se publica la edición de pruebas. Va firmada con una clave pública 
 ## Límites conocidos
 
 - **Android/data.** Eden, Peanuts, ARMSX3 y otros guardan sus partidas en una carpeta que Android no deja leer. En consolas AYN hay una opción en pruebas que lo resuelve con el servicio del fabricante.
+- **DS y RetroArch** pueden guardar en varios sitios. En cada consola hay que jugar una vez desde Bisel y guardar dentro del juego para que sepa cuál es.
 - **Tarjetas de memoria comunes.** ARMSX1 y ARMSX2 guardan todos los juegos en la misma tarjeta. Bisel no la sincroniza, porque pisaría las partidas de otros juegos.
 - **WatermelonDS y melonDS** solo abren ROMs de carpetas que ya hayan añadido ellos.
 - **ScreenScraper** exige una clave de desarrollador además de tu cuenta.
