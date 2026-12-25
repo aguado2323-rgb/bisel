@@ -810,14 +810,14 @@ object Paginas {
 
     // PC y PS5
 
-    fun equipoAMano(e: Estado, ps5: Boolean) = nuevoEquipo(e, ps5)
+    fun equipoAMano(e: Estado, ps5: Boolean): Unit = nuevoEquipo(e, ps5)
 
     fun anadirDePc(e: Estado) { pcLocal(e).first { it.id == "anadir" }.abrir?.invoke() }
 
     /** Cómo se conecta cada app de PC. Los nombres de los menús son los suyos, en inglés. */
-    fun comoExportar(e: Estado) = e.preguntar(Dialogo("No hay juegos exportados", "GameNative y DroidDeck escriben un archivo por juego y lo mantienen al día solos. Solo hay que activarlo una vez.\n\nGameNative: en sus ajustes, Interface, Frontend Sync, elige una carpeta para cada tienda.\n\nDroidDeck: en Games, el botón de sincronizar de arriba, Frontend files, elige una carpeta.\n\nVale cualquier carpeta. Después, vuelve a buscar.", listOf("Cerrar" to {}, "Buscar otra vez" to { e.buscarExportados() })))
+    fun comoExportar(e: Estado): Unit = e.preguntar(Dialogo("No hay juegos exportados", "GameNative y DroidDeck escriben un archivo por juego y lo mantienen al día solos. Solo hay que activarlo una vez.\n\nGameNative: en sus ajustes, Interface, Frontend Sync, elige una carpeta para cada tienda.\n\nDroidDeck: en Games, el botón de sincronizar de arriba, Frontend files, elige una carpeta.\n\nVale cualquier carpeta. Después, vuelve a buscar.", listOf("Cerrar" to {}, "Buscar otra vez" to { e.buscarExportados() })))
 
-    private fun nuevoEquipo(e: Estado, ps5: Boolean) = e.escribir(if (ps5) "Nombre de la PS5" else "Nombre del PC", "", if (ps5) "PS5" else "PC") { n ->
+    private fun nuevoEquipo(e: Estado, ps5: Boolean): Unit = e.escribir(if (ps5) "Nombre de la PS5" else "Nombre del PC", "", if (ps5) "PS5" else "PC") { n ->
         if (n.isNotEmpty()) e.escribir("Dirección de $n", "La IP en tu red, por ejemplo 192.168.1.30") { d ->
             if (d.isNotEmpty()) { e.cambiar { copy(equipos = equipos + EquipoGuardado(n, ps5, d)) }; e.avisar("$n añadido") }
         }

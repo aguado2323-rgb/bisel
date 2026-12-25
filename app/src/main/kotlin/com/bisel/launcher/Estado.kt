@@ -980,7 +980,7 @@ class Estado(
         ambito.launch { try { tarea() } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; avisar(explicar(e), true) } finally { buscandoRed = false } }
     }
 
-    fun buscarPc() = enRed("Buscando PC en tu red") {
+    fun buscarPc(): Unit = enRed("Buscando PC en tu red") {
         val hay = Busca.pcs(sistema.contexto)
         val nuevos = hay.filter { (_, i) -> ajustes.equipos.none { it.uuid.equals(i.uuid, true) } }
         cambiar {
@@ -996,7 +996,7 @@ class Estado(
         mirarEquipos(Vista.Streaming)
     }
 
-    fun buscarPs5() = enRed("Buscando PS5 en tu red") {
+    fun buscarPs5(): Unit = enRed("Buscando PS5 en tu red") {
         val hay = withContext(Dispatchers.IO) { Equipos.buscarPs5(difusion = Busca.difusion()) }
         val nuevas = hay.filter { x -> ajustes.equipos.none { it.ps5 && it.direccion == x.direccion } }
         if (nuevas.isNotEmpty()) cambiar { copy(equipos = equipos + nuevas.map { EquipoGuardado(it.nombre, true, it.direccion) }) }
@@ -1005,7 +1005,7 @@ class Estado(
         else avisar(if (nuevas.isEmpty()) "Ya tenías ${hay.joinToString(", ") { it.nombre }}" else "${nuevas.joinToString(", ") { it.nombre }}: añadida")
     }
 
-    fun buscarExportados() = enRed("Buscando juegos exportados") {
+    fun buscarExportados(): Unit = enRed("Buscando juegos exportados") {
         val hay = withContext(Dispatchers.IO) { Exportados.buscar(sistema.volumenes()) }
         val nuevas = hay.map { it.absolutePath }.filter { c -> ajustes.raices.none { c == it || c.startsWith("$it/") } }
         if (nuevas.isNotEmpty()) cambiar { copy(raices = raices + nuevas) }

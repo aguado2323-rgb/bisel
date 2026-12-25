@@ -445,7 +445,7 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
                     if (d.detalle.isNotEmpty() && v !is Vista.Ficha) Texto(d.detalle, 17f, lineas = 3)
                     if (d.pie.isNotEmpty()) Texto(d.pie, 16f, color = c.mu, lineas = 2)
                     if (v is Vista.Ficha && d.resumen.isNotEmpty() && DatoFicha.DESCRIPCION in estado.ajustes.datosFicha) Texto(d.resumen.replace("\n\n", " "), 16f, Modifier.padding(top = 6.dp), alto = 1.45f, lineas = estado.ajustes.lineasResumen + 1)
-                    if (v is Vista.Ficha) DatosFicha(estado, d.juego, Modifier.padding(top = 10.dp))
+                    if (v is Vista.Ficha) DatosFicha(estado, d.juego!!, Modifier.padding(top = 10.dp))
                 }
                 Hora(estado, Modifier.padding(start = 40.dp, top = 30.dp))
             }

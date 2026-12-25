@@ -39,6 +39,7 @@ import com.bisel.launcher.ui.Pantalla
 import com.bisel.nucleo.Direccion
 import com.bisel.nucleo.Emuladores
 import com.bisel.nucleo.Repeticion
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 class BiselApp : Application(), coil.ImageLoaderFactory {
