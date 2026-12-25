@@ -28,7 +28,9 @@ arte ps2 Contraluz contraluz; arte ps2 'Fiebre blanca' fiebre; arte ps2 'Plaza M
 arte psx 'Hojalata (Disc 1)' hojalata; arte psp Orbita orbita; arte psp 'Vertigo solar' vertigo; arte n3ds Kites nortada; arte nds Invernadero invernadero
 
 adb install -r app/build/outputs/apk/pruebas/*.apk
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c
+adb logcat -G 16M
 adb shell am start -W -n $P/com.bisel.launcher.PrincipalActivity
 foto 01-permiso 4
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
@@ -68,6 +70,7 @@ tecla $B $B $SEL; foto 24-doble-intercambio 3
 tecla $SEL $L1 $DER $DER $R1; foto 25-doble-cartel 3
 adb shell dumpsys activity activities | grep -E "bisel|Display #" | head -30 > capturas/actividades.txt
 adb shell dumpsys display | grep -E "mDisplayId|DisplayInfo\{" | head -12 >> capturas/actividades.txt
-adb logcat -d -t 4000 | grep -E "AndroidRuntime|FATAL|bisel" | head -80 > capturas/registro.txt
+adb logcat -b crash -d | head -120 > capturas/fallos.txt
+adb logcat -d | grep -E "AndroidRuntime|FATAL|bisel" | head -80 > capturas/registro.txt
 curl -sI 'https://thumbnails.libretro.com/Sony%20-%20PlayStation%202/Named_Boxarts/' | head -1 >> capturas/registro.txt
 exit 0
