@@ -93,7 +93,7 @@ private fun placa(primero: Boolean, ultimo: Boolean): RoundedCornerShape {
  * abrió para llegar a donde se está: uno va relleno y el otro solo marcado, para que no se confundan.
  */
 @Composable
-fun Lista(renglones: List<Renglon>, elegido: Int, modifier: Modifier = Modifier, abierto: Int = -1, estrecha: Boolean = false, compacta: Boolean = false, alTocar: (Int) -> Unit) {
+fun Lista(renglones: List<Renglon>, elegido: Int, modifier: Modifier = Modifier, abierto: Int = -1, estrecha: Boolean = false, compacta: Boolean = false, /** Con el dedo, las flechas de cada valor. */ alCambiar: ((Int, Int) -> Unit)? = null, alTocar: (Int) -> Unit) {
     val c = LocalColores.current
     val a = LocalAjustes.current
     val s = rememberLazyListState((maxOf(elegido, abierto) - 2).coerceAtLeast(0))
@@ -126,7 +126,7 @@ fun Lista(renglones: List<Renglon>, elegido: Int, modifier: Modifier = Modifier,
                 Column {
                     if (r.grupo != null) Texto(r.grupo!!, 14f, Modifier.padding(start = 4.dp, top = if (i == 0) 2.dp else 16.dp, bottom = 7.dp), c.mu, peso = 650, lineas = 1)
                     else if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.s1).padding(start = if (conIcono) 50.dp else 14.dp).background(if (i == elegido || i - 1 == elegido) Color.Transparent else c.ln.copy(alpha = .6f)))
-                    Opcion(r, i == elegido, Modifier.fillMaxWidth().height(if (compacta) 45.dp else if (r.juego != null || r.imagen != null) 62.dp else 51.dp).background(c.s1, placa(primero, ultimo)), !estrecha, i == abierto, conIcono) { alTocar(i) }
+                    Opcion(r, i == elegido, Modifier.fillMaxWidth().height(if (compacta) 45.dp else if (r.juego != null || r.imagen != null) 62.dp else 51.dp).background(c.s1, placa(primero, ultimo)), !estrecha, i == abierto, conIcono, alCambiar?.let { f -> { p: Int -> f(i, p) } }) { alTocar(i) }
                 }
             }
         }
@@ -138,13 +138,13 @@ fun Lista(renglones: List<Renglon>, elegido: Int, modifier: Modifier = Modifier,
  * lo que abre otra página acaba en una punta y lo que hace algo va en el color de acento.
  */
 @Composable
-fun Opcion(r: Renglon, elegido: Boolean, modifier: Modifier, conValor: Boolean = true, abierto: Boolean = false, conIcono: Boolean = r.icono != null, alTocar: () -> Unit) {
+fun Opcion(r: Renglon, elegido: Boolean, modifier: Modifier, conValor: Boolean = true, abierto: Boolean = false, conIcono: Boolean = r.icono != null, alCambiar: ((Int) -> Unit)? = null, alTocar: () -> Unit) {
     val c = LocalColores.current
     val tipo = r.tipo
     val color = tintaFila(elegido, if (tipo == Renglon.Tipo.INFORMA) c.mu else c.fg)
     val tinta = if (elegido) color else if (!conValor) color else if (r.grave) Color(0xFFE5534B) else if (tipo == Renglon.Tipo.HACE && r.tinta) c.ac else color
     Box(modifier.then(if (abierto) Modifier.background(c.ac.copy(alpha = .16f), esquina(10)).drawBehind { val w = 3.5.dp.toPx(); drawLine(c.ac, Offset(w / 2, size.height * .22f), Offset(w / 2, size.height * .78f), w, StrokeCap.Round) } else Modifier)
-        .fila(elegido, 10, if (r.principal) c.s2 else Color.Transparent).toque(r.titulo + " " + r.valor, elegido, alTocar)) {
+        .fila(elegido, 10, if (r.principal) c.s2 else Color.Transparent, false).toque(r.titulo + " " + r.valor, elegido, alTocar)) {
         Row(Modifier.fillMaxSize().padding(start = 14.dp, end = 13.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             if (r.mueve) Texto("↕", 17f, color = color.copy(alpha = if (elegido) .9f else .45f), peso = 600)
             if (r.icono != null) Signo(r.icono!!, 21.dp, if (elegido) color else if (abierto) c.ac else if (r.grave) tinta else c.mu) else if (conIcono) Spacer(Modifier.width(21.dp))
@@ -153,10 +153,10 @@ fun Opcion(r: Renglon, elegido: Boolean, modifier: Modifier, conValor: Boolean =
             Texto(r.titulo, 17f, Modifier.weight(1f), tinta, peso = if (r.principal || abierto) 700 else 600, lineas = 1)
             if (conValor) when (tipo) {
                 Renglon.Tipo.INTERRUPTOR -> Interruptor(r.valor == "Sí" || r.valor == "Visible", elegido, color)
-                Renglon.Tipo.ELIGE -> Row(Modifier.widthIn(max = 280.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
-                    Signo(Icono.ATRAS, 16.dp, color.copy(alpha = if (elegido) 1f else .35f))
+                Renglon.Tipo.ELIGE -> Row(Modifier.widthIn(max = 320.dp).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+                    Flecha(Icono.ATRAS, "Menos", color.copy(alpha = if (elegido) 1f else .45f), alCambiar?.let { { it(-1) } })
                     Texto(r.valor, 16f, Modifier.weight(1f, false), color.copy(alpha = if (elegido) 1f else .85f), peso = 600, lineas = 1)
-                    Signo(Icono.CHEVRON, 16.dp, color.copy(alpha = if (elegido) 1f else .35f))
+                    Flecha(Icono.CHEVRON, "Más", color.copy(alpha = if (elegido) 1f else .45f), alCambiar?.let { { it(1) } })
                 }
                 else -> {
                     if (r.valor.isNotEmpty() && !(tipo == Renglon.Tipo.ENTRA && r.valor == "Abrir")) Texto(r.valor, 16f, Modifier.widthIn(max = 260.dp), color.copy(alpha = .75f), lineas = 1)
@@ -169,6 +169,11 @@ fun Opcion(r: Renglon, elegido: Boolean, modifier: Modifier, conValor: Boolean =
         }
     }
 }
+
+/** Una flecha que también se puede tocar: bastante más ancha de lo que se ve. */
+@Composable
+private fun Flecha(icono: Icono, nombre: String, color: Color, alTocar: (() -> Unit)?) =
+    Box(Modifier.width(36.dp).fillMaxHeight().let { if (alTocar != null) it.toque(nombre, alTocar = alTocar) else it }, Alignment.Center) { Signo(icono, 17.dp, color) }
 
 /** Explicación de lo elegido, siempre en el mismo sitio y con su señal. */
 @Composable

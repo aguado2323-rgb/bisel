@@ -64,6 +64,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import kotlin.math.roundToInt
+import coil.imageLoader
+import com.bisel.nucleo.Foco
+import com.bisel.launcher.Encuadre
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -234,8 +241,8 @@ fun Texto(
 }
 
 @Composable
-fun Titular(texto: String, tam: Float, modifier: Modifier = Modifier, color: Color = LocalColores.current.fg, lineas: Int = 3) =
-    Texto(texto, tam * LocalAjustes.current.titulares / 100f, modifier, color, peso = 700, ancho = 108, alto = 1.02f, juntar = -.02f, lineas = lineas)
+fun Titular(texto: String, tam: Float, modifier: Modifier = Modifier, color: Color = LocalColores.current.fg, lineas: Int = 3, alinear: TextAlign = TextAlign.Start) =
+    Texto(texto, tam * LocalAjustes.current.titulares / 100f, modifier, color, peso = 700, ancho = 108, alto = 1.02f, juntar = -.02f, lineas = lineas, alinear = alinear)
 
 /** Un toque que no roba el foco del mando. */
 fun Modifier.toque(etiqueta: String, elegido: Boolean = false, alTocar: () -> Unit): Modifier = this
@@ -295,11 +302,11 @@ private fun Modifier.halo(color: Color, forma: Shape, radio: Dp): Modifier = dra
 
 /** Fondo de un renglón de una lista. [base] es el que tiene cuando no está elegido. */
 @Composable
-fun Modifier.fila(elegido: Boolean, radio: Int = 9, base: Color = Color.Transparent): Modifier {
+fun Modifier.fila(elegido: Boolean, radio: Int = 9, base: Color = Color.Transparent, /** En los menús no se atenúa nada: hay que poder leerlos. */ atenua: Boolean = true): Modifier {
     val a = LocalAjustes.current
     val c = LocalColores.current
     val forma = esquina(radio)
-    val m = this.presencia(elegido, false)
+    val m = if (atenua) this.presencia(elegido, false) else this
     if (!elegido) return m.background(base, forma)
     return when (a.marca) {
         Marca.AUTOMATICA, Marca.RELLENO -> m.background(c.se, forma)
@@ -362,10 +369,12 @@ fun ImagenJuego(
     alEstar: (Boolean) -> Unit = {},
     /** Va detrás de todo, a toda pantalla. */
     grande: Boolean = false,
+    foco: Float = .5f,
     sustituta: @Composable BoxScope.() -> Unit = {}
 ) {
     val lista by candidatas(juego, arte, otros, grande)
-    key(juego.id, arte) { Imagenes(lista, modifier, contentScale, arte == Arte.LOGO, .6f, alEstar, sustituta) }
+    val a = LocalAjustes.current
+    key(juego.id, arte) { Imagenes(lista, modifier, contentScale, arte == Arte.LOGO, .6f, alEstar, if (grande) a.encuadres[juego.id] ?: a.encuadre else null, foco, sustituta) }
 }
 
 /** Imagen de una consola: la elegida, la descargada o el dibujo. */
@@ -378,27 +387,54 @@ fun DibujoConsola(consola: Consola, arte: Arte, modifier: Modifier = Modifier, c
 
 /** Recorre [modelos] hasta que uno carga. Nulo: aún no se sabe cuáles hay. */
 @Composable
-private fun Imagenes(modelos: List<Any>?, modifier: Modifier, contentScale: ContentScale, logo: Boolean, oscuros: Float, alEstar: (Boolean) -> Unit, sustituta: @Composable BoxScope.() -> Unit) {
+private fun Imagenes(modelos: List<Any>?, modifier: Modifier, contentScale: ContentScale, logo: Boolean, oscuros: Float, alEstar: (Boolean) -> Unit, encuadre: Encuadre? = null, foco: Float = .5f, sustituta: @Composable BoxScope.() -> Unit) {
     var intento by remember(modelos, Caratulas.vuelta) { mutableIntStateOf(0) }
     var lista by remember(modelos) { mutableStateOf(false) }
     // El título escrito solo sale si no hay imagen o si tarda: si no, al encender se vería todo en letra un momento.
     var tarda by remember(modelos) { mutableStateOf(false) }
     LaunchedEffect(modelos) { delay(300); tarda = true }
     val modelo = modelos?.getOrNull(intento)
-    val visto by animateFloatAsState(if (lista) 1f else 0f, tween(if (tarda) 120 else 0), label = "llega")
-    Box(modifier) {
+    // Una imagen que no cabe a lo ancho: primero se mira dónde está lo importante, y hasta entonces no se enseña.
+    var medida by remember { mutableStateOf(IntSize.Zero) }
+    val contextoDe = LocalContext.current
+    val busca = encuadre == Encuadre.AUTOMATICO && modelo != null && modelo !is Difuminada
+    val mirada by produceState(if (busca) miradas[modelo.toString()] else null, modelo, busca) { if (busca && value == null) value = mirar(contextoDe, modelo!!) }
+    val colocada = !busca || mirada != null
+    val sesgo = mirada?.takeIf { busca && medida.height > 0 }?.let { Foco.sesgo(it.columnas, medida.width.toFloat() / medida.height / it.forma, foco) } ?: encuadre?.sesgo ?: 0f
+    LaunchedEffect(lista, colocada) { if (lista && colocada) alEstar(true) }
+    val visto by animateFloatAsState(if (lista && colocada) 1f else 0f, tween(if (tarda) 120 else 0), label = "llega")
+    Box(if (encuadre != null) modifier.onSizeChanged { medida = it } else modifier) {
         if (!lista && (tarda || modelos != null && modelo == null)) sustituta()
         if (modelo != null) {
             val contexto = LocalContext.current
             val oscuro = LocalAjustes.current.oscuro
             val pedido = remember(modelo, logo, oscuro) { if (logo) ImageRequest.Builder(contexto).data(modelo).transformations(LogoLegible(oscuro, oscuros)).build() else if (modelo is Difuminada) ImageRequest.Builder(contexto).data(modelo.imagen).size(128).transformations(Difuminar).build() else modelo }
+            val entero = encuadre == Encuadre.ENTERO && modelo !is Difuminada
+            if (entero) AsyncImage(remember(modelo) { ImageRequest.Builder(contexto).data(modelo).size(128).transformations(Difuminar).build() }, null, Modifier.fillMaxSize().graphicsLayer { alpha = visto }, contentScale = ContentScale.Crop)
             AsyncImage(
-                model = pedido, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = visto }, contentScale = contentScale,
-                alignment = if (logo && contentScale == ContentScale.Inside) Alignment.BottomStart else Alignment.Center,
-                onSuccess = { lista = true; alEstar(true) }, onError = { Caratulas.fallo((modelo as? Difuminada)?.imagen ?: modelo); intento++ }
+                model = pedido, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = visto }, contentScale = if (entero) ContentScale.Fit else contentScale,
+                alignment = if (logo && contentScale == ContentScale.Inside) Alignment.BottomStart else if (sesgo != 0f) BiasAlignment(sesgo, 0f) else Alignment.Center,
+                onSuccess = { lista = true }, onError = { Caratulas.fallo((modelo as? Difuminada)?.imagen ?: modelo); intento++ }
             )
         } else if (modelos != null) LaunchedEffect(modelos) { alEstar(false) }
     }
+}
+
+/** Lo que se sabe de una imagen ancha: cuánto hay que ver en cada columna y su proporción. */
+private class Mirada(val columnas: FloatArray, val forma: Float)
+
+private val miradas = java.util.concurrent.ConcurrentHashMap<String, Mirada>()
+
+private suspend fun mirar(contexto: android.content.Context, modelo: Any): Mirada = withContext(Dispatchers.Default) {
+    runCatching {
+        val r = contexto.imageLoader.execute(ImageRequest.Builder(contexto).data(modelo).size(192).allowHardware(false).build())
+        val b = (r.drawable as android.graphics.drawable.BitmapDrawable).bitmap
+        val alto = (96f * b.height / b.width).roundToInt().coerceIn(1, 200)
+        val chica = Bitmap.createScaledBitmap(b, 96, alto, true).let { if (it.config == Bitmap.Config.ARGB_8888) it else it.copy(Bitmap.Config.ARGB_8888, false) }
+        val px = IntArray(96 * alto)
+        chica.getPixels(px, 0, 96, 0, 0, 96, alto)
+        Mirada(Foco.columnas(px, 96, alto), b.width.toFloat() / b.height)
+    }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; Mirada(FloatArray(0), 1f) }.also { if (miradas.size > 800) miradas.clear(); miradas[modelo.toString()] = it }
 }
 
 /** Una carátula que se enseña muy borrosa, porque estirada a lo ancho no se entendería. */
@@ -440,8 +476,12 @@ private class LogoLegible(private val oscuro: Boolean, private val parte: Float)
 }
 
 /** De quién es la imagen grande: de un juego, buscando si hace falta en [otros], o de una consola con fondo propio. */
-class Cuadro(val juego: Juego?, val otros: List<Juego> = emptyList(), val consola: Consola? = null) {
-    val clave get() = consola?.id ?: juego?.id
+class Cuadro(
+    val juego: Juego?, val otros: List<Juego> = emptyList(), val consola: Consola? = null,
+    /** Hacia dónde se aparta la consola para dejar sitio al título: -1, 0 o 1. */ val lado: Float = 1f,
+    /** En qué punto del ancho conviene que caiga lo importante del arte. */ val foco: Float = .5f
+) {
+    val clave get() = consola?.let { "${it.id}|$lado" } ?: juego?.id
 }
 
 @Composable
@@ -449,19 +489,19 @@ private fun ArteDe(q: Cuadro, modifier: Modifier, contentScale: ContentScale, al
     if (q.consola != null) {
         val elegida = Caratulas.elegidaConsola(q.consola.id, Arte.FONDO)
         if (elegida != null && elegida.extension.lowercase() in listOf("gif", "webp")) { LaunchedEffect(elegida) { alEstar(true) }; ImagenAnimada(elegida, modifier, 1920) }
-        else if (elegida != null) Imagenes(listOf(elegida), modifier, contentScale, false, 1f, alEstar) { }
+        else if (elegida != null) Imagenes(listOf(elegida), modifier, contentScale, false, 1f, alEstar, LocalAjustes.current.encuadre, q.foco) { }
         else {
             LaunchedEffect(Unit) { alEstar(true) }
             BoxWithConstraints(modifier) {
                 val ancha = maxWidth > 700.dp
                 val baja = maxHeight < 200.dp
-                ConsolaGrande(q.consola, Modifier.align(if (ancha) Alignment.CenterEnd else Alignment.Center).padding(end = if (ancha) maxWidth * .04f else 0.dp, bottom = maxHeight * .22f).width(maxWidth * if (ancha) .46f else .7f).height(maxHeight * .72f), quieta = baja)
+                ConsolaGrande(q.consola, Modifier.align(BiasAlignment(if (ancha) q.lado * .92f else 0f, 0f)).padding(bottom = maxHeight * .22f).width(maxWidth * if (ancha) .46f else .7f).height(maxHeight * .72f), quieta = baja)
             }
         }
     } else if (q.juego != null) {
         val pedir = LocalPedirHero.current
         LaunchedEffect(q.juego.id) { delay(600); pedir(q.juego) }
-        ImagenJuego(q.juego, Arte.FONDO, modifier, q.otros, contentScale, alEstar, true) { SinArte(q.juego) }
+        ImagenJuego(q.juego, Arte.FONDO, modifier, q.otros, contentScale, alEstar, true, q.foco) { SinArte(q.juego) }
     }
 }
 
@@ -650,7 +690,8 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
         val ancho = ((maxWidth - espacio * (columnas - 1)) / columnas).coerceAtLeast(20.dp)
         val separar = Arrangement.spacedBy(espacio)
         val densidad = LocalDensity.current
-        when (zona.flujo) {
+        // Con otras filas o columnas se empieza de cero: la lista guarda medidas de las de antes y al recolocarse puede fallar.
+        key(columnas, filas, zona.flujo) { when (zona.flujo) {
             Desplazamiento.VERTICAL -> {
                 val s = rememberLazyGridState(primeraLinea(0, elegido, columnas, filas, zona.total) * columnas)
                 Seguir(s, elegido, columnas, filas, zona.total, with(densidad) { (alto + espacio).toPx() }, milis)
@@ -689,7 +730,7 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
                     }
                 }
             }
-        }
+        } }
     }
 }
 

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.horizontalScroll
@@ -203,7 +204,7 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
                 // La consola abierta lleva el color de la selección aunque el cursor esté en sus juegos.
                 Box(m.border(2.dp, if (i == sel) c.se else Color.Transparent, esquina(12)).padding(4.dp).background(if (activa) c.se else Color.Transparent, esquina(9)).toque(k.nombre, activa) { estado.tocar(Estado.Z_FICHAS, i) }.padding(horizontal = 11.dp), Alignment.Center) {
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (Caratulas.conIcono(k.id, LocalAjustes.current)) DibujoConsola(Consolas.porId(k.id)!!, Arte.ICONO, Modifier.size(24.dp))
+                        if (Caratulas.conIcono(k.id)) DibujoConsola(Consolas.porId(k.id)!!, Arte.ICONO, Modifier.size(24.dp))
                         Texto(k.corto, 15f, color = if (activa) c.so else c.fg, peso = 600, lineas = 1)
                     }
                 }
@@ -218,7 +219,7 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
             estado.carpetas.getOrNull(i)?.let { k ->
                 val toque = { estado.tocar(Estado.Z_CONSOLAS, i) }
                 when (tema) {
-                    Tema.CARTEL -> Linea(k.nombre, cuantos(k.juegos.size), k.juegos, i == sel, z.columnas <= 2, m, 19f, false, k, toque)
+                    Tema.CARTEL -> if (z.columnas > 2) Casilla(k, i == sel, m, toque) else Linea(k.nombre, cuantos(k.juegos.size), k.juegos, i == sel, z.columnas == 1, m, 19f, false, k, toque)
                     Tema.PANORAMICO -> Ancha(k.nombre, cuantos(k.juegos.size), k.juegos, i == sel, m, k, toque)
                     Tema.TIPOGRAFICO -> Letra(k, i == sel, z.columnas == 1, m, toque)
                     else -> Casilla(k, i == sel, m, toque)
@@ -247,7 +248,7 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
                 val toque = { estado.tocar(Estado.Z_JUEGOS, i) }
                 val detalle = if (j.remoto != null) "En RomM" else tiempo(estado, j)
                 when (tema) {
-                    Tema.CARTEL -> Linea(j.titulo, detalle, listOf(j), i == sel, z.columnas <= 2, m, 18f, j.remoto != null, null, toque)
+                    Tema.CARTEL -> if (z.columnas > 2) Portada(j, i == sel, m, alTocar = toque) else Linea(j.titulo, detalle, listOf(j), i == sel, z.columnas == 1, m, 18f, j.remoto != null, null, toque)
                     Tema.TIPOGRAFICO -> Linea(j.titulo, detalle, null, i == sel, z.columnas == 1, m, if (z.columnas == 1) 25f else 18f, j.remoto != null, null, toque)
                     Tema.PANORAMICO -> Ancha(j.titulo, detalle, listOf(j), i == sel, m, null, toque)
                     else -> Portada(j, i == sel, m, alTocar = toque)
@@ -522,10 +523,16 @@ private fun Linea(titulo: String, detalle: String, juegos: List<Juego>?, elegido
         modifier.fila(elegido).toque(titulo, elegido, alTocar).padding(start = if (juegos != null) 6.dp else 14.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically
     ) {
-        val suya = categoria?.takeIf { Caratulas.conIcono(it.id, LocalAjustes.current) }?.let { Consolas.porId(it.id) }
+        val suya = categoria?.takeIf { Caratulas.conIcono(it.id) }?.let { Consolas.porId(it.id) }
         if (suya != null) DibujoConsola(suya, Arte.ICONO, Modifier.fillMaxHeight().aspectRatio(1.1f, matchHeightConstraintsFirst = true).padding(2.dp))
+        else if (categoria != null && juegos != null) Box(Modifier.fillMaxHeight().aspectRatio(1.1f, matchHeightConstraintsFirst = true), Alignment.Center) {
+            // Una categoría que no es una consola lleva su señal, no la carátula de uno de sus juegos.
+            Signo(when (categoria.id) { Estado.RECIENTES -> Icono.RELOJ; Estado.FAVORITOS -> Icono.ESTRELLA; Consolas.ANDROID -> Icono.ANDROID; else -> Icono.CARPETA }, 24.dp, color)
+        }
         else if (juegos != null) ImagenJuego(juegos.first(), if (LocalAjustes.current.imagenJuegos == Arte.ICONO) Arte.ICONO else Arte.PORTADA, Modifier.fillMaxHeight().aspectRatio(if (LocalAjustes.current.imagenJuegos == Arte.ICONO) 1f else .75f, matchHeightConstraintsFirst = true).redondo(5), juegos) { if (juegos.first().consola == Consolas.ANDROID) PortadaEscrita(juegos.first(), "") else Box(Modifier.fillMaxSize().background(c.s2)) }
-        Texto(titulo, tam, Modifier.weight(1f), color, peso = 650, alto = 1.1f, juntar = -.01f, lineas = 1)
+        // Con dos columnas el nombre va en dos líneas; con una, el elegido que no cabe se desliza.
+        val junto = !conDetalle
+        Texto(titulo, if (junto) minOf(tam, 15f) else tam, Modifier.weight(1f).let { if (elegido && !junto) it.basicMarquee(Int.MAX_VALUE, initialDelayMillis = 900) else it }, color, peso = 650, alto = 1.12f, juntar = -.01f, lineas = if (junto) 2 else 1)
         if (conDetalle) Texto(detalle, 14f, color = color.copy(alpha = .75f), lineas = 1)
     }
 }
@@ -593,7 +600,7 @@ private fun ColumnScope.Renglones(estado: Estado, v: Vista) {
     // Un color se elige viéndolo.
     (v as? Vista.Lista)?.takeIf { it.id == "color" }?.let { Paleta(estado, it.dato) }
     if (v == Estado.VISTA_JUEGO) PanelJuego(estado)
-    if (lista.isNotEmpty()) Lista(lista, sel, Modifier.weight(1f).fillMaxWidth()) { i -> estado.tocar(Estado.Z_RENGLONES, i) }
+    if (lista.isNotEmpty()) Lista(lista, sel, Modifier.weight(1f).fillMaxWidth(), alCambiar = estado::tocarValor) { i -> estado.tocar(Estado.Z_RENGLONES, i) }
     // Arriba sigue el juego del que se trata, así que lo que hace cada opción se explica aquí.
     if (estado.doble && estado.enHoja(v)) Explica(lista.getOrNull(sel)?.explicacion.orEmpty(), Modifier.fillMaxWidth().height(48.dp).padding(start = 4.dp))
 }

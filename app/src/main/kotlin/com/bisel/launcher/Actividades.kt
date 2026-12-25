@@ -343,6 +343,7 @@ class PrincipalActivity : Base() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         Arranque.empieza(this)
+        Cierres.vigilar(this)
         super.onCreate(savedInstanceState)
         if (Arranque.seguro && savedInstanceState == null) estado.contarCierres()
         estado.verVideo = { estado.video = true }

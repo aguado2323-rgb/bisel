@@ -123,7 +123,7 @@ object Caratulas {
     /** De qué imagen sale cada forma de enseñar una consola. */
     fun arte(como: ImagenConsola): Arte = when (como) { ImagenConsola.LOGO -> Arte.LOGO; ImagenConsola.ICONO -> Arte.ICONO; else -> Arte.PORTADA }
 
-    fun conIcono(id: String, a: Ajustes): Boolean = Consolas.porId(id) != null && (elegidaConsola(id, Arte.ICONO) != null || a.imagenConsolas == ImagenConsola.DIBUJO || a.imagenConsolas == ImagenConsola.FOTO)
+    fun conIcono(id: String): Boolean = Consolas.porId(id) != null
 
     /** Modelo 3D de una consola, si se le ha puesto uno. */
     fun modelo(id: String): File? = deConsolas["$id/3d"]

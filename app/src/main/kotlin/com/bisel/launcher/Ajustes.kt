@@ -87,6 +87,18 @@ enum class SinHero(val nombre: String, val lema: String) {
     CARATULA("Su carátula difuminada", "Los colores del juego, sin distraer."), CAPTURA("Una captura", "Una pantalla del juego, si la hay."), CONSOLA("Su consola", "La foto de la consola a la que pertenece.")
 }
 
+/** Dónde se pone el logo o el título sobre el arte. */
+enum class Sitio(val nombre: String, val h: Float = 0f, val v: Float = 0f) {
+    TEMA("Lo decide el tema"), CENTRO("En el centro"), ABAJO("Abajo, en el centro", 0f, 1f), ABAJO_IZQUIERDA("Abajo a la izquierda", -1f, 1f), ABAJO_DERECHA("Abajo a la derecha", 1f, 1f),
+    IZQUIERDA("A la izquierda", -1f, 0f), DERECHA("A la derecha", 1f, 0f), ARRIBA("Arriba, en el centro", 0f, -1f), ARRIBA_IZQUIERDA("Arriba a la izquierda", -1f, -1f), ARRIBA_DERECHA("Arriba a la derecha", 1f, -1f)
+}
+
+/** Qué parte de un hero se ve cuando no cabe entero. */
+enum class Encuadre(val nombre: String, val lema: String, val sesgo: Float = 0f) {
+    AUTOMATICO("Automático", "Busca dónde está lo importante de la imagen."), IZQUIERDA("Izquierda", "La parte izquierda de la imagen.", -1f), CENTRO("Centro", "Siempre el centro."),
+    DERECHA("Derecha", "La parte derecha de la imagen.", 1f), ENTERO("Entero", "Se ve todo el ancho, con la misma imagen difuminada detrás.")
+}
+
 /** Las filas del inicio, además de Seguir jugando y Consolas. */
 enum class FilaInicio(val nombre: String, val lema: String) {
     FAVORITOS("Favoritos", "Los que has marcado con X."), EMPEZAR("Por empezar", "Unos cuantos que aún no has abierto. Cambian cada día."), MAS("Más jugados", "A los que has dedicado más tiempo.")
@@ -254,6 +266,13 @@ data class Ajustes(
     val imagenConsolas: ImagenConsola = ImagenConsola.FOTO,
     val fondoConsolas: FondoConsola = FondoConsola.CONSOLA,
     val sinHero: SinHero = SinHero.CARATULA,
+    val encuadre: Encuadre = Encuadre.AUTOMATICO,
+    /** Los que llevan otro encuadre, por juego. */
+    val encuadres: Map<String, Encuadre> = emptyMap(),
+    val logoSitio: Sitio = Sitio.TEMA,
+    val logoTamano: Int = 100,
+    val logoPlaca: Boolean = false,
+    val logoDatos: Boolean = true,
     val dibujo: Dibujo = Dibujo.PLANO,
     val logos: Boolean = true,
     // Lo que se ve
@@ -372,7 +391,7 @@ data class Ajustes(
         seleccion = seleccion, seleccionPaleta = seleccionPaleta, seleccionPropia = seleccionPropia, marca = marca, grosor = grosor, aumento = aumento, atenuar = atenuar,
         letra = letra, titulares = titulares, tipografia = tipografia, trazo = trazo, transicion = transicion, cambioArte = cambioArte, ritmo = ritmo,
         fondoAnimado = fondoAnimado, fondoVelo = fondoVelo, fondoDesenfoque = fondoDesenfoque, fondoLugar = fondoLugar,
-        imagenJuegos = imagenJuegos, imagenConsolas = imagenConsolas, fondoConsolas = fondoConsolas, sinHero = sinHero, dibujo = dibujo, logos = logos, pistas = pistas, reloj = reloj, bateria = bateria,
+        imagenJuegos = imagenJuegos, imagenConsolas = imagenConsolas, fondoConsolas = fondoConsolas, sinHero = sinHero, encuadre = encuadre, logoSitio = logoSitio, logoTamano = logoTamano, logoPlaca = logoPlaca, logoDatos = logoDatos, dibujo = dibujo, logos = logos, pistas = pistas, reloj = reloj, bateria = bateria,
         columnasJuegos = columnasJuegos, filasJuegos = filasJuegos, columnasConsolas = columnasConsolas, filasConsolas = filasConsolas, desplazamiento = desplazamiento,
         forma = forma, titulosVisibles = titulosVisibles, rejillaConsola = rejillaConsola, ocultas = ocultas, ordenCategorias = ordenCategorias, ordenJuegos = ordenJuegos,
         pestanasOcultas = pestanasOcultas, filasInicio = filasInicio, filtros = filtros
@@ -383,7 +402,7 @@ data class Ajustes(
         seleccion = a.seleccion, seleccionPaleta = a.seleccionPaleta, seleccionPropia = a.seleccionPropia and 0xFFFFFF, marca = a.marca, grosor = a.grosor.coerceIn(GROSOR), aumento = a.aumento.coerceIn(AUMENTO), atenuar = a.atenuar.coerceIn(ATENUAR),
         letra = a.letra.coerceIn(LETRA), titulares = a.titulares.coerceIn(TITULARES), tipografia = a.tipografia, trazo = a.trazo, transicion = a.transicion, cambioArte = a.cambioArte, ritmo = a.ritmo,
         fondoAnimado = a.fondoAnimado, fondoVelo = a.fondoVelo.coerceIn(VELO), fondoDesenfoque = a.fondoDesenfoque.coerceIn(DESENFOQUE), fondoLugar = a.fondoLugar,
-        imagenJuegos = a.imagenJuegos, imagenConsolas = a.imagenConsolas, fondoConsolas = a.fondoConsolas, sinHero = a.sinHero, dibujo = a.dibujo, logos = a.logos, pistas = a.pistas, reloj = a.reloj, bateria = a.bateria,
+        imagenJuegos = a.imagenJuegos, imagenConsolas = a.imagenConsolas, fondoConsolas = a.fondoConsolas, sinHero = a.sinHero, encuadre = a.encuadre, logoSitio = a.logoSitio, logoTamano = a.logoTamano.coerceIn(LOGO), logoPlaca = a.logoPlaca, logoDatos = a.logoDatos, dibujo = a.dibujo, logos = a.logos, pistas = a.pistas, reloj = a.reloj, bateria = a.bateria,
         columnasJuegos = a.columnasJuegos.coerceIn(0, 10), filasJuegos = a.filasJuegos.coerceIn(0, 10), columnasConsolas = a.columnasConsolas.coerceIn(0, 10), filasConsolas = a.filasConsolas.coerceIn(0, 10),
         desplazamiento = a.desplazamiento, forma = a.forma, titulosVisibles = a.titulosVisibles,
         rejillaConsola = a.rejillaConsola.filterValues { it.size == 2 }.mapValues { r -> r.value.map { it.coerceIn(0, 10) } }, ocultas = a.ocultas, ordenCategorias = a.ordenCategorias,
@@ -393,6 +412,7 @@ data class Ajustes(
     companion object {
         val LETRA = 80..130
         val TITULARES = 60..140
+        val LOGO = 50..200
         val GROSOR = 1..6
         val AUMENTO = 0..15
         val ATENUAR = 0..70

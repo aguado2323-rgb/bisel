@@ -26,7 +26,7 @@ import java.io.File
 data class AppInstalada(val paquete: String, val actividad: String, val nombre: String, val juego: Boolean)
 
 /** Lo que el launcher le pide a Android: apps, pantallas, almacenamiento y arranque de juegos. */
-class Sistema(private val contexto: Context) {
+class Sistema(val contexto: Context) {
     private val pm = contexto.packageManager
 
     /** Cómo se llama la consola, para que se reconozca en la lista de aparatos de RomM. */

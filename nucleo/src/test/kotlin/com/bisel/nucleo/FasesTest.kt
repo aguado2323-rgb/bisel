@@ -437,6 +437,23 @@ class FasesTest {
     }
 
     @Test
+    fun elEncuadreSigueALoImportante() {
+        // Todo negro y algo brillante a un lado, como un hero con el personaje a la derecha.
+        fun negroCon(desde: Int, hasta: Int) = IntArray(96 * 30) { val x = it % 96; val y = it / 96; if (x in desde until hasta && y in 5..25) (if ((x + y) % 3 == 0) 0xFFFFFF else 0x90D070) else 0x050505 }
+        fun visto(desde: Int, hasta: Int, destino: Float = .5f): Float {
+            val s = Foco.sesgo(Foco.columnas(negroCon(desde, hasta), 96, 30), .57f, destino)
+            val v = (96 * .57f).toInt(); val o = (s + 1) / 2 * (96 - v)
+            return ((desde + hasta) / 2f - o) / v
+        }
+        assertTrue(visto(66, 80) in .3f..0.8f, "derecha: ${visto(66, 80)}")
+        assertTrue(visto(12, 26) in .2f..0.7f, "izquierda: ${visto(12, 26)}")
+        assertTrue(visto(41, 55) in .4f..0.6f, "centro: ${visto(41, 55)}")
+        assertTrue(visto(41, 55, .7f) > .6f, "en su sitio: ${visto(41, 55, .7f)}")
+        assertEquals(0f, Foco.sesgo(FloatArray(96) { 5f }, .57f).let { if (kotlin.math.abs(it) < .03f) 0f else it })
+        assertEquals(0f, Foco.sesgo(FloatArray(96) { it.toFloat() }, 1f))
+    }
+
+    @Test
     fun unaCapturaNoEsUnHero() {
         val solo = Datos(titulo = "Ico", captura = "http://romm/pantalla.png", fuente = "romm")
         assertNull(solo.de(Arte.FONDO))

@@ -642,6 +642,15 @@ class Estado(
     /** El inicio de Escaparate son dos filas que se deslizan, salvo que se hayan fijado filas o columnas. */
     val enCintas: Boolean get() = ajustes.tema == Tema.ESCAPARATE && ajustes.columnasConsolas == 0 && ajustes.filasConsolas == 0
 
+    /** Las filas que dejan cada casilla con su forma cuando solo se han elegido las columnas. */
+    private fun filasPara(columnas: Int, forma: Float): Int {
+        // En las listas, hasta dos columnas siguen siendo renglones. A partir de ahí el nombre no cabe y se pasa a casillas.
+        if (ajustes.tema == Tema.TIPOGRAFICO || ajustes.tema == Tema.CARTEL && columnas <= 2) return 8
+        val (ancho, alto) = if (doble) 532 to 350 else when (ajustes.tema) { Tema.CARTEL -> 372 to 400; Tema.VITRINA -> 572 to 350; Tema.PANORAMICO -> 880 to 262; else -> 880 to 270 }
+        val casilla = (ancho.toFloat() / columnas - 12) / forma + if (ajustes.titulosVisibles || ajustes.tema == Tema.PANORAMICO) 30 else 8
+        return (alto / casilla).roundToInt().coerceIn(1, 8)
+    }
+
     private fun rejillaConsolas(): Zona {
         if (enCintas) return fila(Z_CONSOLAS, carpetas.size)
         val (c, f) = when (ajustes.tema) {
@@ -651,7 +660,8 @@ class Estado(
             Tema.PANORAMICO -> if (doble) 3 to 3 else 4 to 2
             Tema.TIPOGRAFICO -> if (doble) 2 to 4 else 1 to 8
         }
-        return Zona(Z_CONSOLAS, carpetas.size, ajustes.columnasConsolas.siNo(c), ajustes.filasConsolas.siNo(f), ajustes.desplazamiento)
+        val columnas = ajustes.columnasConsolas.siNo(c)
+        return Zona(Z_CONSOLAS, carpetas.size, columnas, ajustes.filasConsolas.siNo(if (columnas == c) f else filasPara(columnas, if (ajustes.tema == Tema.PANORAMICO) 1.6f else .9f)), ajustes.desplazamiento)
     }
 
     private fun rejillaJuegos(total: Int, categoria: String?): Zona {
@@ -666,7 +676,8 @@ class Estado(
             Tema.PANORAMICO -> if (doble) 3 to 3 else 4 to 2
         }
         val propia = ajustes.rejillaConsola[categoria]
-        return Zona(Z_JUEGOS, total, (propia?.getOrNull(0) ?: ajustes.columnasJuegos).siNo(c), (propia?.getOrNull(1) ?: ajustes.filasJuegos).siNo(f), ajustes.desplazamiento)
+        val columnas = (propia?.getOrNull(0) ?: ajustes.columnasJuegos).siNo(c)
+        return Zona(Z_JUEGOS, total, columnas, (propia?.getOrNull(1) ?: ajustes.filasJuegos).siNo(if (columnas == c) f else filasPara(columnas, if (ajustes.tema == Tema.PANORAMICO) 1.9f else forma)), ajustes.desplazamiento)
     }
 
     private fun Int.siNo(automatico: Int) = if (this > 0) this else automatico
@@ -689,7 +700,7 @@ class Estado(
     }
 
     /** Lo que debe enseñar la pantalla de arriba. */
-    fun categoriaDestacada(v: Vista = vista): Categoria? = zonaActual(v)?.takeIf { it.first == Z_CONSOLAS }?.let { carpetas.getOrNull(it.second) }
+    fun categoriaDestacada(v: Vista = vista): Categoria? = zonaActual(v)?.takeIf { it.first == Z_CONSOLAS || it.first == Z_FICHAS }?.let { carpetas.getOrNull(it.second) }
 
     fun juegoDestacado(v: Vista = vista): Juego? {
         if (v !is Vista.Lista || v == PONME) juegoDe(v)?.let { return it }
@@ -946,8 +957,38 @@ class Estado(
             Z_ARTES -> if (hallazgos.isNotEmpty()) mover(Direccion.ABAJO)
             Z_OPCIONES -> hallazgos.getOrNull(i)?.let(::ponerImagen)
             Z_PIE -> (vista as? Vista.Imagenes)?.let { v -> pieImagenes(v, i) }
-            Z_RENGLONES -> renglones().getOrNull(i)?.let { r -> r.abrir?.invoke() ?: r.cambiar?.invoke(1) }
+            Z_RENGLONES -> renglones().getOrNull(i)?.let { r -> r.abrir?.invoke() ?: r.cambiar?.let { pasar(i, it) } }
         }
+    }
+
+    /** Aceptar o tocar un renglón pasa al valor siguiente y, del último, vuelve al primero. */
+    private fun pasar(i: Int, cambio: (Int) -> Unit) {
+        val antes = ajustes
+        val valor = renglones().getOrNull(i)?.valor
+        cambio(1)
+        if (ajustes != antes || renglones().getOrNull(i)?.valor != valor) return
+        // Estaba en el tope. Solo se da la vuelta en lo que son ajustes de Bisel: el volumen o el brillo no deben saltar.
+        cambio(-1)
+        if (ajustes == antes) return cambio(1)
+        repeat(100) { val x = ajustes; (renglones().getOrNull(i)?.cambiar ?: return)(-1); if (ajustes == x) return }
+    }
+
+    /** Las flechas de un renglón, con el dedo. */
+    fun tocarValor(i: Int, paso: Int) {
+        val z = zonas()
+        val n = z.indexOfFirst { it.nombre == Z_RENGLONES }
+        val c = renglones().getOrNull(i)?.cambiar ?: return
+        if (n < 0) return
+        poner(Cursor(n, i))
+        c(paso)
+        sonar(Toque.MOVER)
+    }
+
+    fun tocarValorRapido(i: Int, paso: Int) { renglonesRapido.getOrNull(i)?.cambiar?.let { enRapido = i; it(paso); sonar(Toque.MOVER) } }
+
+    fun verCierre() {
+        val t = Cierres.ultimo(sistema.contexto) ?: return avisar("Bisel no se ha cerrado solo")
+        preguntar(Dialogo("Último cierre", Cierres.resumen(t), listOf("Cerrar" to {})))
     }
 
     fun abrirFicha(j: Juego) = verFicha(j)

@@ -104,7 +104,7 @@ fun BoxScope.MenuRapido(estado: Estado) {
                 Arrangement.spacedBy(12.dp)
             ) {
                 Row(Modifier.padding(horizontal = 14.dp).fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Texto("Menú rápido", 20f, peso = 700, lineas = 1); Hora(estado) }
-                if (lista.isNotEmpty()) Lista(lista, estado.enRapido, Modifier.weight(1f).fillMaxWidth()) { i -> estado.tocarRapido(i) }
+                if (lista.isNotEmpty()) Lista(lista, estado.enRapido, Modifier.weight(1f).fillMaxWidth(), alCambiar = estado::tocarValorRapido) { i -> estado.tocarRapido(i) }
                 Teclitas(listOf("A" to "Elegir", "B" to "Cerrar"), Modifier.padding(start = 14.dp))
             }
         }
@@ -139,7 +139,7 @@ fun BoxScope.Hoja(estado: Estado, sistema: com.bisel.launcher.Sistema, v: Vista)
                 val sel = estado.seleccion(Estado.Z_RENGLONES, x)
                 val lista = estado.renglones(x)
                 Cambio(x, Modifier.weight(1f).fillMaxWidth()) { y ->
-                    Lista(estado.renglones(y), estado.seleccion(Estado.Z_RENGLONES, y), Modifier.fillMaxSize().let { if (y == estado.vista) it.cede(estado) else it }) { i -> estado.tocar(Estado.Z_RENGLONES, i) }
+                    Lista(estado.renglones(y), estado.seleccion(Estado.Z_RENGLONES, y), Modifier.fillMaxSize().let { if (y == estado.vista) it.cede(estado) else it }, alCambiar = estado::tocarValor) { i -> estado.tocar(Estado.Z_RENGLONES, i) }
                 }
                 Explica(lista.getOrNull(sel)?.explicacion.orEmpty(), Modifier.fillMaxWidth().height(52.dp).padding(start = 4.dp))
                 Pistas(estado, Modifier.height(38.dp).padding(start = 4.dp), x)
