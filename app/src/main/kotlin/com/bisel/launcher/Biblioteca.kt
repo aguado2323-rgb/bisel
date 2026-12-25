@@ -1,6 +1,7 @@
 package com.bisel.launcher
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.os.Environment
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -55,12 +56,14 @@ import kotlinx.serialization.encodeToString
 private data class FichaGuardada(
     val t: String? = null, val p: String? = null, val f: String? = null, val r: String? = null, val a: Int? = null, val g: List<String> = emptyList(),
     val e: String? = null, val n: Int? = null, val l: Int? = null, val o: String? = null, val s: String? = null, val i: String? = null, val h: Int? = null, val m: String? = null,
-    val ed: String? = null, val j: String? = null, val sa: String? = null, val x: String? = null, val sl: String? = null, val c: String? = null
+    val ed: String? = null, val j: String? = null, val sa: String? = null, val x: String? = null, val sl: String? = null, val c: String? = null, val cp: String? = null,
+    /** Con 0, de cuando una captura podía estar guardada como si fuera el hero. */
+    val v: Int = 0
 ) {
-    fun datos() = Datos(t, p, f, r, a, g, e, n, l, o, s, i, h, m, ed, j, sa, x, sl, c)
+    fun datos() = Datos(t, p, f, r, a, g, e, n, l, o, s, i, h, m, ed, j, sa, x, sl, c, cp)
 }
 
-private fun Datos.guardada() = FichaGuardada(titulo, portada, fondo, resumen, ano, generos, empresa, nota, logros, fuente, logo, icono, dura, manual, editora, jugadores, saga, edad, salida, credito)
+private fun Datos.guardada(v: Int = 1) = FichaGuardada(titulo, portada, fondo, resumen, ano, generos, empresa, nota, logros, fuente, logo, icono, dura, manual, editora, jugadores, saga, edad, salida, credito, captura, v)
 
 @Serializable
 private data class RommGuardado(
@@ -122,6 +125,8 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         private set
     /** Cuándo se buscó cada imagen que no apareció, para no repetir la misma pregunta en cada arranque. */
     private val buscados = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    /** Fichas de versiones anteriores, donde el hero puede ser en realidad una captura. */
+    private val porSeparar = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     private var paso by mutableStateOf<String?>(null)
 
     /** La búsqueda de imágenes y datos o la lectura del catálogo, con su cuenta. */
@@ -141,9 +146,12 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     private val wikipedia = Wikipedia()
 
     fun cargar() {
-        runCatching { Ajustes.json.decodeFromString<Map<String, FichaGuardada>>(archivoDatos.readText()) }.getOrNull()?.let { m -> fichas.putAll(m.mapValues { it.value.datos() }) }
+        runCatching { Ajustes.json.decodeFromString<Map<String, FichaGuardada>>(archivoDatos.readText()) }.getOrNull()?.let { m ->
+            fichas.putAll(m.mapValues { it.value.datos() })
+            m.forEach { (id, f) -> if (f.v == 0 && f.f != null) porSeparar += id }
+        }
         runCatching { Ajustes.json.decodeFromString<Map<String, Long>>(archivoBuscados.readText()) }.getOrNull()?.let(buscados::putAll)
-        romm = runCatching { Ajustes.json.decodeFromString<List<RommGuardado>>(archivoRomm.readText()).map { JuegoRomm(it.id, it.consola, it.archivo, it.titulo, it.tamano, it.varios, it.datos.datos(), it.carpeta, it.codigo) } }.getOrDefault(emptyList())
+        romm = runCatching { Ajustes.json.decodeFromString<List<RommGuardado>>(archivoRomm.readText()).map { JuegoRomm(it.id, it.consola, it.archivo, it.titulo, it.tamano, it.varios, it.datos.datos().let { d -> if (it.datos.v == 0) d.copy(fondo = null, captura = d.fondo) else d }, it.carpeta, it.codigo) } }.getOrDefault(emptyList())
     }
 
     /** Las imágenes de consolas están en la carpeta pública: hace falta tener el permiso de archivos. */
@@ -159,7 +167,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         guardado = ambito.launch {
             delay(800)
             val copia = fichas.toMap()
-            withContext(Dispatchers.IO) { runCatching { escribir(archivoDatos, Ajustes.json.encodeToString(copia.mapValues { it.value.guardada() })) } }
+            withContext(Dispatchers.IO) { runCatching { escribir(archivoDatos, Ajustes.json.encodeToString(copia.mapValues { it.value.guardada(if (it.key in porSeparar) 0 else 1) })) } }
         }
     }
 
@@ -267,10 +275,8 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
             val servidor = deRomm(j)?.datos
             fun toca(que: String) = modo == Busqueda.FALTAN || (buscados["${j.id}|$que"] ?: 0) < hace
             val faltas = quiero.filterTo(LinkedHashSet()) { arte -> d?.de(arte) == null && Caratulas.local(j, arte) == null && toca(arte.name) }
-            // Con la carátula ya puesta por otro lado y sin nada más que buscar, no hace falta la ficha.
-            if (primeroRomm) faltas.removeAll { servidor?.de(it) != null }
-            // Un juego con carátula y sin fondo se deja como está si no se pide a mano: suele ser cosa de quien la puso.
-            if (modo == Busqueda.NUEVOS && Arte.PORTADA !in faltas && Arte.FONDO in faltas) faltas -= Arte.FONDO
+            // Con la carátula ya puesta por otro lado y sin nada más que buscar, no hace falta la ficha. El hero se busca siempre: RomM no suele tenerlo.
+            if (primeroRomm) faltas.removeAll { it != Arte.FONDO && servidor?.de(it) != null }
             val texto = a.buscarTexto && toca(TEXTO) && (d?.con(servidor) ?: servidor)?.bienDescrito != true
             Pendiente(j, faltas, texto).takeIf { faltas.isNotEmpty() || texto }
         }
@@ -285,6 +291,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
             val seguidos = HashMap<String, Int>()
             try {
                 paso = "Mirando qué falta"
+                separarCapturas(juegos)
                 val faltan = withContext(Dispatchers.IO) { pendientes(juegos, a(), modo) }
                 val que = if (faltan.all { it.artes.isEmpty() }) "Datos" else "Imágenes y datos"
                 val empezo = System.currentTimeMillis()
@@ -327,13 +334,16 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     private suspend fun uno(p: Pendiente, a: Ajustes, modo: Busqueda, rotas: MutableMap<String, String>, seguidos: MutableMap<String, Int>): Boolean {
         val j = p.juego
         var d: Datos? = null
-        fun conImagenes() = p.artes.all { d?.de(it) != null }
+        // El hero, primero a los sitios que los tienen de verdad, vayan en el orden que vayan. Lo que den los demás queda de reserva.
+        val (hero, seguro) = if (Arte.FONDO in p.artes) hero(j, a, rotas) else null to true
+        val artes = if (hero == null) p.artes else p.artes - Arte.FONDO
+        fun conImagenes() = artes.all { d?.de(it) != null }
         fun conTexto() = !p.texto || d.let { it != null && it.bienDescrito && it.ano != null && it.generos.isNotEmpty() && it.empresa != null }
         for (f in fuentes(a, j.consola)) {
             if (f.id in rotas) continue
             if (conTexto() && (f.soloDatos || conImagenes())) continue
             if (conImagenes() && f.id in soloImagenes) continue
-            val r = withContext(Dispatchers.IO) { runCatching { f.datos(consulta(j, titulo(j, a), p.artes)) } }
+            val r = withContext(Dispatchers.IO) { runCatching { f.datos(consulta(j, titulo(j, a), artes)) } }
             r.onSuccess { seguidos.remove(f.id) }.onFailure { e ->
                 if (e is CancellationException) throw e
                 Log.i("Bisel", "${f.nombre}, ${j.titulo}: ${e.message}")
@@ -345,6 +355,9 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         }
         if (Arte.LOGO in p.artes && d?.logo == null) delServidor(j, Arte.LOGO)?.let { d = (d ?: Datos()).copy(logo = it) }
         if (Arte.ICONO in p.artes && d?.icono == null) deLogros(j)?.let { d = (d ?: Datos()).copy(icono = it) }
+        if (hero != null) d = (d ?: Datos()).copy(fondo = hero)
+        // La dirección de algunos sitios lleva dentro la clave de la cuenta.
+        if (d?.captura?.contains("password") == true) d = d?.copy(captura = null)
         var algo = false
         d?.let { hallada ->
             // Solo se cambia lo que faltaba: lo elegido a mano no se toca.
@@ -357,9 +370,76 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
             }
         }
         val ahora = System.currentTimeMillis()
-        p.artes.forEach { arte -> if (fichas[j.id]?.de(arte) == null) buscados["${j.id}|${arte.name}"] = ahora else buscados.remove("${j.id}|${arte.name}") }
+        p.artes.forEach { arte -> if (arte == Arte.FONDO && !seguro && fichas[j.id]?.fondo == null) Unit else if (fichas[j.id]?.de(arte) == null) buscados["${j.id}|${arte.name}"] = ahora else buscados.remove("${j.id}|${arte.name}") }
         if (p.texto) buscados["${j.id}|$TEXTO"] = ahora
         return algo
+    }
+
+    /** Busca un hero que se pueda descargar. Dice también si han contestado todos: si no, conviene volver a preguntar. */
+    private suspend fun hero(j: Juego, a: Ajustes, rotas: MutableMap<String, String>): Pair<String?, Boolean> = withContext(Dispatchers.IO) {
+        val c = consulta(j, titulo(j, a), setOf(Arte.FONDO))
+        var seguro = true
+        val sitios = fuentes(a, j.consola).filter { it.heros }.map { f -> f.id to { f.datos(c)?.fondo } } + if (j.consola == "pc") emptyList() else listOf(Steam.id to { Steam.hero(c.titulo) })
+        for ((id, pedir) in sitios) {
+            if (id in rotas) { seguro = false; continue }
+            try {
+                val url = pedir() ?: continue
+                if (Red.pedir(url, "HEAD").correcta) return@withContext url to true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                seguro = false
+                Log.i("Bisel", "hero, $id, ${j.titulo}: ${e.message}")
+                if ((e as? FalloRed)?.codigo in listOf(401, 403, 429)) rotas[id] = e.message ?: ""
+            }
+        }
+        null to seguro
+    }
+
+    private val pidiendoHero = HashSet<String>()
+
+    /** El hero del juego que se está mirando, si aún no se tiene. Así también lo tienen los que solo están en RomM. */
+    fun pedirHero(j: Juego, a: Ajustes) {
+        if (trabajo?.isActive == true && j.remoto == null || fichas[j.id]?.fondo != null || !pidiendoHero.add(j.id)) return
+        ambito.launch {
+            val clave = "${j.id}|${Arte.FONDO.name}"
+            val hace = System.currentTimeMillis() - 10 * 86_400_000L
+            if ((buscados[clave] ?: 0) > hace || withContext(Dispatchers.IO) { Caratulas.local(j, Arte.FONDO) } != null) return@launch
+            val (url, seguro) = hero(j, a, HashMap())
+            if (url == null) { if (seguro) buscados[clave] = System.currentTimeMillis(); return@launch }
+            val lista = withContext(Dispatchers.IO) { guardarImagenes(j, Datos(fondo = url)) }
+            if (lista.fondo != null && fichas[j.id]?.fondo == null) poner(j, (fichas[j.id] ?: Datos()).copy(fondo = lista.fondo))
+        }
+    }
+
+    /**
+     * Antes, a falta de hero se guardaba una captura en su sitio. Se reconocen por la forma, porque un hero es
+     * mucho más ancho que una pantalla, y pasan a la carpeta de capturas. Lo elegido a mano no se toca.
+     */
+    private suspend fun separarCapturas(juegos: List<Juego>) {
+        if (porSeparar.isEmpty()) return
+        buscados.keys.removeAll { it.endsWith("|${Arte.FONDO.name}") }
+        val cambios = withContext(Dispatchers.IO) {
+            juegos.filter { it.id in porSeparar }.associateWith { j ->
+                val fondo = fichas[j.id]?.fondo
+                when {
+                    fondo == null || elegida(fondo, j) -> null
+                    fondo.startsWith("http") -> if ("hero" in fondo) null else fondo
+                    else -> {
+                        val f = File(fondo)
+                        val m = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeFile(fondo, m)
+                        if (m.outHeight > 0 && m.outWidth.toFloat() / m.outHeight > 2.1f) null
+                        else File(Caratulas.raiz(j), "screenshots/${f.name}").let { d -> d.parentFile?.mkdirs(); if (f.isFile && f.renameTo(d)) d.absolutePath else "" }
+                    }
+                }
+            }
+        }
+        cambios.forEach { (j, captura) ->
+            porSeparar -= j.id
+            if (captura != null) fichas[j.id]?.let { fichas[j.id] = it.copy(fondo = null, captura = captura.ifEmpty { null }) }
+        }
+        guardarFichas()
     }
 
     private suspend fun delServidor(j: Juego, arte: Arte): String? = deRomm(j)?.let { r -> withContext(Dispatchers.IO) { runCatching { cuentas.romm?.imagenes(r.id, arte)?.firstOrNull()?.url }.getOrNull() } }

@@ -45,7 +45,9 @@ data class Datos(
     /** Fecha de salida, aaaa-mm-dd. */
     val salida: String? = null,
     /** De quién es el texto de la descripción, cuando hay que decirlo. */
-    val credito: String? = null
+    val credito: String? = null,
+    /** Una captura de pantalla. No es un hero: solo se enseña si se pide. */
+    val captura: String? = null
 ) {
     /** Completa lo que falta aquí con lo que traiga [otros]. */
     fun con(otros: Datos?): Datos = if (otros == null) this else {
@@ -55,12 +57,13 @@ data class Datos(
             titulo ?: otros.titulo, portada ?: otros.portada, fondo ?: otros.fondo, texto.resumen, ano ?: otros.ano,
             generos.ifEmpty { otros.generos }, empresa ?: otros.empresa, nota ?: otros.nota, logros ?: otros.logros, fuente ?: otros.fuente,
             logo ?: otros.logo, icono ?: otros.icono, dura ?: otros.dura, manual ?: otros.manual,
-            editora ?: otros.editora, jugadores ?: otros.jugadores, saga ?: otros.saga, edad ?: otros.edad, salida ?: otros.salida, texto.credito
+            editora ?: otros.editora, jugadores ?: otros.jugadores, saga ?: otros.saga, edad ?: otros.edad, salida ?: otros.salida, texto.credito,
+            captura ?: otros.captura
         )
     }
 
     /** Solo lo escrito, sin imágenes. */
-    val soloTexto: Datos get() = copy(portada = null, fondo = null, logo = null, icono = null)
+    val soloTexto: Datos get() = copy(portada = null, fondo = null, logo = null, icono = null, captura = null)
 
     /** Hay descripción y está en el idioma elegido, o no se sabe en cuál está. */
     val bienDescrito: Boolean get() = resumen != null && Idioma.de(resumen).let { it == null || it == Gustos.idioma }
@@ -69,7 +72,7 @@ data class Datos(
 
     fun poner(arte: Arte, valor: String?): Datos = when (arte) { Arte.PORTADA -> copy(portada = valor); Arte.FONDO -> copy(fondo = valor); Arte.LOGO -> copy(logo = valor); Arte.ICONO -> copy(icono = valor) }
 
-    val vacio: Boolean get() = portada == null && fondo == null && resumen == null && ano == null
+    val vacio: Boolean get() = portada == null && fondo == null && captura == null && resumen == null && ano == null
 }
 
 data class JuegoRomm(
@@ -146,7 +149,9 @@ class Romm(val cuenta: CuentaRomm) {
             datos = Datos(
                 titulo = o.texto("name"),
                 portada = recurso(o.texto("path_cover_large") ?: o.texto("path_cover_l")) ?: o.texto("url_cover")?.let(::completa),
-                fondo = o.textos("merged_screenshots").firstOrNull()?.let(::recurso),
+                // Las "merged_screenshots" son capturas: el arte ancho, si lo hay, está en lo que trajo cada sitio.
+                fondo = listOf("ss_metadata", "launchbox_metadata", "gamelist_metadata").firstNotNullOfOrNull { arte(o, it, "fanart") },
+                captura = o.textos("merged_screenshots").firstOrNull()?.let(::recurso),
                 resumen = o.texto("summary"),
                 ano = fecha?.let { ano(it) },
                 generos = m.textos("genres").ifEmpty { o.textos("genres") }.take(3),
@@ -173,6 +178,9 @@ class Romm(val cuenta: CuentaRomm) {
         else -> "$base/assets/romm/resources/" + ruta.trimStart('/').replace(" ", "%20")
     }
 
+    private fun arte(o: JsonElement, sitio: String, clave: String): String? =
+        recurso(o.en(sitio).texto("${clave}_path")?.takeIf { it.isNotBlank() }) ?: o.en(sitio).texto("${clave}_url")?.takeIf { it.startsWith("http") && "password" !in it }
+
     private fun completa(url: String) = if (url.startsWith("//")) "https:$url" else url
 
     // Imágenes
@@ -188,12 +196,11 @@ class Romm(val cuenta: CuentaRomm) {
         }
         val propias = when (arte) {
             Arte.PORTADA -> listOfNotNull(recurso(o.texto("path_cover_large") ?: o.texto("path_cover_l"))) + listOfNotNull(o.texto("url_cover")?.let(::completa))
-            Arte.FONDO -> o.textos("merged_screenshots").mapNotNull(::recurso)
             else -> emptyList()
         }.map { Hallazgo(it, "RomM", titulo) }
         return (propias + when (arte) {
             Arte.PORTADA -> medios("box2d", "box3d", "miximage", "physical")
-            Arte.FONDO -> medios("fanart", "title_screen")
+            Arte.FONDO -> medios("fanart") + o.textos("merged_screenshots").mapNotNull(::recurso).map { Hallazgo(it, "RomM$CAPTURA", titulo) } + medios("title_screen").map { it.copy(fuente = it.fuente + CAPTURA) }
             Arte.LOGO -> medios("logo", "marquee")
             Arte.ICONO -> medios("physical")
         }).distinctBy { it.url }

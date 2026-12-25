@@ -520,6 +520,7 @@ object Paginas {
         buildList {
             add(Renglon("Cada juego se ve con", a.imagenJuegos.nombre, "Si a un juego le falta esa imagen, se usa su carátula.", cambiar = { p -> e.cambiar { copy(imagenJuegos = imagenJuegos.gira(p, Arte.entries)) } }))
             if (a.imagenJuegos == Arte.PORTADA) add(Renglon("Forma de las carátulas", a.forma.nombre, "La caja original cambia con cada consola: cuadrada en PS1, alta en Switch, ancha en Super Nintendo.", cambiar = { p -> e.cambiar { copy(forma = forma.gira(p, Forma.entries)) } }))
+            add(Renglon("Si un juego no tiene hero", a.sinHero.nombre, a.sinHero.lema, cambiar = { p -> e.cambiar { copy(sinHero = sinHero.gira(p, SinHero.entries)) } }))
             add(Renglon("Cada consola se ve con", a.imagenConsolas.nombre, "Para cambiar la de una sola, ponte encima y pulsa Y.", cambiar = { p -> e.cambiar { copy(imagenConsolas = imagenConsolas.gira(p, ImagenConsola.entries)) } }))
             add(Renglon("En grande, de cada consola", a.fondoConsolas.nombre, "Lo que se ve detrás al ponerte sobre ella. Si le pones un modelo 3D, sale girando.", cambiar = { p -> e.cambiar { copy(fondoConsolas = fondoConsolas.gira(p, FondoConsola.entries)) } }))
             if (a.imagenConsolas == ImagenConsola.DIBUJO) add(Renglon("Estilo del dibujo", a.dibujo.nombre, "Son los iconos libres de RetroArch.", cambiar = { p -> e.cambiar { copy(dibujo = dibujo.gira(p, Dibujo.entries)) } }))

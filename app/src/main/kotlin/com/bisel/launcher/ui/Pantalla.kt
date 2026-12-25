@@ -197,7 +197,7 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
         val ancha = constraints.maxWidth.toFloat() / constraints.maxHeight.coerceAtLeast(1) > 1.45f
         CompositionLocalProvider(
             LocalDensity provides Density(constraints.maxWidth / if (ancha) 960f else 560f, ajustes.letra / 100f),
-            LocalColores provides c, LocalAjustes provides ajustes, LocalDatos provides estado::datos,
+            LocalColores provides c, LocalAjustes provides ajustes, LocalDatos provides estado::datos, LocalPedirHero provides estado::pedirHero,
             LocalIcono provides { p -> estado.app(p)?.let(sistema::icono) }, LocalSentido provides (estado.sentido to estado.lateral)
         ) {
             val sesion = estado.sesion

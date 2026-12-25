@@ -3,6 +3,7 @@
 set -e
 B=/tmp/romm; mkdir -p $B/library/roms/{psp,gba,"ps2/Dos discos","switch/Dr. Carpeta"} $B/assets $B/config $B/resources
 head -c 2048 /dev/zero > "$B/library/roms/psp/Orbita.iso"
+mkdir -p $B/library/roms/ps3; echo iso > "$B/library/roms/ps3/Portal 2.iso"
 head -c 6000000 /dev/urandom > "$B/library/roms/gba/Cometa.gba"
 echo uno > "$B/library/roms/ps2/Dos discos/Dos discos (Disc 1).chd"; echo dos > "$B/library/roms/ps2/Dos discos/Dos discos (Disc 2).chd"
 echo nsp > "$B/library/roms/switch/Dr. Carpeta/Dr. Carpeta.nsp"

@@ -1,6 +1,5 @@
-Navegación rehecha. La sección en la que estás lleva su placa y su dibujo, y en Ajustes la ruta está siempre escrita arriba.
-Ajustes en columnas: a la izquierda, de dónde vienes; a la derecha, dónde estás. B o izquierda vuelven.
-Cada opción se ve como lo que es: interruptor, elección con flechas, entrada a otra página o acción.
-Y abre un panel a un lado, sin quitar de la vista el juego o la consola.
-Más filas en el inicio: favoritos, por empezar y más jugados. Se eligen en Ajustes, Distribución.
-Filtros con L2 y R2 dentro de cada consola.
+Detrás de cada juego se ve su hero, no una captura. Los que ya tenías mal se corrigen solos.
+El hero se pide primero a SteamGridDB y, sin cuenta, a Steam. Antes ganaba la primera captura de RomM.
+También lo tienen los juegos que solo están en RomM: se busca al quedarte sobre ellos.
+Si un juego no tiene hero, se ve su carátula difuminada. Se cambia en Ajustes, Aspecto, Imágenes.
+Al elegir un hero a mano, las capturas salen al final y con su nombre.

@@ -124,6 +124,7 @@ import com.bisel.launcher.CambioArte
 import com.bisel.launcher.ImagenConsola
 import com.bisel.launcher.Marca
 import com.bisel.launcher.R
+import com.bisel.launcher.SinHero
 import com.bisel.launcher.Sistema
 import com.bisel.launcher.Tinte
 import com.bisel.launcher.Tipografia
@@ -324,16 +325,22 @@ fun Modifier.fundido(vararg paradas: Pair<Float, Color>, vertical: Boolean = fal
 
 /** Lo que hay que saber para pedir una imagen de un juego. */
 @Composable
-private fun candidatas(juego: Juego, arte: Arte, otros: List<Juego>): State<List<Any>?> {
+private fun candidatas(juego: Juego, arte: Arte, otros: List<Juego>, grande: Boolean): State<List<Any>?> {
     val datos = LocalDatos.current
+    val sinHero = LocalAjustes.current.sinHero
     val propios = datos(juego)
-    return key(juego.id, arte, propios, Caratulas.vuelta) {
+    return key(juego.id, arte, propios, Caratulas.vuelta, sinHero) {
         produceState<List<Any>?>(null) {
             value = withContext(Dispatchers.IO) {
-                (listOf(juego) + otros.filter { it.id != juego.id }.take(5)).flatMap { j ->
-                    val d = if (j.id == juego.id) propios else datos(j)
-                    // Sin fondo, la carátula; sin icono ni logo, también.
-                    Caratulas.candidatas(j, arte, d) + if (arte == Arte.FONDO || arte == Arte.ICONO) Caratulas.candidatas(j, Arte.PORTADA, d) else emptyList()
+                val todos = (listOf(juego) + otros.filter { it.id != juego.id }.take(5)).map { j -> j to if (j.id == juego.id) propios else datos(j) }
+                // Antes el hero de otro juego de la misma consola que un apaño con el primero.
+                todos.flatMap { (j, d) -> Caratulas.candidatas(j, arte, d) } + todos.flatMap { (j, d) ->
+                    val portadas = Caratulas.candidatas(j, Arte.PORTADA, d)
+                    when {
+                        arte == Arte.ICONO || arte == Arte.FONDO && !grande -> portadas
+                        arte != Arte.FONDO || sinHero == SinHero.CONSOLA -> emptyList()
+                        else -> (if (sinHero == SinHero.CAPTURA) Caratulas.capturas(j, d) else emptyList()) + portadas.map(::Difuminada)
+                    }
                 }
             }
         }
@@ -353,9 +360,11 @@ fun ImagenJuego(
     otros: List<Juego> = emptyList(),
     contentScale: ContentScale = ContentScale.Crop,
     alEstar: (Boolean) -> Unit = {},
+    /** Va detrás de todo, a toda pantalla. */
+    grande: Boolean = false,
     sustituta: @Composable BoxScope.() -> Unit = {}
 ) {
-    val lista by candidatas(juego, arte, otros)
+    val lista by candidatas(juego, arte, otros, grande)
     key(juego.id, arte) { Imagenes(lista, modifier, contentScale, arte == Arte.LOGO, .6f, alEstar, sustituta) }
 }
 
@@ -382,13 +391,27 @@ private fun Imagenes(modelos: List<Any>?, modifier: Modifier, contentScale: Cont
         if (modelo != null) {
             val contexto = LocalContext.current
             val oscuro = LocalAjustes.current.oscuro
-            val pedido = remember(modelo, logo, oscuro) { if (logo) ImageRequest.Builder(contexto).data(modelo).transformations(LogoLegible(oscuro, oscuros)).build() else modelo }
+            val pedido = remember(modelo, logo, oscuro) { if (logo) ImageRequest.Builder(contexto).data(modelo).transformations(LogoLegible(oscuro, oscuros)).build() else if (modelo is Difuminada) ImageRequest.Builder(contexto).data(modelo.imagen).size(128).transformations(Difuminar).build() else modelo }
             AsyncImage(
                 model = pedido, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = visto }, contentScale = contentScale,
                 alignment = if (logo && contentScale == ContentScale.Inside) Alignment.BottomStart else Alignment.Center,
-                onSuccess = { lista = true; alEstar(true) }, onError = { Caratulas.fallo(modelo); intento++ }
+                onSuccess = { lista = true; alEstar(true) }, onError = { Caratulas.fallo((modelo as? Difuminada)?.imagen ?: modelo); intento++ }
             )
         } else if (modelos != null) LaunchedEffect(modelos) { alEstar(false) }
+    }
+}
+
+/** Una carátula que se enseña muy borrosa, porque estirada a lo ancho no se entendería. */
+private data class Difuminada(val imagen: Any)
+
+/** Se reduce a unos pocos puntos y se amplía poco a poco: cuesta mucho menos que un desenfoque. */
+private object Difuminar : Transformation {
+    override val cacheKey = "difuminada"
+
+    override suspend fun transform(input: Bitmap, size: coil.size.Size): Bitmap {
+        var b = Bitmap.createScaledBitmap(input, 5, 6, true)
+        for (n in listOf(10, 20, 40, 80, 160)) b = Bitmap.createScaledBitmap(b, n, n * 6 / 5, true)
+        return b
     }
 }
 
@@ -435,7 +458,11 @@ private fun ArteDe(q: Cuadro, modifier: Modifier, contentScale: ContentScale, al
                 ConsolaGrande(q.consola, Modifier.align(if (ancha) Alignment.CenterEnd else Alignment.Center).padding(end = if (ancha) maxWidth * .04f else 0.dp, bottom = maxHeight * .22f).width(maxWidth * if (ancha) .46f else .7f).height(maxHeight * .72f), quieta = baja)
             }
         }
-    } else if (q.juego != null) ImagenJuego(q.juego, Arte.FONDO, modifier, q.otros, contentScale, alEstar) { SinArte(q.juego) }
+    } else if (q.juego != null) {
+        val pedir = LocalPedirHero.current
+        LaunchedEffect(q.juego.id) { delay(600); pedir(q.juego) }
+        ImagenJuego(q.juego, Arte.FONDO, modifier, q.otros, contentScale, alEstar, true) { SinArte(q.juego) }
+    }
 }
 
 /** Un juego sin ninguna imagen enseña la foto de su consola o, si es de Android, su icono. Mejor que un hueco negro. */
@@ -554,6 +581,9 @@ fun <T> Cambio(objetivo: T, modifier: Modifier = Modifier, soloFundir: Boolean =
 }
 
 /** Ficha de un juego. La pone la pantalla, para que ninguna pieza dependa del estado entero. */
+/** Pide el hero de un juego que aún no lo tiene. */
+val LocalPedirHero = staticCompositionLocalOf<(Juego) -> Unit> { { } }
+
 val LocalDatos = staticCompositionLocalOf<(Juego) -> Datos?> { { null } }
 
 /** Icono de una app instalada, por su paquete. Lo pone la pantalla. */

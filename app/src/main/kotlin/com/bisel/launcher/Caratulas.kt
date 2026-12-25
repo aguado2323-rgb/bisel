@@ -31,7 +31,7 @@ object Caratulas {
 
     private val carpetas = mapOf(
         Arte.PORTADA to listOf("covers", "cover", "boxart", "box2d", "box2dfront", "images", "miximages"),
-        Arte.FONDO to listOf("fanart", "heroes", "hero", "screenshots", "screenshot", "titlescreens"),
+        Arte.FONDO to listOf("fanart", "heroes", "hero"),
         Arte.LOGO to listOf("marquees", "marquee", "logos", "logo", "wheel", "wheels"),
         Arte.ICONO to listOf("icons", "icon")
     )
@@ -66,14 +66,25 @@ object Caratulas {
             .filter { it.isDirectory }
     }
 
-    fun local(j: Juego, arte: Arte): File? = donde(j, carpetas.getValue(arte)).flatMap { d -> extensiones.asSequence().map { File(d, "${j.nombreArchivo}.$it") } }.firstOrNull { it.isFile }
+    fun local(j: Juego, arte: Arte): File? = enCarpetas(j, carpetas.getValue(arte))
+
+    private fun enCarpetas(j: Juego, clases: List<String>): File? = donde(j, clases).flatMap { d -> extensiones.asSequence().map { File(d, "${j.nombreArchivo}.$it") } }.firstOrNull { it.isFile }
+
+    /** Capturas de pantalla: las guardadas, la que diga la ficha y las públicas de Libretro. */
+    fun capturas(j: Juego, datos: Datos?): List<Any> {
+        val propia = datos?.captura
+        val limpio = j.nombreArchivo.replace(Regex("""[&*/:`<>?\\|"]"""), "_")
+        val publicas = Consolas.porId(j.consola)?.libretro?.let { s -> listOf("Named_Snaps", "Named_Titles").map { Libretro.direccion(s, it, "$limpio.png") } }.orEmpty()
+        return listOfNotNull(propia?.takeIf { it.startsWith("/") }?.let(::File)?.takeIf { it.isFile }, enCarpetas(j, listOf("screenshots", "screenshot", "titlescreens"))).distinct() +
+            (listOfNotNull(propia?.takeIf { it.startsWith("http") }) + publicas).filterNot { it in fallidas }
+    }
 
     fun candidatas(j: Juego, arte: Arte, datos: Datos?): List<Any> {
         val elegida = datos?.de(arte)
         val (guardada, remota) = if (elegida?.startsWith("/") == true) File(elegida).takeIf { it.isFile } to null else null to elegida
         val sistema = Consolas.porId(j.consola)?.libretro
         val limpio = j.nombreArchivo.replace(Regex("""[&*/:`<>?\\|"]"""), "_")
-        val tipos = when (arte) { Arte.PORTADA -> listOf("Named_Boxarts"); Arte.FONDO -> listOf("Named_Snaps", "Named_Titles"); Arte.LOGO -> listOf("Named_Logos"); Arte.ICONO -> emptyList() }
+        val tipos = when (arte) { Arte.PORTADA -> listOf("Named_Boxarts"); Arte.LOGO -> listOf("Named_Logos"); Arte.FONDO, Arte.ICONO -> emptyList() }
         val publicas = if (sistema == null) emptyList() else tipos.map { Libretro.direccion(sistema, it, "$limpio.png") }
         return listOfNotNull(guardada, local(j, arte)).distinct() + (listOfNotNull(remota) + publicas).filterNot { it in fallidas }
     }

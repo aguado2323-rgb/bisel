@@ -437,13 +437,23 @@ class FasesTest {
     }
 
     @Test
+    fun unaCapturaNoEsUnHero() {
+        val solo = Datos(titulo = "Ico", captura = "http://romm/pantalla.png", fuente = "romm")
+        assertNull(solo.de(Arte.FONDO))
+        val junto = solo.con(Datos(fondo = "http://sgdb/hero.png", captura = "http://otra", fuente = "steamgriddb"))
+        assertEquals("http://sgdb/hero.png", junto.de(Arte.FONDO))
+        assertEquals("http://romm/pantalla.png", junto.captura)
+        assertTrue(Steam.heros && SteamGridDb("").heros && !Libretro().heros)
+    }
+
+    @Test
     fun fichaDeScreenScraper() {
         val j = Json.parseToJsonElement(
             """{"noms":[{"region":"us","text":"Game US"},{"region":"eu","text":"Game EU"}],"synopsis":[{"langue":"en","text":"Hi"},{"langue":"es","text":"Hola"}],
             "medias":[{"type":"ss","region":"us","url":"s"},{"type":"box-2D","region":"us","url":"u"},{"type":"box-2D","region":"eu","url":"e"}],"dates":[{"region":"eu","text":"2004-05-06"}],"note":{"text":"17"},"developpeur":{"text":"Casa"}}"""
         )
         val d = ScreenScraper("", "", "", "").leer(j)!!
-        assertEquals(Datos("Game EU", "e", "s", "Hola", 2004, emptyList(), "Casa", 85, null, "screenscraper", salida = "2004-05-06"), d)
+        assertEquals(Datos("Game EU", "e", null, "Hola", 2004, emptyList(), "Casa", 85, null, "screenscraper", salida = "2004-05-06", captura = "s"), d)
     }
 
     @Test
@@ -490,7 +500,8 @@ class FasesTest {
         val r = Romm(CuentaRomm("http://casa", ""))
         val rom = j("""{"name":"Ico","path_cover_large":"roms/1/2/cover/big.png?ts=1","merged_screenshots":["a b.png"],"ss_metadata":{"logo_path":"roms/1/2/logo/logo.png","fanart_url":"https://ss/f"},"launchbox_metadata":{"box3d_path":"roms/1/2/box3d.png"}}""")
         assertEquals(listOf("http://casa/assets/romm/resources/roms/1/2/cover/big.png?ts=1", "http://casa/assets/romm/resources/roms/1/2/box3d.png"), r.leerImagenes(rom, Arte.PORTADA).map { it.url })
-        assertEquals(listOf("http://casa/assets/romm/resources/a%20b.png", "https://ss/f"), r.leerImagenes(rom, Arte.FONDO).map { it.url })
+        // El arte, delante; las capturas, detrás y dicho.
+        assertEquals(listOf("https://ss/f" to "RomM, ScreenScraper", "http://casa/assets/romm/resources/a%20b.png" to "RomM, captura"), r.leerImagenes(rom, Arte.FONDO).map { it.url to it.fuente })
         assertEquals("RomM, ScreenScraper", r.leerImagenes(rom, Arte.LOGO).single().fuente)
         val c = r.leerCaratulas(j("""[{"provider":"sgdb","name":"Ico","resources":[{"url":"u","thumb":"t","type":"static"},{"url":"v","type":"animated"}]}]"""))
         assertEquals(listOf(Hallazgo("u", "RomM, SteamGridDB", "Ico", "t")), c)

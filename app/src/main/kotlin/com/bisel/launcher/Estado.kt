@@ -28,6 +28,7 @@ import com.bisel.nucleo.Romm
 import com.bisel.nucleo.Emulador
 import com.bisel.nucleo.Emuladores
 import com.bisel.nucleo.Escaner
+import com.bisel.nucleo.CAPTURA
 import com.bisel.nucleo.Hallazgo
 import com.bisel.nucleo.Instalado
 import com.bisel.nucleo.Juego
@@ -776,6 +777,9 @@ class Estado(
         // Si no se sabía nada de él, se busca en este momento.
         if (biblioteca.datos(j)?.resumen == null && j.remoto == null && ajustes.buscarTexto) biblioteca.completarUno(j, ajustes, false) {}
     }
+
+    /** Se llama al quedarse sobre un juego. */
+    fun pedirHero(j: Juego) { if (acceso && ajustes.caratulasSolas) biblioteca.pedirHero(j, ajustes) }
 
     /** Busca otra vez todo lo de un juego. */
     fun buscarDatos(j: Juego) { avisar("Buscando ${j.titulo}"); biblioteca.completarUno(j, ajustes, true) { algo -> avisar(if (algo) "${j.titulo}: datos al día" else "Ningún sitio conoce ${j.titulo}. Prueba a cambiarle el título") } }
@@ -1772,7 +1776,7 @@ class Estado(
         pidiendoImagenes = ambito.launch {
             // Al pasar deprisa por las clases no hace falta preguntar por todas.
             delay(if (nueva) 0 else 250)
-            val sumar: (List<Hallazgo>) -> Unit = { l -> todosHallazgos = (todosHallazgos + l).distinctBy { it.url } }
+            val sumar: (List<Hallazgo>) -> Unit = { l -> todosHallazgos = (todosHallazgos + l).distinctBy { it.url }.sortedBy { it.fuente.endsWith(CAPTURA) } }
             try {
                 val fallos = if (v.deConsola) biblioteca.imagenesConsola(v.id, v.arte, ajustes, sumar) else juegoDe(v)?.let { biblioteca.imagenes(it, v.arte, consulta, ajustes, sumar) } ?: emptyList()
                 fallos.firstOrNull()?.let(::avisar)
