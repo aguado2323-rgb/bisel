@@ -40,7 +40,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-enum class Pestana(val nombre: String) { JUEGOS("Juegos"), PC("PC y PS5"), APPS("Apps"), BUSCAR("Buscar"), AJUSTES("Ajustes") }
+enum class Pestana(val nombre: String) { JUGANDO("Jugando"), JUEGOS("Juegos"), PC("PC y PS5"), APPS("Apps"), BUSCAR("Buscar"), AJUSTES("Ajustes") }
 
 /** Elegir un archivo o una carpeta con el explorador de Bisel. */
 class Exploracion(val titulo: String, val explicacion: String, /** Vacío: se elige una carpeta. */ val extensiones: Set<String>, val alElegir: (File) -> Unit)
@@ -74,7 +74,8 @@ class Renglon(
 
 class Escritura(val titulo: String, val explicacion: String, val secreto: Boolean, val vuelta: Vista, val alTerminar: (String) -> Unit)
 
-data class Sesion(val juego: Juego, val pantalla: Int, val inicio: Long)
+/** El juego que está abierto ahora. */
+data class Sesion(val juego: Juego, val pantalla: Int, val inicio: Long, val paquete: String)
 
 /** Lo que enseña la página Partida de un juego. Se averigua aparte porque lee el disco y pregunta al servidor. */
 data class InfoPartida(val juego: String, val cargando: Boolean = true, val impedimento: String? = null, val remota: String = "", val copias: List<File> = emptyList())
@@ -109,6 +110,8 @@ class Estado(
         private set
     var sesion by mutableStateOf<Sesion?>(null)
         private set
+    /** Se juega en una pantalla y Bisel se ve en la otra. */
+    val acompana: Boolean get() = sesion != null && doble
     var aviso by mutableStateOf<String?>(null)
         private set
     /** Bisel es la pantalla de inicio de la consola. */
@@ -129,6 +132,7 @@ class Estado(
     var alMoverse: ((Boolean) -> Unit)? = null
 
     lateinit var descargas: Descargas
+    lateinit var medidor: Medidor
 
     init { if (almacen.perdidos) sincronia.olvidarAcuerdo() }
 
@@ -228,14 +232,15 @@ class Estado(
 
     val juegosPc by derivedStateOf { visibles.filter { it.consola == "pc" }.let { js -> js.sortedByDescending { ajustes.historial[it.id]?.ultima ?: 0 } } }
 
-    val pestanas by derivedStateOf { Pestana.entries.filter { it == Pestana.JUEGOS || it == Pestana.AJUSTES || it !in ajustes.pestanasOcultas } }
+    val pestanas by derivedStateOf { Pestana.entries.filter { if (it == Pestana.JUGANDO) acompana && ajustes.panelJuego else it == Pestana.JUEGOS || it == Pestana.AJUSTES || it !in ajustes.pestanasOcultas } }
 
     val pestana: Pestana
         get() = when (vista) {
             Vista.Pc -> Pestana.PC
             Vista.Apps -> Pestana.APPS
             Vista.Buscar -> Pestana.BUSCAR
-            is Vista.Lista, Vista.Escribir, is Vista.Imagenes -> when (pila.firstOrNull()?.first) { null, is Vista.Lista -> Pestana.AJUSTES; Vista.Apps -> Pestana.APPS; Vista.Pc -> Pestana.PC; else -> Pestana.JUEGOS }
+            VISTA_JUEGO -> Pestana.JUGANDO
+            is Vista.Lista, Vista.Escribir, is Vista.Imagenes -> when (pila.firstOrNull()?.first) { VISTA_JUEGO -> Pestana.JUGANDO; null, is Vista.Lista -> Pestana.AJUSTES; Vista.Apps -> Pestana.APPS; Vista.Pc -> Pestana.PC; else -> Pestana.JUEGOS }
             else -> Pestana.JUEGOS
         }
 
@@ -356,7 +361,7 @@ class Estado(
         Vista.Apps -> listOf(rejillaApps(soloApps.size, 4))
         Vista.Buscar -> listOf(fila(Z_ENCONTRADOS, encontrados.size), Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
         Vista.Escribir -> listOf(Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
-        is Vista.Lista -> listOf(Zona(Z_RENGLONES, renglones(v).size, 1, if (ajustes.letra > 115) 7 else 8))
+        is Vista.Lista -> listOf(Zona(Z_RENGLONES, renglones(v).size, 1, if (v == VISTA_JUEGO) 5 else if (ajustes.letra > 115) 7 else 8))
         is Vista.Asistente -> listOf(Zona(Z_RENGLONES, renglones(v).size, 1, 7))
     }
 
@@ -439,7 +444,6 @@ class Estado(
     // Órdenes del mando y de los toques
 
     fun mover(d: Direccion) {
-        if (sesion != null) sesion = null
         val z = zonas()
         val antes = cursor.ajustar(z)
         if (z.getOrNull(antes.zona)?.nombre == Z_RENGLONES && (d == Direccion.IZQUIERDA || d == Direccion.DERECHA)) {
@@ -567,19 +571,18 @@ class Estado(
     }
 
     fun volver() {
-        if (sesion != null) { sesion = null; return }
         (vista as? Vista.Asistente)?.let { v -> if (v.paso > 0 && pila.isEmpty()) { raiz(Vista.Asistente(v.paso - 1), -1); return } else if (pila.isEmpty()) return }
         val anterior = pila.removeLastOrNull()
         if (anterior != null) { ficha = anterior.third; cambiarVista(anterior.first, anterior.second, -1) } else if (vista != Vista.Inicio) raiz(Vista.Inicio, -1)
         (vista as? Vista.Lista)?.let { v -> if (v.id == "red" && v.dato != red.first) leerRed(v.dato) else if (v.id == "explorar" && v.dato != carpetaVista.first) leerCarpeta(v.dato) }
     }
 
-    fun irAInicio() { sesion = null; if (vista !is Vista.Asistente && !(pila.firstOrNull()?.first is Vista.Asistente)) raiz(Vista.Inicio, -1) }
+    fun irAInicio() { if (vista !is Vista.Asistente && !(pila.firstOrNull()?.first is Vista.Asistente)) raiz(Vista.Inicio, -1) }
 
     fun abrir(p: Pestana) {
         if (vista is Vista.Asistente || pila.firstOrNull()?.first is Vista.Asistente) return
         val direccion = if (pestanas.indexOf(p) >= pestanas.indexOf(pestana)) 1 else -1
-        raiz(when (p) { Pestana.JUEGOS -> Vista.Inicio; Pestana.PC -> Vista.Pc; Pestana.APPS -> Vista.Apps; Pestana.BUSCAR -> Vista.Buscar; Pestana.AJUSTES -> Vista.Lista("ajustes") }, direccion)
+        raiz(when (p) { Pestana.JUGANDO -> VISTA_JUEGO; Pestana.JUEGOS -> Vista.Inicio; Pestana.PC -> Vista.Pc; Pestana.APPS -> Vista.Apps; Pestana.BUSCAR -> Vista.Buscar; Pestana.AJUSTES -> Vista.Lista("ajustes") }, direccion)
         if (p == Pestana.BUSCAR) { texto = ""; cursor = Cursor(1, Teclado.INICIO) }
     }
 
@@ -687,7 +690,9 @@ class Estado(
                     ).also(sincronia::recordar)
                 }
                 (if (i != null) sistema.lanzar(i, juego, pantalla, seguir) else sistema.abrir(suApp!!, pantalla)).onSuccess {
-                    sesion = Sesion(juego, pantalla, guardada.inicio)
+                    sesion = Sesion(juego, pantalla, guardada.inicio, paquete)
+                    if (doble && ajustes.panelJuego) { raiz(VISTA_JUEGO); leerControles() }
+                    if (ajustes.encima != Encima.NO) sistema.encima(true)
                     if (i != null) abiertos = abiertos + (paquete to juego.id)
                     cambiar { copy(historial = historial + (juego.id to (historial[juego.id] ?: Registro(0, 0)).copy(ultima = guardada.inicio))) }
                 }.onFailure {
@@ -778,7 +783,7 @@ class Estado(
     fun alVolver(pantalla: Int) {
         delante += pantalla
         actualizarSistema()
-        val s = sincronia.recordada() ?: return
+        val s = sincronia.recordada() ?: return run { if (sesion?.pantalla == pantalla) dejarDeJugar() }
         // La pantalla en la que se abrió puede haber dejado de existir.
         if (s.pantalla != pantalla && (s.pantalla == Display.DEFAULT_DISPLAY || s.pantalla == segunda)) return
         ambito.launch {
@@ -787,7 +792,7 @@ class Estado(
             if (falta in 1..3_000) {
                 delay(falta)
                 if (pantalla !in delante || sincronia.recordada()?.inicio != s.inicio) return@launch
-                if (sesion?.inicio == s.inicio) sesion = null
+                if (sesion?.inicio == s.inicio) dejarDeJugar()
                 if (!s.seguida) abiertos = abiertos - s.paquete
                 sincronia.olvidar(s)
                 s.anterior?.let { withContext(Dispatchers.IO) { Consola.aplicar(it) } }
@@ -801,7 +806,7 @@ class Estado(
     private suspend fun cerrar(s: SesionGuardada) {
         if (!cerrando.add(s.inicio)) return
         try {
-            if (sesion?.inicio == s.inicio) sesion = null
+            if (sesion?.inicio == s.inicio) dejarDeJugar()
             // Si la consola se ha apagado con el juego abierto, no se sabe cuánto se jugó.
             val minutos = if (s.encendido == sistema.encendidos()) ((SystemClock.uptimeMillis() - s.despierta) / 60_000).toInt().coerceAtLeast(0) else 0
             if (!s.contada) {
@@ -827,6 +832,65 @@ class Estado(
             cerrando -= s.inicio
         }
         compartirPronto()
+    }
+
+    /** Quita lo que solo tiene sentido con el juego abierto y vuelve a la ficha desde la que se abrió. */
+    private fun dejarDeJugar() {
+        val j = sesion?.juego
+        sesion = null
+        sistema.encima(false)
+        if (pestana == Pestana.JUGANDO || vista == VISTA_JUEGO) { raiz(Vista.Inicio, -1); if (j != null) verFicha(j) }
+    }
+
+    // Controles de la consola
+
+    /** Valores que tiene ahora la consola, por clave. Vacío si no es de AYN. */
+    var controles by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+
+    fun leerControles() { if (Consola.disponible) ambito.launch { controles = withContext(Dispatchers.IO) { Consola.estado() } } }
+
+    /** Cambia algo de la consola y vuelve a leerlo, por si no lo ha aceptado. */
+    fun controlar(tarea: () -> Unit) { ambito.launch { withContext(Dispatchers.IO) { runCatching(tarea) }; controles = withContext(Dispatchers.IO) { Consola.estado() } } }
+
+    /** Botón de AYN durante un juego: los mandos pasan al panel de Bisel y, al repetirlo, vuelven al juego. */
+    fun botonAyn() {
+        val s = sesion ?: return
+        if (!ajustes.botonAyn || !doble) return
+        val c = Consola.controles.first { it.id == "foco" }
+        val enPanel = Consola.valor(c, controles) == (if (s.pantalla == Display.DEFAULT_DISPLAY) "2" else "1")
+        controlar { Consola.poner(c, if (enPanel) (if (s.pantalla == Display.DEFAULT_DISPLAY) "1" else "2") else (if (s.pantalla == Display.DEFAULT_DISPLAY) "2" else "1"), controles) }
+    }
+
+    fun capturar() {
+        avisar("Haciendo la captura")
+        ambito.launch {
+            val f = withContext(Dispatchers.IO) { runCatching { sistema.capturaDoble() }.getOrNull() }
+            avisar(if (f == null) "No se ha podido hacer la captura" else "Guardada en Capturas: ${f.name}")
+        }
+    }
+
+    fun pasarDePantalla() {
+        val s = sesion ?: return
+        val otra = if (s.pantalla == Display.DEFAULT_DISPLAY) segunda ?: return else Display.DEFAULT_DISPLAY
+        ambito.launch {
+            val hecho = withContext(Dispatchers.IO) { Consola.mover(s.paquete, otra) }
+            if (!hecho) return@launch avisar("La consola no ha querido mover el juego")
+            sesion = s.copy(pantalla = otra)
+            withContext(Dispatchers.IO) { sincronia.recordada()?.let { sincronia.recordar(it.copy(pantalla = otra)) } }
+            if (ajustes.encima != Encima.NO) { sistema.encima(false); delay(400); sistema.encima(true) }
+        }
+    }
+
+    /** Activa los datos sobre el juego. Dibujar encima de otras apps pide un permiso aparte. */
+    fun ponerEncima(e: Encima) {
+        cambiar { copy(encima = e) }
+        if (e == Encima.NO || sistema.puedeEncima()) return
+        ambito.launch {
+            if (withContext(Dispatchers.IO) { sistema.permitirEncima() }) return@launch
+            avisar("Permite a Bisel mostrarse sobre otras apps y vuelve")
+            sistema.pedirEncima()
+        }
     }
 
     // Partidas
@@ -1253,6 +1317,8 @@ class Estado(
     }
 
     companion object {
+        /** Panel que acompaña al juego en la pantalla que queda libre. */
+        val VISTA_JUEGO: Vista = Vista.Lista("jugando")
         const val RECIENTES = "recientes"
         const val FAVORITOS = "favoritos"
         const val Z_RECIENTES = "recientes"

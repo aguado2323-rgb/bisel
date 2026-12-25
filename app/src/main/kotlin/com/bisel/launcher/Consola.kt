@@ -20,6 +20,80 @@ object Consola {
     val rendimientos = listOf("Normal", "Alto", "Máximo")
     val ventiladores = mapOf(1 to "Silencioso", 4 to "Automático", 5 to "Deportivo")
 
+    /** Un control del aparato que se guarda en los ajustes del sistema. Los que no existen en una consola no se enseñan. */
+    class Control(val id: String, val nombre: String, val explicacion: String, val claves: List<String>, val valores: List<Pair<String, String>>)
+
+    private val siNo = listOf("0" to "No", "1" to "Sí")
+
+    /** Nombres que usa el firmware de AYN. Entre varias claves vale la primera que exista; las demás se escriben igual. */
+    val controles = listOf(
+        Control("rendimiento", "Rendimiento", "Más potencia gasta más batería y calienta más.", listOf("performance_mode"), listOf("0" to "Normal", "1" to "Alto", "2" to "Máximo")),
+        Control("ventilador", "Ventilador", "", listOf("fan_Service_mode", "fan_mode"), listOf("1" to "Silencioso", "4" to "Automático", "5" to "Deportivo")),
+        Control("hercios", "Pantalla", "Imágenes por segundo de la pantalla. Con 60 dura más la batería.", listOf("peak_refresh_rate", "min_refresh_rate"), listOf("60.0" to "60 Hz", "120.0" to "120 Hz")),
+        Control("foco", "Mando en", "Qué pantalla recibe los botones.", listOf("screen_focus_lock"), listOf("0" to "La que toques", "1" to "Siempre arriba", "2" to "Siempre abajo")),
+        Control("gatillos", "Gatillos", "Los juegos antiguos suelen pedirlos digitales.", listOf("trigger_input_mode"), listOf("0" to "Analógicos", "1" to "Digitales", "2" to "Los dos")),
+        Control("vibracion", "Vibración", "", listOf("vibrate_on"), siNo),
+        Control("raton", "Mando como ratón", "", listOf("global_gamepad_to_mouse_mode"), siNo),
+        Control("inicio", "Inicio con doble pulsación", "Evita salir del juego sin querer.", listOf("prevent_press_home_accidentally"), siNo),
+        Control("directa", "Corriente directa", "Enchufada, juega sin cargar la batería. La cuida en sesiones largas.", listOf("is_charging_separation"), siNo),
+        Control("carga80", "Cargar solo al 80 %", "Alarga la vida de la batería.", listOf("percent_80_charge_limit"), siNo)
+    )
+
+    private const val BRILLO_ABAJO = "sub_screen_brightness"
+    private const val VOLUMEN_ABAJO = "secondary_screen_volume_level"
+
+    /** Valor de cada control que tiene esta consola, más el brillo y el volumen de la segunda pantalla. */
+    fun estado(): Map<String, String> {
+        if (!disponible) return emptyMap()
+        val claves = controles.flatMap { it.claves } + listOf("screen_brightness", BRILLO_ABAJO, VOLUMEN_ABAJO)
+        val r = ejecutar("for k in ${claves.joinToString(" ")}; do echo \"${'$'}k ${'$'}(settings get system ${'$'}k)\"; done") ?: return emptyMap()
+        return r.lines().mapNotNull { l -> l.trim().split(' ', limit = 2).takeIf { it.size == 2 && it[1] != "null" && it[1].isNotEmpty() }?.let { it[0] to it[1] } }.toMap()
+    }
+
+    fun valor(c: Control, estado: Map<String, String>): String? = c.claves.firstNotNullOfOrNull { estado[it] }?.let { v -> if (c.id == "hercios") (if ((v.toFloatOrNull() ?: 0f) > 90f) "120.0" else "60.0") else v }
+
+    fun poner(c: Control, valor: String, estado: Map<String, String>) {
+        c.claves.filter { it in estado || c.id == "hercios" }.forEach { ejecutar("settings put system $it $valor") }
+    }
+
+    fun brillo(estado: Map<String, String>, abajo: Boolean): Int? = estado[if (abajo) BRILLO_ABAJO else "screen_brightness"]?.toIntOrNull()?.let { (it * 100 + 127) / 255 }
+
+    fun ponerBrillo(tanto: Int, abajo: Boolean) { ejecutar("settings put system ${if (abajo) BRILLO_ABAJO else "screen_brightness"} ${(tanto.coerceIn(1, 100) * 255 + 50) / 100}") }
+
+    fun volumenAbajo(estado: Map<String, String>): Int? = estado[VOLUMEN_ABAJO]?.toIntOrNull()?.let { (it * 100 + 7) / 15 }
+
+    fun ponerVolumenAbajo(tanto: Int) { ejecutar("settings put system $VOLUMEN_ABAJO ${(tanto.coerceIn(0, 100) * 15 + 50) / 100}") }
+
+    /** Deja que Bisel dibuje encima de los juegos sin pasar por los ajustes de Android. */
+    fun permitirEncima(paquete: String): Boolean = disponible && Regex("[A-Za-z0-9_.]+").matches(paquete) && ejecutar("appops set --uid $paquete SYSTEM_ALERT_WINDOW allow && echo si") == "si"
+
+    /** Sensores y fotogramas. El guion se deja escrito una vez, porque se repite cada segundo. */
+    fun medir(contexto: Context, paquete: String?): String? {
+        if (!disponible) return null
+        val g = File(contexto.getExternalFilesDir(null) ?: return null, "medir.sh")
+        if (!g.isFile || g.length() != com.bisel.nucleo.Telemetria.guion.toByteArray().size.toLong()) runCatching { g.writeText(com.bisel.nucleo.Telemetria.guion) }.onFailure { return null }
+        return ejecutar(real("sh '${g.absolutePath}' ${paquete?.takeIf { Regex("[A-Za-z0-9_.]+").matches(it) } ?: ""}"))
+    }
+
+    /** Guarda una captura de cada pantalla. Devuelve los archivos creados, la principal primero. */
+    fun capturar(carpeta: File, nombre: String): List<File> {
+        if (!disponible) return emptyList()
+        ejecutar(real("mkdir -p '${carpeta.absolutePath}'"))
+        val ids = ejecutar("dumpsys SurfaceFlinger --display-id | grep -oE 'Display [0-9]+' | cut -d' ' -f2")?.lines().orEmpty().filter { it.isNotBlank() && it.all(Char::isDigit) }
+        return ids.take(2).mapIndexedNotNull { i, id ->
+            val f = File(carpeta, "$nombre-${i + 1}.png")
+            ejecutar(real("screencap -p -d $id '${f.absolutePath}'; chmod 664 '${f.absolutePath}'"))
+            f.takeIf { it.length() > 0 }
+        }
+    }
+
+    /** Pasa el juego a la otra pantalla sin cerrarlo. */
+    fun mover(paquete: String, pantalla: Int): Boolean {
+        if (!disponible || !Regex("[A-Za-z0-9_.]+").matches(paquete)) return false
+        val tarea = ejecutar("am stack list | grep -B8 -F '$paquete/' | grep -oE 'RootTask id=[0-9]+' | tail -n1 | cut -d= -f2")?.trim()?.toIntOrNull() ?: return false
+        return ejecutar("am display move-stack $tarea $pantalla && echo si")?.endsWith("si") == true
+    }
+
     private fun ejecutar(orden: String): String? {
         val s = servicio ?: return null
         val datos = Parcel.obtain()
@@ -38,11 +112,14 @@ object Consola {
     /** Cierra una app del todo. Falso si aquí no se puede. */
     fun cerrar(paquete: String): Boolean = disponible && Regex("[A-Za-z0-9_.]+").matches(paquete) && ejecutar("am force-stop $paquete && echo si") == "si"
 
-    fun leer(): Perfil = Perfil(ejecutar("settings get system performance_mode")?.toIntOrNull(), ejecutar("settings get system fan_mode")?.toIntOrNull())
+    /** La Thor guarda el ventilador en fan_Service_mode; otras consolas de AYN, en fan_mode. */
+    private val claveVentilador: String by lazy { if (ejecutar("settings get system fan_Service_mode")?.toIntOrNull() != null) "fan_Service_mode" else "fan_mode" }
+
+    fun leer(): Perfil = Perfil(ejecutar("settings get system performance_mode")?.toIntOrNull(), ejecutar("settings get system $claveVentilador")?.toIntOrNull())
 
     fun aplicar(p: Perfil) {
         p.rendimiento?.let { ejecutar("settings put system performance_mode $it") }
-        p.ventilador?.let { ejecutar("settings put system fan_mode $it") }
+        p.ventilador?.let { ejecutar("settings put system $claveVentilador $it") }
     }
 
     /** El servicio no siempre ve el almacenamiento como las apps: por debajo es siempre esta carpeta. */

@@ -276,6 +276,14 @@ data class Ajustes(
     val fijadas: Set<String> = emptySet(),
     val instaladas: Map<String, String> = emptyMap(),
     val importadas: Map<String, OrigenGuardado> = emptyMap(),
+    // Mientras se juega
+    val encima: Encima = Encima.NO,
+    val encimaDatos: Set<Dato> = setOf(Dato.FPS, Dato.GRADOS, Dato.VATIOS, Dato.BATERIA),
+    val encimaRincon: Rincon = Rincon.ARRIBA_IZQUIERDA,
+    val encimaTamano: Int = 100,
+    val encimaPlaca: Int = 55,
+    val panelJuego: Boolean = true,
+    val botonAyn: Boolean = false,
     // PC y PS5
     val equipos: List<EquipoGuardado> = emptyList(),
     // Arranque

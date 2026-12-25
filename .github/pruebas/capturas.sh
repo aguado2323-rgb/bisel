@@ -5,8 +5,9 @@ PARTE=$1
 P=com.bisel.launcher.pruebas
 S=capturas; mkdir -p $S; : > $S/comprobaciones-$1.txt
 foto() { sleep "${2:-1.5}"; adb exec-out screencap -p > "$S/$1.png"; }
-tecla() { for k in "$@"; do adb shell input keyevent "$k"; sleep 0.3; done; }
-veces() { for _ in $(seq 1 "$1"); do tecla "$2"; done; }
+# Varios botones en una sola orden: arrancar "input" es lo que más tarda.
+tecla() { adb shell input keyevent "$@"; sleep 0.35; }
+veces() { adb shell input keyevent $(yes "$2" | head -n "$1" | tr '\n' ' '); sleep 0.35; }
 escribir() { adb shell input text "'$1'"; sleep 0.6; }
 abrir() { adb shell am start -W -n $P/com.bisel.launcher.PrincipalActivity >/dev/null; }
 anota() { echo "$*" | tee -a $S/comprobaciones-$PARTE.txt; }

@@ -36,6 +36,10 @@ object Paginas {
             "color" -> (if (v.dato == "acento") "Color de acento" else "Color de la selección") to "Tono, saturación y brillo. Si apenas se distinguiera del fondo, Bisel lo ajusta."
             "letra" -> "Letra" to "Tamaño y tipo de letra en toda la interfaz."
             "movimiento" -> "Movimiento" to "La muestra repite la transición elegida."
+            "jugando" -> (e.sesion?.juego?.titulo ?: "Jugando") to ""
+            "alJugar" -> "Al jugar" to "Datos sobre el juego y panel en la otra pantalla."
+            "datosJuego" -> "Datos" to "Los que no conozca tu consola no se enseñan."
+            "consolaAyn" -> "Controles de la consola" to "Los mismos que en el asistente de AYN. En pruebas."
             "fondos" -> "Fondo de pantalla" to "Fijo o animado, y distinto en cada pantalla si quieres."
             "imagenes" -> "Imágenes" to "Qué se enseña de cada juego y de cada consola."
             "enpantalla" -> "En pantalla" to "Lo que se ve siempre, además de tus juegos."
@@ -93,6 +97,7 @@ object Paginas {
                 Renglon("Partidas", if (a.partidasSolas) "Automáticas" else "A mano", "Guardarlas en RomM y seguir en otra consola.", abrir = ir(e, "partidas")),
                 Renglon("PC y PS5", "", "Equipos, encendido a distancia y juegos de PC.", abrir = ir(e, "equipos")),
                 Renglon("Pantallas y controles", "", "Reparto de pantallas, botones, sonido y vibración.", abrir = ir(e, "pantallas")),
+                Renglon("Al jugar", a.encima.nombre.let { if (a.encima == Encima.NO) "" else it }, "Imágenes por segundo, temperatura y consumo sobre el juego, panel en la otra pantalla y controles de la consola.", abrir = ir(e, "alJugar")),
                 Renglon("Al encender", "", "Usar Bisel como inicio y vídeo de bienvenida.", abrir = ir(e, "arranque")),
                 Renglon("Sistema", BuildConfig.VERSION_NAME, "Ajustes de Android, copia de seguridad y versión.", abrir = ir(e, "sistema"))
             )
@@ -120,6 +125,12 @@ object Paginas {
                 Renglon("Reloj", siNo(a.reloj), cambiar = { e.cambiar { copy(reloj = !reloj) } }),
                 Renglon("Batería", siNo(a.bateria), cambiar = { e.cambiar { copy(bateria = !bateria) } })
             )
+            "jugando" -> jugando(e)
+            "alJugar" -> alJugar(e)
+            "datosJuego" -> Dato.entries.map { d ->
+                Renglon(d.nombre, siNo(d in a.encimaDatos), if (d.privado && !Consola.disponible) "Android no deja saberlo en este aparato." else e.medidor.texto(d)?.let { "Ahora: $it" } ?: "", cambiar = { e.cambiar { copy(encimaDatos = if (d in encimaDatos) encimaDatos - d else encimaDatos + d) } })
+            }
+            "consolaAyn" -> controles(e)
             "explorar" -> explorar(e, v.dato)
             "laapp" -> laApp(e, v.dato)
             "rejillas" -> listOf(
@@ -129,7 +140,7 @@ object Paginas {
                 Renglon("Filas de consolas", auto(a.filasConsolas), cambiar = { p -> e.cambiar { copy(filasConsolas = vuelta(filasConsolas, p)) } }),
                 Renglon("Desplazamiento", nombre(a.desplazamiento), "En vertical, en horizontal o pasando páginas enteras.", cambiar = { p -> e.cambiar { copy(desplazamiento = desplazamiento.gira(p, Desplazamiento.entries)) } }),
                 Renglon("Categorías", "${e.categoriasVisibles.size} de ${e.todas.size}", "Qué consolas se ven y en qué orden.", abrir = ir(e, "categorias")),
-                Renglon("Secciones", "${e.pestanas.size} de ${Pestana.entries.size}", "Quita las pestañas que no uses.", abrir = ir(e, "pestanas"))
+                Renglon("Secciones", "${e.pestanas.count { it != Pestana.JUGANDO }} de ${Pestana.entries.size - 1}", "Quita las pestañas que no uses.", abrir = ir(e, "pestanas"))
             ) + e.todas.filter { Consolas.porId(it.id) != null }.map { c ->
                 Renglon("Solo en ${c.nombre}", a.rejillaConsola[c.id]?.let { "${auto(it[0])} × ${auto(it[1])}" } ?: "Como las demás", "Filas y columnas propias para esta consola.", abrir = ir(e, "consola", c.id))
             }
@@ -139,7 +150,7 @@ object Paginas {
                 Renglon(c.nombre, if (oculta) "Oculta" else "Visible", "Pulsa para mostrarla u ocultarla. Izquierda la sube y derecha la baja.",
                     cambiar = { p -> moverCategoria(e, c.id, p) }, abrir = { e.cambiar { copy(ocultas = if (oculta) ocultas - c.id else ocultas + c.id) } })
             }
-            "pestanas" -> Pestana.entries.filter { it != Pestana.JUEGOS && it != Pestana.AJUSTES }.map { p ->
+            "pestanas" -> Pestana.entries.filter { it != Pestana.JUEGOS && it != Pestana.AJUSTES && it != Pestana.JUGANDO }.map { p ->
                 val oculta = p in a.pestanasOcultas
                 Renglon(p.nombre, if (oculta) "Oculta" else "Visible", cambiar = { e.cambiar { copy(pestanasOcultas = if (oculta) pestanasOcultas - p else pestanasOcultas + p) } })
             }
@@ -337,6 +348,57 @@ object Paginas {
             add(Renglon("Título bajo la carátula", siNo(a.titulosVisibles), cambiar = { e.cambiar { copy(titulosVisibles = !titulosVisibles) } }))
             add(Renglon("Buscar las que faltan", e.biblioteca.actividad ?: "", "Pregunta a tus fuentes por lo que aún no tienen tus juegos.", abrir = { if (e.biblioteca.actividad != null) e.biblioteca.parar() else e.completarImagenes(true) }))
             add(Renglon("De dónde salen", "", "Orden de las fuentes y cuentas.", abrir = ir(e, "fuentes")))
+        }
+    }
+
+    // Mientras se juega
+
+    private fun alJugar(e: Estado): List<Renglon> = e.ajustes.let { a ->
+        buildList {
+            add(Renglon("Datos sobre el juego", a.encima.nombre, a.encima.lema, cambiar = { p -> e.ponerEncima(a.encima.gira(p, Encima.entries)) }))
+            if (a.encima != Encima.NO) {
+                if (!e.sistema.puedeEncima()) add(Renglon("Falta un permiso", "Dar", "Android tiene que dejar a Bisel mostrarse sobre otras apps.", principal = true, abrir = { e.ponerEncima(a.encima) }))
+                if (a.encima != Encima.FPS) add(Renglon("Qué datos", "${a.encimaDatos.size}", a.encimaDatos.sorted().joinToString(", ") { it.nombre.lowercase() }.replaceFirstChar { it.uppercase() }, abrir = ir(e, "datosJuego")))
+                add(Renglon("Dónde", a.encimaRincon.nombre, cambiar = { p -> e.cambiar { copy(encimaRincon = encimaRincon.gira(p, Rincon.entries)) } }))
+                add(Renglon("Tamaño", "${a.encimaTamano} %", cambiar = { p -> e.cambiar { copy(encimaTamano = (encimaTamano + p * 10).coerceIn(70, 200)) } }))
+                add(Renglon("Fondo de los datos", if (a.encimaPlaca == 0) "No" else "${a.encimaPlaca} %", "Una placa negra detrás, más o menos transparente.", cambiar = { p -> e.cambiar { copy(encimaPlaca = (encimaPlaca + p * 5).coerceIn(0, 100)) } }))
+                if (!Consola.disponible) add(Renglon("Sobre los FPS", "", "Las imágenes por segundo, la gráfica y el ventilador solo se pueden leer con el servicio de las consolas AYN. Aquí verás el resto."))
+            }
+            if (e.segunda != null) add(Renglon("Panel en la otra pantalla", siNo(a.panelJuego), "Con el juego en una pantalla, la otra enseña datos, controles y logros.", cambiar = { e.cambiar { copy(panelJuego = !panelJuego) } }))
+            if (Consola.disponible) {
+                if (e.segunda != null) add(Renglon("Botón AYN", if (a.botonAyn) "Lleva los mandos al panel" else "Sin cambiar", "Durante un juego pasa los botones de una pantalla a otra. En pruebas: si usas otro asistente, él también lo recibe.", cambiar = { e.cambiar { copy(botonAyn = !botonAyn) } }))
+                add(Renglon("Controles de la consola", "", "Rendimiento, ventilador, hercios, carga, gatillos y brillo de cada pantalla.", abrir = { e.leerControles(); e.ir(Vista.Lista("consolaAyn")) }))
+            }
+        }
+    }
+
+    private fun escala(e: Estado, nombre: String, actual: Int, paso: Int = 5, poner: (Int) -> Unit) = Renglon(nombre, "$actual %", cambiar = { p -> e.controlar { poner((actual + p * paso).coerceIn(0, 100)) } })
+
+    private fun controles(e: Estado): List<Renglon> {
+        val s = e.controles
+        if (s.isEmpty()) return listOf(Renglon("Preguntando a la consola"))
+        return buildList {
+            Consola.controles.forEach { c -> Consola.valor(c, s)?.let { v -> add(Renglon(c.nombre, c.valores.firstOrNull { it.first == v }?.second ?: "Otro", c.explicacion, cambiar = { p -> val n = c.valores.indexOfFirst { it.first == v }; e.controlar { Consola.poner(c, c.valores[(n + p).mod(c.valores.size)].first, s) } })) } }
+            Consola.brillo(s, false)?.let { b -> add(escala(e, if (e.segunda != null) "Brillo de arriba" else "Brillo", b) { Consola.ponerBrillo(it, false) }) }
+            if (e.segunda != null) {
+                Consola.brillo(s, true)?.let { b -> add(escala(e, "Brillo de abajo", b) { Consola.ponerBrillo(it, true) }) }
+                Consola.volumenAbajo(s)?.let { x -> add(escala(e, "Volumen de abajo", x, 7) { Consola.ponerVolumenAbajo(it) }) }
+            }
+        }
+    }
+
+    /** Lo que se puede hacer desde la pantalla libre sin dejar el juego. */
+    private fun jugando(e: Estado): List<Renglon> {
+        val s = e.sesion ?: return emptyList()
+        return buildList {
+            add(Renglon("Volumen", "${e.sistema.volumen} %", cambiar = { p -> e.sistema.volumen += p * 7; e.leerControles() }))
+            if (Consola.disponible) addAll(controles(e).filter { it.cambiar != null })
+            if (Consola.disponible) {
+                add(Renglon("Captura de las dos pantallas", "", "Se guarda en la carpeta de capturas de Android.", abrir = { e.capturar() }))
+                add(Renglon("Pasar el juego a la otra pantalla", abrir = { e.pasarDePantalla() }))
+            }
+            add(Renglon("Datos sobre el juego", e.ajustes.encima.nombre, cambiar = { p -> e.ponerEncima(e.ajustes.encima.gira(p, Encima.entries)); if (e.ajustes.encima != Encima.NO) e.sistema.encima(true) }))
+            if (e.biblioteca.progreso[s.juego.id]?.logros?.isNotEmpty() == true) add(Renglon("Logros", e.biblioteca.progreso[s.juego.id]!!.let { "${it.conseguidos} de ${it.logros.size}" }, abrir = { e.ir(Vista.Logros(s.juego.id)) }))
         }
     }
 

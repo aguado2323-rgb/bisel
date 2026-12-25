@@ -528,4 +528,16 @@ class FasesTest {
             assertEquals("a+b ñ", recibido)
         } finally { m.cerrar() }
     }
+
+    @Test
+    fun telemetria() {
+        val salida = "zona cpu-1-7 61000\nzona cpu-0-0 48000\nzona gpuss-0 99000\nzona cpu-roto -274000\ncpumax 3187200\ncpu 2016000\ngpu 680000000\ngpumax 680000000\ngpuuso 47 %\ncorriente -1850000\ntension 3900000\nfotogramas\n16666666\n" +
+            (0..80).joinToString("\n") { i -> "${i * 16_666_666L + 5}\t${i * 16_666_666L + 1_000_000}\t${i * 16_666_666L + 9}" } + "\n0\t9223372036854775807\t0\n"
+        val m = Telemetria.leer(salida)
+        assertEquals(Medidas(fps = 60, grados = 61, cpuMhz = 2016, cpuMaximo = 3187, gpuMhz = 680, gpuMaximo = 680, gpuUso = 47, vatios = 7.215), m.copy(vatios = m.vatios?.let { Math.round(it * 1000) / 1000.0 }))
+        assertEquals(30, Telemetria.fps((1..40).map { "0 ${it * 33_333_333L} 0" }))
+        assertNull(Telemetria.leer("").fps)
+        assertEquals(Medidas(), Telemetria.leer("ruido\n\nzona x"))
+        assertTrue("SurfaceFlinger --latency \"$" + "c\"" in Telemetria.guion)
+    }
 }

@@ -13,6 +13,9 @@
     <!-- Seguir descargando de RomM mientras se juega. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Datos sobre el juego: imágenes por segundo, temperatura, consumo. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Cerrar un emulador antes de cambiarle la partida. -->
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -70,6 +73,15 @@
             android:name=".ServicioDescargas"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <service
+            android:name=".ServicioSuperposicion"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Datos de rendimiento sobre el juego que ha abierto el usuario" />
+        </service>
 
         <receiver
             android:name=".ReceptorInstalacion"

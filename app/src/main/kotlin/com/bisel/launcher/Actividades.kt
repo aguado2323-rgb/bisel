@@ -56,7 +56,12 @@ class BiselApp : Application() {
             Sincronia(this, biblioteca) { sistema.volumenes() }, Actualizador(this, ambito), ambito
         )
         estado.descargas = Descargas(this, ambito, cuentas) { d, ultima -> estado.avisar("${d.titulo} ya está en la consola"); if (ultima) estado.escanear() }
+        estado.medidor = Medidor(this, ambito)
         Sonidos.preparar(this, estado)
+        // Las consolas AYN anuncian así las pulsaciones de su botón propio.
+        if (Consola.disponible) registerReceiver(object : BroadcastReceiver() {
+            override fun onReceive(contexto: Context, intent: Intent) { if (!intent.getBooleanExtra("key_action_down", true) && !intent.getBooleanExtra("key_isLongPress", false)) estado.botonAyn() }
+        }, IntentFilter("action.tcc.button.key.event"), Context.RECEIVER_EXPORTED)
         // Poner o quitar la tarjeta cambia la biblioteca.
         registerReceiver(object : BroadcastReceiver() {
             override fun onReceive(contexto: Context, intent: Intent) { estado.actualizarSistema(); estado.escanear() }

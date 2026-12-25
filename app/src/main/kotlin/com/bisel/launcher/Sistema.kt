@@ -121,6 +121,43 @@ class Sistema(private val contexto: Context) {
         contexto.startActivity(intent)
     }
 
+    fun puedeEncima(): Boolean = Settings.canDrawOverlays(contexto)
+
+    /** Con el servicio de la consola no hace falta pasar por los ajustes de Android. */
+    fun permitirEncima(): Boolean = Consola.permitirEncima(contexto.packageName) && puedeEncima()
+
+    fun pedirEncima(): Result<Unit> = runCatching { contexto.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.fromParts("package", contexto.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+
+    /** Enseña o quita los datos sobre el juego. */
+    fun encima(si: Boolean) { if (si && puedeEncima()) ServicioSuperposicion.empezar(contexto) else ServicioSuperposicion.parar(contexto) }
+
+    /** Una sola imagen con las dos pantallas, una encima de otra, en la carpeta de capturas de Android. */
+    fun capturaDoble(): File? {
+        val carpeta = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Screenshots").apply { mkdirs() }
+        val nombre = "Bisel_" + java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.ROOT).format(java.util.Date())
+        val partes = Consola.capturar(carpeta, nombre)
+        if (partes.size < 2) return partes.firstOrNull()
+        val (a, b) = partes.map { android.graphics.BitmapFactory.decodeFile(it.path) ?: return partes.first() }
+        val junta = android.graphics.Bitmap.createBitmap(maxOf(a.width, b.width), a.height + b.height, android.graphics.Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(junta).apply {
+            drawColor(android.graphics.Color.BLACK)
+            drawBitmap(a, (junta.width - a.width) / 2f, 0f, null)
+            drawBitmap(b, (junta.width - b.width) / 2f, a.height.toFloat(), null)
+        }
+        val f = File(carpeta, "$nombre.png")
+        f.outputStream().use { junta.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        partes.forEach { it.delete() }
+        android.media.MediaScannerConnection.scanFile(contexto, arrayOf(f.path), null, null)
+        return f
+    }
+
+    val audio: android.media.AudioManager get() = contexto.getSystemService(android.media.AudioManager::class.java)
+
+    /** Volumen de los juegos, en tanto por ciento. */
+    var volumen: Int
+        get() = audio.let { it.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) * 100 / it.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
+        set(v) { audio.let { runCatching { it.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, (v.coerceIn(0, 100) * it.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC) + 50) / 100, 0) } } }
+
     fun informacion(paquete: String): Result<Unit> = runCatching { contexto.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", paquete, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 
     fun desinstalar(paquete: String): Result<Unit> = runCatching { contexto.startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", paquete, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }

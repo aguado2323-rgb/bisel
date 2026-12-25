@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.bisel.launcher.Caratulas
 import com.bisel.launcher.Categoria
+import com.bisel.launcher.Dato
 import com.bisel.launcher.Descargas
 import com.bisel.launcher.Estado
 import com.bisel.launcher.ImagenConsola
@@ -432,6 +434,7 @@ private fun ColumnScope.Renglones(estado: Estado, v: Vista) {
     val zona = estado.zonas(v).de(Estado.Z_RENGLONES) ?: return
     // Un color se elige viéndolo.
     (v as? Vista.Lista)?.takeIf { it.id == "color" }?.let { Paleta(estado, it.dato) }
+    if (v == Estado.VISTA_JUEGO) PanelJuego(estado)
     Rejilla(zona, sel, 2.dp, Modifier.weight(1f).fillMaxWidth()) { i, m -> lista.getOrNull(i)?.let { r -> Opcion(r, i == sel, m) { estado.tocar(Estado.Z_RENGLONES, i) } } }
 }
 
@@ -560,6 +563,41 @@ private fun ColumnScope.Imagenes(estado: Estado, v: Vista.Imagenes) {
     val pie = estado.seleccion(Estado.Z_PIE, v)
     Row(Modifier.fillMaxWidth().height(54.dp).padding(top = 4.dp)) {
         listOf(if (v.deConsola) "Buscar otra vez" else "Buscar otro título", "Una mía", "Automática").forEachIndexed { i, t -> Pulsador(t, i == pie, false, Modifier.weight(1f)) { estado.tocar(Estado.Z_PIE, i) } }
+    }
+}
+
+/** Cabecera del panel que acompaña al juego: qué se juega, desde cuándo y cómo va la consola. */
+@Composable
+private fun PanelJuego(estado: Estado) {
+    val c = LocalColores.current
+    val s = estado.sesion ?: return
+    DisposableEffect(s.paquete) { estado.medidor.mirar("panel", s.paquete); onDispose { estado.medidor.dejar("panel") } }
+    val m = estado.medidor
+    // Se lee aquí para que la cabecera se redibuje con cada medida.
+    val medidas = m.medidas
+    val minutos = ((System.currentTimeMillis() - s.inicio) / 60_000).toInt()
+    Column(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.Bottom) {
+            Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
+                Texto("Desde las " + java.time.Instant.ofEpochMilli(s.inicio).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("H:mm")) + (if (minutos > 0) ", " + duracion(minutos) else ""), 14f, color = c.mu, peso = 600, lineas = 1)
+                Titular(s.juego.titulo, if (s.juego.titulo.length > 24) 26f else 32f, lineas = 2)
+            }
+            if (medidas.fps != null) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Texto(medidas.fps.toString(), 54f, peso = 750, alto = 1f, juntar = -.04f, lineas = 1)
+                Texto("FPS", 14f, Modifier.padding(bottom = 7.dp), c.mu, peso = 700)
+            }
+        }
+        val fichas = listOf(Dato.GRADOS, Dato.CPU, Dato.GPU, Dato.VATIOS, Dato.MEMORIA, Dato.VENTILADOR, Dato.RESTA, Dato.BATERIA).filter { m.texto(it) != null }.take(4)
+        Row(Modifier.fillMaxWidth().height(66.dp), Arrangement.spacedBy(8.dp)) {
+            fichas.forEach { d ->
+                Column(Modifier.weight(1f).fillMaxHeight().background(c.s1, esquina(10)).padding(horizontal = 11.dp, vertical = 8.dp), Arrangement.SpaceBetween) {
+                    Texto(d.nombre, 12f, color = c.mu, peso = 600, lineas = 1)
+                    Texto(m.texto(d) ?: "", 18f, peso = 700, alto = 1.1f, lineas = 1)
+                    val parte = m.parte(d)
+                    Box(Modifier.fillMaxWidth().height(3.dp).background(if (parte != null) c.ln else Color.Transparent, CircleShape)) { if (parte != null) Box(Modifier.fillMaxWidth(parte).fillMaxHeight().background(c.ac, CircleShape)) }
+                }
+            }
+        }
     }
 }
 

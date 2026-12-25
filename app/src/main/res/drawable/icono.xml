@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- El logo: una B hecha con dos pantallas de esquinas biseladas; la de abajo, encendida. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#F5F5F2" android:fillType="evenOdd" android:pathData="M33,28h42a5,5 0 0 1 5,5v18a5,5 0 0 1 -5,5h-42a5,5 0 0 1 -5,-5v-18a5,5 0 0 1 5,-5zM36,34a2,2 0 0 0 -2,2v12a2,2 0 0 0 2,2h36a2,2 0 0 0 2,-2v-12a2,2 0 0 0 -2,-2z" />
-    <path android:fillColor="#FF7033" android:pathData="M43,61h22a4,4 0 0 1 4,4v11a4,4 0 0 1 -4,4h-22a4,4 0 0 1 -4,-4v-11a4,4 0 0 1 4,-4z" />
+    <group android:scaleX="0.5" android:scaleY="0.5" android:translateX="28.50" android:translateY="29.00">
+        <path android:fillColor="#F5F5F2" android:fillType="evenOdd" android:pathData="M13,6.5H73L85,18.5V36.5L73,48.5H77L89,60.5V81.5L77,93.5H13ZM25,18.5H67L73,24.5V36.5L67,42.5H25ZM25,54.5H71L77,60.5V75.5L71,81.5H25Z" />
+        <path android:fillColor="#FF7033" android:pathData="M25,54.5H71L77,60.5V75.5L71,81.5H25Z" />
+    </group>
 </vector>

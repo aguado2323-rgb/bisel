@@ -37,11 +37,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -188,7 +186,8 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
             if (!estado.video) FondoPantalla(estado, principal)
             when {
                 estado.video -> Video(estado, principal)
-                sesion != null && estado.doble && sesion.pantalla != pantalla -> Jugando(estado)
+                // Con un juego en la otra pantalla, en esta va lo que se maneja.
+                sesion != null && estado.doble && sesion.pantalla != pantalla -> Abajo(estado, sistema, ancha, estado.vista)
                 !estado.doble -> if (principal) Una(estado, sistema, estado.vista)
                 principal != ajustes.intercambiar -> Arriba(estado, sistema, estado.vista)
                 else -> Abajo(estado, sistema, ancha, estado.vista)
@@ -232,32 +231,6 @@ private fun Hora(modifier: Modifier = Modifier) {
     Row(modifier, Arrangement.spacedBy(12.dp)) {
         if (a.reloj) Texto(datos.first, 15f, peso = 600)
         if (a.bateria) Texto(datos.second, 15f, color = LocalColores.current.mu, peso = 500)
-    }
-}
-
-/** Mientras se juega, en la pantalla que queda libre. */
-@Composable
-private fun Jugando(estado: Estado) {
-    val c = LocalColores.current
-    val s = estado.sesion ?: return
-    val p = estado.biblioteca.progreso[s.juego.id]
-    Column(Modifier.fillMaxSize().padding(32.dp), Arrangement.spacedBy(10.dp, Alignment.Bottom)) {
-        val pendiente = p?.logros?.filter { it.conseguido == 0L }?.take(3).orEmpty()
-        if (pendiente.isNotEmpty()) {
-            Texto("Logros pendientes", 14f, color = c.mu, peso = 600)
-            pendiente.forEach { l ->
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                    AsyncImage(l.insignia, null, Modifier.size(40.dp).redondo(6).alpha(.6f))
-                    Column { Texto(l.titulo, 15f, peso = 650, alto = 1.2f, lineas = 1); Texto(l.descripcion, 13f, color = c.mu, alto = 1.2f, lineas = 2) }
-                }
-            }
-            Spacer(Modifier.weight(1f))
-        }
-        Texto("Jugando desde las " + Instant.ofEpochMilli(s.inicio).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("H:mm")), 16f, color = c.mu, peso = 600)
-        Titular(s.juego.titulo, 44f)
-        Box(Modifier.padding(top = 10.dp).height(50.dp).background(c.s1, esquina(12)).toque("Volver al launcher") { estado.volver() }.padding(horizontal = 20.dp), Alignment.Center) {
-            Texto("Volver al launcher", 16f, peso = 600)
-        }
     }
 }
 
@@ -431,15 +404,23 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
     }
 }
 
-/** El símbolo de Bisel: la pantalla grande en contorno y la pequeña llena. */
+/** El símbolo de Bisel: una B hecha con dos pantallas de esquinas biseladas, la de abajo encendida. */
 @Composable
-private fun Simbolo(modifier: Modifier) {
+fun Simbolo(modifier: Modifier) {
     val c = LocalColores.current
     Canvas(modifier) {
-        // Mismas medidas que el icono, sobre 52 unidades.
-        val u = size.width / 52
-        drawRoundRect(c.fg, Offset(3 * u, 3 * u), Size(46 * u, 22 * u), CornerRadius(3.5f * u), Stroke(6 * u))
-        drawRoundRect(c.ac, Offset(11 * u, 33 * u), Size(30 * u, 19 * u), CornerRadius(4 * u))
+        // Sobre 100 unidades, con las mismas medidas que el icono.
+        val u = size.minDimension / 100
+        fun Path.trazo(vararg p: Float) { moveTo(p[0] * u, p[1] * u); for (i in 2 until p.size step 2) lineTo(p[i] * u, p[i + 1] * u); close() }
+        val luz = Path().apply { trazo(25f, 54.5f, 71f, 54.5f, 77f, 60.5f, 77f, 75.5f, 71f, 81.5f, 25f, 81.5f) }
+        val cuerpo = Path().apply {
+            fillType = PathFillType.EvenOdd
+            trazo(13f, 6.5f, 73f, 6.5f, 85f, 18.5f, 85f, 36.5f, 73f, 48.5f, 77f, 48.5f, 89f, 60.5f, 89f, 81.5f, 77f, 93.5f, 13f, 93.5f)
+            trazo(25f, 18.5f, 67f, 18.5f, 73f, 24.5f, 73f, 36.5f, 67f, 42.5f, 25f, 42.5f)
+            trazo(25f, 54.5f, 71f, 54.5f, 77f, 60.5f, 77f, 75.5f, 71f, 81.5f, 25f, 81.5f)
+        }
+        drawPath(luz, c.ac)
+        drawPath(cuerpo, c.fg)
     }
 }
 
