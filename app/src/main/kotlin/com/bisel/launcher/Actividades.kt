@@ -283,7 +283,7 @@ abstract class Base : ComponentActivity() {
 
     /** Con el fondo de Android, la ventana deja ver el que pinta el sistema detrás. */
     protected fun aplicarFondo() {
-        val suyo = estado.ajustes.fondo == Fondo.ANDROID
+        val suyo = estado.ajustes.para(miPantalla == Display.DEFAULT_DISPLAY).fondo == Fondo.ANDROID
         window.setBackgroundDrawable(ColorDrawable(if (suyo) 0 else 0xFF000000.toInt()))
         if (suyo) window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) else window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
     }
@@ -299,7 +299,7 @@ abstract class Base : ComponentActivity() {
 
     @Composable
     private fun Todo(principal: Boolean) {
-        val fondo = estado.ajustes.fondo
+        val fondo = estado.ajustes.para(principal || !estado.doble).fondo
         LaunchedEffect(fondo) { aplicarFondo() }
         // Sin el servicio de AYN, el brillo de la segunda pantalla solo se puede pedir para la ventana.
         val brillo = if (miPantalla == Display.DEFAULT_DISPLAY) 0 else estado.ajustes.brilloSegunda

@@ -174,7 +174,7 @@ private class PanelDatos(contexto: Context, private val estado: Estado, private 
         }
         addView(LinearLayout(context).apply {
             fun pon(v: View) = addView(v, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
-            if (estado.segunda != null) pon(boton("Otra pantalla") { estado.cambiar { copy(encimaOtra = !encimaOtra) }; alCerrar() })
+            if (estado.doble) pon(boton("Otra pantalla") { estado.cambiar { copy(encimaOtra = !encimaOtra) }; alCerrar() })
             pon(boton(if (a.encimaTocable) "Fijar" else "Soltar", !a.encimaTocable) { estado.cambiar { copy(encimaTocable = !encimaTocable) } })
             pon(boton("Ocultar") { alOcultar() })
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
@@ -231,7 +231,7 @@ class ServicioSuperposicion : Service() {
     private fun donde(): Int {
         val s = estado.sesion ?: return 0
         val otra = if (s.pantalla == android.view.Display.DEFAULT_DISPLAY) estado.segunda else android.view.Display.DEFAULT_DISPLAY
-        return if (estado.ajustes.encimaOtra && otra != null) otra else s.pantalla
+        return if (estado.ajustes.encimaOtra && estado.doble && otra != null) otra else s.pantalla
     }
 
     private fun ventana(toca: Boolean, fuera: Boolean = false) = WindowManager.LayoutParams(

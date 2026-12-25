@@ -48,8 +48,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Hay algo detrás de la interfaz: las piezas no deben pintar su propio fondo opaco. */
-fun hayFondo(estado: Estado, arriba: Boolean): Boolean = estado.ajustes.let { a ->
-    a.fondo != Fondo.LISO && !com.bisel.launcher.Arranque.seguro && (!estado.doble || a.fondo == Fondo.VELADO || a.fondoLugar == Lugar.TODAS || (a.fondoLugar == Lugar.ARRIBA) == arriba)
+fun hayFondo(estado: Estado, arriba: Boolean): Boolean = estado.ajustes.para(arriba || !estado.doble).let { a ->
+    a.fondo != Fondo.LISO && !com.bisel.launcher.Arranque.seguro && (!estado.doble || a.fondo == Fondo.VELADO || a.fondoPequena != null || a.fondoLugar == Lugar.TODAS || (a.fondoLugar == Lugar.ARRIBA) == arriba)
 }
 
 /**

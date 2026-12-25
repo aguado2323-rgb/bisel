@@ -21,7 +21,7 @@ object Botones {
         fun volver(texto: String = "Volver") = pon(Boton.B, texto, e::volver)
         if (v !is Vista.Asistente && !e.enAsistente) {
             pon(Boton.START, "Menú", e::abrirRapido)
-            if (e.segunda != null) pon(Boton.SELECT, "Cambiar pantallas", e::cambiarPantallas) else pon(Boton.SELECT, "", e::abrirRapido)
+            if (e.doble) pon(Boton.SELECT, "Cambiar pantallas", e::cambiarPantallas) else pon(Boton.SELECT, "", e::abrirRapido)
             pon(Boton.L1, "") { e.pestana(-1) }
             pon(Boton.R1, "") { e.pestana(1) }
         }

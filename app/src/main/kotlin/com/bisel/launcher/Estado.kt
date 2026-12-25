@@ -934,7 +934,7 @@ class Estado(
         if (rapido) return when (b) {
             Boton.A -> tocarRapido(enRapido)
             Boton.B, Boton.START -> { sonar(Toque.VOLVER); rapido = false }
-            Boton.SELECT -> if (segunda != null) { rapido = false; cambiarPantallas() } else { sonar(Toque.VOLVER); rapido = false }
+            Boton.SELECT -> if (doble) { rapido = false; cambiarPantallas() } else { sonar(Toque.VOLVER); rapido = false }
             else -> sonar(Toque.TOPE)
         }
         (Botones.de(this)[b] ?: return sonar(Toque.TOPE)).orden()
@@ -2071,7 +2071,7 @@ class Estado(
                         (tema[3] as? Int)?.let { a = a.copy(acento = Acento.PROPIO, acentoPropio = it) }
                         when (tema[2]) { "LIGHT" -> a = a.copy(oscuro = false); "OLED" -> a = a.copy(oscuro = true, tono = Tono.PURO); "DARK" -> a = a.copy(oscuro = true) }
                         val principal = abajo ?: arriba
-                        if (principal != null) a = a.copy(fondo = Fondo.IMAGEN, fondoArriba = (if (doble) arriba ?: principal else principal).absolutePath, fondoAbajo = principal.absolutePath)
+                        if (principal != null) a = a.copy(fondo = Fondo.IMAGEN, fondoArriba = (if (doble) arriba ?: principal else principal).absolutePath, fondoAbajo = principal.absolutePath, fondoPequena = null)
                         a
                     }
                     if (tema[5] != 0) alCambiarSonidos()
@@ -2222,7 +2222,7 @@ class Estado(
     fun usarDeFondo(j: Juego) {
         ambito.launch {
             val f = withContext(Dispatchers.IO) { Caratulas.candidatas(j, Arte.FONDO, datos(j)).firstOrNull() } ?: return@launch avisar("Este juego no tiene imagen de fondo")
-            cambiar { copy(fondo = Fondo.IMAGEN, fondoArriba = f.toString(), fondoAbajo = "") }
+            cambiar { copy(fondo = Fondo.IMAGEN, fondoArriba = f.toString(), fondoAbajo = if (fondoPequena?.fondo == Fondo.IMAGEN) fondoAbajo else "") }
             avisar("Fondo de pantalla cambiado")
         }
     }
@@ -2272,8 +2272,14 @@ class Estado(
 
     fun elegirCarpetaDePartidas(paquete: String) = explorar(Exploracion("Carpeta de partidas", "La que usa ${app(paquete)?.nombre ?: "el emulador"} para guardar.", emptySet()) { ponerCarpetaPartidas(paquete, it.absolutePath) })
 
+    /** Un fondo para cada pantalla, o el mismo en las dos. Se parte de lo que se está viendo. */
+    fun fondosDistintos() = cambiar {
+        if (fondoPequena != null) copy(fondoPequena = null, fondoAbajo = "")
+        else copy(fondo = if (fondoLugar == Lugar.ABAJO) Fondo.LISO else fondo, fondoLugar = Lugar.TODAS, fondoPequena = FondoPropio(if (fondoLugar == Lugar.ARRIBA) Fondo.LISO else fondo, fondoAnimado, fondoVelo, fondoDesenfoque))
+    }
+
     fun elegirFondo(arriba: Boolean) = explorar(Exploracion("Fondo de pantalla", "Imagen, vídeo, GIF o WebP animado.", IMAGENES + ANIMADAS) { f ->
-        cambiar { if (arriba) copy(fondo = Fondo.IMAGEN, fondoArriba = f.absolutePath) else copy(fondo = Fondo.IMAGEN, fondoAbajo = f.absolutePath) }
+        cambiar { if (arriba) copy(fondo = Fondo.IMAGEN, fondoArriba = f.absolutePath) else if (fondoPequena != null) copy(fondoPequena = fondoPequena.copy(fondo = Fondo.IMAGEN), fondoAbajo = f.absolutePath) else copy(fondo = Fondo.IMAGEN, fondoAbajo = f.absolutePath) }
     })
 
     /** Abre un archivo de estilo, de ajustes o de Obtainium. */

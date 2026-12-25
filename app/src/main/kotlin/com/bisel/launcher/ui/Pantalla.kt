@@ -192,7 +192,7 @@ private fun muestra(e: Estado, v: Vista): Vista? = when (v) {
  */
 @Composable
 fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int) {
-    val ajustes = estado.ajustes
+    val ajustes = estado.ajustes.para(principal || !estado.doble)
     // Sobre una imagen, el gris de siempre no se leería.
     val c = colores(ajustes).let { if (ajustes.fondo != Fondo.LISO && ajustes.fondo != Fondo.VELADO && hayFondo(estado, principal)) it.copy(mu = it.fg.copy(alpha = .86f)) else it }
     // Con el fondo de Android, la ventana deja ver lo que hay detrás.
@@ -617,7 +617,7 @@ private fun Muestra(estado: Estado, sistema: Sistema, v: Vista, modifier: Modifi
 private fun Miniatura(estado: Estado, arriba: Boolean, lienzo: Float, contenido: @Composable () -> Unit) {
     val c = LocalColores.current
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(lienzo / (if (arriba) 540f else 488f)).redondo(8).background(c.bg).border(1.dp, c.ln, esquina(8))) {
-        CompositionLocalProvider(LocalDensity provides Density(constraints.maxWidth / lienzo, LocalDensity.current.fontScale), LocalGrande provides (lienzo > 700f)) { FondoPantalla(estado, arriba, true); contenido() }
+        CompositionLocalProvider(LocalDensity provides Density(constraints.maxWidth / lienzo, LocalDensity.current.fontScale), LocalGrande provides (lienzo > 700f), LocalAjustes provides estado.ajustes.para(arriba || !estado.doble)) { FondoPantalla(estado, arriba, true); contenido() }
     }
 }
 
