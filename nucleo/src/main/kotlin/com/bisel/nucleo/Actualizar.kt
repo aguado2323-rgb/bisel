@@ -10,14 +10,16 @@ data class Origen(
     val tipo: Tipo = Tipo.GITHUB,
     val filtroApk: String? = null,
     val filtroTitulo: String? = null,
-    val preliminares: Boolean = false
+    val preliminares: Boolean = false,
+    /** Dónde está el número de versión dentro de la etiqueta, si no es lo primero. */
+    val version: String? = null
 ) {
     enum class Tipo { GITHUB, RELEASE_JSON, WEB, OBTAINIUM }
 }
 
 data class Paquete(val nombre: String, val url: String, val tamano: Long, val fecha: Long = 0)
 
-data class Publicacion(val etiqueta: String, val titulo: String, val fecha: Long, val preliminar: Boolean, val paquete: Paquete) {
+data class Publicacion(val etiqueta: String, val titulo: String, val fecha: Long, val preliminar: Boolean, val paquete: Paquete, val version: String = etiqueta) {
     /** Hay proyectos que publican siempre con la misma etiqueta ("nightly"): la fecha distingue una de otra. */
     val marca: String get() = "$etiqueta@$fecha"
 }
@@ -60,7 +62,7 @@ object Actualizar {
                     Paquete(a.texto("name") ?: url.substringAfterLast('/'), url, a.largo("size") ?: 0, Romm.fecha(a.texto("updated_at") ?: a.texto("created_at")))
                 }, o.filtroApk) ?: return@mapNotNull null
                 val etiqueta = r.texto("tag_name") ?: return@mapNotNull null
-                Publicacion(etiqueta, r.texto("name") ?: etiqueta, maxOf(Romm.fecha(r.texto("published_at") ?: r.texto("created_at")), apk.fecha), r.si("prerelease"), apk)
+                Publicacion(etiqueta, r.texto("name") ?: etiqueta, maxOf(Romm.fecha(r.texto("published_at") ?: r.texto("created_at")), apk.fecha), r.si("prerelease"), apk, o.version?.let { Regex(it).find(etiqueta)?.groupValues?.getOrNull(1) } ?: etiqueta)
             }
             .firstOrNull { minimoDias == 0 || it.fecha == 0L || ahora - it.fecha >= minimoDias * 86_400_000L }
     }
@@ -89,19 +91,26 @@ object Actualizar {
         if (anterior != null && anterior == publicada.marca) return false
         // La instaló Bisel con esta misma etiqueta y ahora hay otra compilación.
         if (anterior != null && anterior.substringBeforeLast('@') == publicada.etiqueta) return publicada.fecha > (anterior.substringAfterLast('@').toLongOrNull() ?: 0)
+        // La instaló Bisel, lo publicado tiene otra etiqueta y es posterior: es nueva diga lo que diga el número.
+        if (anterior != null) return publicada.fecha > (anterior.substringAfterLast('@').toLongOrNull() ?: Long.MAX_VALUE)
         val a = partes(instalada)
-        val b = partes(publicada.etiqueta).ifEmpty { partes(publicada.titulo) }
+        val b = partes(publicada.version).ifEmpty { partes(publicada.titulo) }
         if (a.size >= 2 && b.size >= 2) {
             for (i in 0 until maxOf(a.size, b.size)) {
                 val x = a.getOrElse(i) { 0 }
                 val y = b.getOrElse(i) { 0 }
                 if (x != y) return y > x
             }
-            return false
+            // Mismo número: decide el final (rc.5 y rc.6), si los dos lo llevan escrito igual.
+            val x = final(instalada)
+            val y = final(publicada.version)
+            return x != null && y != null && x.first == y.first && y.second > x.second
         }
         if (instalada.contains(publicada.etiqueta.removePrefix("v"), true)) return false
         return publicada.fecha > 0 && publicada.fecha > instaladaEl
     }
+
+    private fun final(v: String): Pair<String, Long>? = Regex("""\d+(?:\.\d+)+[-_ ]?([A-Za-z]*)[-_. ]?(\d+)$""").find(v)?.let { it.groupValues[1].lowercase() to it.groupValues[2].toLong() }
 
     private fun partes(v: String): List<Long> {
         val inicio = Regex("""\d+(?:\.\d+)+""").find(v)?.value ?: return numeros.find(v)?.value?.toLongOrNull()?.let(::listOf) ?: emptyList()

@@ -1,13 +1,17 @@
 package com.bisel.launcher
 
+import android.annotation.SuppressLint
 import android.app.Application
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.hardware.display.DisplayManager
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -54,9 +58,11 @@ class BiselApp : Application() {
             override fun onReceive(contexto: Context, intent: Intent) { estado.actualizarSistema(); estado.escanear() }
         }, IntentFilter().apply { addAction(Intent.ACTION_MEDIA_MOUNTED); addAction(Intent.ACTION_MEDIA_UNMOUNTED); addDataScheme("file") })
         estado.actualizarSistema()
-        if (estado.ajustes.asistenteHecho) {
-            estado.traerRomm(callado = true)
-            estado.compartirPronto()
+        // Android avisa al registrarse, si ya hay red, y cada vez que vuelve.
+        runCatching {
+            getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(red: Network) = estado.alHaberRed()
+            })
         }
     }
 }
@@ -132,6 +138,11 @@ abstract class Base : ComponentActivity() {
         estado.alVolver(miPantalla)
     }
 
+    override fun onPause() {
+        estado.alSalir(miPantalla)
+        super.onPause()
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) ocultarBarras()
@@ -151,7 +162,8 @@ class PrincipalActivity : Base() {
     private val alCambiar = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(id: Int) = revisar()
         override fun onDisplayRemoved(id: Int) = revisar()
-        override fun onDisplayChanged(id: Int) = Unit
+        // Al despertar, la de abajo puede encenderse un momento después que la principal.
+        override fun onDisplayChanged(id: Int) { if (app.sistema.segundaPantalla()?.displayId != estado.segunda) revisar() }
         private fun revisar() {
             estado.actualizarSistema()
             asegurarSecundaria()
@@ -168,21 +180,22 @@ class PrincipalActivity : Base() {
         val texto = uri?.let { u -> runCatching { contentResolver.openInputStream(u)?.use { it.readBytes().take(8_000_000).toByteArray().toString(Charsets.UTF_8) } }.getOrNull() } ?: return@registerForActivityResult
         runCatching {
             when (paraQue) {
-                "estilo" -> Ajustes.leer(texto).let { a -> estado.cambiar { conAspecto(a) }; estado.avisar("Estilo cargado") }
-                "ajustes" -> Ajustes.leer(texto).let { a -> estado.cambiar { a }; estado.avisar("Ajustes recuperados"); estado.escanear() }
+                "estilo" -> (ArchivoBisel.leer(texto, ArchivoBisel.ESTILO) ?: ArchivoBisel.leer(texto, ArchivoBisel.AJUSTES)).let { f -> if (f != null) estado.cambiar { conAspecto(f.ajustes) }; estado.avisar(if (f != null) "Estilo cargado" else "Ese archivo no es un estilo de Bisel") }
+                "ajustes" -> estado.avisar(if (estado.recuperarAjustes(texto)) "Ajustes recuperados. Los de antes están en Bisel/ajustes-anteriores.json" else "Ese archivo no es una copia de los ajustes de Bisel")
                 "obtainium" -> Actualizar.leerObtainium(texto).let { l ->
                     estado.cambiar { copy(importadas = l.associate { it.paquete to OrigenGuardado(it.nombre, it.origen.url, it.origen.tipo, it.origen.filtroApk, it.origen.filtroTitulo, it.origen.preliminares) }) }
                     estado.actualizarSistema()
                     estado.avisar(if (l.isEmpty()) "Ese archivo no tiene apps" else "${l.size} apps importadas")
                 }
             }
-        }.onFailure { estado.avisar("Ese archivo no es de Bisel ni de Obtainium") }
+        }.onFailure { estado.avisar("No se entiende ese archivo") }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         estado.pedirArchivo = { tipo -> paraQue = tipo; runCatching { archivo.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }.onFailure { estado.avisar("Android no ha podido abrir el selector de archivos") } }
         estado.verVideo = { estado.video = true }
+        estado.revisarPantallas = ::asegurarSecundaria
         if (savedInstanceState == null && intent.hasCategory(Intent.CATEGORY_HOME)) estado.alEncender()
         estado.pedirCarpeta = { runCatching { carpeta.launch(null) }.onFailure { estado.avisar("Android no ha podido abrir el selector de carpetas") } }
         estado.pedirAcceso = {
@@ -209,8 +222,9 @@ class PrincipalActivity : Base() {
     }
 
     private fun asegurarSecundaria() {
-        val id = estado.segunda ?: return
-        if (estado.doble && !SecundariaActivity.viva) app.sistema.abrirSecundaria(id)
+        val id = estado.segunda
+        // Al quitar una pantalla, Android pasa sus ventanas a la principal: aquí taparía el inicio.
+        if (id == null || !estado.doble) SecundariaActivity.actual?.finish() else if (SecundariaActivity.actual == null) app.sistema.abrirSecundaria(id)
     }
 
     /** Convierte la carpeta elegida en el selector de Android en una ruta normal. */
@@ -224,22 +238,36 @@ class PrincipalActivity : Base() {
 class SecundariaActivity : Base() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Si Android la abre en la pantalla principal, no pinta nada aquí.
-        if (miPantalla == Display.DEFAULT_DISPLAY) {
-            finish()
-            return
-        }
-        viva = true
+        if (sobra()) return
+        actual = this
         setContent { Pantalla(estado, app.sistema, principal = false, pantalla = miPantalla) }
     }
 
+    override fun onResume() {
+        super.onResume()
+        sobra()
+    }
+
+    override fun onConfigurationChanged(nueva: Configuration) {
+        super.onConfigurationChanged(nueva)
+        sobra()
+    }
+
+    /** En la pantalla principal no pinta nada, venga de donde venga. */
+    private fun sobra(): Boolean {
+        if (miPantalla != Display.DEFAULT_DISPLAY) return false
+        finish()
+        return true
+    }
+
     override fun onDestroy() {
-        if (miPantalla != Display.DEFAULT_DISPLAY) viva = false
+        if (actual === this) actual = null
         super.onDestroy()
     }
 
     companion object {
-        var viva = false
+        @SuppressLint("StaticFieldLeak")
+        var actual: SecundariaActivity? = null
             private set
     }
 }

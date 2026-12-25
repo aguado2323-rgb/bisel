@@ -73,21 +73,26 @@ class Actualizador(private val contexto: Context, private val ambito: CoroutineS
     private fun Gestionada.marcar(a: Ajustes) =
         copy(nueva = version != null && ultima != null && paquete !in a.fijadas && Actualizar.hayNueva(version, ultima, a.instaladas[paquete], instaladaEl))
 
-    fun buscar(a: Ajustes, solo: String? = null, alTerminar: () -> Unit = {}) {
+    /** [alTerminar] recibe cuántos proyectos han respondido y a cuántos se ha preguntado. */
+    fun buscar(a: Ajustes, solo: String? = null, alTerminar: (Int, Int) -> Unit = { _, _ -> }) {
         if (trabajo?.isActive == true) return
         trabajo = ambito.launch {
             buscando = true
+            var respondidas = 0
+            var preguntadas = 0
             try {
                 val turno = Semaphore(4)
                 // GitHub deja 60 consultas por hora sin cuenta: solo se pregunta por lo instalado.
                 val hechas = apps.filter { if (solo != null) it.paquete == solo else it.version != null }.map { g ->
                     async(Dispatchers.IO) { turno.withPermit { runCatching { Actualizar.ultima(g.origen, a.espera) }.fold({ g.copy(ultima = it, fallo = if (it == null) "No hay ninguna versión para esta consola" else null) }, { g.copy(fallo = it.message ?: "Sin respuesta") }) } }
                 }.awaitAll().associateBy { it.paquete }
+                preguntadas = hechas.size
+                respondidas = hechas.values.count { it.fallo == null }
                 apps = apps.map { g -> hechas[g.paquete]?.marcar(a) ?: g }.sortedWith(compareBy({ !it.nueva }, { it.version == null }, { it.nombre.lowercase() }))
             } finally {
                 buscando = false
             }
-            alTerminar()
+            alTerminar(respondidas, preguntadas)
         }
     }
 

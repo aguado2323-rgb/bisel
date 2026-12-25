@@ -5,7 +5,6 @@ import android.content.Context
 import android.os.IBinder
 import android.os.Parcel
 import java.io.File
-import java.io.IOException
 
 /**
  * Servicio propio de las consolas AYN que cambia el rendimiento y el ventilador. Lo usan también otros
@@ -43,31 +42,32 @@ object Consola {
         p.ventilador?.let { ejecutar("settings put system fan_mode $it") }
     }
 
-    private fun comillas(t: String) = "'" + t.replace("'", "'\\''") + "'"
+    /** El servicio no siempre ve el almacenamiento como las apps: por debajo es siempre esta carpeta. */
+    private val real: Boolean by lazy { ejecutar("[ -d /data/media/0/Android/data ] && echo si") == "si" }
 
-    /** Copia una carpeta de Android/data a [destino], que la app sí puede leer. */
-    fun sacar(origen: String, destino: File) {
-        destino.deleteRecursively()
-        destino.mkdirs()
-        guion(destino, "[ -d ${comillas(origen)} ] || exit 3\ncp -rp ${comillas("$origen/.")} ${comillas(destino.absolutePath)}\nchmod -R 777 ${comillas(destino.absolutePath)}")
-    }
+    private fun real(texto: String) = if (real) texto.replace("/storage/emulated/0/", "/data/media/0/") else texto
 
-    /** Copia [origen] sobre una carpeta de Android/data, con el mismo dueño que tenía. */
-    fun meter(origen: File, destino: String) {
-        guion(origen, "[ -d ${comillas(destino)} ] || exit 3\nD=\$(stat -c %u:%g ${comillas(destino)})\ncp -r ${comillas(origen.absolutePath + "/.")} ${comillas(destino)}\nchown -R \$D ${comillas(destino)}")
-    }
-
-    private fun guion(cerca: File, cuerpo: String) {
-        if (!disponible) throw IOException("Esta consola no permite leer esa carpeta")
-        val g = File(cerca.parentFile, cerca.name + ".sh")
-        try {
-            g.writeText("$cuerpo\necho hecho\n")
-            g.setReadable(true, false)
-            if (ejecutar("sh ${comillas(g.absolutePath)}")?.contains("hecho") != true) throw IOException("La consola no ha podido copiar las partidas")
+    /**
+     * Ejecuta un guion con los permisos del servicio y devuelve lo que escribe. El guion y su salida
+     * pasan por archivos: la llamada directa no admite textos largos.
+     */
+    fun guion(contexto: Context, cuerpo: String): String? {
+        if (!disponible) return null
+        val dir = File(contexto.getExternalFilesDir(null) ?: return null, "guiones").apply { mkdirs() }
+        val g = File.createTempFile("orden", ".sh", dir)
+        val salida = File(g.path + ".txt")
+        return try {
+            g.writeText(real(cuerpo) + "\n")
+            ejecutar(real("sh '${g.absolutePath}' > '${salida.absolutePath}' 2>/dev/null; chmod 666 '${salida.absolutePath}'")) ?: ""
+            salida.takeIf { it.canRead() }?.readText()
+        } catch (_: java.io.IOException) {
+            null
         } finally {
             g.delete()
+            salida.delete()
         }
     }
 
+    /** Carpeta que ven tanto la app como el servicio. */
     fun carpetaTrabajo(c: Context) = File(c.getExternalFilesDir(null) ?: c.filesDir, "partidas")
 }

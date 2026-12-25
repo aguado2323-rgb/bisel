@@ -28,7 +28,7 @@ class IntegracionTest {
         println(plataformas.joinToString { "${it.carpeta}=${it.consola?.id}:${it.juegos}" })
         val juegos = plataformas.flatMap { r.juegos(it) }
         println(juegos.joinToString { "${it.consola}/${it.archivo} ${it.tamano} varios=${it.varios}" })
-        assertEquals(setOf("psp/Orbita.iso", "gba/Cometa.gba", "ps2/Dos discos"), juegos.map { it.consola + "/" + it.archivo }.toSet())
+        assertEquals(setOf("psp/Orbita.iso", "gba/Cometa.gba", "ps2/Dos discos", "switch/Dr. Carpeta.nsp"), juegos.map { it.consola + "/" + it.archivo }.toSet())
         assertTrue(juegos.first { it.consola == "ps2" }.varios)
 
         val c = Files.createTempDirectory("romm").toFile()
@@ -41,6 +41,20 @@ class IntegracionTest {
         r.descargar(cometa, destino, { true }) { _, _ -> }
         assertEquals(cometa.tamano, destino.length())
         assertEquals(System.getenv("BISEL_COMETA"), java.security.MessageDigest.getInstance("SHA-1").digest(destino.readBytes()).joinToString("") { "%02x".format(it) })
+
+        // Varios discos: RomM los entrega en un .zip hecho al vuelo.
+        val discos = juegos.first { it.consola == "ps2" }
+        val zip = File(c, "Dos discos.bisel.zip")
+        r.descargar(discos, zip, { true }) { _, _ -> }
+        Zip.extraer(zip, File(c, "Dos discos"))
+        println("BIEN Dos discos: " + File(c, "Dos discos").walkTopDown().filter { it.isFile }.joinToString { "${it.name}=${it.length()}" })
+        assertEquals("uno\n", File(c, "Dos discos/Dos discos (Disc 1).chd").readText())
+        assertEquals("dos\n", File(c, "Dos discos/Dos discos (Disc 2).chd").readText())
+        // Una carpeta con un solo archivo dentro.
+        val dentro = juegos.first { it.consola == "switch" }
+        assertEquals("Dr. Carpeta.nsp", dentro.archivo)
+        assertTrue(!dentro.varios && "dr. carpeta" in dentro.nombres)
+        File(c, "n.nsp").let { r.descargar(dentro, it, { true }) { _, _ -> }; assertEquals("nsp\n", it.readText()) }
 
         val orbita = juegos.first { it.archivo == "Orbita.iso" }
         assertTrue(r.partidas(orbita.id).none { it.ranura == "prueba" })

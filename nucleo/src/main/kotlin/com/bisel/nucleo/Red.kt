@@ -99,8 +99,12 @@ object Red {
     fun descargar(url: String, destino: File, cabeceras: Map<String, String> = emptyMap(), seguir: () -> Boolean = { true }, avance: (Long, Long) -> Unit = { _, _ -> }) {
         destino.parentFile?.mkdirs()
         val parte = File(destino.path + ".parte")
+        // Solo se continúa si el servidor confirma que el archivo sigue siendo el mismo.
+        val sello = File(destino.path + ".sello")
+        val marca = if (sello.isFile) sello.readText() else ""
+        if (marca.isEmpty()) parte.delete()
         val hecho = if (parte.isFile) parte.length() else 0L
-        val extra = if (hecho > 0) mapOf("Range" to "bytes=$hecho-") else emptyMap()
+        val extra = if (hecho > 0) mapOf("Range" to "bytes=$hecho-", "If-Range" to marca) else emptyMap()
         val c = abrir(url, "GET", cabeceras + extra, null, null, 60_000)
         try {
             val codigo = c.responseCode
@@ -110,6 +114,7 @@ object Red {
             }
             if (codigo !in 200..299) throw FalloRed(explicar(codigo), codigo)
             val desde = if (codigo == 206) hecho else 0L
+            if (codigo != 206) (c.getHeaderField("ETag")?.takeIf { it.startsWith("\"") } ?: c.getHeaderField("Last-Modified")).let { if (it != null) sello.writeText(it) else sello.delete() }
             val resto = c.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L
             val total = if (resto >= 0) desde + resto else -1L
             RandomAccessFile(parte, "rw").use { archivo ->
@@ -129,12 +134,15 @@ object Red {
                 }
                 if (total in 0 until Long.MAX_VALUE && suma != total) throw FalloRed("La descarga se ha cortado")
             }
-            if (destino.exists() && !destino.delete()) throw IOException("No se puede sustituir ${destino.name}")
             if (!parte.renameTo(destino)) throw IOException("No se puede guardar ${destino.name}")
+            sello.delete()
         } finally {
             c.disconnect()
         }
     }
+
+    /** Olvida lo que hubiera a medias de una descarga. */
+    fun descartar(destino: File) { File(destino.path + ".parte").delete(); File(destino.path + ".sello").delete() }
 
     private fun abrir(url: String, metodo: String, cabeceras: Map<String, String>, cuerpo: ByteArray?, tipo: String?, espera: Int): HttpURLConnection {
         var actual = URL(url)

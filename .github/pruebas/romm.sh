@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Monta un RomM de verdad con tres juegos vacíos y un usuario de prueba.
 set -e
-B=/tmp/romm; mkdir -p $B/library/roms/{psp,gba,"ps2/Dos discos"} $B/assets $B/config $B/resources
+B=/tmp/romm; mkdir -p $B/library/roms/{psp,gba,"ps2/Dos discos","switch/Dr. Carpeta"} $B/assets $B/config $B/resources
 head -c 2048 /dev/zero > "$B/library/roms/psp/Orbita.iso"
 head -c 6000000 /dev/urandom > "$B/library/roms/gba/Cometa.gba"
 echo uno > "$B/library/roms/ps2/Dos discos/Dos discos (Disc 1).chd"; echo dos > "$B/library/roms/ps2/Dos discos/Dos discos (Disc 2).chd"
+echo nsp > "$B/library/roms/switch/Dr. Carpeta/Dr. Carpeta.nsp"
 chmod -R 777 $B
 docker network create bisel >/dev/null
 docker run -d --name romm-db --network bisel -e MARIADB_ROOT_PASSWORD=raiz -e MARIADB_DATABASE=romm -e MARIADB_USER=romm-user -e MARIADB_PASSWORD=romm mariadb:11 >/dev/null
@@ -17,8 +18,8 @@ curl -s -c /tmp/galletas $U/api/heartbeat | python3 -c "import json,sys; print('
 C=$(awk '/romm_csrftoken/{print $7}' /tmp/galletas)
 curl -s -o /dev/null -w 'usuario %{http_code}\n' -b /tmp/galletas -H "x-csrftoken: $C" -H 'Content-Type: application/json' -d '{"username":"admin","email":"a@bisel.test","password":"Bisel-1234","role":"admin"}' $U/api/users
 curl -s -u admin:Bisel-1234 -X POST -H 'Content-Type: application/json' -d '{}' -w '\nbusqueda %{http_code}\n' $U/api/tasks/scan | tail -2 | cut -c1-200
-for n in $(seq 1 40); do T=$(curl -s -u admin:Bisel-1234 "$U/api/roms?limit=10" | python3 -c "import json,sys; print(json.load(sys.stdin).get('total',0))" 2>/dev/null || echo 0); [ "$T" = 3 ] && break; sleep 3; done
+for n in $(seq 1 40); do T=$(curl -s -u admin:Bisel-1234 "$U/api/roms?limit=10" | python3 -c "import json,sys; print(json.load(sys.stdin).get('total',0))" 2>/dev/null || echo 0); [ "$T" = 4 ] && break; sleep 3; done
 echo "juegos en RomM: $T"
-[ "$T" = 3 ] || { docker logs romm 2>&1 | tail -40; exit 1; }
+[ "$T" = 4 ] || { docker logs romm 2>&1 | tail -40; exit 1; }
 # Y una carpeta compartida con los mismos juegos
 docker run -d --name samba -p 445:445 -v $B/library/roms:/juegos:ro dperson/samba -u 'aldo;clave-1' -s 'juegos;/juegos;yes;yes;no;aldo' >/dev/null && sleep 3 && docker ps --format '{{.Names}} {{.Status}}'

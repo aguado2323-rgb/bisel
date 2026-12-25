@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.viewinterop.AndroidView
@@ -30,7 +33,9 @@ import kotlinx.coroutines.delay
 @Composable
 fun Video(estado: Estado, principal: Boolean) {
     val caja = remember { arrayOfNulls<MediaPlayer>(1) }
-    LaunchedEffect(Unit) { delay(15_000); estado.video = false }
+    // Pase lo que pase, el vídeo se acaba: a los 15 segundos o, si es propio y más largo, al terminar (un minuto como mucho).
+    var limite by remember { mutableLongStateOf(15_000L) }
+    LaunchedEffect(limite) { delay(limite); estado.video = false }
     DisposableEffect(Unit) { onDispose { caja[0]?.release(); caja[0] = null } }
     Box(Modifier.fillMaxSize().background(Color.Black).toque("Saltar") { estado.video = false }) {
         AndroidView(
@@ -47,7 +52,7 @@ fun Video(estado: Estado, principal: Boolean) {
                                     setSurface(Surface(s))
                                     if (!principal || estado.ajustes.bienvenida == Bienvenida.SILENCIO) setVolume(0f, 0f)
                                     setOnVideoSizeChangedListener { _, w, h -> if (w > 0 && h > 0) encajar(lienzo, ancho, alto, w, h) }
-                                    setOnPreparedListener { it.start() }
+                                    setOnPreparedListener { if (principal) limite = (it.duration + 2_000L).coerceIn(15_000L, 60_000L); it.start() }
                                     setOnCompletionListener { if (principal) estado.video = false }
                                     setOnErrorListener { _, _, _ -> if (principal) estado.video = false; true }
                                     prepareAsync()

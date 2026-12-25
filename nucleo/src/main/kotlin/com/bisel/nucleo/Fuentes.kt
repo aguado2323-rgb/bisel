@@ -166,10 +166,11 @@ class Libretro(private val lista: (String, () -> List<String>) -> List<String> =
         nombres.firstOrNull { it.substringBeforeLast('.') == exacto }?.let { return listOf(it) }
         val titulos = nombres.groupBy { Escaner.titulo(it.substringBeforeLast('.')) }
         val mejor = Buscar.mejor(consulta.titulo, titulos.keys.toList(), .8) { it } ?: return emptyList()
-        return titulos.getValue(mejor).sortedBy { n ->
+        // A igual región, el nombre más corto es la edición normal; los largos son promociones y variantes.
+        return titulos.getValue(mejor).sortedWith(compareBy({ n ->
             val region = listOf("spain", "europe", "world", "usa", "japan").indexOfFirst { it in n.lowercase() }
             (if (region < 0) 9 else region) + (if (Regex("beta|demo|proto|sample", RegexOption.IGNORE_CASE).containsMatchIn(n)) 20 else 0)
-        }
+        }, { it.length }))
     }
 
     override fun datos(consulta: Consulta): Datos? = opciones(consulta).firstOrNull()

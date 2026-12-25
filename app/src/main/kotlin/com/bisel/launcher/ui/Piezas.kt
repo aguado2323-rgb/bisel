@@ -179,7 +179,7 @@ fun ImagenJuego(
 ) {
     val datos = LocalDatos.current
     val propios = datos(juego)
-    key(juego.id, tipo, propios) {
+    key(juego.id, tipo, propios, Caratulas.vuelta) {
         val candidatas by produceState<List<Any>>(emptyList()) {
             value = withContext(Dispatchers.IO) {
                 (listOf(juego) + otros.filter { it.id != juego.id }.take(5)).flatMap { j ->

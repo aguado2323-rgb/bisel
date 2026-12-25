@@ -1,5 +1,6 @@
 package com.bisel.launcher
 
+import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -14,9 +15,11 @@ import androidx.compose.runtime.setValue
 import com.bisel.nucleo.Consolas
 import com.bisel.nucleo.FalloRed
 import com.bisel.nucleo.JuegoRomm
+import com.bisel.nucleo.Red
+import com.bisel.nucleo.Romm
+import com.bisel.nucleo.Zip
 import java.io.File
 import java.io.IOException
-import java.util.zip.ZipInputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -69,7 +72,7 @@ class Descargas(private val contexto: Context, private val ambito: CoroutineScop
                     cancelada = null
                 }
             } finally {
-                contexto.stopService(Intent(contexto, ServicioDescargas::class.java))
+                ServicioDescargas.actual?.stopSelf()
             }
         }
     }
@@ -78,7 +81,18 @@ class Descargas(private val contexto: Context, private val ambito: CoroutineScop
         if (cola.firstOrNull { it.fallo == null }?.id == id) cancelada = id else cola = cola.filterNot { it.id == id }
     }
 
+    /** Hay algo descargándose o en espera. */
+    val trabajando: Boolean get() = cola.any { it.fallo == null }
+
     private fun cambiar(id: String, f: Descarga.() -> Descarga) { cola = cola.map { if (it.id == id) it.f() else it } }
+
+    /** Quita los paquetes que un corte dejó a medio extraer. Las descargas normales a medias se conservan para continuarlas. */
+    fun limpiar(raices: List<String>) {
+        if (trabajando) return
+        raices.map(::File).flatMap { r -> listOf(r) + (r.listFiles()?.filter { it.isDirectory } ?: emptyList()) }.forEach { d ->
+            d.listFiles()?.filter { it.name.endsWith(Zip.TEMPORAL) || it.name.substringAfter(".bisel.zip", "-") in listOf("", ".parte", ".sello") }?.forEach { it.deleteRecursively() }
+        }
+    }
 
     /** La carpeta de esa consola que ya exista o, si no hay, una nueva en la primera raíz. */
     private fun carpeta(consola: String, raices: List<String>): File {
@@ -89,31 +103,30 @@ class Descargas(private val contexto: Context, private val ambito: CoroutineScop
 
     private fun bajar(d: Descarga, carpeta: File) {
         carpeta.mkdirs()
-        val libre = carpeta.usableSpace
-        // Los juegos de varios archivos llegan en un .zip y hay que tener sitio para las dos copias.
+        val nombre = Romm.nombreSeguro(d.archivo)
+        val final = File(carpeta, nombre)
+        if (final.exists()) throw IOException("Ya hay un $nombre en la carpeta de esa consola")
+        val destino = File(carpeta, if (d.varios) "$nombre.bisel.zip" else nombre)
+        // Los .zip que RomM hace al vuelo no se pueden continuar: siempre desde el principio.
+        if (d.varios) Red.descartar(destino)
+        val libre = carpeta.usableSpace + File(destino.path + ".parte").length()
+        // Y al extraerlos hay que tener sitio para las dos copias.
         if (libre < d.total * (if (d.varios) 2 else 1) + 64L * 1024 * 1024) throw IOException("No hay sitio: hacen falta ${tamano(d.total)} y quedan ${tamano(libre)}")
         var ultimo = 0L
-        val destino = File(carpeta, if (d.varios) d.archivo + ".bisel.zip" else d.archivo)
-        d.traer(destino, { cancelada != d.id }) { hecho, total ->
-            val ahora = System.currentTimeMillis()
-            if (ahora - ultimo > 250) {
-                ultimo = ahora
-                ambito.launch { cambiar(d.id) { copy(hecho = hecho, total = if (total > 0) total else this.total) } }
+        try {
+            d.traer(destino, { cancelada != d.id }) { hecho, total ->
+                val ahora = System.currentTimeMillis()
+                if (ahora - ultimo > 250) {
+                    ultimo = ahora
+                    ambito.launch { cambiar(d.id) { copy(hecho = hecho, total = if (total > 0) total else this.total) } }
+                }
             }
+        } catch (e: Exception) {
+            // Si se ha cortado, se podrá continuar; si se ha cancelado, no queda nada ocupando sitio.
+            if (cancelada == d.id) Red.descartar(destino)
+            throw e
         }
-        if (d.varios) try { extraer(destino, File(carpeta, d.archivo)) } finally { destino.delete() }
-    }
-
-    private fun extraer(zip: File, destino: File) {
-        val raiz = destino.canonicalPath + File.separator
-        ZipInputStream(zip.inputStream().buffered()).use { z ->
-            while (true) {
-                val e = z.nextEntry ?: break
-                val f = File(destino, e.name)
-                if (!f.canonicalPath.startsWith(raiz)) throw IOException("El paquete contiene rutas no válidas")
-                if (e.isDirectory) f.mkdirs() else { f.parentFile?.mkdirs(); f.outputStream().use { z.copyTo(it, 256 * 1024) } }
-            }
-        }
+        if (d.varios) try { Zip.extraer(destino, final) { cancelada != d.id } } finally { destino.delete() }
     }
 
     companion object {
@@ -134,9 +147,21 @@ class ServicioDescargas : Service() {
         gestor.createNotificationChannel(NotificationChannel("descargas", "Descargas", NotificationManager.IMPORTANCE_LOW))
         val aviso = Notification.Builder(this, "descargas").setSmallIcon(R.drawable.icono).setContentTitle("Descargando de RomM").setOngoing(true).build()
         runCatching { startForeground(1, aviso, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) }.onFailure { stopSelf() }
+        // La descarga puede haber terminado antes de que Android arranque el servicio.
+        if (!(application as BiselApp).estado.descargas.trabajando) stopSelf()
         return START_NOT_STICKY
     }
 
+    override fun onCreate() { super.onCreate(); actual = this }
+    override fun onDestroy() { actual = null; super.onDestroy() }
+
     /** Android limita el tiempo de este tipo de servicio. */
     override fun onTimeout(startId: Int) = stopSelf()
+    override fun onTimeout(startId: Int, tipo: Int) = stopSelf()
+
+    companion object {
+        @SuppressLint("StaticFieldLeak")
+        var actual: ServicioDescargas? = null
+            private set
+    }
 }

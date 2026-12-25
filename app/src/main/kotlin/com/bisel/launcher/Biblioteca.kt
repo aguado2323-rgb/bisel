@@ -49,7 +49,9 @@ private data class FichaGuardada(
 private fun Datos.guardada() = FichaGuardada(titulo, portada, fondo, resumen, ano, generos, empresa, nota, logros, fuente)
 
 @Serializable
-private data class RommGuardado(val id: Int, val consola: String, val archivo: String, val titulo: String, val tamano: Long, val varios: Boolean, val datos: FichaGuardada)
+private data class RommGuardado(
+    val id: Int, val consola: String, val archivo: String, val titulo: String, val tamano: Long, val varios: Boolean, val datos: FichaGuardada, val carpeta: String? = null, val codigo: String? = null
+)
 
 @Serializable
 private data class JuegoGuardado(val i: String, val t: String, val c: String, val r: String, val d: List<String> = emptyList())
@@ -59,9 +61,16 @@ class Cuentas(private val s: Secretos) {
     val romm: Romm? get() = s["romm.url"].takeIf { it.isNotEmpty() }?.let { url -> s["romm.acceso"].takeIf { it.isNotEmpty() }?.let { Romm(CuentaRomm(url, it)) } }
     val logros: RetroLogros? get() = if (s["ra.usuario"].isNotEmpty() && s["ra.clave"].isNotEmpty()) RetroLogros(s["ra.usuario"], s["ra.clave"]) else null
 
+    /** Se conserva entre juegos: cada una nueva pide otro acceso a Twitch. */
+    private var igdb: Pair<String, Igdb>? = null
+
+    private fun igdb(cliente: String, secreto: String): Igdb = synchronized(this) {
+        igdb?.takeIf { it.first == "$cliente:$secreto" }?.second ?: Igdb(cliente, secreto).also { igdb = "$cliente:$secreto" to it }
+    }
+
     fun fuente(id: String): Fuente? = when (id) {
         "steamgriddb" -> s["sgdb.clave"].takeIf { it.isNotEmpty() }?.let { SteamGridDb(it) }
-        "igdb" -> if (s["igdb.id"].isNotEmpty() && s["igdb.secreto"].isNotEmpty()) Igdb(s["igdb.id"], s["igdb.secreto"]) else null
+        "igdb" -> if (s["igdb.id"].isNotEmpty() && s["igdb.secreto"].isNotEmpty()) igdb(s["igdb.id"], s["igdb.secreto"]) else null
         "screenscraper" -> if (s["ss.dev"].isNotEmpty() && s["ss.devclave"].isNotEmpty() && s["ss.usuario"].isNotEmpty()) ScreenScraper(s["ss.dev"], s["ss.devclave"], s["ss.usuario"], s["ss.clave"]) else null
         else -> null
     }
@@ -91,7 +100,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
 
     fun cargar() {
         runCatching { Ajustes.json.decodeFromString<Map<String, FichaGuardada>>(archivoDatos.readText()) }.getOrNull()?.let { m -> fichas.putAll(m.mapValues { it.value.datos() }) }
-        romm = runCatching { Ajustes.json.decodeFromString<List<RommGuardado>>(archivoRomm.readText()).map { JuegoRomm(it.id, it.consola, it.archivo, it.titulo, it.tamano, it.varios, it.datos.datos()) } }.getOrDefault(emptyList())
+        romm = runCatching { Ajustes.json.decodeFromString<List<RommGuardado>>(archivoRomm.readText()).map { JuegoRomm(it.id, it.consola, it.archivo, it.titulo, it.tamano, it.varios, it.datos.datos(), it.carpeta, it.codigo) } }.getOrDefault(emptyList())
     }
 
     /** La última biblioteca encontrada, para enseñarla al momento al encender. */
@@ -104,7 +113,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         guardado = ambito.launch {
             delay(800)
             val copia = fichas.toMap()
-            withContext(Dispatchers.IO) { escribir(archivoDatos, Ajustes.json.encodeToString(copia.mapValues { it.value.guardada() })) }
+            withContext(Dispatchers.IO) { runCatching { escribir(archivoDatos, Ajustes.json.encodeToString(copia.mapValues { it.value.guardada() })) } }
         }
     }
 
@@ -123,7 +132,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     private var porArchivo: Map<String, JuegoRomm> = emptyMap()
         get() {
             if (indexado !== romm) {
-                field = romm.associateBy { it.consola + ":" + (if (it.varios) it.archivo else it.archivo.substringBeforeLast('.')).lowercase() }
+                field = buildMap { romm.forEach { r -> r.nombres.forEach { putIfAbsent(r.consola + ":" + it, r) } } }
                 indexado = romm
             }
             return field
@@ -132,8 +141,10 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
 
     /** Los juegos de RomM que no están en la consola, como un juego más. */
     fun remotos(locales: List<Juego>): List<Juego> {
-        val tengo = locales.mapNotNull { deRomm(it)?.id }.toSet()
-        return romm.filter { it.id !in tengo }.map { Juego(Escaner.identificador(it.consola, it.archivo), it.titulo, it.consola, it.archivo, remoto = it) }
+        val tengo = locales.mapNotNullTo(HashSet()) { deRomm(it)?.id }
+        // El servidor puede tener el mismo archivo en dos plataformas que aquí son una sola consola.
+        val vistos = locales.mapTo(HashSet()) { it.id }
+        return romm.filter { it.id !in tengo }.map { Juego(Escaner.identificador(it.consola, it.archivo), it.titulo, it.consola, it.archivo, remoto = it) }.filter { vistos.add(it.id) }
     }
 
     /** Trae el catálogo entero. Devuelve cuántos juegos hay. */
@@ -148,7 +159,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
                     withContext(Dispatchers.Main) { actividad = "RomM: ${p.nombre} (${i + 1} de ${plataformas.size})" }
                     servidor.juegos(p)
                 }.also { todos ->
-                    escribir(archivoRomm, Ajustes.json.encodeToString(todos.map { RommGuardado(it.id, it.consola, it.archivo, it.titulo, it.tamano, it.varios, it.datos.guardada()) }))
+                    escribir(archivoRomm, Ajustes.json.encodeToString(todos.map { RommGuardado(it.id, it.consola, it.archivo, it.titulo, it.tamano, it.varios, it.datos.guardada(), it.carpeta, it.codigo) }))
                 }
             }
             romm = nuevos
@@ -191,7 +202,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
             var nuevas = 0
             val rotas = HashMap<String, String>()
             try {
-                val faltan = withContext(Dispatchers.IO) { juegos.filter { it.remoto == null && fichas[it.id] == null && Caratulas.local(it, Imagen.PORTADA) == null } }
+                val faltan = withContext(Dispatchers.IO) { juegos.filter { it.remoto == null && fichas[it.id].let { d -> d == null || d.copy(logros = null).vacio } && Caratulas.local(it, Imagen.PORTADA) == null } }
                 faltan.forEachIndexed { i, j ->
                     actividad = "Carátulas: ${i + 1} de ${faltan.size}"
                     val servidor = deRomm(j)?.datos
@@ -205,7 +216,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
                         d = d?.con(r.getOrNull()) ?: r.getOrNull()
                         if (d?.portada != null && d.resumen != null) break
                     }
-                    d?.takeUnless { it.vacio }?.let { poner(j, guardarImagenes(j, it)); nuevas++ }
+                    d?.takeUnless { it.vacio }?.let { hallada -> poner(j, withContext(Dispatchers.IO) { guardarImagenes(j, hallada) }.con(fichas[j.id])); nuevas++ }
                 }
             } finally {
                 actividad = null
@@ -243,13 +254,16 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
             return runCatching {
                 val r = Red.exigir(url, espera = 30_000)
                 f.parentFile?.mkdirs()
-                if (sustituir) f.parentFile?.listFiles()?.filter { it.name.startsWith(j.nombreArchivo + ".") }?.forEach { it.delete() }
+                if (sustituir) f.parentFile?.listFiles()?.filter { esSuya(it.name, j.nombreArchivo) }?.forEach { it.delete() }
                 f.writeBytes(r.cuerpo)
                 f.absolutePath
-            }.getOrDefault(url)
+            }.getOrDefault(url.takeUnless { "password" in it })
         }
         return d.copy(portada = bajar(d.portada, Imagen.PORTADA), fondo = bajar(d.fondo, Imagen.FONDO))
     }
+
+    /** Imagen de ese juego y no de otro que empieza igual: "Super Smash Bros" y "Super Smash Bros. Melee". */
+    private fun esSuya(archivo: String, nombre: String) = archivo.startsWith("$nombre.") && Regex("""(\d+\.)?(png|jpe?g|webp)""").matches(archivo.removePrefix("$nombre."))
 
     fun nombre(fuente: String) = nombres[fuente] ?: fuente
 

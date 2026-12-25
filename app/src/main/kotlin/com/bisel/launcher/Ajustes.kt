@@ -62,9 +62,18 @@ data class Registro(val ultima: Long, val minutos: Int)
 @Serializable
 data class Perfil(val rendimiento: Int? = null, val ventilador: Int? = null)
 
-/** Qué archivos son la partida de un juego y en qué punto coincidió con RomM por última vez. */
+/** La partida de un juego y en qué punto coincidió con RomM por última vez. */
 @Serializable
-data class Partida(val emulador: String, val raiz: String, val unidades: Set<String>, val subida: String? = null, val vista: Long = 0)
+data class Partida(
+    val emulador: String,
+    /** Cómo se llama el juego en las carpetas del emulador. */
+    val codigo: String,
+    /** RetroArch y parecidos: la carpeta en la que está, cuando hay varias con el mismo nombre. */
+    val carpeta: String? = null,
+    val subida: String? = null, val vista: Long = 0,
+    /** Ha cambiado aquí y en el servidor: tiene que elegir el usuario. */
+    val conflicto: Boolean = false
+)
 
 @Serializable
 data class EquipoGuardado(val nombre: String, val ps5: Boolean, val direccion: String, val mac: String = "") {
@@ -83,7 +92,38 @@ data class Compartidos(
     val historial: Map<String, Registro> = emptyMap(),
     val titulos: Map<String, String> = emptyMap(),
     val ocultos: Set<String> = emptySet()
-)
+) {
+    companion object {
+        /** Mezcla a tres: lo que cada lado ha añadido o quitado desde la última vez que coincidieron. */
+        fun mezclar(base: Compartidos, aqui: Compartidos, alli: Compartidos): Compartidos {
+            fun conjunto(b: Set<String>, x: Set<String>, y: Set<String>) = (x + y) - (b - x) - (b - y)
+            val titulos = (aqui.titulos.keys + alli.titulos.keys).mapNotNull { k ->
+                val b = base.titulos[k]; val x = aqui.titulos[k]; val y = alli.titulos[k]
+                (if (x != b) x else y)?.let { k to it }
+            }.toMap()
+            val historial = (aqui.historial.keys + alli.historial.keys).associateWith { k ->
+                val b = base.historial[k]?.minutos ?: 0
+                val x = aqui.historial[k]; val y = alli.historial[k]
+                // Sin un punto en común, dos registros iguales son el mismo y no dos partidas distintas.
+                if (k !in base.historial && x == y) x!! else Registro(maxOf(x?.ultima ?: 0, y?.ultima ?: 0), b + maxOf(0, (x?.minutos ?: b) - b) + maxOf(0, (y?.minutos ?: b) - b))
+            }
+            return Compartidos(conjunto(base.favoritos, aqui.favoritos, alli.favoritos), historial, titulos, conjunto(base.ocultos, aqui.ocultos, alli.ocultos))
+        }
+    }
+}
+
+/** Un archivo de ajustes o de estilo. Lleva escrito lo que es, para no confundir uno con otro. */
+@Serializable
+data class ArchivoBisel(val bisel: String, val consola: String = "", val ajustes: Ajustes) {
+    fun texto(): String = Ajustes.json.encodeToString(this)
+
+    companion object {
+        const val AJUSTES = "ajustes"
+        const val ESTILO = "estilo"
+
+        fun leer(texto: String, tipo: String): ArchivoBisel? = runCatching { Ajustes.json.decodeFromString<ArchivoBisel>(texto) }.getOrNull()?.takeIf { it.bisel == tipo }
+    }
+}
 
 /** Todo lo que el usuario puede cambiar, más favoritos e historial. Cero en filas o columnas es automático. */
 @Serializable
@@ -153,8 +193,10 @@ data class Ajustes(
 ) {
     val compartidos get() = Compartidos(favoritos, historial, titulos, ocultos)
 
-    /** Se queda con lo más reciente de cada juego; los favoritos y títulos llegan ya decididos. */
     fun conCompartidos(c: Compartidos) = copy(favoritos = c.favoritos, historial = c.historial, titulos = c.titulos, ocultos = c.ocultos)
+
+    /** Ajustes que vienen de otra consola: lo que solo vale allí se queda fuera. */
+    fun deOtraConsola() = copy(partidas = emptyMap(), carpetaPartidas = emptyMap(), instaladas = emptyMap(), raices = emptyList())
 
     /** El aspecto, sin nada personal, para guardarlo o pasárselo a alguien. */
     fun soloAspecto() = Ajustes(
@@ -167,7 +209,8 @@ data class Ajustes(
     fun conAspecto(a: Ajustes) = copy(
         tema = a.tema, oscuro = a.oscuro, acento = a.acento, fondo = a.fondo, esquinas = a.esquinas, letra = a.letra.coerceIn(LETRA), ritmo = a.ritmo, pistas = a.pistas, reloj = a.reloj, bateria = a.bateria,
         columnasJuegos = a.columnasJuegos.coerceIn(0, 10), filasJuegos = a.filasJuegos.coerceIn(0, 10), columnasConsolas = a.columnasConsolas.coerceIn(0, 10), filasConsolas = a.filasConsolas.coerceIn(0, 10),
-        desplazamiento = a.desplazamiento, forma = a.forma, titulosVisibles = a.titulosVisibles, rejillaConsola = a.rejillaConsola, ocultas = a.ocultas, ordenCategorias = a.ordenCategorias,
+        desplazamiento = a.desplazamiento, forma = a.forma, titulosVisibles = a.titulosVisibles,
+        rejillaConsola = a.rejillaConsola.filterValues { it.size == 2 }.mapValues { r -> r.value.map { it.coerceIn(0, 10) } }, ocultas = a.ocultas, ordenCategorias = a.ordenCategorias,
         ordenJuegos = a.ordenJuegos, pestanasOcultas = a.pestanasOcultas
     )
 
@@ -182,12 +225,17 @@ data class Ajustes(
 
 class Almacen(contexto: Context) {
     private val prefs = contexto.getSharedPreferences("bisel", Context.MODE_PRIVATE)
+    /** No entra en las copias de Android: así se nota que los ajustes han llegado de otra consola. */
+    private val aparte = contexto.getSharedPreferences("consola", Context.MODE_PRIVATE)
+
+    /** Identifica esta consola en los archivos de ajustes. */
+    val consola: String by lazy { aparte.getString("id", null) ?: java.util.UUID.randomUUID().toString().also { aparte.edit().putString("id", it).apply() } }
 
     fun leer(): Ajustes = prefs.getString("ajustes", null)?.let { t ->
         runCatching { Ajustes.leer(t) }.onFailure { prefs.edit().putString("ajustes_rotos", t).apply() }.getOrNull()
-    } ?: Ajustes()
+    }?.let { if (prefs.getString("consola", consola) == consola) it else it.deOtraConsola() } ?: Ajustes()
 
-    fun guardar(a: Ajustes) = prefs.edit().putString("ajustes", a.texto()).apply()
+    fun guardar(a: Ajustes) = prefs.edit().putString("ajustes", a.texto()).putString("consola", consola).apply()
 
     /** Número de encendido de la consola en el que ya se vio el vídeo de bienvenida. */
     var arranque: Int

@@ -145,5 +145,5 @@ object Escaner {
 
     private fun esIgnorada(f: File) = f.name.startsWith(".") || Consolas.normalizar(f.name) in ignoradas || f.name.lowercase() in ignoradas
 
-    private fun hijos(f: File): List<File> = f.listFiles()?.filterNot { it.name.startsWith(".") }?.sortedBy { it.name.lowercase() } ?: emptyList()
+    private fun hijos(f: File): List<File> = f.listFiles()?.filterNot { it.name.startsWith(".") || it.name.endsWith(Zip.TEMPORAL) || it.name.endsWith(".bisel.zip") }?.sortedBy { it.name.lowercase() } ?: emptyList()
 }

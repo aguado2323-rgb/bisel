@@ -81,8 +81,8 @@ adb shell "printf 99 > /sdcard/PSP/SAVEDATA/ULES00001DATA/DATA.BIN"
 tecla $ABAJO $ABAJO; foto 24-ficha-mas; tecla $A; foto 25-partida 3
 tecla $A; sleep 5; foto 26-partida-traida 1
 anota "Partida tras traerla: $(adb shell cat /sdcard/PSP/SAVEDATA/ULES00001DATA/DATA.BIN) (1 es correcto)"
-anota "Copias locales: $(adb shell 'ls /sdcard/Bisel/partidas/psp/Orbita/' | tr '\n' ' ')"
-tecla $B; tecla $DER; foto 27-ficha-opciones; tecla $A; foto 28-menu-juego
+anota "Copias locales: $(adb shell 'ls /sdcard/Bisel/partidas/psp/Orbita/ppsspp/' | tr '\n' ' ')"
+tecla $B; tecla $DER $DER; foto 27-ficha-opciones; tecla $A; foto 28-menu-juego
 tecla $B $B $B $B
 # Descarga desde RomM
 tecla $DER $DER $DER $DER $DER $DER $DER $DER; foto 29-inicio-gba; tecla $A; foto 30-carpeta-gba 2

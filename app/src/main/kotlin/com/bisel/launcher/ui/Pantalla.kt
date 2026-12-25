@@ -164,7 +164,9 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
                 principal != ajustes.intercambiar -> Arriba(estado, sistema, estado.vista)
                 else -> Abajo(estado, sistema, ancha, estado.vista)
             }
-            if (!estado.video && (principal || !estado.doble)) Aviso(estado)
+            // Con dos pantallas, el aviso sale donde están las listas; si se está jugando, en la que queda libre.
+            val aqui = if (!estado.doble) principal else if (sesion != null) sesion.pantalla != pantalla else principal == ajustes.intercambiar
+            if (!estado.video && aqui) Aviso(estado)
         }
     }
 }
@@ -173,7 +175,7 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
 private fun BoxScope.Aviso(estado: Estado) {
     val c = LocalColores.current
     estado.aviso?.let {
-        Box(Modifier.align(Alignment.TopCenter).padding(top = 14.dp).widthIn(max = 600.dp).background(c.fg, esquina(12)).padding(horizontal = 18.dp, vertical = 11.dp)) {
+        Box(Modifier.align(if (estado.doble) Alignment.BottomCenter else Alignment.TopCenter).padding(vertical = if (estado.doble) 50.dp else 14.dp).widthIn(max = 600.dp).background(c.fg, esquina(12)).padding(horizontal = 18.dp, vertical = 11.dp)) {
             Texto(it, 16f, color = c.on, peso = 600, lineas = 3)
         }
     }

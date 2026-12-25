@@ -35,8 +35,8 @@ object Emuladores {
             origenes = (o["origenes"] as? JsonObject)?.mapValues { (_, v) -> origen(v as JsonObject) } ?: emptyMap(),
             partidas = (o["partidas"] as? JsonObject)?.let { p ->
                 ReglaPartidas(
-                    p.lista("rutas"), if (p.texto("modo") == "archivo") ReglaPartidas.Modo.ARCHIVO else ReglaPartidas.Modo.CARPETA,
-                    p.entero("nivel") ?: 1, p.lista("extensiones").toSet()
+                    p.lista("rutas"), p.texto("cola") ?: "", if (p.texto("modo") == "archivo") ReglaPartidas.Modo.ARCHIVO else ReglaPartidas.Modo.CARPETA,
+                    p.entero("perfil") ?: 0, p.lista("carpetas"), p.texto("codigo")?.let { Codigo.valueOf(it.uppercase()) }, p.si("comun"), p.lista("extensiones").toSet()
                 )
             },
             tarjetaComun = o.si("tarjetaComun")
@@ -48,7 +48,7 @@ object Emuladores {
         (Json.parseToJsonElement(json).jsonObject["apps"] as? JsonObject)?.mapValues { (_, v) -> origen(v as JsonObject) } ?: emptyMap()
 
     private fun origen(o: JsonObject) = Origen(
-        o.texto("url")!!, Origen.Tipo.valueOf((o.texto("tipo") ?: "github").uppercase()), o.texto("apk"), o.texto("titulo"), o.si("preliminares")
+        o.texto("url")!!, Origen.Tipo.valueOf((o.texto("tipo") ?: "github").uppercase()), o.texto("apk"), o.texto("titulo"), o.si("preliminares"), o.texto("version")
     )
 
     fun coincide(patron: String, paquete: String): Boolean =

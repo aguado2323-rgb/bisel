@@ -109,6 +109,11 @@ class FasesTest {
         assertTrue(nueva("abcdef1", "nightly", fecha = 5000))
         assertFalse(nueva("abcdef1", "nightly", fecha = 500))
         assertFalse(nueva("28035.9f1e2d3", "9f1e2d3", fecha = 5000))
+        assertTrue(nueva("12.18.19-rc.5", "v12.18.19-rc.6"))
+        assertFalse(nueva("12.18.19-rc.6", "v12.18.19-rc.6"))
+        assertFalse(nueva("0.2.2.1", "v0.2.2.1-1"))
+        assertTrue(nueva("0.2.2.1", "v0.2.2.1-2", anterior = "v0.2.2.1-1@1000", fecha = 2000))
+        assertFalse(nueva("0.2.2.1", "v0.2.2.1-1", anterior = "v0.2.2.1-2@2000", fecha = 1000))
     }
 
     @Test
@@ -129,54 +134,177 @@ class FasesTest {
         assertEquals(Origen.Tipo.OBTAINIUM, l[1].origen.tipo)
     }
 
+    private val reglas = Emuladores.leer(catalogo).associate { it.id to it.partidas }
+    private fun escribir(r: File, ruta: String, texto: String, hace: Long = 0) = File(r, ruta).apply { parentFile.mkdirs(); writeText(texto); setLastModified(1_790_000_000_000L - hace * 1000) }
+
+    /** Las dos formas de llegar a una carpeta tienen que comportarse igual. */
+    private fun accesos() = listOf(
+        "directo" to AccesoDirecto,
+        "órdenes" to AccesoPorOrdenes(carpeta()) { g -> ProcessBuilder("sh", "-c", g).redirectErrorStream(true).start().let { p -> p.inputStream.bufferedReader().readText().also { p.waitFor() } } }
+    )
+
+    /** Lo que hace la app: leer, elegir y empaquetar la partida de un juego. */
+    private fun subir(a: Acceso, r: File, regla: ReglaPartidas, codigo: String): PaquetePartida {
+        val m = a.listar(r.path)
+        val us = Partidas.elegir(Partidas.unidades(m.keys, regla, codigo), m, regla)
+        val copia = carpeta()
+        a.traer(r.path, us.map { it.entera }, copia)
+        return PaquetePartida.leer(Partidas.empaquetar(copia, us, regla, "x", codigo).zip())
+    }
+
+    private fun bajar(a: Acceso, r: File, regla: ReglaPartidas, p: PaquetePartida) {
+        val m = a.listar(r.path)
+        val us = Partidas.elegir(Partidas.unidades(m.keys, regla, p.codigo), m, regla)
+        val nuevo = carpeta()
+        Partidas.colocar(p, regla, m, us).forEach { (ruta, b) -> File(nuevo, ruta).apply { parentFile.mkdirs(); writeBytes(b) } }
+        a.sustituir(r.path, us.map { it.entera }, nuevo)
+    }
+
+    private fun contenido(r: File) = r.walkTopDown().filter { it.isFile }.associate { it.path.removePrefix(r.path + "/") to it.readText() }.toSortedMap().toMap()
+
     @Test
-    fun partidasPorCarpeta() {
-        val r = carpeta()
-        File(r, "ULES1/datos.bin").apply { parentFile.mkdirs(); writeText("uno") }
-        File(r, "ULES2/datos.bin").apply { parentFile.mkdirs(); writeText("dos") }
-        val regla = ReglaPartidas(listOf("PSP/SAVEDATA"))
-        val antes = Partidas.foto(r)
-        assertTrue(Partidas.cambiadas(r, antes, regla, "x").isEmpty())
-        File(r, "ULES2/datos.bin").writeText("cambiado")
-        File(r, "ULES2/nuevo.bin").writeText("n")
-        assertEquals(setOf("ULES2"), Partidas.cambiadas(r, antes, regla, "x"))
-        val zip = Partidas.empaquetar(r, setOf("ULES2"))
-        assertTrue(zip.contentEquals(Partidas.empaquetar(r, setOf("ULES2"))))
-        val huella = Partidas.huella(r, setOf("ULES2"))
-        File(r, "ULES2/datos.bin").writeText("estropeado")
-        assertTrue(huella != Partidas.huella(r, setOf("ULES2")))
-        Partidas.desempaquetar(zip, r)
-        assertEquals(huella, Partidas.huella(r, setOf("ULES2")))
-        assertEquals("uno", File(r, "ULES1/datos.bin").readText())
+    fun codigosDeJuego() {
+        assertEquals("0100ABCD12340000", Partidas.codigo(Codigo.SWITCH, "Juego [0100abcd12340000][v0]"))
+        assertEquals("0100ABCD12340000", Partidas.codigo(Codigo.SWITCH, "0100ABCD12340800"))
+        assertEquals("0100ABCD12340000", Partidas.codigo(Codigo.SWITCH, "0100ABCD12341001"))
+        assertNull(Partidas.codigo(Codigo.SWITCH, "Juego (2017)"))
+        assertEquals("00033500", Partidas.codigo(Codigo.N3DS, "0004000000033500"))
+        assertEquals("0011C400", Partidas.codigo(Codigo.N3DS, "00040000/0011c400"))
+        assertEquals("ULES00151", Partidas.codigo(Codigo.SONY, "ULES-00151"))
+        assertEquals("BLES01234", Partidas.codigo(Codigo.SONY, "BLES01234-[Juego]"))
+        assertNull(Partidas.codigo(Codigo.SONY, "FIFA 14"))
     }
 
     @Test
-    fun partidasPorNombre() {
+    fun todasLasRanurasDePspYSoloLasSuyas() = accesos().forEach { (n, a) ->
+        val regla = reglas["ppsspp"]!!
+        val r = carpeta(); val otra = carpeta()
+        escribir(r, "ULES00001SLOT0/D.BIN", "cero"); escribir(r, "ULES00002X/D.BIN", "ajena")
+        val antes = a.listar(r.path)
+        escribir(r, "ULES00001SLOT1/D.BIN", "uno"); escribir(r, "ULES00001SLOT1/ICON0.PNG", "i")
+        assertEquals("ULES00001", Partidas.aprender(Partidas.cambiados(antes, a.listar(r.path)), regla), n)
+        val p = subir(a, r, regla, "ULES00001")
+        assertEquals(setOf("perfil/ULES00001SLOT0/D.BIN", "perfil/ULES00001SLOT1/D.BIN", "perfil/ULES00001SLOT1/ICON0.PNG"), p.archivos.keys, n)
+        // En la otra consola ya había una partida de este juego y otra de otro.
+        escribir(otra, "ULES00001SLOT0/D.BIN", "vieja"); escribir(otra, "ULES00001SLOT0/SOBRA.BIN", "s"); escribir(otra, "ULES00002X/D.BIN", "suya")
+        bajar(a, otra, regla, p)
+        assertEquals(mapOf("ULES00001SLOT0/D.BIN" to "cero", "ULES00001SLOT1/D.BIN" to "uno", "ULES00001SLOT1/ICON0.PNG" to "i", "ULES00002X/D.BIN" to "suya"), contenido(otra), n)
+        assertEquals(p.huella, subir(a, otra, regla, "ULES00001").huella, n)
+        assertTrue(otra.list()!!.none { it.startsWith(".bisel") }, n)
+    }
+
+    @Test
+    fun siCambianVariosJuegosNoSeAdivina() {
+        val regla = reglas["ppsspp"]!!
+        assertNull(Partidas.aprender(listOf("ULES00001A/x", "ULES00002B/x"), regla))
+        assertNull(Partidas.aprender(listOf("SYSTEM/ppsspp.ini"), regla))
+        assertEquals("ULES00002", Partidas.aprender(listOf("ULES00002A/x", "ULES00002B/x", "raro/x"), regla))
+    }
+
+    @Test
+    fun switchEntreUsuariosDistintos() = accesos().forEach { (n, a) ->
+        val regla = reglas["eden"]!!
+        val z = "0".repeat(16); val odin = "A".repeat(32); val thor = "B".repeat(32); val j = "0100ABCD12340000"; val otro = "0100FFFF00000000"
+        val r = carpeta(); val t = carpeta()
+        escribir(r, "$z/$odin/$j/save.dat", "odin"); escribir(r, "$z/${"0".repeat(32)}/$j/comun.dat", "c"); escribir(r, "$z/$odin/$otro/save.dat", "no")
+        val p = subir(a, r, regla, j)
+        assertEquals(setOf("perfil/$j/save.dat", "comun/$j/comun.dat"), p.archivos.keys, n)
+        // Sin perfil en la otra consola no se inventa uno.
+        assertTrue(runCatching { bajar(a, t, regla, p) }.exceptionOrNull()?.message?.startsWith("Abre el juego una vez") == true, n)
+        escribir(t, "$z/$thor/$otro/save.dat", "otro de la thor"); escribir(t, "$z/$thor/$j/save.dat", "vieja")
+        bajar(a, t, regla, p)
+        assertEquals(mapOf("$z/$thor/$otro/save.dat" to "otro de la thor", "$z/$thor/$j/save.dat" to "odin", "$z/${"0".repeat(32)}/$j/comun.dat" to "c"), contenido(t).toMap(), n)
+    }
+
+    @Test
+    fun peanutsYTresDs() = accesos().forEach { (n, a) ->
+        val pea = reglas["peanuts"]!!
         val r = carpeta()
-        val regla = ReglaPartidas(listOf("{rom}"), ReglaPartidas.Modo.ARCHIVO, extensiones = setOf("sav"))
-        File(r, "Kites.sav").writeText("k"); File(r, "Kites.nds").writeText("rom"); File(r, "Otro.sav").writeText("o")
-        assertEquals(setOf("Kites.sav"), Partidas.propias(r, regla, "Kites"))
-        assertEquals(setOf("Kites.sav"), Partidas.cambiadas(r, emptyMap(), regla, "Kites"))
+        escribir(r, "0100ABCD12340000/a", "1"); escribir(r, "0100ABCD12340000_device/b", "2"); escribir(r, "0100ABCD12340000.work/a", "x"); escribir(r, "0100FFFF00000000/a", "y")
+        assertEquals(setOf("perfil/0100ABCD12340000/a", "perfil/0100ABCD12340000_device/b"), subir(a, r, pea, "0100ABCD12340000").archivos.keys, n)
+        val tres = reglas["azahar"]!!
+        val u = "${"0".repeat(32)}/${"0".repeat(32)}"; val v = "${"1".repeat(32)}/${"2".repeat(32)}"
+        val d = carpeta(); val o = carpeta()
+        escribir(d, "$u/title/00040000/00033500/data/00000001/main", "zelda"); escribir(d, "$u/extdata/00000000/00000335/user/x", "ext"); escribir(d, "$u/title/00040000/0011c400/data/00000001/main", "otro")
+        val p = subir(a, d, tres, "00033500")
+        assertEquals(setOf("perfil/title/00040000/00033500/data/00000001/main", "perfil/extdata/00000000/00000335/user/x"), p.archivos.keys, n)
+        escribir(o, "$v/title/00040000/0011c400/data/00000001/main", "suyo")
+        bajar(a, o, tres, p)
+        assertEquals("zelda", File(o, "$v/title/00040000/00033500/data/00000001/main").readText(), n)
+        assertEquals("suyo", File(o, "$v/title/00040000/0011c400/data/00000001/main").readText(), n)
+        assertEquals("00033500", Partidas.aprender(listOf("$u/title/00040000/00033500/data/00000001/main", "$u/extdata/00000000/00000335/user/x"), tres))
+    }
+
+    @Test
+    fun partidasPorNombre() = accesos().forEach { (n, a) ->
+        val regla = reglas["retroarch"]!!
+        val r = carpeta(); val o = carpeta()
+        escribir(r, "Snes9x/Kong (USA).srm", "snes", 100); escribir(r, "Gambatte/Kong (USA).srm", "gbc", 5); escribir(r, "Snes9x/Otro.srm", "o")
+        val us = Partidas.unidades(a.listar(r.path).keys, regla, "Kong (USA)")
+        assertEquals(setOf("Snes9x", "Gambatte"), us.map { it.perfil }.toSet(), n)
+        assertEquals(mapOf("perfil/Kong (USA).srm" to "gbc"), subir(a, r, regla, "Kong (USA)").archivos.mapValues { it.value.toString(Charsets.UTF_8) }, n)
+        bajar(a, o, regla, subir(a, r, regla, "Kong (USA)"))
+        assertEquals(mapOf("Gambatte/Kong (USA).srm" to "gbc"), contenido(o), n)
     }
 
     @Test
     fun unPaqueteTramposoNoEscribeNada() {
-        fun zip(vararg nombres: String) = ByteArrayOutputStream().also { s -> ZipOutputStream(s).use { z -> nombres.forEach { z.putNextEntry(ZipEntry(it)); z.write(1); z.closeEntry() } } }.toByteArray()
-        val r = carpeta()
-        listOf(zip("bien.bin", "../fuera.bin"), zip("/etc/x"), "no soy un zip".toByteArray()).forEach { malo ->
-            assertTrue(runCatching { Partidas.desempaquetar(malo, File(r, "d")) }.isFailure)
+        fun zip(vararg nombres: String) = ByteArrayOutputStream().also { s -> ZipOutputStream(s).use { z -> nombres.forEach { z.putNextEntry(ZipEntry(it)); z.write("{\"codigo\":\"ULES00001\"}".toByteArray()); z.closeEntry() } } }.toByteArray()
+        listOf(zip(".bisel.json", "perfil/ULES00001/x", "../fuera.bin"), zip(".bisel.json", "/etc/x"), zip("sin/ficha"), zip(".bisel.json"), "no soy un zip".toByteArray()).forEach { malo -> assertTrue(runCatching { PaquetePartida.leer(malo) }.isFailure) }
+        // Bien formado, pero quiere escribir en la partida de otro juego o fuera de las partidas.
+        val regla = reglas["ppsspp"]!!
+        listOf("perfil/ULES00002/x", "perfil/SYSTEM/x", "comun/ULES00001/x", "ULES00001/x").forEach { ruta ->
+            assertTrue(runCatching { Partidas.colocar(PaquetePartida.leer(zip(".bisel.json", ruta)), regla, emptyMap(), emptySet()) }.isFailure, ruta)
         }
-        assertFalse(File(r, "d/bien.bin").exists())
-        assertFalse(File(r, "fuera.bin").exists())
+        assertEquals(setOf("ULES00001A/x"), Partidas.colocar(PaquetePartida.leer(zip(".bisel.json", "perfil/ULES00001A/x")), regla, emptyMap(), emptySet()).keys)
+    }
+
+    @Test
+    fun siAlgoFallaQuedaComoEstaba() = accesos().forEach { (n, a) ->
+        val r = carpeta(); val nuevo = carpeta()
+        escribir(r, "ULES00001A/D", "mia"); escribir(r, "ULES00001A/E", "tambien"); escribir(r, "tapon", "un archivo donde haría falta una carpeta")
+        escribir(nuevo, "ULES00001A/D", "nueva"); escribir(nuevo, "tapon/x", "imposible")
+        val antes = contenido(r)
+        assertTrue(runCatching { a.sustituir(r.path, listOf("ULES00001A"), nuevo) }.isFailure, n)
+        assertEquals(antes, contenido(r), n)
+        // Un corte con lo viejo apartado: al volver a mirar, regresa a su sitio.
+        File(r, Acceso.VIEJA).mkdirs(); File(r, "ULES00001A").renameTo(File(r, Acceso.VIEJA + "/ULES00001A")); escribir(r, Acceso.NUEVA + "/x", "a medias")
+        a.listar(r.path)
+        assertEquals(antes, contenido(r), n)
+    }
+
+    @Test
+    fun carpetaElegidaAMano() {
+        val r = carpeta(); File(r, "MiPsp/PSP/SAVEDATA").mkdirs()
+        val regla = reglas["ppsspp"]!!
+        val buena = File(r, "MiPsp/PSP/SAVEDATA")
+        listOf(r, File(r, "MiPsp"), File(r, "MiPsp/PSP"), buena).forEach { assertEquals(buena.path, Partidas.buscarRaiz(it, regla)?.path, it.path) }
+        assertNull(Partidas.buscarRaiz(carpeta(), regla))
     }
 
     @Test
     fun copiasQueSeRenuevan() {
-        val r = carpeta(); File(r, "A").writeText("1")
+        val p = PaquetePartida("e", "c", "", mapOf("perfil/a" to byteArrayOf(1)))
         val c = File(carpeta(), "copias")
-        repeat(8) { Partidas.copiar(r, listOf("A"), c, 5, 1_000_000L + it) }
+        repeat(8) { Partidas.copiar(p, c, 5, 1_000_000L + it) }
         assertEquals(listOf("1000003.zip", "1000004.zip", "1000005.zip", "1000006.zip", "1000007.zip"), c.list()!!.sorted())
-        assertNull(Partidas.copiar(r, listOf("no existe"), c))
+        assertEquals(p.huella, PaquetePartida.leer(File(c, "1000007.zip").readBytes()).huella)
+    }
+
+    @Test
+    fun paquetesDeVariosDiscos() {
+        val c = carpeta()
+        val z = File(c, "Juego.bisel.zip")
+        fun zip(vararg n: String) = ZipOutputStream(z.outputStream()).use { s -> n.forEach { s.putNextEntry(ZipEntry(it)); s.write(it.toByteArray()); s.closeEntry() } }
+        zip("Juego (Disc 1).chd", "Juego (Disc 2).chd")
+        Zip.extraer(z, File(c, "psx/Juego"))
+        assertEquals(2, File(c, "psx/Juego").list()!!.size)
+        zip("bien", "../mal")
+        assertTrue(runCatching { Zip.extraer(z, File(c, "psx/Otro")) }.isFailure)
+        assertFalse(File(c, "psx/Otro").exists() || File(c, "psx/mal").exists() || File(c, "psx/Otro" + Zip.TEMPORAL).exists())
+        // Lo que está a medias no aparece como juego.
+        File(c, "psx/Tercero.bisel-tmp").mkdirs(); File(c, "psx/Tercero.bisel-tmp/x.chd").writeText(""); z.copyTo(File(c, "psx/Juego.bisel.zip"))
+        assertEquals(1, Escaner.escanear(listOf(c)).size)
     }
 
     @Test
@@ -228,7 +356,7 @@ class FasesTest {
         val conocidas = Consolas.todas.map { it.id }.toSet()
         emus.forEach { e -> e.consolas.forEach { assertTrue(it in conocidas, "${e.id}: $it") } }
         assertEquals(emus.size, emus.map { it.id }.toSet().size)
-        assertEquals(5, emus.first { it.id == "azahar" }.partidas?.nivel)
+        assertEquals(2, emus.first { it.id == "azahar" }.partidas?.perfil)
         assertEquals(Origen.Tipo.RELEASE_JSON, emus.first { it.id == "eden" }.origenes["dev.eden.eden_nightly"]?.tipo)
         assertTrue(Emuladores.leerApps(catalogo).containsKey("com.limelight"))
     }

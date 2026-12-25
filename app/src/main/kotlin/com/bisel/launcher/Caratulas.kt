@@ -1,6 +1,9 @@
 package com.bisel.launcher
 
 import android.os.Environment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import com.bisel.nucleo.Consolas
 import com.bisel.nucleo.Datos
 import com.bisel.nucleo.Juego
@@ -17,6 +20,12 @@ enum class Imagen { PORTADA, FONDO }
 object Caratulas {
     private val extensiones = listOf("png", "jpg", "webp", "jpeg")
     private val fallidas = ConcurrentHashMap.newKeySet<String>()
+
+    /** Cambia cuando merece la pena volver a pedir las imágenes que fallaron. */
+    var vuelta by mutableIntStateOf(0)
+        private set
+
+    fun reintentar() { if (fallidas.isNotEmpty()) { fallidas.clear(); vuelta++ } }
 
     private val carpetas = mapOf(
         Imagen.PORTADA to listOf("covers", "cover", "boxart", "box2d", "box2dfront", "images", "miximages"),

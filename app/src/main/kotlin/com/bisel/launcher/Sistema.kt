@@ -62,9 +62,13 @@ class Sistema(private val contexto: Context) {
 
     fun consolasDentro(carpeta: File): Int = carpeta.listFiles()?.count { it.isDirectory && Consolas.porCarpeta(it.name) != null } ?: 0
 
-    fun lanzar(instalado: Instalado, juego: Juego, pantalla: Int): Result<Unit> = runCatching {
+    /**
+     * Abre el juego en esa pantalla. Con [seguir], la misma orden sin limpiar la tarea: si el emulador sigue
+     * abierto, Android solo lo trae delante; si ya no está, arranca el juego.
+     */
+    fun lanzar(instalado: Instalado, juego: Juego, pantalla: Int, seguir: Boolean = false): Result<Unit> = runCatching {
         val orden = Emuladores.orden(instalado, juego, Environment.getExternalStorageDirectory().absolutePath)
-        val intent = Intent(orden.accion).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val intent = Intent(orden.accion).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or if (seguir) 0 else Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         val actividad = orden.actividad
         if (actividad != null) intent.component = ComponentName(orden.paquete, actividad) else intent.setPackage(orden.paquete)
         orden.extras.forEach { (clave, valor) ->

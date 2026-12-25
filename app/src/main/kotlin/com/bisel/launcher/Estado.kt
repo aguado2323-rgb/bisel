@@ -1,6 +1,7 @@
 package com.bisel.launcher
 
 import android.os.SystemClock
+import android.util.Log
 import android.view.Display
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -23,13 +24,17 @@ import com.bisel.nucleo.Zona
 import com.bisel.samba.Samba
 import java.io.File
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 enum class Pestana(val nombre: String) { JUEGOS("Juegos"), PC("PC y PS5"), APPS("Apps"), BUSCAR("Buscar"), AJUSTES("Ajustes") }
 
@@ -62,6 +67,9 @@ class Escritura(val titulo: String, val explicacion: String, val secreto: Boolea
 
 data class Sesion(val juego: Juego, val pantalla: Int, val inicio: Long)
 
+/** Lo que enseña la página Partida de un juego. Se averigua aparte porque lee el disco y pregunta al servidor. */
+data class InfoPartida(val juego: String, val cargando: Boolean = true, val impedimento: String? = null, val remota: String = "", val copias: List<File> = emptyList())
+
 /**
  * Estado único del launcher. Las dos pantallas leen de aquí y las dos mandan aquí sus teclas, así que
  * da igual cuál tenga el foco.
@@ -93,6 +101,9 @@ class Estado(
     var sesion by mutableStateOf<Sesion?>(null)
         private set
     var aviso by mutableStateOf<String?>(null)
+        private set
+    /** Bisel es la pantalla de inicio de la consola. */
+    var esInicio by mutableStateOf(sistema.esInicio())
         private set
     /** Se está viendo el vídeo de bienvenida. */
     var video by mutableStateOf(false)
@@ -213,6 +224,9 @@ class Estado(
             else -> { teclear(t); if (teclado == 1) teclado = 0 }
         }
     }
+
+    /** El juego sigue abierto en su emulador, o lo estaba la última vez que Bisel lo vio. */
+    fun seguir(j: Juego): Boolean = j.remoto == null && emulador(j)?.let { abiertos[it.paquete] == j.id } == true
 
     fun terminarEscritura() {
         if (vista == Vista.Buscar) { if (encontrados.isNotEmpty()) cursor = Cursor(0, 0); return }
@@ -410,6 +424,7 @@ class Estado(
     private fun verFicha(j: Juego) {
         ir(Vista.Ficha(j.id))
         biblioteca.pedirLogros(j)
+        mirarSiHayOtra(j)
     }
 
     /** Los botones de la última fila de la ficha. */
@@ -418,7 +433,8 @@ class Estado(
             val p = biblioteca.progreso[j.id]
             add((if (p == null) "Logros" else "Logros ${p.conseguidos} de ${p.logros.size}") to { ir(Vista.Logros(j.id)); biblioteca.pedirLogros(j, true, ::avisar) })
         }
-        if (j.remoto == null && biblioteca.cuentas.romm != null) add("Partida" to { ir(Vista.Lista("partida", j.id)); mirarPartida(j) })
+        if (j.remoto == null && biblioteca.cuentas.romm != null) add((if (hayOtraPartida(j)) "Partida: elige" else "Partida") to { ir(Vista.Lista("partida", j.id)); mirarPartida(j) })
+        if (seguir(j)) add("Empezar de nuevo" to { jugar(deNuevo = true) })
         add("Más opciones" to { ir(Vista.Lista("juego", j.id)) })
     }
 
@@ -437,6 +453,7 @@ class Estado(
         val anterior = pila.removeLastOrNull()
         if (vista == Vista.Escribir) escritura = null
         if (anterior != null) { vista = anterior.first; cursor = anterior.second; ficha = anterior.third } else if (vista != Vista.Inicio) raiz(Vista.Inicio)
+        (vista as? Vista.Lista)?.takeIf { it.id == "red" && it.dato != red.first }?.let { leerRed(it.dato) }
     }
 
     fun irAInicio() { sesion = null; if (vista !is Vista.Asistente && !(pila.firstOrNull()?.first is Vista.Asistente)) raiz(Vista.Inicio) }
@@ -491,10 +508,17 @@ class Estado(
 
     // Jugar
 
-    fun jugar() {
+    private var lanzando = false
+
+    /** El último juego abierto con cada emulador, por paquete. Volver a él no lo reinicia. */
+    private var abiertos by mutableStateOf<Map<String, String>>(emptyMap())
+
+    fun jugar(deNuevo: Boolean = false) {
         if (vista == Vista.Escribir) return terminarEscritura()
         (vista as? Vista.Asistente)?.let { return Paginas.siguiente(this, it.paso) }
         val juego = juegoDestacado() ?: juegoFicha ?: return
+        // Desde una lista, lo que no está en la consola se enseña antes de descargarlo.
+        if (juego.remoto != null && vista !is Vista.Ficha) return verFicha(juego)
         juego.remoto?.let { r ->
             val d = descargas.de(r)
             if (d != null && d.fallo == null) descargas.cancelar(d.id) else descargar(juego)
@@ -506,25 +530,40 @@ class Estado(
             avisar("No hay ningún emulador de $consola instalado")
             return
         }
+        if (lanzando) return
+        lanzando = true
         val pantalla = pantallaDe(destino(juego))
         val perfil = ajustes.perfiles[juego.id] ?: ajustes.perfiles["consola:" + juego.consola]
+        val seguir = !deNuevo && seguir(juego)
         ambito.launch {
-            val a = ajustes
-            // La foto de las partidas se hace antes de abrir el juego. Si falla, se juega igual.
-            val guardada = withContext(Dispatchers.IO) {
-                // Aunque no se suba nada, sirve para saber qué archivos son la partida de este juego.
-                val raiz = if (i.emulador.tarjetaComun) null else sincronia.raiz(i, juego, a)?.takeIf { a.partidasSolas || "/Android/data/" !in it }
-                val foto = raiz?.let { r -> runCatching { sincronia.foto(r) }.getOrNull() }
-                val anterior = perfil?.takeIf { Consola.disponible }?.let { Consola.leer().also { _ -> Consola.aplicar(it) } }
-                SesionGuardada(juego.id, pantalla, System.currentTimeMillis(), i.paquete, raiz.takeIf { foto != null }, foto ?: emptyMap(), anterior, raiz == null && i.emulador.partidas != null).also(sincronia::recordar)
-            }
-            sistema.lanzar(i, juego, pantalla).onSuccess {
-                sesion = Sesion(juego, pantalla, guardada.inicio)
-                cambiar { copy(historial = historial + (juego.id to Registro(guardada.inicio, historial[juego.id]?.minutos ?: 0))) }
-            }.onFailure {
-                sincronia.olvidar()
-                guardada.anterior?.let(Consola::aplicar)
-                avisar("${nombre(i)} no ha aceptado el juego: ${it.message ?: "error desconocido"}")
+            val tarda = launch { delay(500); avisar("Preparando ${juego.titulo}") }
+            try {
+                // Si había otro juego abierto, su tiempo y su partida se guardan antes.
+                sincronia.recordada()?.let { cerrar(it) }
+                val a = ajustes
+                // La foto de las partidas se hace antes de abrir el juego. Si falla, se juega igual.
+                val guardada = withContext(Dispatchers.IO) {
+                    val regla = i.emulador.partidas
+                    val raiz = if (regla == null || i.emulador.tarjetaComun) null else runCatching { sincronia.raiz(i, juego, a) }.getOrNull()
+                    val foto = raiz?.let { r -> runCatching { sincronia.foto(r) }.getOrNull() }
+                    val anterior = perfil?.takeIf { Consola.disponible }?.let { Consola.leer().also { _ -> Consola.aplicar(it) } }
+                    SesionGuardada(
+                        juego.id, pantalla, System.currentTimeMillis(), i.paquete, sistema.encendidos(), SystemClock.uptimeMillis(),
+                        raiz, foto, sinCarpeta = raiz == null && regla != null, anterior = anterior
+                    ).also(sincronia::recordar)
+                }
+                sistema.lanzar(i, juego, pantalla, seguir).onSuccess {
+                    sesion = Sesion(juego, pantalla, guardada.inicio)
+                    abiertos = abiertos + (i.paquete to juego.id)
+                    cambiar { copy(historial = historial + (juego.id to Registro(guardada.inicio, historial[juego.id]?.minutos ?: 0))) }
+                }.onFailure {
+                    sincronia.olvidar(guardada)
+                    guardada.anterior?.let(Consola::aplicar)
+                    avisar("${nombre(i)} no ha aceptado el juego: ${it.message ?: "error desconocido"}")
+                }
+            } finally {
+                tarda.cancel()
+                lanzando = false
             }
         }
     }
@@ -533,12 +572,31 @@ class Estado(
         val r = j.remoto ?: return
         if (ajustes.raices.isEmpty()) { avisar("Elige antes la carpeta donde guardas las ROMs"); pedirCarpeta?.invoke(); return }
         descargas.pedir(r, ajustes.raices, ::avisar)
+        bajados[j.id] = r.id
         avisar("Descargando ${j.titulo}")
+    }
+
+    /** Identificador de antes y número de RomM de lo que se ha pedido descargar. */
+    private val bajados = HashMap<String, Int>()
+
+    /** Un juego de varios archivos se reconoce por otro nombre cuando ya está aquí: la ficha abierta y el favorito le siguen. */
+    private fun seguirBajados() {
+        if (bajados.isEmpty()) return
+        val hechos = locales.mapNotNull { j -> biblioteca.deRomm(j)?.let { it.id to j.id } }.toMap()
+        bajados.entries.toList().forEach { (viejo, numero) ->
+            val nuevo = hechos[numero] ?: return@forEach
+            bajados.remove(viejo)
+            if (nuevo == viejo) return@forEach
+            fun Set<String>.con() = if (viejo in this) this - viejo + nuevo else this
+            cambiar { copy(favoritos = favoritos.con(), ocultos = ocultos.con(), titulos = titulos[viejo]?.let { titulos - viejo + (nuevo to it) } ?: titulos) }
+            if (vista == Vista.Ficha(viejo)) vista = Vista.Ficha(nuevo)
+        }
     }
 
     // Carpeta de red
 
-    var red by mutableStateOf<List<Samba.Entrada>?>(null)
+    /** Carpeta que se está viendo y lo que hay dentro. Nulo mientras se lee. */
+    var red by mutableStateOf<Pair<String, List<Samba.Entrada>?>>("" to null)
         private set
 
     fun samba(): Samba? = Samba.partes(secretos["red.direccion"])?.let { Samba(it.first, it.second, secretos["red.usuario"], secretos["red.clave"]) }
@@ -550,9 +608,12 @@ class Estado(
 
     fun leerRed(ruta: String) {
         val s = samba() ?: return
-        red = null
+        red = ruta to null
         ambito.launch {
-            withContext(Dispatchers.IO) { runCatching { s.listar(ruta) } }.onSuccess { red = it }.onFailure { red = emptyList(); avisar(explicar(it)) }
+            val r = withContext(Dispatchers.IO) { runCatching { s.listar(ruta) } }
+            // Una respuesta lenta no sustituye a la carpeta en la que se ha entrado después.
+            if (red.first != ruta) return@launch
+            r.onSuccess { red = ruta to it }.onFailure { red = ruta to emptyList(); avisar(explicar(it)) }
         }
     }
 
@@ -573,53 +634,107 @@ class Estado(
 
     private fun pantallaDe(d: Destino): Int = if (d == Destino.ABAJO) segunda ?: Display.DEFAULT_DISPLAY else Display.DEFAULT_DISPLAY
 
+    /** Pantallas en las que se está viendo Bisel. */
+    private val delante = HashSet<Int>()
+    private val cerrando = HashSet<Long>()
+
+    fun alSalir(pantalla: Int) { delante -= pantalla }
+
     /** La actividad de esa pantalla ha vuelto a primer plano: el juego ha terminado. */
     fun alVolver(pantalla: Int) {
+        delante += pantalla
         actualizarSistema()
         val s = sincronia.recordada() ?: return
-        if (s.pantalla != pantalla || System.currentTimeMillis() - s.inicio < 3_000) return
-        sincronia.olvidar()
-        sesion = null
-        val ahora = System.currentTimeMillis()
-        // Más de un día seguido no es jugar: la consola se apagó con el juego abierto.
-        val minutos = ((ahora - s.inicio) / 60_000).toInt().let { if (it > 1440) 0 else it }
-        cambiar { copy(historial = historial + (s.juego to Registro(ahora, (historial[s.juego]?.minutos ?: 0) + minutos))) }
+        if (s.pantalla != pantalla) return
         ambito.launch {
-            s.anterior?.let { withContext(Dispatchers.IO) { Consola.aplicar(it) } }
-            val j = porId[s.juego] ?: locales.firstOrNull { it.id == s.juego } ?: return@launch
-            guardarPartida(s, j)
-            biblioteca.pedirLogros(j, true)
-            compartirPronto()
+            // Algunos emuladores pasan un instante por aquí al abrirse. Si a los 3 segundos sigue Bisel, no ha llegado a abrirse.
+            val falta = 3_000 - (System.currentTimeMillis() - s.inicio)
+            if (falta in 1..3_000) {
+                delay(falta)
+                if (pantalla !in delante || sincronia.recordada()?.inicio != s.inicio) return@launch
+                if (sesion?.inicio == s.inicio) sesion = null
+                abiertos = abiertos - s.paquete
+                sincronia.olvidar(s)
+                s.anterior?.let { withContext(Dispatchers.IO) { Consola.aplicar(it) } }
+            } else cerrar(s)
         }
+    }
+
+    private suspend fun esperar(listo: () -> Boolean) { withTimeoutOrNull(20_000) { while (!listo()) delay(150) } }
+
+    /** Apunta el tiempo jugado y mira si ha cambiado la partida. La subida a RomM sigue después por su cuenta. */
+    private suspend fun cerrar(s: SesionGuardada) {
+        if (!cerrando.add(s.inicio)) return
+        try {
+            if (sesion?.inicio == s.inicio) sesion = null
+            // Si la consola se ha apagado con el juego abierto, no se sabe cuánto se jugó.
+            val minutos = if (s.encendido == sistema.encendidos()) ((SystemClock.uptimeMillis() - s.despierta) / 60_000).toInt().coerceAtLeast(0) else 0
+            cambiar { copy(historial = historial + (s.juego to Registro(System.currentTimeMillis(), (historial[s.juego]?.minutos ?: 0) + minutos))) }
+            s.anterior?.let { withContext(Dispatchers.IO) { Consola.aplicar(it) } }
+            // Android puede haber cerrado Bisel mientras se jugaba: hay que esperar a que vuelva a tener sus listas.
+            esperar { apps.isNotEmpty() }
+            esperar { locales.any { it.id == s.juego } || !buscando }
+            val j = locales.firstOrNull { it.id == s.juego }
+            val i = j?.let { emuladores(it).firstOrNull { e -> e.paquete == s.paquete } }
+            if (j != null && i != null) {
+                withContext(Dispatchers.IO) { runCatching { sincronia.alTerminar(s, i, j, ajustes) } }
+                    .onSuccess { p -> if (p != null) cambiar { copy(partidas = partidas + (j.id to p)) } }
+                    .onFailure { avisar("No se ha podido mirar la partida: ${it.message}") }
+                ambito.launch { subirSola(i, j) }
+                biblioteca.pedirLogros(j, true)
+            }
+            sincronia.olvidar(s)
+        } finally {
+            cerrando -= s.inicio
+        }
+        compartirPronto()
     }
 
     // Partidas
 
-    private suspend fun guardarPartida(s: SesionGuardada, j: Juego) {
-        val i = emuladores(j).firstOrNull { it.paquete == s.paquete } ?: return
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val p = sincronia.alTerminar(s, i, j, ajustes) ?: return@runCatching null
-                withContext(Dispatchers.Main) { cambiar { copy(partidas = partidas + (j.id to p)) } }
-                if (ajustes.partidasSolas && sincronia.impedimento(i, j, ajustes) == null) sincronia.sincronizar(i, j, ajustes, Sincronia.Orden.AUTOMATICO) else null
-            }
-        }.onSuccess { r -> r?.let { terminado(j, it) } }.onFailure { avisar("Partida sin subir: ${it.message}") }
+    /** Juegos con una partida en RomM más nueva que la que vio esta consola. */
+    private var otras by mutableStateOf<Set<String>>(emptySet())
+
+    fun hayOtraPartida(j: Juego) = ajustes.partidas[j.id]?.conflicto == true || j.id in otras
+
+    private suspend fun subirSola(i: Instalado, j: Juego) {
+        if (!ajustes.partidasSolas || ajustes.partidas[j.id]?.emulador != i.emulador.id) return
+        withContext(Dispatchers.IO) { runCatching { if (sincronia.impedimento(i, j, ajustes) == null) sincronia.sincronizar(i, j, ajustes, Sincronia.Orden.AUTOMATICO) else null } }
+            .onSuccess { r -> r?.let { terminado(j, it) } }.onFailure { avisar("Partida sin subir: ${explicar(it)}") }
     }
 
     private fun terminado(j: Juego, r: Sincronia.Resultado) {
-        r.partida?.let { p -> cambiar { copy(partidas = partidas + (j.id to p)) } }
+        cambiar { copy(partidas = partidas + (j.id to r.partida)) }
+        if (!r.partida.conflicto) otras = otras - j.id
         avisar(r.texto)
     }
 
-    var partidaRemota by mutableStateOf<Pair<String, String>?>(null)
+    /** Al abrir la ficha: si se ha seguido en otra consola, conviene saberlo antes de jugar. */
+    private fun mirarSiHayOtra(j: Juego) {
+        val i = emulador(j) ?: return
+        if (!ajustes.partidasSolas || j.remoto != null || i.emulador.partidas == null || biblioteca.cuentas.romm == null || biblioteca.deRomm(j) == null) return
+        ambito.launch {
+            val f = withContext(Dispatchers.IO) { runCatching { sincronia.hayMasNueva(i, j, ajustes) }.getOrNull() }
+            if (f == null) otras = otras - j.id else if (!hayOtraPartida(j)) { otras = otras + j.id; avisar("En RomM hay una partida más nueva de este juego. Está en Partida.") }
+        }
+    }
+
+    var infoPartida by mutableStateOf<InfoPartida?>(null)
         private set
 
     private fun mirarPartida(j: Juego) {
-        val i = emulador(j) ?: return
-        partidaRemota = j.id to "Consultando"
+        val i = emulador(j)
+        if (infoPartida?.juego != j.id) infoPartida = InfoPartida(j.id)
         ambito.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { sincronia.hayMasNueva(i, j, ajustes) } }
-            partidaRemota = j.id to r.fold({ f -> if (f == null) "Nada más nuevo" else "Del " + sincronia.nombreCopia(File("$f.zip")) }, { it.message ?: "Sin respuesta" })
+            val a = ajustes
+            val local = withContext(Dispatchers.IO) {
+                InfoPartida(j.id, false, runCatching { sincronia.impedimento(i, j, a) }.getOrElse { it.message ?: "No se puede leer la carpeta" }, "Consultando", i?.let { sincronia.listarCopias(j, it.emulador.id) } ?: emptyList())
+            }
+            if (infoPartida?.juego != j.id) return@launch
+            infoPartida = local
+            if (local.impedimento != null || i == null) return@launch
+            val r = withContext(Dispatchers.IO) { runCatching { sincronia.hayMasNueva(i, j, a) } }
+            if (infoPartida?.juego == j.id) infoPartida = local.copy(remota = r.fold({ f -> if (f == null) "Nada más nuevo" else "Del " + sincronia.fecha(f) }, { explicar(it) }))
         }
     }
 
@@ -627,29 +742,43 @@ class Estado(
         val i = emulador(j) ?: return avisar("Falta el emulador")
         avisar("Sincronizando la partida")
         ambito.launch {
-            withContext(Dispatchers.IO) { runCatching { sincronia.sincronizar(i, j, ajustes, orden) } }.onSuccess { terminado(j, it) }.onFailure { avisar(it.message ?: "No se ha podido sincronizar") }
+            withContext(Dispatchers.IO) { runCatching { sincronia.sincronizar(i, j, ajustes, orden) } }.onSuccess { terminado(j, it) }.onFailure { avisar(explicar(it)) }
             mirarPartida(j)
         }
     }
 
     fun recuperarCopia(j: Juego, f: File) {
-        val p = ajustes.partidas[j.id] ?: return avisar("Juega una vez para que Bisel sepa dónde va la partida")
+        val i = emulador(j) ?: return avisar("Falta el emulador")
         ambito.launch {
-            withContext(Dispatchers.IO) { runCatching { sincronia.recuperar(j, p, f) } }.onSuccess { avisar("Copia recuperada") }.onFailure { avisar(it.message ?: "No se ha podido recuperar") }
+            withContext(Dispatchers.IO) { runCatching { sincronia.recuperar(i, j, ajustes, f) } }.onSuccess { avisar("Copia recuperada") }.onFailure { avisar(explicar(it)) }
+            mirarPartida(j)
         }
     }
 
-    private var compartiendo: Job? = null
+    private var esperandoCompartir: Job? = null
+    private val turnoCompartir = Mutex()
 
     fun compartirPronto(ya: Boolean = false) {
         if (!ajustes.compartir || biblioteca.cuentas.romm == null) return
-        compartiendo?.cancel()
-        compartiendo = ambito.launch {
+        esperandoCompartir?.cancel()
+        esperandoCompartir = ambito.launch {
             if (!ya) delay(4_000)
-            withContext(Dispatchers.IO) { runCatching { sincronia.compartir(ajustes) } }
-                .onSuccess { c -> if (c != ajustes.compartidos) cambiar { conCompartidos(c) }; if (ya) avisar("Favoritos y tiempos al día") }
-                .onFailure { if (ya) avisar(it.message ?: "RomM no responde") }
+            // Lo que ya ha empezado se termina: cortarlo a medias dejaría sin aplicar lo de la otra consola.
+            ambito.launch { turnoCompartir.withLock { compartir(ya) } }
         }
+    }
+
+    private suspend fun compartir(decirlo: Boolean) {
+        val cuenta = secretos["romm.url"] + "|" + secretos["romm.usuario"]
+        val enviado = ajustes.compartidos
+        withContext(Dispatchers.IO) { runCatching { sincronia.compartir(enviado, cuenta) } }.onSuccess { nuevo ->
+            // Mientras respondía el servidor puede haber cambiado algo aquí.
+            val ahora = ajustes.compartidos
+            val junto = if (ahora == enviado) nuevo else Compartidos.mezclar(enviado, ahora, nuevo)
+            if (junto != ahora) cambiar { conCompartidos(junto) }
+            sincronia.acordado(nuevo, cuenta)
+            if (decirlo) avisar("Favoritos y tiempos al día")
+        }.onFailure { if (decirlo) avisar(explicar(it)) }
     }
 
     // Carátulas
@@ -662,10 +791,13 @@ class Estado(
         corregir(j, j.titulo)
     }
 
+    private var pidiendoOpciones: Job? = null
+
     private fun corregir(j: Juego, texto: String) {
         consultaCorregir = texto
         opciones = null
-        ambito.launch {
+        pidiendoOpciones?.cancel()
+        pidiendoOpciones = ambito.launch {
             val (lista, fallos) = biblioteca.opciones(j, texto, ajustes)
             opciones = lista
             fallos.firstOrNull()?.let(::avisar)
@@ -692,8 +824,33 @@ class Estado(
         if (biblioteca.cuentas.romm == null) return
         ambito.launch {
             runCatching { biblioteca.traerRomm() }
-                .onSuccess { if (!callado) avisar("RomM: ${if (it == 1) "1 juego" else "$it juegos"}"); if (ajustes.caratulasSolas) completarCaratulas() }
-                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; if (!callado) avisar(it.message ?: "RomM no responde") }
+                .onSuccess { catalogoLeido = System.currentTimeMillis(); if (!callado) avisar("RomM: ${if (it == 1) "1 juego" else "$it juegos"}"); if (ajustes.caratulasSolas) completarCaratulas() }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; if (!callado) avisar(explicar(it)) }
+        }
+    }
+
+    private var catalogoLeido = 0L
+    private var ultimoIntento = 0L
+
+    /** Hay conexión: se piden las imágenes que fallaron y lo que no se pudo leer sin red. */
+    fun alHaberRed() {
+        ambito.launch {
+            Caratulas.reintentar()
+            ultimoIntento = 0
+            ponerAlDia()
+            if (ajustes.asistenteHecho) compartirPronto()
+        }
+    }
+
+    /** Catálogo de RomM dos veces al día y novedades de las apps una. Si no responden, se vuelve a probar a los diez minutos. */
+    private fun ponerAlDia() {
+        val ahora = System.currentTimeMillis()
+        if (!ajustes.asistenteHecho || sesion != null || ahora - ultimoIntento < 600_000L) return
+        ultimoIntento = ahora
+        if (ahora - catalogoLeido > 12 * 3_600_000L && biblioteca.actividad == null) traerRomm(callado = true)
+        if (ajustes.avisarNovedades && actualizador.apps.isNotEmpty() && ahora - almacen.revisado > 20 * 3_600_000L) actualizador.buscar(ajustes) { respondidas, _ ->
+            if (respondidas > 0) almacen.revisado = System.currentTimeMillis()
+            if (actualizador.novedades > 0) avisar(if (actualizador.novedades == 1) "Hay 1 app por actualizar" else "Hay ${actualizador.novedades} apps por actualizar")
         }
     }
 
@@ -714,17 +871,18 @@ class Estado(
 
     // Sistema
 
+    /** Al arrancar espera a que Android diga que hay red. */
+    private var primeraVez = true
+
     fun actualizarSistema() {
         segunda = sistema.segundaPantalla()?.displayId
         val antes = acceso
         acceso = sistema.accesoArchivos()
+        esInicio = sistema.esInicio()
         ambito.launch {
             apps = withContext(Dispatchers.IO) { sistema.apps() }
             actualizador.preparar(catalogo, otrasApps, apps, ajustes)
-            if (ajustes.avisarNovedades && ajustes.asistenteHecho && sesion == null && System.currentTimeMillis() - almacen.revisado > 20 * 3_600_000L) {
-                almacen.revisado = System.currentTimeMillis()
-                actualizador.buscar(ajustes) { if (actualizador.novedades > 0) avisar(if (actualizador.novedades == 1) "Hay 1 app por actualizar" else "Hay ${actualizador.novedades} apps por actualizar") }
-            }
+            if (primeraVez) primeraVez = false else ponerAlDia()
         }
         if (acceso && (!antes || locales.isEmpty()) && escaneo?.isActive != true) escanear()
     }
@@ -738,6 +896,7 @@ class Estado(
                 val raices = ajustes.raices.ifEmpty { withContext(Dispatchers.IO) { sistema.raicesProbables().map { it.absolutePath } } }
                 val antes = locales
                 locales = withContext(Dispatchers.IO) {
+                    descargas.limpiar(raices)
                     // Al encender, la tarjeta tarda en aparecer: mientras no esté, se conserva lo que tenía.
                     val faltan = raices.filter { !File(it).isDirectory }
                     val nuevos = Escaner.escanear(raices.map(::File))
@@ -745,6 +904,7 @@ class Estado(
                     (nuevos + antes.filter { j -> j.id !in puestos && faltan.any { j.ruta.startsWith("$it/") } }).also { biblioteca.guardarJuegos(it) }
                 }
                 if (ajustes.raices.isEmpty() && raices.isNotEmpty()) cambiar { copy(raices = raices) }
+                seguirBajados()
             } finally {
                 buscando = false
             }
@@ -753,9 +913,38 @@ class Estado(
     }
 
     fun anadirCarpeta(ruta: String) {
-        paquetePartidas?.let { p -> paquetePartidas = null; cambiar { copy(carpetaPartidas = carpetaPartidas + (p to ruta)) }; return }
+        paquetePartidas?.let { p -> paquetePartidas = null; return ponerCarpetaPartidas(p, ruta) }
         cambiar { copy(raices = (raices + ruta).distinct()) }
         escanear()
+    }
+
+    /** Solo se acepta si dentro está la carpeta que usa ese emulador: con otra, la partida de un juego sería la de todos. */
+    private fun ponerCarpetaPartidas(paquete: String, ruta: String) {
+        val e = catalogo.firstOrNull { x -> x.paquetes.any { Emuladores.coincide(it, paquete) } } ?: return
+        val regla = e.partidas ?: return
+        ambito.launch {
+            val buena = withContext(Dispatchers.IO) { sincronia.carpetaValida(regla, ruta) }
+            if (buena == null) return@launch avisar("Ahí no están las partidas de ${e.nombre}. Elige la carpeta que contiene ${regla.cola}.")
+            cambiar { copy(carpetaPartidas = carpetaPartidas + (paquete to buena)) }
+            avisar("Carpeta de partidas de ${e.nombre} guardada")
+        }
+    }
+
+    // Copia de los ajustes
+
+    fun copiaAjustes(): String = ArchivoBisel(ArchivoBisel.AJUSTES, almacen.consola, ajustes).texto()
+
+    /** Sustituye los ajustes por los del archivo, después de guardar los de ahora. */
+    fun recuperarAjustes(texto: String): Boolean {
+        val f = ArchivoBisel.leer(texto, ArchivoBisel.AJUSTES) ?: return false
+        runCatching { File(Biblioteca.publica, "ajustes-anteriores.json").apply { parentFile?.mkdirs(); writeText(copiaAjustes()) } }
+        val a = ajustes
+        cambiar {
+            // De otra consola no valen las rutas ni el punto en el que estaban sus partidas.
+            if (f.consola == almacen.consola) f.ajustes else f.ajustes.deOtraConsola().copy(raices = a.raices, instaladas = a.instaladas, carpetaPartidas = a.carpetaPartidas, partidas = a.partidas)
+        }
+        escanear()
+        return true
     }
 
     /** Si no es nulo, la próxima carpeta que se elija es la de partidas de este emulador. */
@@ -765,10 +954,13 @@ class Estado(
     var pedirAcceso: (() -> Unit)? = null
     var pedirArchivo: ((String) -> Unit)? = null
     var verVideo: (() -> Unit)? = null
+    var revisarPantallas: (() -> Unit)? = null
 
     fun cambiar(f: Ajustes.() -> Ajustes) {
+        val antes = ajustes
         ajustes = ajustes.f()
         almacen.guardar(ajustes)
+        if (antes.dosPantallas != ajustes.dosPantallas) revisarPantallas?.invoke()
     }
 
     fun avisar(texto: String) {
@@ -799,7 +991,8 @@ class Estado(
         const val MAX_COLUMNAS = 10
         const val MAX_FILAS = 10
 
-        fun ambito() = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        /** Si algo falla sin que nadie lo recoja, se anota y el launcher sigue: es la pantalla de inicio de la consola. */
+        fun ambito() = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + CoroutineExceptionHandler { _, e -> Log.e("Bisel", "Tarea fallida", e) })
     }
 }
 

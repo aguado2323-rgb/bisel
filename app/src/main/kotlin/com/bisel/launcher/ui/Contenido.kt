@@ -522,7 +522,7 @@ private fun ColumnScope.Ficha(estado: Estado) {
 
     Row(Modifier.fillMaxWidth().height(66.dp), Arrangement.spacedBy(4.dp)) {
         val (titulo, detalle) = when {
-            r == null -> "Jugar" to (actual?.let(estado::nombre) ?: "Sin emulador")
+            r == null -> (if (estado.seguir(juego)) "Seguir" else "Jugar") to (actual?.let(estado::nombre) ?: "Sin emulador")
             bajando == null -> "Descargar" to Descargas.tamano(r.tamano)
             bajando.fallo != null -> "Reintentar" to "Se cortó"
             bajando.hecho == 0L -> "En cola" to "Pulsa para cancelar"
@@ -579,7 +579,7 @@ private fun ColumnScope.Ficha(estado: Estado) {
     Spacer(Modifier.height(10.dp))
     val mas = estado.seleccion(Estado.Z_MAS)
     Row(Modifier.fillMaxWidth().height(54.dp)) {
-        estado.masAcciones(juego).forEachIndexed { i, (texto, _) -> Pulsador(texto, i == mas, false, Modifier.weight(if (texto.length > 14) 1.35f else 1f)) { estado.tocar(Estado.Z_MAS, i) } }
+        estado.masAcciones(juego).forEachIndexed { i, (texto, _) -> Pulsador(texto, i == mas, texto.startsWith("Partida:"), Modifier.weight(if (texto.length > 14) 1.35f else 1f)) { estado.tocar(Estado.Z_MAS, i) } }
     }
 }
 

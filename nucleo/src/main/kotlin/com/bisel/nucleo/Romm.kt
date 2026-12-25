@@ -47,8 +47,15 @@ data class JuegoRomm(
     val tamano: Long,
     /** Se compone de varios archivos y el servidor lo entrega en un .zip. */
     val varios: Boolean,
-    val datos: Datos
-)
+    val datos: Datos,
+    /** Nombre de la carpeta que lo contiene en el servidor, si la tiene. */
+    val carpeta: String? = null,
+    /** Identificador que RomM lee de la propia ROM, para localizar la partida. */
+    val codigo: String? = null
+) {
+    /** Nombres con los que puede estar en la consola, sin extensión. */
+    val nombres: Set<String> get() = setOfNotNull(if (varios) archivo else archivo.substringBeforeLast('.'), carpeta).map { it.lowercase() }.toSet()
+}
 
 data class PartidaRomm(val id: Int, val archivo: String, val tamano: Long, val fecha: Long, val emulador: String?, val ranura: String?)
 
@@ -73,28 +80,36 @@ class Romm(val cuenta: CuentaRomm) {
         val consola = plataforma.consola ?: return emptyList()
         val salida = mutableListOf<JuegoRomm>()
         val pagina = 250
+        // Lo leído y lo aprovechado no son lo mismo: se descartan los que no están en el disco del servidor.
+        var leidos = 0
         while (true) {
             // Las versiones antiguas usan platform_id y las nuevas platform_ids; cada una ignora la otra.
-            val r = pedir("roms?" + Red.consulta("platform_ids" to plataforma.id, "platform_id" to plataforma.id, "limit" to pagina, "offset" to salida.size, "order_by" to "name", "order_dir" to "asc"))
+            val r = pedir("roms?" + Red.consulta("platform_ids" to plataforma.id, "platform_id" to plataforma.id, "limit" to pagina, "offset" to leidos, "order_by" to "name", "order_dir" to "asc", "with_files" to true))
             val lote = if (r is JsonArray) r else r.en("items").lista
             salida += lote.mapNotNull { juego(it, consola) }
-            val total = r.entero("total") ?: salida.size
-            if (r is JsonArray || lote.isEmpty() || salida.size >= total || lote.size < pagina) return salida.distinctBy { it.id }
+            leidos += lote.size
+            if (r is JsonArray || lote.isEmpty() || leidos >= (r.entero("total") ?: 0) || lote.size < pagina) return salida.distinctBy { it.id }
         }
     }
 
     private fun juego(o: JsonElement, consola: Consola): JuegoRomm? {
-        val archivo = o.texto("fs_name") ?: o.texto("file_name") ?: return null
+        val nombre = o.texto("fs_name") ?: o.texto("file_name") ?: return null
         if (o.si("missing_from_fs") || o.si("is_physical") || o.si("is_metadata_only")) return null
         val m = o.en("metadatum")
         val fecha = m.largo("first_release_date") ?: o.largo("first_release_date")
+        // Una carpeta con un solo archivo se entrega como ese archivo; con más, como .zip.
+        val archivos = o.en("files").lista.mapNotNull { it.texto("file_name") }
+        val anidado = o.si("has_nested_single_file")
+        val varios = o.si("has_multiple_files") || o.si("multi") || (anidado && archivos.size != 1)
         return JuegoRomm(
             id = o.entero("id") ?: return null,
             consola = consola.id,
-            archivo = nombreSeguro(archivo),
-            titulo = o.texto("name") ?: Escaner.titulo(archivo.substringBeforeLast('.')),
+            archivo = nombreSeguro(if (anidado && !varios) archivos.single() else nombre),
+            titulo = o.texto("name") ?: Escaner.titulo(if (varios || anidado) nombre else nombre.substringBeforeLast('.')),
             tamano = o.largo("fs_size_bytes") ?: o.largo("file_size_bytes") ?: 0,
-            varios = o.si("has_multiple_files") || o.si("multi"),
+            varios = varios,
+            carpeta = nombreSeguro(nombre).takeIf { varios || anidado },
+            codigo = o.texto("save_target") ?: o.texto("title_id"),
             datos = Datos(
                 titulo = o.texto("name"),
                 portada = recurso(o.texto("path_cover_large") ?: o.texto("path_cover_l")) ?: o.texto("url_cover")?.let(::completa),

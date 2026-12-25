@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Los emuladores y las ROMs están repartidos por el almacenamiento y la tarjeta. -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
@@ -19,6 +20,7 @@
     <application
         android:name=".BiselApp"
         android:allowBackup="true"
+        android:dataExtractionRules="@xml/copia"
         android:appCategory="game"
         android:hasFragileUserData="true"
         android:icon="@mipmap/icono"
