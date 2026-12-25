@@ -166,7 +166,8 @@ fun BoxScope.Avisar(estado: Estado) {
     val a = estado.aviso
     var visto by remember { mutableStateOf<Aviso?>(null) }
     if (a != null) visto = a
-    val tecleando = estado.vista == Vista.Escribir || estado.vista == Vista.Buscar
+    // En Ajustes, abajo está la explicación de lo elegido: el aviso sale arriba, como al escribir.
+    val tecleando = estado.vista == Vista.Escribir || estado.vista == Vista.Buscar || estado.enDosPaneles(estado.vista)
     val donde = if (tecleando) Modifier.align(Alignment.TopEnd).padding(top = 64.dp) else if (estado.enHoja(estado.vista) && !estado.doble) Modifier.align(Alignment.BottomStart).padding(start = 40.dp, bottom = 54.dp)
         else Modifier.align(Alignment.BottomEnd).padding(bottom = 54.dp)
     AnimatedVisibility(a != null, donde.padding(end = if (estado.doble) 14.dp else 40.dp), enter = slideInVertically(tween(160)) { if (tecleando) -it / 2 else it / 2 } + fadeIn(tween(160)), exit = fadeOut(tween(160))) {
