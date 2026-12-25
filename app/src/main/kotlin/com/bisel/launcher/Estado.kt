@@ -23,6 +23,7 @@ import com.bisel.nucleo.FalloRed
 import com.bisel.nucleo.Ganas
 import com.bisel.nucleo.Propuesta
 import com.bisel.nucleo.Rato
+import com.bisel.nucleo.Romm
 import com.bisel.nucleo.Emulador
 import com.bisel.nucleo.Emuladores
 import com.bisel.nucleo.Escaner
