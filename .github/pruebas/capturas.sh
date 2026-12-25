@@ -56,7 +56,7 @@ adb logcat -c; adb logcat -G 16M
 inicio() { adb shell am start --display 0 -a android.intent.action.MAIN -c android.intent.category.HOME -n $P/com.bisel.launcher.PrincipalActivity >/dev/null; sleep .6; }
 # Cada sección recuerda dónde se dejó: se sube antes de contar.
 abre_ajuste() { inicio; tecla $L1; tecla $PAG $PAG; [ "$1" = 0 ] || veces "$1" $ABAJO; tecla $A; }
-fallos() { adb logcat -b crash -d | head -120 > "$S/fallos-$PARTE-$1.txt"; }
+fallos() { adb logcat -d | grep -iE "filament|FEngine|modelo-en|Abort message|Sin 3D" | cut -c1-300 | tail -40 > "$S/tres-$PARTE.txt"; adb logcat -b crash -d | head -120 > "$S/fallos-$PARTE-$1.txt"; }
 # Salta la configuración inicial con el permiso ya dado
 sin_asistente() {
   adb shell am force-stop $P; adb shell pm clear $P >/dev/null; adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow

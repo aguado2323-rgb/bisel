@@ -682,6 +682,12 @@ class FasesTest {
     fun paquetesDeImagenes() {
         val casos = mapOf("snes pal" to "snes", "ps3" to "ps3", "wiiware" to "wii", "mame" to "arcade", "Nintendo_3DS-hero" to "3ds", "PlayStation 2 (white)" to "ps2", "Game Boy Advance" to "gba", "favorites" to null, "ps5" to null, "PS1" to "psx")
         casos.forEach { (n, c) -> assertEquals(c, PaqueteImagenes.consola(n)?.id, n) }
+        val nombres = "switch 2,wiiware,n64 alt,nes alt,gb alt,snes alt,snes,n3ds,nes alt 2,wiiu,gba,gc,nes,wii alt 2,nds,n64,gbc,wii alt,wii,switch,gb,ps4,ps5,psvita,psp,ps1,ps3,ps2,genesis alt,megadrive,dreamcast,gamegear,segacd,sega32x,genesis,saturn".split(",")
+        val puestas = LinkedHashMap<String, String>()
+        PaqueteImagenes.ordenar(nombres.map { n -> PaqueteImagenes.Imagen("$n.png", 1) { "".byteInputStream() } }).forEach { x -> PaqueteImagenes.consola(x.nombre)?.let { puestas.putIfAbsent(it.id, x.nombre) } }
+        println("PAQUETE $puestas")
+        listOf("snes", "wii", "switch", "megadrive", "nes", "ps3", "ps2", "gba", "n64").forEach { assertEquals(it, puestas[it]) }
+        assertEquals(null, PaqueteImagenes.consola("switch 2"))
         val d = carpeta(); escribir(d, "sony/ps2.png", "x"); escribir(d, "leeme.txt", "x")
         assertEquals("sony/ps2.png", PaqueteImagenes.leer(d, setOf("png")) { it.single().ruta })
     }

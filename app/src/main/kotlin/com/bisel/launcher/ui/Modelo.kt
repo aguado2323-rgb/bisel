@@ -40,7 +40,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** Mientras se prepara un modelo queda apuntado aquí. */
+/** Mientras se prepara un modelo, y sus primeros segundos en pantalla, queda apuntado aquí junto a las veces que ha fallado seguidas. */
 private fun seguro(c: Context) = File(c.filesDir, "modelo-en-marcha")
 
 /** La consola en grande: su modelo 3D girando, si lo tiene, y si no su foto. */
@@ -60,9 +60,12 @@ fun ConsolaGrande(consola: Consola, modifier: Modifier = Modifier, quieta: Boole
             LaunchedEffect(modelo) {
                 delay(450)
                 val s = seguro(contexto)
-                if (withContext(Dispatchers.IO) { runCatching { s.readText() }.getOrNull() } == modelo.path) return@LaunchedEffect
-                withContext(Dispatchers.IO) { runCatching { s.writeText(modelo.path) } }
+                val veces = withContext(Dispatchers.IO) { runCatching { s.readText().split('|').let { if (it[0] == modelo.path) it[1].toInt() else 0 } }.getOrDefault(0) }
+                if (veces >= 2) return@LaunchedEffect Unit.also { Log.w("Bisel", "Sin 3D: ${consola.id} ha fallado dos veces") }
+                withContext(Dispatchers.IO) { runCatching { s.writeText("${modelo.path}|${veces + 1}") } }
                 toca = true
+                delay(15_000)
+                s.delete()
             }
             DisposableEffect(modelo) { onDispose { if (toca) seguro(contexto).delete() } }
             if (toca) Giratorio(modelo, Modifier.fillMaxSize().alpha(paso)) { lista = it }
@@ -75,7 +78,6 @@ fun ConsolaGrande(consola: Consola, modifier: Modifier = Modifier, quieta: Boole
 private fun Giratorio(archivo: File, modifier: Modifier, alEstar: (Boolean) -> Unit) {
     val visor = remember(archivo) { arrayOfNulls<Visor>(1) }
     AndroidView({ contexto -> TextureView(contexto).also { v -> v.isOpaque = false; visor[0] = runCatching { Visor(contexto, v) }.onFailure { Log.e("Bisel", "Sin 3D", it) }.getOrNull() } }, modifier)
-    val contexto = LocalContext.current
     LaunchedEffect(archivo) {
         val datos = withContext(Dispatchers.IO) { runCatching { archivo.inputStream().channel.use { k -> ByteBuffer.allocateDirect(k.size().toInt()).order(ByteOrder.nativeOrder()).also { b -> while (b.hasRemaining() && k.read(b) >= 0) Unit; b.flip() } } }.getOrNull() }
         val v = visor[0]
@@ -85,7 +87,7 @@ private fun Giratorio(archivo: File, modifier: Modifier, alEstar: (Boolean) -> U
         while (true) withFrameNanos { t ->
             if (primero == 0L) primero = t
             v.dibujar(t, (t - primero) / 1e9f)
-            if (!dicho && v.listo) { dicho = true; seguro(contexto).delete(); Log.i("Bisel", "Modelo 3D en pantalla: ${archivo.parentFile?.parentFile?.name}"); alEstar(true) }
+            if (!dicho && v.listo) { dicho = true; Log.i("Bisel", "Modelo 3D en pantalla: ${archivo.parentFile?.parentFile?.name}"); alEstar(true) }
         }
     }
 }
@@ -103,7 +105,6 @@ private class Visor(contexto: Context, vista: TextureView) {
         visor.view.blendMode = com.google.android.filament.View.BlendMode.TRANSLUCENT
         visor.scene.skybox = null
         visor.view.setShadowingEnabled(false)
-        visor.view.dynamicResolutionOptions = visor.view.dynamicResolutionOptions.apply { enabled = true }
         visor.renderer.clearOptions = visor.renderer.clearOptions.apply { clear = true; clearColor = floatArrayOf(0f, 0f, 0f, 0f) }
         motor.lightManager.let { l -> val i = l.getInstance(visor.light); l.setDirection(i, .45f, -1f, -.75f); l.setIntensity(i, 55_000f) }
         runCatching { iluminar(contexto) }.onFailure { Log.w("Bisel", "Sin luz de estudio", it) }
@@ -147,8 +148,7 @@ private class Visor(contexto: Context, vista: TextureView) {
         Matrix.rotateM(m, 0, -28f + segundos * 20f, 0f, 1f, 0f)
         Matrix.multiplyMM(r, 0, m, 0, centro, 0)
         motor.transformManager.let { it.setTransform(it.getInstance(a.root), r) }
-        visor.render(t)
-        vistos++
+        if (visor.render(t)) vistos++
     }
 
     private companion object { val preparar by lazy { Utils.init() } }

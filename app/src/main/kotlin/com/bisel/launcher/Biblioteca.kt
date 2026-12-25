@@ -499,7 +499,8 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         var deConsolas = 0
         val nuevas = ArrayList<Pair<Juego, String>>()
         withContext(Dispatchers.IO) {
-            PaqueteImagenes.leer(f, Caratulas.extensiones.toSet() + "gif") { l ->
+            PaqueteImagenes.leer(f, Caratulas.extensiones.toSet() + "gif") { sueltas ->
+                val l = PaqueteImagenes.ordenar(sueltas)
                 val porNombre = (juegos + apps).groupBy { Buscar.clave(it.titulo) }
                 val hechas = HashSet<String>()
                 l.forEachIndexed { i, x ->

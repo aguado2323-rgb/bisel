@@ -21,6 +21,9 @@ object PaqueteImagenes {
         return de(nombre) ?: de(palabras.filter { it.lowercase() !in sobran }.joinToString(""))
     }
 
+    /** Con varias para la misma consola, delante la que se llama como ella: "snes" antes que "snes alt" y "wii" antes que "wiiware". */
+    fun ordenar(l: List<Imagen>): List<Imagen> = l.sortedWith(compareBy({ Consolas.normalizar(it.nombre) != consola(it.nombre)?.id }, { it.nombre.length }, { it.nombre }))
+
     /** Las imágenes que hay dentro. El .zip se lee sin extraerlo entero. */
     fun <T> leer(f: File, extensiones: Set<String>, usar: (List<Imagen>) -> T): T {
         fun vale(n: String) = n.substringAfterLast('.').lowercase() in extensiones && "__MACOSX" !in n && !n.substringAfterLast('/').startsWith(".")
