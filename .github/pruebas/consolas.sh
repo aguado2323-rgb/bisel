@@ -12,8 +12,22 @@ for x,c in ((-.9,[255,112,51,255]),(.9,[230,230,225,255])):
 open('/tmp/m.glb','wb').write(e.export(file_type='glb'))
 PY
 adb shell mkdir -p /sdcard/Bisel/media/consolas/ps2/3d; adb push /tmp/m.glb /sdcard/Bisel/media/consolas/ps2/3d/modelo.glb
+python3 - <<'PY'
+from PIL import Image,ImageDraw
+import zipfile
+l=[]
+for i in range(12):
+    im=Image.new('RGBA',(960,540),(0,0,0,0)); ImageDraw.Draw(im).ellipse((430+i*12,150,630+i*12,350),fill=(98,168,255,255)); l.append(im)
+l[0].save('/tmp/gba pal.gif',save_all=True,append_images=l[1:],duration=70,loop=0,disposal=2)
+zipfile.ZipFile('/tmp/heros.zip','w').write('/tmp/gba pal.gif','heroes/gba pal.gif')
+PY
+adb shell mkdir -p /sdcard/Download; adb push /tmp/heros.zip /sdcard/Download/heros.zip
 adb shell settings put global animator_duration_scale 1
-sin_asistente; foto k01-switch 6; tecla $DER $DER; foto k02-ps2 8; foto k03-ps2-girada 5; anota "3D: $(adb logcat -d -s Bisel | grep -iE '3D|studio|estudio' | cut -c1-200 | tail -3)"
+sin_asistente; foto k01-switch 6
+# Paquete de heros animados
+abre_ajuste 0; tecla $B; abre_ajuste 0; veces 6 $ABAJO; tecla $A; sleep 1; veces 8 $ABAJO; foto k01b-imagenes 1; tecla $A; foto k01c-paquete 1; tecla $A; sleep 1; tecla $ABAJO; tecla $A; sleep 1; tecla $A; foto k01d-puesto 4; anota "Paquete: $(adb shell find /sdcard/Bisel/media/consolas -name 'elegida*' | tr '\n' ' ')"
+inicio; veces 8 $DER; foto k01e-gba 3; inicio
+tecla $DER $DER; foto k02-ps2 8; foto k03-ps2-girada 5; anota "3D: $(adb logcat -d -s Bisel | grep -iE '3D|studio|estudio' | cut -c1-200 | tail -3)"
 tecla $Y; foto k04-opciones 1.5; tecla $ABAJO; tecla $A; foto k05-modelo 1.5; tecla $B; tecla $ARRIBA; tecla $A; foto k06-imagenes-consola 6; tecla $R2; foto k07-un-sitio 2
 inicio; tecla $DER; tecla $A; sleep 1; tecla $B; inicio; tecla $R1 $R1; sleep 1; tecla $DER; foto k08-apps 1; tecla $Y; tecla $ABAJO; tecla $A; foto k09-imagenes-app 5
 abre_ajuste 0; tecla $B; inicio; foto k10-inicio 3

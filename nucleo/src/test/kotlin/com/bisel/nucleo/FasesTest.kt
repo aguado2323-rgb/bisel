@@ -677,4 +677,12 @@ class FasesTest {
         val f = File.createTempFile("modelo", ".glb")
         f.writeText("glTF" + "x".repeat(40)); assertTrue(Sketchfab.vale(f)); f.writeText("<html>".repeat(9)); assertTrue(!Sketchfab.vale(f))
     }
+
+    @Test
+    fun paquetesDeImagenes() {
+        val casos = mapOf("snes pal" to "snes", "ps3" to "ps3", "wiiware" to "wii", "mame" to "arcade", "Nintendo_3DS-hero" to "3ds", "PlayStation 2 (white)" to "ps2", "Game Boy Advance" to "gba", "favorites" to null, "ps5" to null, "PS1" to "psx")
+        casos.forEach { (n, c) -> assertEquals(c, PaqueteImagenes.consola(n)?.id, n) }
+        val d = carpeta(); escribir(d, "sony/ps2.png", "x"); escribir(d, "leeme.txt", "x")
+        assertEquals("sony/ps2.png", PaqueteImagenes.leer(d, setOf("png")) { it.single().ruta })
+    }
 }

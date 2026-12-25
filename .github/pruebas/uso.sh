@@ -25,7 +25,7 @@ RID=$(api "http://localhost:8080/api/roms?limit=10" | python3 -c "import json,sy
 anota "Partidas en RomM: $(api "http://localhost:8080/api/saves?rom_id=$RID" | python3 -c "import json,sys; print([(s['file_name'],s['slot'],s['emulator']) for s in json.load(sys.stdin) if (s['slot'] or '').startswith('bisel')])")"
 # Se estropea la partida local y se trae la del servidor
 adb shell "printf 99 > /sdcard/PSP/SAVEDATA/ULES00001DATA/DATA.BIN"
-tecla $DER $DER; foto 24-ficha-mas; tecla $A; foto 25-partida 3
+tecla $DER $DER $DER; foto 24-ficha-mas; tecla $A; foto 25-partida 3
 tecla $A; foto 25b-pregunta 1; tecla $DER $A; sleep 5; foto 26-partida-traida 1
 anota "Partida tras traerla: $(adb shell cat /sdcard/PSP/SAVEDATA/ULES00001DATA/DATA.BIN) (1 es correcto)"
 anota "Copias locales: $(adb shell 'ls /sdcard/Bisel/partidas/psp/Orbita/ppsspp/' | tr '\n' ' ')"

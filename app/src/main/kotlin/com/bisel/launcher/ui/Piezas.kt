@@ -425,7 +425,8 @@ class Cuadro(val juego: Juego?, val otros: List<Juego> = emptyList(), val consol
 private fun ArteDe(q: Cuadro, modifier: Modifier, contentScale: ContentScale, alEstar: (Boolean) -> Unit = {}) {
     if (q.consola != null) {
         val elegida = Caratulas.elegidaConsola(q.consola.id, Arte.FONDO)
-        if (elegida != null) Imagenes(listOf(elegida), modifier, contentScale, false, 1f, alEstar) { }
+        if (elegida != null && elegida.extension.lowercase() in listOf("gif", "webp")) { LaunchedEffect(elegida) { alEstar(true) }; ImagenAnimada(elegida, modifier, 1920) }
+        else if (elegida != null) Imagenes(listOf(elegida), modifier, contentScale, false, 1f, alEstar) { }
         else {
             LaunchedEffect(Unit) { alEstar(true) }
             BoxWithConstraints(modifier) {

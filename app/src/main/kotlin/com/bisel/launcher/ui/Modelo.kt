@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,15 +22,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.bisel.launcher.Caratulas
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Consola
 import com.google.android.filament.Engine
 import com.google.android.filament.IndirectLight
+import com.google.android.filament.Texture
 import com.google.android.filament.android.UiHelper
-import com.google.android.filament.utils.HDRLoader
-import com.google.android.filament.utils.IBLPrefilterContext
 import com.google.android.filament.utils.ModelViewer
 import com.google.android.filament.utils.Utils
 import java.io.File
@@ -39,11 +40,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
+/** Mientras se prepara un modelo queda apuntado aquí. */
+private fun seguro(c: Context) = File(c.filesDir, "modelo-en-marcha")
+
 /** La consola en grande: su modelo 3D girando, si lo tiene, y si no su foto. */
 @Composable
 fun ConsolaGrande(consola: Consola, modifier: Modifier = Modifier, quieta: Boolean = false) {
     val c = LocalColores.current
     val modelo = Caratulas.modelo(consola.id)
+    val contexto = LocalContext.current
     var lista by remember(modelo) { mutableStateOf(false) }
     val paso by animateFloatAsState(if (lista) 1f else 0f, tween(400), label = "modelo")
     Box(modifier.background(Brush.radialGradient(listOf(c.ac.copy(alpha = .20f), Color.Transparent))), Alignment.Center) {
@@ -51,7 +56,15 @@ fun ConsolaGrande(consola: Consola, modifier: Modifier = Modifier, quieta: Boole
         if (modelo != null && !quieta) {
             // Al pasar deprisa por las consolas no se carga el modelo de todas.
             var toca by remember(modelo) { mutableStateOf(false) }
-            LaunchedEffect(modelo) { delay(450); toca = true }
+            // Si la última vez la gráfica no pudo con este modelo, no se vuelve a intentar: Bisel es la pantalla de inicio.
+            LaunchedEffect(modelo) {
+                delay(450)
+                val s = seguro(contexto)
+                if (withContext(Dispatchers.IO) { runCatching { s.readText() }.getOrNull() } == modelo.path) return@LaunchedEffect
+                withContext(Dispatchers.IO) { runCatching { s.writeText(modelo.path) } }
+                toca = true
+            }
+            DisposableEffect(modelo) { onDispose { if (toca) seguro(contexto).delete() } }
             if (toca) Giratorio(modelo, Modifier.fillMaxSize().alpha(paso)) { lista = it }
         }
     }
@@ -62,6 +75,7 @@ fun ConsolaGrande(consola: Consola, modifier: Modifier = Modifier, quieta: Boole
 private fun Giratorio(archivo: File, modifier: Modifier, alEstar: (Boolean) -> Unit) {
     val visor = remember(archivo) { arrayOfNulls<Visor>(1) }
     AndroidView({ contexto -> TextureView(contexto).also { v -> v.isOpaque = false; visor[0] = runCatching { Visor(contexto, v) }.onFailure { Log.e("Bisel", "Sin 3D", it) }.getOrNull() } }, modifier)
+    val contexto = LocalContext.current
     LaunchedEffect(archivo) {
         val datos = withContext(Dispatchers.IO) { runCatching { archivo.inputStream().channel.use { k -> ByteBuffer.allocateDirect(k.size().toInt()).order(ByteOrder.nativeOrder()).also { b -> while (b.hasRemaining() && k.read(b) >= 0) Unit; b.flip() } } }.getOrNull() }
         val v = visor[0]
@@ -71,7 +85,7 @@ private fun Giratorio(archivo: File, modifier: Modifier, alEstar: (Boolean) -> U
         while (true) withFrameNanos { t ->
             if (primero == 0L) primero = t
             v.dibujar(t, (t - primero) / 1e9f)
-            if (!dicho && v.listo) { dicho = true; Log.i("Bisel", "Modelo 3D en pantalla: ${archivo.parentFile?.parentFile?.name}"); alEstar(true) }
+            if (!dicho && v.listo) { dicho = true; seguro(contexto).delete(); Log.i("Bisel", "Modelo 3D en pantalla: ${archivo.parentFile?.parentFile?.name}"); alEstar(true) }
         }
     }
 }
@@ -88,23 +102,25 @@ private class Visor(contexto: Context, vista: TextureView) {
         visor.cameraFocalLength = 36f
         visor.view.blendMode = com.google.android.filament.View.BlendMode.TRANSLUCENT
         visor.scene.skybox = null
+        visor.view.setShadowingEnabled(false)
+        visor.view.dynamicResolutionOptions = visor.view.dynamicResolutionOptions.apply { enabled = true }
         visor.renderer.clearOptions = visor.renderer.clearOptions.apply { clear = true; clearColor = floatArrayOf(0f, 0f, 0f, 0f) }
         motor.lightManager.let { l -> val i = l.getInstance(visor.light); l.setDirection(i, .45f, -1f, -.75f); l.setIntensity(i, 55_000f) }
         runCatching { iluminar(contexto) }.onFailure { Log.w("Bisel", "Sin luz de estudio", it) }
     }
 
-    /** Los plásticos y los metales necesitan algo que reflejar. */
+    /** Los plásticos y los metales necesitan algo que reflejar. Viene calculado para no cargar a la gráfica. */
     private fun iluminar(contexto: Context) {
-        val b = contexto.assets.open("estudio.hdr").use { it.readBytes() }.let { ByteBuffer.allocateDirect(it.size).order(ByteOrder.nativeOrder()).put(it).also { x -> x.flip() } }
-        val plano = HDRLoader.createTexture(motor, b) ?: return
-        val filtro = IBLPrefilterContext(motor)
-        val aCubo = IBLPrefilterContext.EquirectangularToCubemap(filtro)
-        val cubo = aCubo.run(plano)
-        val especular = IBLPrefilterContext.SpecularFilter(filtro)
-        val reflejos = especular.run(cubo)
-        visor.scene.indirectLight = IndirectLight.Builder().reflections(reflejos).intensity(38_000f).build(motor)
-        motor.destroyTexture(plano); motor.destroyTexture(cubo)
-        especular.destroy(); aCubo.destroy(); filtro.destroy()
+        val todo = java.util.zip.GZIPInputStream(contexto.assets.open("estudio.bin")).use { it.readBytes() }
+        val t = Texture.Builder().width(64).height(64).levels(7).format(Texture.InternalFormat.RGBA16F).sampler(Texture.Sampler.SAMPLER_CUBEMAP).build(motor)
+        var desde = 0
+        for (nivel in 0..6) {
+            val cara = (64 shr nivel).let { it * it * 8 }
+            val b = ByteBuffer.allocateDirect(cara * 6).order(ByteOrder.nativeOrder()).put(todo, desde, cara * 6).also { it.flip() }
+            t.setImage(motor, nivel, Texture.PixelBufferDescriptor(b, Texture.Format.RGBA, Texture.Type.HALF), IntArray(6) { it * cara })
+            desde += cara * 6
+        }
+        visor.scene.indirectLight = IndirectLight.Builder().reflections(t).intensity(38_000f).build(motor)
     }
 
     fun cargar(datos: ByteBuffer): Boolean = runCatching {

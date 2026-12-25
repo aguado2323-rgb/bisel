@@ -23,6 +23,7 @@ import com.bisel.nucleo.Igdb
 import com.bisel.nucleo.Juego
 import com.bisel.nucleo.JuegoRomm
 import com.bisel.nucleo.Libretro
+import com.bisel.nucleo.PaqueteImagenes
 import com.bisel.nucleo.Progreso
 import com.bisel.nucleo.Red
 import com.bisel.nucleo.RetroLogros
@@ -488,6 +489,41 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
             } finally { parte.delete() }
         }
         leerConsolas()
+    }
+
+    /**
+     * Pone las imágenes de un paquete: cada una a la consola que diga su nombre y, si son iconos, también a las
+     * apps y los juegos que se llamen igual. Devuelve cuántas de cada.
+     */
+    suspend fun ponerPaquete(f: File, arte: Arte, apps: List<Juego>, juegos: List<Juego>, avance: (Int, Int) -> Unit): Pair<Int, Int> {
+        var deConsolas = 0
+        val nuevas = ArrayList<Pair<Juego, String>>()
+        withContext(Dispatchers.IO) {
+            PaqueteImagenes.leer(f, Caratulas.extensiones.toSet() + "gif") { l ->
+                val porNombre = (juegos + apps).groupBy { Buscar.clave(it.titulo) }
+                val hechas = HashSet<String>()
+                l.forEachIndexed { i, x ->
+                    avance(i, l.size)
+                    val c = PaqueteImagenes.consola(x.nombre)
+                    if (c != null && hechas.add(c.id)) {
+                        val d = File(Caratulas.carpetaConsola(c.id), arte.carpeta).apply { mkdirs() }
+                        val parte = File(d, "nueva.tmp")
+                        x.abrir().use { de -> parte.outputStream().use { de.copyTo(it, 256 * 1024) } }
+                        d.listFiles()?.filter { it.name.startsWith("elegida") }?.forEach { it.delete() }
+                        parte.renameTo(File(d, "elegida.${System.currentTimeMillis() / 1000}.${x.extension}"))
+                        deConsolas++
+                    } else if (c == null && arte == Arte.ICONO && x.tamano < 20_000_000) porNombre[Buscar.clave(x.nombre)]?.forEach { j ->
+                        val d = Caratulas.propias(j, arte).apply { mkdirs() }
+                        val destino = File(d, "${j.nombreArchivo}.${System.currentTimeMillis() / 1000}.${x.extension}")
+                        x.abrir().use { de -> destino.outputStream().use { de.copyTo(it) } }
+                        nuevas += j to destino.absolutePath
+                    }
+                }
+            }
+        }
+        nuevas.forEach { (j, r) -> poner(j, (fichas[j.id] ?: Datos()).poner(arte, r)) }
+        leerConsolas()
+        return deConsolas to nuevas.size
     }
 
     fun creditoModelo(id: String): String = runCatching { File(Caratulas.carpetaConsola(id), "3d/credito.txt").readText() }.getOrDefault("")

@@ -86,10 +86,10 @@ private fun FondoArchivo(ruta: String, modifier: Modifier, parado: Boolean) {
 
 /** GIF y WebP: Android los anima solo. Si es una imagen quieta, se ve igual. */
 @Composable
-private fun ImagenAnimada(f: File, modifier: Modifier) {
+fun ImagenAnimada(f: File, modifier: Modifier, tope: Int = 1920) {
     val dibujo by produceState<Drawable?>(null, f) {
         value = withContext(Dispatchers.IO) {
-            runCatching { ImageDecoder.decodeDrawable(ImageDecoder.createSource(f)) { d, info, _ -> val lado = maxOf(info.size.width, info.size.height); if (lado > 1920) d.setTargetSampleSize((lado + 1919) / 1920) } }.getOrNull()
+            runCatching { ImageDecoder.decodeDrawable(ImageDecoder.createSource(f)) { d, info, _ -> val lado = maxOf(info.size.width, info.size.height); if (lado > tope) d.setTargetSampleSize((lado + tope - 1) / tope) } }.getOrNull()
         }
     }
     val d = dibujo ?: return

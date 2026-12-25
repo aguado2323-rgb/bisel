@@ -1587,6 +1587,16 @@ class Estado(
         ambito.launch { runCatching { biblioteca.ponerModelo(consola, f.name) { f.copyTo(it, true) } }.onSuccess { avisar("Modelo puesto") }.onFailure { avisar(explicar(it), true) } }
     })
 
+    fun cargarPaquete(arte: Arte) = explorar(Exploracion("Paquete de imágenes", "Un .zip, o cualquier imagen de la carpeta del paquete: se usan todas las que haya con ella.", setOf("zip") + IMAGENES + "gif") { f ->
+        ambito.launch {
+            avisar("Leyendo el paquete")
+            runCatching { biblioteca.ponerPaquete(if (f.extension.equals("zip", true)) f else f.parentFile ?: f, arte, soloApps.map(::comoJuego), juegos) { i, n -> ambito.launch { bajandoModelo = i.toFloat() / n.coerceAtLeast(1) } } }
+                .onSuccess { (c, o) -> avisar(if (c + o == 0) "Ningún archivo se llama como una de tus consolas" else "$c consolas" + if (o > 0) " y $o apps y juegos" else "") }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; avisar(explicar(it), true) }
+            bajandoModelo = null
+        }
+    })
+
     fun quitarModelo(consola: String) { ambito.launch { biblioteca.quitarModelo(consola); avisar("Modelo quitado") } }
 
     private var pidiendoImagenes: Job? = null
@@ -1655,7 +1665,7 @@ class Estado(
             bajando.firstOrNull()?.let { d -> add(Actividad(Cosa.DESCARGAS, d.titulo + if (bajando.size > 1) " y ${bajando.size - 1} más" else "", listOf("${d.porcentaje} %", descargas.ritmo(d)).filter { it.isNotEmpty() }.joinToString(", "), d.porcentaje / 100f)) }
             actualizador.progreso?.let { (p, n) -> add(Actividad(Cosa.APPS, actualizador.apps.firstOrNull { it.paquete == p }?.nombre ?: p, if (n >= 100) "Instalando" else "$n %", n / 100f)) }
             if (actualizador.buscando) add(Actividad(Cosa.APPS, "Buscando versiones nuevas", "", null))
-            bajandoModelo?.let { add(Actividad(Cosa.DESCARGAS, "Modelo 3D", "${(it * 100).toInt()} %", it)) }
+            bajandoModelo?.let { add(Actividad(Cosa.DATOS, "Imágenes de consolas", "${(it * 100).toInt()} %", it)) }
             val a = biblioteca.avance
             if (a != null) add(Actividad(if (a.que == "RomM") Cosa.CATALOGO else Cosa.DATOS, a.que, listOf("${a.hecho} de ${a.total}", a.quedan).filter { it.isNotEmpty() }.joinToString(", "), a.parte))
             else biblioteca.actividad?.let { add(Actividad(if ("RomM" in it) Cosa.CATALOGO else Cosa.DATOS, it, "", null)) }

@@ -33,8 +33,14 @@ jobs:
       - name: Compilar
         run: |
           mkdir -p capturas; chmod +x gradlew; set -o pipefail
-          # Con el número más bajo, la versión publicada es más nueva y se puede probar que Bisel se actualiza.
-          [ "${{ matrix.parte }}" = actualiza ] && export GITHUB_RUN_NUMBER=0
+          # Dos ediciones: la publicada es solo para arm64 y este Android es x86, así que la nueva la sirve la propia prueba.
+          if [ "${{ matrix.parte }}" = actualiza ]; then
+            sed -i '/launcher.pruebas/s#https://github.com/aguado2323-rgb/bisel#http://10.0.2.2/a/bisel#' app/src/main/assets/emuladores.json
+            GITHUB_RUN_NUMBER=99 ./gradlew --no-daemon :app:assemblePruebas > build.log 2>&1 || { tail -40 build.log > capturas/compilar.txt; exit 1; }
+            mkdir -p /tmp/pub/api/v1/repos/a/bisel; cp app/build/outputs/apk/pruebas/*.apk /tmp/pub/bisel-pruebas-0.3.99.apk
+            echo '[{"tag_name":"v0.3.99","name":"Bisel 0.3.99","prerelease":true,"published_at":"2026-12-25T00:00:00Z","body":"- Primera novedad\n- Segunda novedad","assets":[{"name":"bisel-pruebas-0.3.99.apk","browser_download_url":"http://10.0.2.2/bisel-pruebas-0.3.99.apk"}]}]' > /tmp/pub/api/v1/repos/a/bisel/releases
+            export GITHUB_RUN_NUMBER=0
+          fi
           ./gradlew --no-daemon --continue :nucleo:test :samba:test :app:testPruebasUnitTest :app:assemblePruebas :falso:assembleDebug 2>&1 | tee build.log || { grep -E "^e: |^w: .*rror|FAILED|AssertionError|went wrong|R8" build.log | head -150 > capturas/compilar.txt; exit 1; }
           grep -E "^w: " build.log | head -40 > capturas/avisos.txt || true
       - name: RomM de prueba
