@@ -56,6 +56,13 @@ class IntegracionTest {
         assertTrue(!dentro.varios && "dr. carpeta" in dentro.nombres)
         File(c, "n.nsp").let { r.descargar(dentro, it, { true }) { _, _ -> }; assertEquals("nsp\n", it.readText()) }
 
+        // Imágenes del servidor: los iconos de plataforma son archivos suyos y no necesitan claves.
+        val icono = r.imagenesConsola(Consolas.porId("ps2")!!, Arte.ICONO).first()
+        println("BIEN icono de RomM: ${icono.url} " + Red.pedir(icono.url).let { "${it.codigo} ${it.cabecera("content-type")} ${it.cuerpo.size}" })
+        println("BIEN logo de RomM: " + r.imagenesConsola(Consolas.porId("ps2")!!, Arte.LOGO))
+        println("BIEN imágenes de RomM: " + Arte.entries.map { r.imagenes(cometa.id, it).size })
+        println("Carátulas por RomM: " + runCatching { r.buscarCaratulas("Hades").size }.exceptionOrNull()?.message)
+
         val orbita = juegos.first { it.archivo == "Orbita.iso" }
         assertTrue(r.partidas(orbita.id).none { it.ranura == "prueba" })
         val uno = r.subirPartida(orbita.id, "Orbita.zip", "uno".toByteArray(), "ppsspp", "prueba")
@@ -87,6 +94,19 @@ class IntegracionTest {
         probar("Libretro") { Libretro().datos(Consulta("Gran Turismo 4", ps2, "Gran Turismo 4 (Europe)"))!!.also { assertTrue(Red.pedir(it.portada!!).correcta) }.portada!! }
         probar("Libretro por título") { Libretro().datos(Consulta("Final Fantasy VII", Consolas.porId("psx")!!, "ff7"))!!.portada!! }
         probar("Steam") { Steam.buscar("Hades").first().let { s -> assertTrue(Red.pedir(Steam.portada(s.app)).correcta); Steam.ficha(s.app).toString().take(200) } }
+        // Imágenes de consolas: qué archivos escogidos existen y qué dibujos responden.
+        Consolas.todas.forEach { c ->
+            listOf(Arte.PORTADA to Commons.fotos, Arte.LOGO to Commons.logos).forEach { (arte, lista) ->
+                probar("Wikimedia ${c.id} ${arte.name}") {
+                    val hay = Commons.archivos(lista.getValue(c.id), 960)
+                    System.getenv("BISEL_IMAGENES")?.let { d -> hay.forEachIndexed { i, h -> Red.pedir(h.url).takeIf { it.correcta }?.let { r -> File(d, "${c.id}-${arte.name}-$i").apply { parentFile.mkdirs() }.writeBytes(r.cuerpo) } } }
+                    assertTrue(hay.isNotEmpty(), "ninguna existe")
+                    hay.joinToString { "${it.titulo} (${it.credito})" }
+                }
+            }
+        }
+        probar("Dibujos de consolas") { Dibujo.entries.sumOf { d -> Consolas.todas.count { c -> Red.pedir(DibujosLibretro.url(c, d)!!, "HEAD").correcta } }.toString().also { assertEquals((Dibujo.entries.size * Consolas.todas.size).toString(), it) } }
+        probar("Logo de Libretro") { Libretro().datos(Consulta("Gran Turismo 4", ps2, "x", artes = setOf(Arte.LOGO)))!!.logo!!.also { assertTrue(Red.pedir(it).correcta) } }
         val catalogo = File("../app/src/main/assets/emuladores.json").readText()
         (Emuladores.leer(catalogo).flatMap { it.origenes.entries.map { o -> o.key to o.value } } + Emuladores.leerApps(catalogo).toList()).filter { "bisel" !in it.first }
             .forEach { (p, o) -> probar(p) { Actualizar.ultima(o)?.let { "${it.etiqueta} ${it.paquete.nombre} ${it.paquete.tamano}" } ?: error("sin APK") } }

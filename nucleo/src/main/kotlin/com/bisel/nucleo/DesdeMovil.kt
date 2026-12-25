@@ -61,8 +61,8 @@ class DesdeMovil(private val titulo: String, private val explicacion: String, pr
         if (metodo != "POST") return responder("200 OK", pagina())
         val cuerpo = String(entrada.readNBytes(largo.coerceIn(0, 20_000)), Charsets.UTF_8)
         val texto = cuerpo.split('&').firstOrNull { it.startsWith("t=") }?.let { URLDecoder.decode(it.drop(2), "UTF-8") }?.trim()?.take(400) ?: ""
-        responder("200 OK", pagina("Enviado. Ya lo tienes en la consola."))
         if (texto.isNotEmpty()) alRecibir(texto)
+        responder("200 OK", if (texto.isEmpty()) pagina() else pagina("Enviado. Ya lo tienes en la consola."))
     }
 
     private fun limpio(t: String) = t.replace("&", "&amp;").replace("<", "&lt;").replace("\"", "&quot;")
