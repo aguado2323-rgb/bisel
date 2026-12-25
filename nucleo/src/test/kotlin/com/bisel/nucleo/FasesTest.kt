@@ -497,6 +497,15 @@ class FasesTest {
     }
 
     @Test
+    fun loCorregidoEnRommSeVeAqui() {
+        val propia = Datos(titulo = "Mal", portada = "/media/a.png", fondo = "/media/hero.png", resumen = "viejo", ano = 1999, empresa = "Casa", fuente = "libretro")
+        val servidor = Datos(titulo = "Bien", portada = "http://romm/b.png", resumen = "nuevo", ano = 2001, fuente = "romm")
+        val d = servidor.sobre(propia, false)
+        assertEquals(listOf("Bien", "http://romm/b.png", "/media/hero.png", 2001, "Casa"), listOf(d.titulo, d.portada, d.fondo, d.ano, d.empresa))
+        assertEquals("/media/a.png", servidor.sobre(propia, true).portada)
+    }
+
+    @Test
     fun unaCapturaNoEsUnHero() {
         val solo = Datos(titulo = "Ico", captura = "http://romm/pantalla.png", fuente = "romm")
         assertNull(solo.de(Arte.FONDO))

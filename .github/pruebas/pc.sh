@@ -22,7 +22,7 @@ threading.Thread(target=ps5,daemon=True).start()
 threading.Thread(target=http.server.ThreadingHTTPServer(('0.0.0.0',47989),I).serve_forever,daemon=True).start()
 w=http.server.ThreadingHTTPServer(('0.0.0.0',47990),A); c=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain('/tmp/an/c.pem','/tmp/an/k.pem'); w.socket=c.wrap_socket(w.socket,server_side=True); w.serve_forever()
 PY
-python3 /tmp/an/pc.py & sleep 1
+python3 /tmp/an/pc.py >/dev/null 2>&1 </dev/null & AN=$!; sleep 1
 adb shell "mkdir -p /sdcard/Documents/GameNative/juegos /sdcard/Documents/droiddeck; cd /sdcard/Documents/GameNative/juegos; printf 1145350 > 'Hades II.steam'; printf 367520 > 'Hollow Knight.steam'; cd ../../droiddeck; printf 504230 > 'Celeste.steam'; printf 18446744073709551615 > 'Mi juego.steam'"
 falso() { adb logcat -d -s FALSO:I | sed 's/.*FALSO *: //' | tail -${1:-9} | tr '\n' ';'; adb logcat -c; }
 sin_asistente; sleep 6
@@ -41,4 +41,4 @@ adb shell appops set $P WRITE_SETTINGS allow; inicio; tecla $SEL; foto p30-rapid
 adb shell settings put global overlay_display_devices "1240x1080/320"; sleep 4; abrir; sleep 3; inicio; foto p40-doble 2; tecla $SEL; foto p41-doble-rapido 1.5; veces 3 $ABAJO; tecla $IZQ $IZQ; foto p42-brillo-abajo 1; tecla $B
 adb shell input keyevent --longpress $SEL; foto p43-tras-mantener 2; tecla 107; foto p44-cambiadas 2; tecla 107; foto p45-vuelta 2
 seccion 2; tecla $ABAJO; foto p46-doble-streaming 3; seccion 3; foto p47-doble-ps5 3
-adb shell settings put global overlay_display_devices none; fallos 1; anota "Cierres: $(grep -c 'Process: com.bisel' $S/fallos-pc-1.txt)"
+kill $AN; adb shell settings put global overlay_display_devices none; fallos 1; anota "Cierres: $(grep -c 'Process: com.bisel' $S/fallos-pc-1.txt)"

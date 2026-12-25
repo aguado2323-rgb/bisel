@@ -62,6 +62,14 @@ data class Datos(
         )
     }
 
+    /**
+     * Esta ficha es la del servidor y manda sobre la [propia] de la consola, para que lo que se corrija en él se vea aquí.
+     * Las imágenes que el servidor no suele tener bien, y la carátula si se [eligio] a mano, siguen siendo las propias.
+     */
+    fun sobre(propia: Datos, eligio: Boolean): Datos = copy(
+        portada = if (eligio) propia.portada else portada ?: propia.portada, fondo = propia.fondo ?: fondo, logo = propia.logo ?: logo, icono = propia.icono ?: icono, logros = propia.logros ?: logros
+    ).con(propia)
+
     /** Solo lo escrito, sin imágenes. */
     val soloTexto: Datos get() = copy(portada = null, fondo = null, logo = null, icono = null, captura = null)
 
@@ -127,6 +135,9 @@ class Romm(val cuenta: CuentaRomm) {
             if (r is JsonArray || lote.isEmpty() || leidos >= (r.entero("total") ?: 0) || lote.size < pagina) return salida.distinctBy { it.id }
         }
     }
+
+    /** Un solo juego, tal y como está ahora en el servidor. */
+    fun uno(id: Int, consola: Consola): JuegoRomm? = juego(pedir("roms/$id"), consola)
 
     private fun juego(o: JsonElement, consola: Consola): JuegoRomm? {
         val nombre = o.texto("fs_name") ?: o.texto("file_name") ?: return null

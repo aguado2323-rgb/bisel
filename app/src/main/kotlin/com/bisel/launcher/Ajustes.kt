@@ -80,7 +80,13 @@ enum class CambioArte(val nombre: String) { FUNDIDO("Fundido"), DESLIZAR("Desliz
 /** Lo que se ve en grande al ponerse sobre una consola. */
 enum class FondoConsola(val nombre: String) { CONSOLA("La propia consola"), JUEGOS("Un juego suyo") }
 
-enum class ImagenConsola(val nombre: String) { JUEGOS("Carátula de un juego"), DIBUJO("Dibujo"), FOTO("Foto"), ICONO("Icono"), LOGO("Logo"), NOMBRE("Solo el nombre") }
+enum class ImagenConsola(val nombre: String) { JUEGOS("Carátula de un juego"), DIBUJO("Dibujo"), FOTO("Foto"), ICONO("Icono"), LOGO("Logo"), FOTO_LOGO("Foto y logo"), NOMBRE("Solo el nombre");
+    val conFoto get() = this == FOTO || this == FOTO_LOGO
+    val conLogo get() = this == LOGO || this == FOTO_LOGO
+}
+
+/** Cómo se colocan las consolas en el inicio de Escaparate. */
+enum class Colocacion(val nombre: String) { AUTOMATICA("Automático"), FILA("En una fila"), CUADROS("En cuadrados") }
 
 /** Qué se ve detrás de un juego que no tiene hero. */
 enum class SinHero(val nombre: String, val lema: String) {
@@ -291,6 +297,7 @@ data class Ajustes(
     val columnasJuegos: Int = 0,
     val filasJuegos: Int = 0,
     val columnasConsolas: Int = 0,
+    val consolasEn: Colocacion = Colocacion.AUTOMATICA,
     val filasConsolas: Int = 0,
     val desplazamiento: Desplazamiento = Desplazamiento.VERTICAL,
     val forma: Forma = Forma.CONSOLA,
@@ -384,6 +391,9 @@ data class Ajustes(
     val bienvenida: Bienvenida = Bienvenida.SONIDO,
     val asistenteHecho: Boolean = false
 ) {
+    /** RomM está encendido y delante de los demás sitios. */
+    val rommPrimero: Boolean get() = "romm" !in fuentesApagadas && fuentes.indexOf("romm") <= (fuentes.indexOfFirst { it != "romm" && it !in fuentesApagadas }.takeIf { it >= 0 } ?: 99)
+
     fun compartidos(consola: String) = Compartidos(favoritos, historial.mapValues { (_, r) -> RegistroComun(r.ultima, r.otras + (consola to r.minutos)) }, titulos, ocultos)
 
     fun conCompartidos(c: Compartidos, consola: String) = copy(
@@ -403,7 +413,7 @@ data class Ajustes(
         letra = letra, titulares = titulares, tipografia = tipografia, trazo = trazo, transicion = transicion, cambioArte = cambioArte, ritmo = ritmo,
         fondoAnimado = fondoAnimado, fondoVelo = fondoVelo, fondoDesenfoque = fondoDesenfoque, fondoLugar = fondoLugar,
         imagenJuegos = imagenJuegos, imagenConsolas = imagenConsolas, fondoConsolas = fondoConsolas, sinHero = sinHero, encuadre = encuadre, logoSitio = logoSitio, logoTamano = logoTamano, logoPlaca = logoPlaca, logoDatos = logoDatos, dibujo = dibujo, logos = logos, pistas = pistas, reloj = reloj, bateria = bateria,
-        columnasJuegos = columnasJuegos, filasJuegos = filasJuegos, columnasConsolas = columnasConsolas, filasConsolas = filasConsolas, desplazamiento = desplazamiento,
+        columnasJuegos = columnasJuegos, filasJuegos = filasJuegos, columnasConsolas = columnasConsolas, consolasEn = consolasEn, filasConsolas = filasConsolas, desplazamiento = desplazamiento,
         forma = forma, titulosVisibles = titulosVisibles, rejillaConsola = rejillaConsola, ocultas = ocultas, ordenCategorias = ordenCategorias, ordenJuegos = ordenJuegos,
         pestanasOcultas = pestanasOcultas, filasInicio = filasInicio, filtros = filtros
     )
@@ -414,7 +424,7 @@ data class Ajustes(
         letra = a.letra.coerceIn(LETRA), titulares = a.titulares.coerceIn(TITULARES), tipografia = a.tipografia, trazo = a.trazo, transicion = a.transicion, cambioArte = a.cambioArte, ritmo = a.ritmo,
         fondoAnimado = a.fondoAnimado, fondoVelo = a.fondoVelo.coerceIn(VELO), fondoDesenfoque = a.fondoDesenfoque.coerceIn(DESENFOQUE), fondoLugar = a.fondoLugar,
         imagenJuegos = a.imagenJuegos, imagenConsolas = a.imagenConsolas, fondoConsolas = a.fondoConsolas, sinHero = a.sinHero, encuadre = a.encuadre, logoSitio = a.logoSitio, logoTamano = a.logoTamano.coerceIn(LOGO), logoPlaca = a.logoPlaca, logoDatos = a.logoDatos, dibujo = a.dibujo, logos = a.logos, pistas = a.pistas, reloj = a.reloj, bateria = a.bateria,
-        columnasJuegos = a.columnasJuegos.coerceIn(0, 10), filasJuegos = a.filasJuegos.coerceIn(0, 10), columnasConsolas = a.columnasConsolas.coerceIn(0, 10), filasConsolas = a.filasConsolas.coerceIn(0, 10),
+        columnasJuegos = a.columnasJuegos.coerceIn(0, 10), filasJuegos = a.filasJuegos.coerceIn(0, 10), columnasConsolas = a.columnasConsolas.coerceIn(0, 10), consolasEn = a.consolasEn, filasConsolas = a.filasConsolas.coerceIn(0, 10),
         desplazamiento = a.desplazamiento, forma = a.forma, titulosVisibles = a.titulosVisibles,
         rejillaConsola = a.rejillaConsola.filterValues { it.size == 2 }.mapValues { r -> r.value.map { it.coerceIn(0, 10) } }, ocultas = a.ocultas, ordenCategorias = a.ordenCategorias,
         ordenJuegos = a.ordenJuegos, pestanasOcultas = a.pestanasOcultas, filasInicio = a.filasInicio, filtros = a.filtros

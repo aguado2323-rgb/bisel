@@ -666,7 +666,15 @@ class Estado(
     private fun rejillaApps(total: Int, filas: Int) = Zona(Z_APPS, total, if (doble) 5 else 8, filas, ajustes.desplazamiento)
 
     /** El inicio de Escaparate son dos filas que se deslizan, salvo que se hayan fijado filas o columnas. */
-    val enCintas: Boolean get() = ajustes.tema == Tema.ESCAPARATE && ajustes.columnasConsolas == 0 && ajustes.filasConsolas == 0
+    val enCintas: Boolean get() = ajustes.tema == Tema.ESCAPARATE && when (ajustes.consolasEn) {
+        Colocacion.FILA -> true
+        Colocacion.CUADROS -> false
+        // Con dos pantallas, la de abajo es casi cuadrada y las consolas se ven mejor de varias en varias.
+        Colocacion.AUTOMATICA -> !doble && ajustes.columnasConsolas == 0 && ajustes.filasConsolas == 0
+    }
+
+    /** Las consolas van en cuadrados, y las filas que quepan. */
+    val enCuadros: Boolean get() = ajustes.tema == Tema.ESCAPARATE && !enCintas && ajustes.filasConsolas == 0
 
     /** Las filas que dejan cada casilla con su forma cuando solo se han elegido las columnas. */
     private fun filasPara(columnas: Int, forma: Float): Int {
@@ -686,7 +694,9 @@ class Estado(
             Tema.PANORAMICO -> if (doble) 3 to 3 else 4 to 2
             Tema.TIPOGRAFICO -> if (doble) 2 to 4 else 1 to 8
         }
-        val columnas = ajustes.columnasConsolas.siNo(c)
+        // Con menos de tres, en la pantalla de abajo cada consola ocuparía una tira entera.
+        val columnas = ajustes.columnasConsolas.siNo(c).let { if (enCuadros) it.coerceAtLeast(if (doble) 3 else 5) else it }
+        if (enCuadros) return Zona(Z_CONSOLAS, carpetas.size, columnas, ((if (doble) 225f else 170f) / ((if (doble) 532f else 880f) / columnas)).toInt().coerceAtLeast(1), ajustes.desplazamiento)
         return Zona(Z_CONSOLAS, carpetas.size, columnas, ajustes.filasConsolas.siNo(if (columnas == c) f else filasPara(columnas, if (ajustes.tema == Tema.PANORAMICO) 1.6f else .9f)), ajustes.desplazamiento)
     }
 
@@ -815,7 +825,7 @@ class Estado(
         altoInfo = 0
         ir(Vista.Info(j.id))
         // Si no se sabía nada de él, se busca en este momento.
-        if (biblioteca.datos(j)?.resumen == null && j.remoto == null && ajustes.buscarTexto) biblioteca.completarUno(j, ajustes, false) {}
+        if (biblioteca.datos(j)?.resumen == null && ajustes.buscarTexto) biblioteca.completarUno(j, ajustes, false) {} else ambito.launch { biblioteca.refrescar(j) }
     }
 
     /** Se llama al quedarse sobre un juego. */
@@ -2097,7 +2107,7 @@ class Estado(
 
     fun completarImagenes(modo: Busqueda = Busqueda.NUEVOS) {
         if (!acceso) return
-        biblioteca.completar(locales + deAndroid + dePs5, { ajustes }, modo, ::avisar) { if (modo != Busqueda.NUEVOS) avisar("Búsqueda de imágenes y datos terminada") }
+        biblioteca.completar(locales + deAndroid + dePs5 + (if (ajustes.rommSinDescargar) biblioteca.remotos(locales) else emptyList()), { ajustes }, modo, ::avisar) { if (modo != Busqueda.NUEVOS) avisar("Búsqueda de imágenes y datos terminada") }
     }
 
     private val pesos = androidx.compose.runtime.mutableStateMapOf<String, Long>()
@@ -2308,7 +2318,7 @@ class Estado(
         val ahora = System.currentTimeMillis()
         if (!ajustes.asistenteHecho || sesion != null || ahora - ultimoIntento < 600_000L) return
         ultimoIntento = ahora
-        if (ahora - catalogoLeido > 12 * 3_600_000L && biblioteca.actividad == null) traerRomm(callado = true)
+        if (ahora - catalogoLeido > 3_600_000L && biblioteca.actividad == null) traerRomm(callado = true)
         if (ajustes.avisarNovedades && actualizador.apps.isNotEmpty() && ahora - almacen.revisado > 10 * 3_600_000L) buscarNovedades { respondidas, _ ->
             if (respondidas > 0) almacen.revisado = System.currentTimeMillis()
             ofrecerBisel()
@@ -2498,7 +2508,7 @@ class Estado(
     var revisarPantallas: (() -> Unit)? = null
 
     /** Las fuentes de datos preguntan por estas dos cosas desde cualquier hilo. */
-    private fun gustos() { Gustos.regiones = ajustes.regiones; Gustos.idioma = ajustes.idioma }
+    private fun gustos() { Gustos.regiones = ajustes.regiones; Gustos.idioma = ajustes.idioma; biblioteca.rommManda = ajustes.rommPrimero }
 
     fun cambiar(f: Ajustes.() -> Ajustes) {
         val antes = ajustes

@@ -228,6 +228,14 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         }
     }
 
+    /** Vuelve a leer un juego del servidor, por si se ha corregido allí. */
+    suspend fun refrescar(j: Juego) {
+        val r = deRomm(j) ?: return
+        val c = Consolas.porId(r.consola) ?: return
+        val nuevo = withContext(Dispatchers.IO) { runCatching { cuentas.romm?.uno(r.id, c) }.getOrNull() } ?: return
+        if (nuevo.datos != r.datos) romm = romm.map { if (it.id == r.id) nuevo else it }
+    }
+
     fun olvidarRomm() {
         romm = emptyList()
         archivoRomm.delete()
@@ -237,10 +245,14 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
 
     // Fichas y carátulas
 
+    /** RomM va el primero entre las fuentes: lo que diga él vale más que lo encontrado aquí. */
+    @Volatile var rommManda = true
+
     fun datos(j: Juego): Datos? {
         val propia = fichas[j.id]
         val servidor = deRomm(j)?.datos
-        return propia?.con(servidor) ?: servidor
+        if (propia == null || servidor == null) return propia ?: servidor
+        return if (rommManda) servidor.sobre(propia, elegida(propia.portada, j)) else propia.con(servidor)
     }
 
     fun poner(j: Juego, d: Datos) {
@@ -284,20 +296,23 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     }
 
     private fun consulta(j: Juego, titulo: String, artes: Set<Arte>): Consulta {
-        val archivo = if (j.consola == Consolas.ANDROID) "" else j.ruta.substringAfterLast('/').let { if (j.remoto == null && File(j.ruta).isFile) it.substringBeforeLast('.') else it }
+        val archivo = if (j.consola == Consolas.ANDROID) "" else j.ruta.substringAfterLast('/').let { if (j.remoto?.varios == false || j.remoto == null && File(j.ruta).isFile) it.substringBeforeLast('.') else it }
         return Consulta(titulo, Consolas.porId(j.consola)!!, archivo, if (archivo.isEmpty()) 0 else File(j.ruta).length(), artes, if (j.consola == "pc") runCatching { com.bisel.nucleo.JuegosPc.deSteam(j.ruta, File(j.ruta).readText()) }.getOrNull() else null)
     }
 
     private class Pendiente(val juego: Juego, val artes: Set<Arte>, val texto: Boolean)
 
     /** Una imagen puesta a mano lleva la hora en el nombre: esas no se cambian solas. */
-    private fun elegida(ruta: String?, j: Juego) = ruta != null && Regex("""\.\d{9,}\.\w+$""").containsMatchIn(ruta) && File(ruta).name.startsWith(j.nombreArchivo)
+    private val conHora = Regex("""\.\d{9,}\.\w+$""")
+
+    private fun elegida(ruta: String?, j: Juego) = ruta != null && conHora.containsMatchIn(ruta) && File(ruta).name.startsWith(j.nombreArchivo)
 
     private fun pendientes(juegos: List<Juego>, a: Ajustes, modo: Busqueda): List<Pendiente> {
         val quiero = artes(a)
         val hace = System.currentTimeMillis() - 10 * 86_400_000L
-        val primeroRomm = "romm" !in a.fuentesApagadas && a.fuentes.indexOf("romm") <= (a.fuentes.indexOfFirst { it != "romm" && it !in a.fuentesApagadas }.takeIf { it >= 0 } ?: 99)
-        return juegos.filter { it.remoto == null }.mapNotNull { j ->
+        val primeroRomm = a.rommPrimero
+        // Primero los que están en la consola.
+        return juegos.sortedBy { it.remoto != null }.mapNotNull { j ->
             val d = fichas[j.id]
             if (modo == Busqueda.TODO) return@mapNotNull Pendiente(j, quiero.filterTo(LinkedHashSet()) { !elegida(d?.de(it), j) }, true)
             val servidor = deRomm(j)?.datos
@@ -305,6 +320,8 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
             val faltas = quiero.filterTo(LinkedHashSet()) { arte -> d?.de(arte) == null && Caratulas.local(j, arte) == null && toca(arte.name) }
             // Con la carátula ya puesta por otro lado y sin nada más que buscar, no hace falta la ficha. El hero se busca siempre: RomM no suele tenerlo.
             if (primeroRomm) faltas.removeAll { it != Arte.FONDO && servidor?.de(it) != null }
+            // El hero de lo que no está descargado se busca al ponerse encima: de una biblioteca entera serían miles.
+            if (j.remoto != null && modo == Busqueda.NUEVOS) faltas -= Arte.FONDO
             val texto = a.buscarTexto && toca(TEXTO) && (d?.con(servidor) ?: servidor)?.bienDescrito != true
             Pendiente(j, faltas, texto).takeIf { faltas.isNotEmpty() || texto }
         }
@@ -353,6 +370,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     /** Todo lo de un solo juego, aunque haya otra búsqueda en marcha. [otraVez]: también lo que ya tenía. */
     fun completarUno(j: Juego, a: Ajustes, otraVez: Boolean, alTerminar: (Boolean) -> Unit) {
         ambito.launch {
+            refrescar(j)
             val p = withContext(Dispatchers.IO) { pendientes(listOf(j), a, if (otraVez) Busqueda.TODO else Busqueda.FALTAN) }.firstOrNull() ?: return@launch alTerminar(false)
             alTerminar(uno(p, a, if (otraVez) Busqueda.TODO else Busqueda.FALTAN, HashMap(), HashMap()))
         }
@@ -680,7 +698,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
 
     /** Fotos y logos de las consolas que hay en la biblioteca, si el aspecto los usa. Una vez descargados no se vuelven a pedir. */
     private suspend fun completarConsolas(ids: List<String>, a: Ajustes) {
-        val clases = buildList { if (a.imagenConsolas == ImagenConsola.FOTO) add(Arte.PORTADA); if (a.imagenConsolas == ImagenConsola.LOGO || a.logos) add(Arte.LOGO) }
+        val clases = buildList { if (a.imagenConsolas.conFoto) add(Arte.PORTADA); if (a.imagenConsolas.conLogo || a.logos) add(Arte.LOGO) }
         val faltan = clases.flatMap { arte -> ids.mapNotNull { Consolas.porId(it) }.filter { Caratulas.autoConsola(it.id, arte) == null && Caratulas.elegidaConsola(it.id, arte) == null }.map { it to arte } }
         if (faltan.isEmpty()) return
         paso = "Imágenes de consolas"
@@ -708,6 +726,8 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     private fun guardarImagenes(j: Juego, d: Datos, sustituir: Boolean = false): Datos {
         fun bajar(url: String?, arte: Arte): String? {
             if (url == null || !url.startsWith("http")) return url
+            // De lo que no está en la consola solo se guarda la dirección, para no llenarla de imágenes de juegos sin bajar.
+            if (j.remoto != null && !sustituir && "password" !in url) return url
             val base = File(Caratulas.propias(j, arte), j.nombreArchivo)
             // Una marca de tiempo en el nombre evita que la pantalla enseñe la imagen anterior.
             val f = File(base.path + (if (sustituir) "." + System.currentTimeMillis() / 1000 else "") + "." + extension(url))

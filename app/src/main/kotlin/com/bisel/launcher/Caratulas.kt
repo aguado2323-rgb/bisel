@@ -131,7 +131,7 @@ object Caratulas {
     fun autoConsola(id: String, arte: Arte): File? = deConsolas["$id/auto/${arte.name}"]
 
     /** Lo que se puede enseñar de una consola, de más a menos preferible. */
-    fun candidatas(consola: ConsolaJuegos, arte: Arte, a: Ajustes, foto: Boolean = a.imagenConsolas == ImagenConsola.FOTO): List<Any> {
+    fun candidatas(consola: ConsolaJuegos, arte: Arte, a: Ajustes, foto: Boolean = a.imagenConsolas.conFoto): List<Any> {
         val dibujo = DibujosLibretro.url(consola, a.dibujo)
         val auto = autoConsola(consola.id, arte)
         return (listOfNotNull(elegidaConsola(consola.id, arte)) + when (arte) {

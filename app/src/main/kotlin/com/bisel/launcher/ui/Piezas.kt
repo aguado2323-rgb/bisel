@@ -381,7 +381,7 @@ fun ImagenJuego(
 @Composable
 fun DibujoConsola(consola: Consola, arte: Arte, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Fit, foto: Boolean? = null, sustituta: @Composable BoxScope.() -> Unit = {}) {
     val a = LocalAjustes.current
-    val lista = Caratulas.candidatas(consola, arte, a, foto ?: (a.imagenConsolas == ImagenConsola.FOTO))
+    val lista = Caratulas.candidatas(consola, arte, a, foto ?: (a.imagenConsolas.conFoto))
     key(consola.id, arte, lista, Caratulas.vuelta) { Imagenes(lista, modifier, contentScale, arte == Arte.LOGO, .12f, {}, sustituta = sustituta) }
 }
 
@@ -677,7 +677,7 @@ fun IconoApp(sistema: Sistema, app: AppInstalada, modifier: Modifier) {
  * el resto de elementos se alcanza en vertical, en horizontal o por páginas.
  */
 @Composable
-fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier, /** Cuánto se ve de la fila siguiente, para que se note que hay más. */ asoma: Dp = 0.dp, celda: @Composable (Int, Modifier) -> Unit) {
+fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier, /** Cuánto se ve de la fila siguiente, para que se note que hay más. */ asoma: Dp = 0.dp, /** Casillas tan altas como anchas, aunque la última fila se vea a medias. */ cuadrada: Boolean = false, celda: @Composable (Int, Modifier) -> Unit) {
     if (zona.total == 0) return
     val columnas = zona.columnas.coerceAtLeast(1)
     val filas = zona.filas.coerceAtLeast(1)
@@ -686,7 +686,8 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
         val puntos = zona.flujo == Desplazamiento.PAGINAS && zona.total > zona.porPagina
         val sobran = zona.flujo == Desplazamiento.VERTICAL && zona.total > zona.porPagina
         val altoUtil = maxHeight - if (puntos) 16.dp else 0.dp
-        val alto = ((altoUtil - (if (sobran && asoma > 0.dp) asoma + espacio else 0.dp) - espacio * (filas - 1)) / filas).coerceAtLeast(20.dp)
+        val ladoMaximo = (maxWidth - espacio * (columnas - 1)) / columnas
+        val alto = if (cuadrada && zona.flujo == Desplazamiento.VERTICAL) minOf(ladoMaximo, altoUtil) else ((altoUtil - (if (sobran && asoma > 0.dp) asoma + espacio else 0.dp) - espacio * (filas - 1)) / filas).coerceAtLeast(20.dp)
         val ancho = ((maxWidth - espacio * (columnas - 1)) / columnas).coerceAtLeast(20.dp)
         val separar = Arrangement.spacedBy(espacio)
         val densidad = LocalDensity.current

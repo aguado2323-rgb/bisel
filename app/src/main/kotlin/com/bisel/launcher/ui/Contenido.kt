@@ -196,7 +196,7 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
     zonas.de(Estado.Z_RECIENTES)?.let { z ->
         if (estado.doble) Texto("Seguir jugando", 14f, Modifier.padding(bottom = 4.dp), c.mu, peso = 600)
         val sel = estado.seleccion(Estado.Z_RECIENTES, v)
-        Fila(z, sel, if (estado.doble) 126.dp else 122.dp) { i, m -> estado.filaReciente.getOrNull(i)?.let { Portada(it, i == sel, m, conTitulo = false) { estado.tocar(Estado.Z_RECIENTES, i) } } }
+        Fila(z, sel, if (estado.enCuadros) 88.dp else if (estado.doble) 126.dp else 122.dp) { i, m -> estado.filaReciente.getOrNull(i)?.let { Portada(it, i == sel, m, conTitulo = false) { estado.tocar(Estado.Z_RECIENTES, i) } } }
         Spacer(Modifier.height(10.dp))
     }
     zonas.de(Estado.Z_FICHAS)?.let { z ->
@@ -218,7 +218,7 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
     zonas.de(Estado.Z_CONSOLAS)?.let { z ->
         if (tema == Tema.ESCAPARATE && estado.doble) Texto("Consolas", 14f, Modifier.padding(bottom = 4.dp), c.mu, peso = 600)
         val sel = estado.seleccion(Estado.Z_CONSOLAS, v)
-        Rejilla(z, sel, if (tema == Tema.CARTEL) 3.dp else 5.dp, Modifier.weight(1f).fillMaxWidth()) { i, m ->
+        Rejilla(z, sel, if (tema == Tema.CARTEL) 3.dp else 5.dp, Modifier.weight(1f).fillMaxWidth(), cuadrada = estado.enCuadros) { i, m ->
             estado.carpetas.getOrNull(i)?.let { k ->
                 val toque = { estado.tocar(Estado.Z_CONSOLAS, i) }
                 when (tema) {
@@ -487,6 +487,10 @@ private fun BoxScope.ConsolaDibujada(k: Categoria, consola: Consola, como: Image
         ImagenConsola.LOGO -> Column(Modifier.fillMaxSize().padding(horizontal = if (estrecha) 9.dp else 16.dp, vertical = 10.dp), Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
             DibujoConsola(consola, Arte.LOGO, Modifier.weight(1f).fillMaxWidth().padding(vertical = if (alta) 8.dp else 2.dp)) { Box(Modifier.align(Alignment.Center)) { nombre(if (estrecha) 16f else 21f, true) } }
             Texto(n, 15f, color = c.mu, lineas = 1)
+        }
+        ImagenConsola.FOTO_LOGO -> Column(Modifier.fillMaxSize().padding(if (estrecha) 7.dp else 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
+            DibujoConsola(consola, Arte.PORTADA, Modifier.weight(1f).fillMaxWidth())
+            DibujoConsola(consola, Arte.LOGO, Modifier.fillMaxWidth(.82f).height(if (estrecha) 16.dp else 26.dp)) { Box(Modifier.align(Alignment.Center)) { nombre(if (estrecha) 14f else 17f, true) } }
         }
         ImagenConsola.NOMBRE -> Column(Modifier.fillMaxSize().padding(if (estrecha) 9.dp else 14.dp), Arrangement.SpaceBetween) {
             nombre(if (estrecha) 17f else 25f)
