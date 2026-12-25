@@ -29,14 +29,14 @@ jobs:
       - name: Compilar
         run: |
           mkdir -p capturas; chmod +x gradlew; set -o pipefail
-          ./gradlew --no-daemon --continue :nucleo:test :app:assemblePruebas :falso:assembleDebug 2>&1 | tee build.log || { grep -E "^e: |^w: .*rror|FAILED|AssertionError|went wrong|^> |R8" build.log | head -150 > capturas/compilar.txt; exit 1; }
+          ./gradlew --no-daemon --continue :nucleo:test :samba:test :app:assemblePruebas :falso:assembleDebug 2>&1 | tee build.log || { grep -E "^e: |^w: .*rror|FAILED|AssertionError|went wrong|^> |R8" build.log | head -150 > capturas/compilar.txt; exit 1; }
           grep -E "^w: " build.log | head -40 > capturas/avisos.txt || true
       - name: RomM de prueba
         run: bash .github/pruebas/romm.sh 2>&1 | tee capturas/romm.txt; test ${PIPESTATUS[0]} = 0
       - name: Pruebas contra servicios de verdad
         run: |
-          export BISEL_ROMM=http://localhost:8080 BISEL_RED=1 BISEL_COMETA=$(sha1sum /tmp/romm/library/roms/gba/Cometa.gba | cut -d' ' -f1)
-          ./gradlew --no-daemon :nucleo:test --tests '*IntegracionTest*' --rerun -i 2>&1 | grep -E "BIEN|MAL|RomM|psp|Datos|IntegracionTest|Error|esper|xpected" | cut -c1-300 | tee capturas/integracion.txt || true
+          export GITHUB_TOKEN=${{ github.token }} BISEL_SAMBA=localhost BISEL_ROMM=http://localhost:8080 BISEL_RED=1 BISEL_COMETA=$(sha1sum /tmp/romm/library/roms/gba/Cometa.gba | cut -d' ' -f1)
+          ./gradlew --no-daemon --continue :samba:test :nucleo:test --rerun -i 2>&1 | grep -E "BIEN|MAL|RomM|psp/|Datos de|Samba|FAILED|AssertionError|Exception:" | cut -c1-300 | tee capturas/integracion.txt || true
       - name: Permitir KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

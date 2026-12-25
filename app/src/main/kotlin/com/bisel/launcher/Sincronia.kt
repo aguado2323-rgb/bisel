@@ -17,7 +17,9 @@ import kotlinx.serialization.encodeToString
 /** Lo necesario para cerrar la sesión aunque Android haya matado a Bisel mientras se jugaba. */
 @Serializable
 data class SesionGuardada(
-    val juego: String, val pantalla: Int, val inicio: Long, val paquete: String = "", val raiz: String? = null, val foto: Map<String, Long> = emptyMap(), val anterior: Perfil? = null
+    val juego: String, val pantalla: Int, val inicio: Long, val paquete: String = "", val raiz: String? = null, val foto: Map<String, Long> = emptyMap(), val anterior: Perfil? = null,
+    /** El emulador aún no tenía carpeta de partidas: si aparece al volver, todo lo que haya es de esta sesión. */
+    val sinCarpeta: Boolean = false
 )
 
 /** Partidas con RomM. Siempre se guarda una copia local antes de escribir encima de una partida. */
@@ -67,7 +69,7 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
 
     /** Al volver del juego: qué ha cambiado. Devuelve la partida actualizada, o nulo si no se ha guardado nada. */
     fun alTerminar(s: SesionGuardada, i: Instalado, j: Juego, a: Ajustes): Partida? {
-        val raiz = s.raiz ?: return null
+        val raiz = s.raiz ?: (if (s.sinCarpeta) raiz(i, j, a) else null) ?: return null
         val nuevas = con(raiz) { Partidas.cambiadas(it, s.foto, regla(i), j.nombreArchivo) }
         if (nuevas.isEmpty()) return null
         val antes = a.partidas[j.id]?.takeIf { it.raiz == raiz }

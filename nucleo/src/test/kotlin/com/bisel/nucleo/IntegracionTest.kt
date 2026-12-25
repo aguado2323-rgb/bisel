@@ -66,6 +66,11 @@ class IntegracionTest {
     @Test
     fun sitiosSinCuenta() {
         if (!red) return
+        Actualizar.clave = System.getenv("GITHUB_TOKEN")
+        listOf("https://thumbnails.libretro.com/", "https://thumbnails.libretro.com/Sony%20-%20PlayStation%202/Named_Boxarts/?F=2", "https://thumbnails.libretro.com/Sony%20-%20PlayStation%202/Named_Boxarts/Gran%20Turismo%204%20(Europe%2C%20Australia)%20(En%2CFr%2CDe%2CEs%2CIt).png",
+            "https://thumbnails.libretro.com/Sony%20-%20PlayStation/Named_Boxarts/Crash%20Bandicoot%20(Europe).png", "https://nightly.eden-emu.dev/latest/release.json").forEach { u ->
+            println("BIEN ver $u: " + runCatching { Red.pedir(u).let { "${it.codigo} ${it.cuerpo.size} ${it.texto.take(160).replace(Regex("\\s+"), " ")}" } }.getOrElse { it.toString() })
+        }
         val fallos = mutableListOf<String>()
         fun probar(nombre: String, f: () -> String) = runCatching(f).onSuccess { println("BIEN $nombre: $it") }.onFailure { println("MAL $nombre: ${it.message}"); fallos += nombre }
         val ps2 = Consolas.porId("ps2")!!

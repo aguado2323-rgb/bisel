@@ -50,14 +50,14 @@ android {
             applicationIdSuffix = ".pruebas"
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "reglas.pro")
             signingConfig = signingConfigs.getByName("pruebas")
             matchingFallbacks += "release"
         }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "reglas.pro")
             signingConfigs.getByName("definitiva").let { if (it.storeFile != null) signingConfig = it }
         }
     }
@@ -70,6 +70,10 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    packaging {
+        resources.excludes += listOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/*.md", "META-INF/LICENSE*", "META-INF/NOTICE*")
     }
 
     lint {
@@ -87,6 +91,7 @@ kotlin {
 
 dependencies {
     implementation(project(":nucleo"))
+    implementation(project(":samba"))
     val composeBom = platform("androidx.compose:compose-bom:2025.02.00")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")

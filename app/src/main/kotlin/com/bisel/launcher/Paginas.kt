@@ -11,6 +11,7 @@ import com.bisel.nucleo.Steam
 import com.bisel.nucleo.SteamGridDb
 import com.bisel.nucleo.Consulta
 import com.bisel.nucleo.RetroLogros
+import com.bisel.samba.Samba
 import java.io.File
 
 /** Contenido de todas las listas: ajustes, menús de cada juego y asistente de configuración. */
@@ -32,6 +33,7 @@ object Paginas {
             "categorias" -> "Categorías" to "Elige qué se ve en el inicio y en qué orden."
             "pestanas" -> "Secciones" to "Lo que aparece arriba, entre L1 y R1."
             "biblioteca" -> "Biblioteca" to "Cada subcarpeta con nombre de consola se convierte en una categoría."
+            "red" -> "Carpeta de red" to "/" + v.dato
             "ocultos" -> "Juegos ocultos" to "Elige uno para que vuelva a verse."
             "fuentes" -> "Carátulas y datos" to "Se pregunta en este orden hasta encontrar el juego. Izquierda y derecha mueven cada sitio."
             "romm" -> "RomM" to "Tu servidor: catálogo, descargas, carátulas y partidas."
@@ -121,9 +123,11 @@ object Paginas {
             "biblioteca" -> a.raices.map { r -> Renglon(r, "Quitar", "Bisel deja de mirar en esta carpeta. No borra nada.", abrir = { e.cambiar { copy(raices = raices - r) }; e.escanear() }) } + listOf(
                 Renglon("Añadir carpeta", abrir = { e.paquetePartidas = null; e.pedirCarpeta?.invoke() }),
                 Renglon("Volver a buscar juegos", if (e.buscando) "Buscando" else "${e.cuantosLocales} juegos", "Úsalo después de copiar ROMs nuevas.", abrir = { e.escanear(); e.avisar("Buscando juegos") }),
+                Renglon("Copiar de una carpeta de red", e.secretos["red.direccion"].substringAfterLast('/'), "ROMs que tengas en un PC o servidor, por Samba.", abrir = { conectarRed(e) }),
                 Renglon("Orden", a.ordenJuegos.nombre, "Dentro de cada consola.", cambiar = { p -> e.cambiar { copy(ordenJuegos = ordenJuegos.gira(p, OrdenJuegos.entries)) } }),
                 Renglon("Juegos ocultos", a.ocultos.size.toString(), abrir = ir(e, "ocultos"))
             )
+            "red" -> red(e, v.dato)
             "ocultos" -> a.ocultos.map { id -> Renglon(e.porId[id]?.titulo ?: id.substringAfter(':'), Consolas.porId(id.substringBefore(':'))?.corto ?: "", abrir = { e.cambiar { copy(ocultos = ocultos - id) } }) }
                 .ifEmpty { listOf(Renglon("No hay ninguno", "", "Para ocultar un juego, abre su ficha y entra en Más opciones.")) }
             "fuentes" -> listOf(
@@ -229,6 +233,34 @@ object Paginas {
         orden.add(n, orden.removeAt(i))
         e.cambiar { copy(ordenCategorias = orden + ordenCategorias.filter { it !in orden }) }
         e.mover(if (paso > 0) Direccion.ABAJO else Direccion.ARRIBA)
+    }
+
+    private fun conectarRed(e: Estado) {
+        if (e.samba() != null) return e.abrirRed(Samba.partes(e.secretos["red.direccion"])!!.third)
+        cambiarRed(e)
+    }
+
+    private fun cambiarRed(e: Estado) = e.escribir("Carpeta de red", "El servidor y la carpeta compartida, por ejemplo 192.168.1.20/juegos", e.secretos["red.direccion"]) { d ->
+        if (Samba.partes(d) == null) { if (d.isNotEmpty()) e.avisar("Falta el nombre de la carpeta compartida"); return@escribir }
+        e.escribir("Usuario", "Déjalo vacío si la carpeta es pública.", e.secretos["red.usuario"]) { u ->
+            fun listo(clave: String) { e.secretos["red.direccion"] = d; e.secretos["red.usuario"] = u; e.secretos["red.clave"] = clave; e.abrirRed(Samba.partes(d)!!.third) }
+            if (u.isEmpty()) listo("") else e.escribir("Contraseña", "Para $u", secreto = true, alTerminar = ::listo)
+        }
+    }
+
+    private fun red(e: Estado, ruta: String): List<Renglon> {
+        val lista = e.red ?: return listOf(Renglon("Leyendo la carpeta"))
+        val archivos = lista.filter { !it.carpeta }
+        return buildList {
+            if (archivos.size > 1) add(Renglon("Copiar los ${archivos.size} archivos", Descargas.tamano(archivos.sumOf { it.tamano }), principal = true, abrir = { e.copiarDeRed(ruta, archivos) }))
+            lista.forEach { f ->
+                val dentro = if (ruta.isEmpty()) f.nombre else "$ruta/${f.nombre}"
+                val copia = e.descargas.de("red:$dentro")
+                add(if (f.carpeta) Renglon(f.nombre, "Abrir", abrir = { e.abrirRed(dentro) })
+                else Renglon(f.nombre, copia?.let { it.fallo ?: "${it.porcentaje} %" } ?: Descargas.tamano(f.tamano), "Se guarda en la carpeta de su consola.", abrir = { if (copia != null && copia.fallo == null) e.descargas.cancelar(copia.id) else e.copiarDeRed(ruta, listOf(f)) }))
+            }
+            add(Renglon("Cambiar de carpeta de red", abrir = { cambiarRed(e) }))
+        }
     }
 
     private fun fuente(id: String) = when (id) {

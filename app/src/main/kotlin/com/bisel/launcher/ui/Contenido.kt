@@ -268,21 +268,29 @@ private fun Bajar(modifier: Modifier) {
 private fun Consola(k: Categoria, elegida: Boolean, modifier: Modifier, alTocar: () -> Unit) {
     val c = LocalColores.current
     BoxWithConstraints(modifier.marco(elegida, 14).redondo(10).background(c.s1).toque(k.nombre, elegida, alTocar)) {
-        val j = k.juegos.first()
-        if (maxWidth < 124.dp) Column(Modifier.fillMaxSize()) {
-            // Estrecha: el arte arriba y el nombre debajo, para que quepa entero.
-            ImagenJuego(j, Imagen.PORTADA, Modifier.weight(1f).fillMaxWidth(), k.juegos)
-            Column(Modifier.padding(horizontal = 7.dp, vertical = 6.dp)) {
-                Texto(k.corto, if (k.corto.length > 7) 12.5f else 15f, peso = 750, alto = 1.1f, juntar = -.02f, lineas = 1)
-                Texto(k.juegos.size.toString(), 12f, color = c.mu, alto = 1.2f, lineas = 1)
+        val estrecha = maxWidth < 100.dp
+        if (maxHeight > maxWidth * .9f) Column(Modifier.fillMaxSize()) {
+            // Más alta que ancha: el arte arriba y el nombre debajo, para que quepa entero.
+            ImagenJuego(k.juegos.first(), Imagen.PORTADA, Modifier.weight(1f).fillMaxWidth(), k.juegos) { Titulos(k, if (estrecha) 11f else 13f) }
+            Column(Modifier.padding(horizontal = if (estrecha) 7.dp else 11.dp, vertical = if (estrecha) 6.dp else 8.dp)) {
+                Texto(k.corto, if (!estrecha) 18f else if (k.corto.length > 7) 12.5f else 15f, peso = 750, alto = 1.1f, juntar = -.02f, lineas = 1)
+                Texto(if (estrecha) k.juegos.size.toString() else cuantos(k.juegos.size), if (estrecha) 12f else 13f, color = c.mu, alto = 1.2f, lineas = 1)
             }
-        } else Row(Modifier.fillMaxSize()) {
-            Column(Modifier.weight(1f).fillMaxHeight().padding(start = 12.dp, top = 10.dp, bottom = 9.dp), Arrangement.SpaceBetween) {
+        } else {
+            ImagenJuego(k.juegos.first(), Imagen.FONDO, Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(maxWidth * .72f).fundido(0f to Color.Transparent, .8f to Color.Black), k.juegos)
+            Column(Modifier.fillMaxHeight().padding(start = 12.dp, top = 10.dp, bottom = 9.dp), Arrangement.SpaceBetween) {
                 Texto(k.corto, if (k.corto.length > 8) 16f else 19f, peso = 750, alto = 1f, juntar = -.02f, lineas = 1)
                 Texto(cuantos(k.juegos.size), 13f, color = c.mu, lineas = 1)
             }
-            ImagenJuego(j, Imagen.PORTADA, Modifier.fillMaxHeight().width(40.dp), k.juegos)
         }
+    }
+}
+
+/** Una consola sin ninguna carátula enseña los títulos de sus juegos. */
+@Composable
+private fun Titulos(k: Categoria, tam: Float) {
+    Column(Modifier.fillMaxSize().background(LocalColores.current.s2).padding((tam * .6f).dp), Arrangement.spacedBy(6.dp)) {
+        k.juegos.take(5).forEach { Texto(it.titulo, tam, color = LocalColores.current.mu, peso = 600, alto = 1.15f, lineas = 2) }
     }
 }
 
@@ -510,7 +518,7 @@ private fun ColumnScope.Ficha(estado: Estado) {
     val actual = estado.emulador(juego)
     val acciones = estado.seleccion(Estado.Z_ACCIONES)
     val r = juego.remoto
-    val bajando = r?.let { estado.descargas.de(it.id) }
+    val bajando = r?.let { estado.descargas.de(it) }
 
     Row(Modifier.fillMaxWidth().height(66.dp), Arrangement.spacedBy(4.dp)) {
         val (titulo, detalle) = when {

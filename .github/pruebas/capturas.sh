@@ -73,7 +73,7 @@ tecla $R1; tecla $DER $DER $DER $DER; foto 20-psp; tecla $A $A; foto 21-ficha-ps
 tecla $START; foto 22-jugando 4
 adb logcat -d -s FALSO:I | sed 's/.*FALSO *: //' > $S/lanzado-psp.txt
 tecla 4; sleep 7; foto 23-vuelta 1
-anota "PSP leído: $(grep -c 'leido=2048' $S/lanzado-psp.txt) (1 es correcto)"
+anota "PSP leído: $(grep -c 'leido=Success(2048)' $S/lanzado-psp.txt) (1 es correcto)"
 RID=$(api "http://localhost:8080/api/roms?limit=10" | python3 -c "import json,sys; print([r['id'] for r in json.load(sys.stdin)['items'] if r['fs_name']=='Orbita.iso'][0])")
 anota "Partidas en RomM: $(api "http://localhost:8080/api/saves?rom_id=$RID" | python3 -c "import json,sys; print([(s['file_name'],s['slot'],s['emulator']) for s in json.load(sys.stdin) if (s['slot'] or '').startswith('bisel')])")"
 # Se estropea la partida local y se trae la del servidor
@@ -88,7 +88,7 @@ tecla $B $B $B $B
 tecla $DER $DER $DER $DER $DER $DER $DER $DER; foto 29-inicio-gba; tecla $A; foto 30-carpeta-gba 2
 tecla $DER $DER $DER; foto 31-remoto; tecla $A; foto 32-ficha-remota 2; tecla $START; foto 33-descargando 1; sleep 8; foto 34-descargado 1
 anota "Cometa descargado: $(adb shell sha1sum $R/gba/Cometa.gba | cut -d' ' -f1) esperado $(sha1sum /tmp/romm/library/roms/gba/Cometa.gba | cut -d' ' -f1)"
-tecla 3; sleep 1; abrir; sleep 1; tecla $B $B $B
+veces 6 $B
 # Buscar, PC, apps
 tecla $L1 $L1; escribir 'con'; foto 35-buscar 2
 tecla $L1 $L1; foto 36-pc 3
@@ -96,13 +96,12 @@ tecla $A; foto 37-ficha-pc 2; adb logcat -c; tecla $START; sleep 3; adb logcat -
 anota "GameNative: $(grep -c 'app_id=.*Integer' $S/lanzado-pc.txt) entero, $(grep 'game_source' $S/lanzado-pc.txt)"
 tecla $B; tecla $R1; foto 38-apps 2
 # Ajustes, uno a uno
-tecla $L1 $L1 $L1; tecla $L1; foto 39-x
-abre_ajuste() { tecla 3; sleep .6; abrir; sleep 1; tecla $L1; veces "$1" $ABAJO; tecla $A; }
+abre_ajuste() { veces 7 $B; sleep .4; tecla $L1; veces "$1" $ABAJO; tecla $A; }
 n=40; for i in 0 1 2 3 4 5 6 8 9 10 11; do abre_ajuste $i; foto "$n-ajuste-$i" 2; n=$((n+1)); done
 abre_ajuste 1; veces 5 $ABAJO; tecla $A; foto 51-categorias 2; tecla $ABAJO $ABAJO $DER; foto 52-categoria-movida 1
 # Temas, colores y formas
 abre_ajuste 0
-for t in vitrina cartel panoramico tipografico; do tecla $DER; foto "53-$t-muestra" 2; tecla $R1; foto "54-$t" 3; tecla $A; foto "55-$t-dentro" 3; tecla $B $L1 $A; done
+for t in vitrina cartel panoramico tipografico; do tecla $DER; foto "53-$t-muestra" 2; tecla $R1 $DER $DER; foto "54-$t" 3; tecla $A; foto "55-$t-dentro" 3; tecla $B $B $L1 $A; done
 tecla $DER $ABAJO $DER $ABAJO $DER $DER $DER $DER $ABAJO $DER $ABAJO $DER $ABAJO $DER $ABAJO $DER; foto 56-claro-muestra 3
 tecla $R1; foto 57-claro 3; tecla $DER $DER $A; foto 58-claro-carpeta 4; tecla $DER $A; foto 59-claro-ficha 3
 adb logcat -b crash -d | head -120 > $S/fallos-1.txt
@@ -117,14 +116,15 @@ tecla $DER $DER; foto 63-doble-mando 2
 tecla $A $DER $A; foto 64-doble-ficha 3
 tecla $B $B $SEL; foto 65-doble-intercambio 3
 tecla $SEL $L1 $A; foto 66-doble-ajustes 3
-tecla $B $B; tecla $DER $DER $DER $DER $A $A; adb logcat -c; tecla $START; foto 67-doble-jugando 4
+tecla $B $B $B; tecla $ABAJO $ABAJO $A $A; adb logcat -c; tecla $START; foto 67-doble-jugando 4
 adb logcat -d -s FALSO:I | sed 's/.*FALSO *: //' > $S/lanzado-doble.txt
 adb shell settings put global overlay_display_devices none; sleep 2
 adb logcat -b crash -d | head -120 > $S/fallos-2.txt
 
 # Encendido con Bisel como inicio: tiene que verse el vídeo
 adb shell am force-stop $P
-adb shell cmd package set-home-activity $P/com.bisel.launcher.PrincipalActivity
+adb shell cmd package set-home-activity $P/com.bisel.launcher.PrincipalActivity | tee -a $S/comprobaciones.txt; sleep 15
+anota "Inicio: $(adb shell cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN | tail -1)"
 adb reboot; adb wait-for-device
 for n in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 1; done
 for n in 1 2 3 4 5 6 7 8; do adb exec-out screencap -p > "$S/70-encendido-$n.png"; sleep .4; done

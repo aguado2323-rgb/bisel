@@ -24,9 +24,14 @@ object Actualizar {
     private val otraArquitectura = Regex("""x86|x64|armeabi|armv7|arm32|v7a|32bit|[-_.]ra32""", RegexOption.IGNORE_CASE)
     private val estaArquitectura = Regex("""arm64|aarch64|v8a|armv8""", RegexOption.IGNORE_CASE)
 
+    /** Clave de GitHub, opcional: solo sirve para tener más consultas por hora. */
+    var clave: String? = null
+
+    private fun cabeceras(url: String) = mapOf("Accept" to "application/json") + (clave?.takeIf { url.startsWith("https://api.github.com/") }?.let { mapOf("Authorization" to "Bearer $it") } ?: emptyMap())
+
     /** La publicación más reciente que sirve para esta consola, o nulo si no hay ninguna con APK. */
     fun ultima(o: Origen, minimoDias: Int = 0, ahora: Long = System.currentTimeMillis()): Publicacion? = when (o.tipo) {
-        Origen.Tipo.GITHUB -> elegir(o, publicaciones(Red.exigir(api(o.url), cabeceras = mapOf("Accept" to "application/json")).json), minimoDias, ahora)
+        Origen.Tipo.GITHUB -> elegir(o, publicaciones(api(o.url).let { Red.exigir(it, cabeceras = cabeceras(it)) }.json), minimoDias, ahora)
         Origen.Tipo.RELEASE_JSON -> Red.exigir(o.url).json.let { r -> elegir(o.copy(preliminares = true), listOf(r), minimoDias, ahora) }
         Origen.Tipo.WEB -> enWeb(o, Red.exigir(o.url).texto)
         Origen.Tipo.OBTAINIUM -> null

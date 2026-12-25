@@ -20,7 +20,9 @@ import com.bisel.nucleo.Instalado
 import com.bisel.nucleo.Juego
 import com.bisel.nucleo.Origen
 import com.bisel.nucleo.Zona
+import com.bisel.samba.Samba
 import java.io.File
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -272,7 +274,7 @@ class Estado(
 
     private fun fila(nombre: String, total: Int) = Zona(nombre, total, total.coerceAtLeast(1), 1, Desplazamiento.HORIZONTAL)
 
-    private fun rejillaApps(total: Int, filas: Int) = Zona(Z_APPS, total, if (doble) 5 else 8, filas, ajustes.desplazamiento)
+    private fun rejillaApps(total: Int, filas: Int) = Zona(Z_APPS, total, if (doble) 5 else 6, filas, ajustes.desplazamiento)
 
     private fun rejillaConsolas(): Zona {
         val (c, f) = when (ajustes.tema) {
@@ -286,10 +288,13 @@ class Estado(
     }
 
     private fun rejillaJuegos(total: Int, categoria: String?): Zona {
-        val ancha = Caratulas.proporcion(ajustes, categoria) > 1.2f
+        // Las columnas automáticas dependen de la forma de la carátula: las que llenan bien el alto disponible.
+        val forma = Caratulas.proporcion(ajustes, categoria)
+        val ancha = forma > 1.2f
+        fun caben(ancho: Int, alto: Int) = (ancho / (alto * forma)).roundToInt().coerceIn(2, 8)
         val (c, f) = when (ajustes.tema) {
-            Tema.ESCAPARATE -> if (doble) (if (ancha) 3 to 3 else 4 to 2) else (if (ancha) 5 to 1 else 8 to 1)
-            Tema.VITRINA -> if (ancha) 3 to 3 else 4 to 2
+            Tema.ESCAPARATE -> if (doble) (if (ancha) 3 to 3 else caben(592, 200) to 2) else caben(880, 190) to 1
+            Tema.VITRINA -> if (ancha) 3 to 3 else caben(572, 186) to 2
             Tema.CARTEL, Tema.TIPOGRAFICO -> 1 to 8
             Tema.PANORAMICO -> if (doble) 3 to 3 else 4 to 2
         }
@@ -491,8 +496,8 @@ class Estado(
         (vista as? Vista.Asistente)?.let { return Paginas.siguiente(this, it.paso) }
         val juego = juegoDestacado() ?: juegoFicha ?: return
         juego.remoto?.let { r ->
-            val d = descargas.de(r.id)
-            if (d != null && d.fallo == null) descargas.cancelar(r.id) else descargar(juego)
+            val d = descargas.de(r)
+            if (d != null && d.fallo == null) descargas.cancelar(d.id) else descargar(juego)
             return
         }
         val i = emulador(juego)
@@ -507,10 +512,11 @@ class Estado(
             val a = ajustes
             // La foto de las partidas se hace antes de abrir el juego. Si falla, se juega igual.
             val guardada = withContext(Dispatchers.IO) {
-                val raiz = if (a.partidasSolas && sincronia.impedimento(i, juego, a) == null) sincronia.raiz(i, juego, a) else null
+                // Aunque no se suba nada, sirve para saber qué archivos son la partida de este juego.
+                val raiz = if (i.emulador.tarjetaComun) null else sincronia.raiz(i, juego, a)?.takeIf { a.partidasSolas || "/Android/data/" !in it }
                 val foto = raiz?.let { r -> runCatching { sincronia.foto(r) }.getOrNull() }
                 val anterior = perfil?.takeIf { Consola.disponible }?.let { Consola.leer().also { _ -> Consola.aplicar(it) } }
-                SesionGuardada(juego.id, pantalla, System.currentTimeMillis(), i.paquete, raiz.takeIf { foto != null }, foto ?: emptyMap(), anterior).also(sincronia::recordar)
+                SesionGuardada(juego.id, pantalla, System.currentTimeMillis(), i.paquete, raiz.takeIf { foto != null }, foto ?: emptyMap(), anterior, raiz == null && i.emulador.partidas != null).also(sincronia::recordar)
             }
             sistema.lanzar(i, juego, pantalla).onSuccess {
                 sesion = Sesion(juego, pantalla, guardada.inicio)
@@ -528,6 +534,41 @@ class Estado(
         if (ajustes.raices.isEmpty()) { avisar("Elige antes la carpeta donde guardas las ROMs"); pedirCarpeta?.invoke(); return }
         descargas.pedir(r, ajustes.raices, ::avisar)
         avisar("Descargando ${j.titulo}")
+    }
+
+    // Carpeta de red
+
+    var red by mutableStateOf<List<Samba.Entrada>?>(null)
+        private set
+
+    fun samba(): Samba? = Samba.partes(secretos["red.direccion"])?.let { Samba(it.first, it.second, secretos["red.usuario"], secretos["red.clave"]) }
+
+    fun abrirRed(ruta: String) {
+        ir(Vista.Lista("red", ruta))
+        leerRed(ruta)
+    }
+
+    fun leerRed(ruta: String) {
+        val s = samba() ?: return
+        red = null
+        ambito.launch {
+            withContext(Dispatchers.IO) { runCatching { s.listar(ruta) } }.onSuccess { red = it }.onFailure { red = emptyList(); avisar(explicar(it)) }
+        }
+    }
+
+    /** La consola se deduce de la carpeta en la que está el archivo o de su extensión. */
+    fun copiarDeRed(ruta: String, archivos: List<Samba.Entrada>) {
+        val s = samba() ?: return
+        if (ajustes.raices.isEmpty()) return avisar("Elige antes la carpeta donde guardas las ROMs")
+        val deCarpeta = ruta.split('/').reversed().firstNotNullOfOrNull { Consolas.porCarpeta(it) }
+        var n = 0
+        archivos.forEach { a ->
+            val consola = (deCarpeta ?: Consolas.porExtensionExclusiva(a.nombre.substringAfterLast('.')))?.id ?: return@forEach
+            val origen = if (ruta.isEmpty()) a.nombre else "$ruta/${a.nombre}"
+            n++
+            descargas.pedir(Descarga("red:$origen", Escaner.titulo(a.nombre.substringBeforeLast('.')), consola, a.nombre, a.tamano) { destino, seguir, avance -> s.copiar(origen, destino, seguir, avance) }, ajustes.raices, ::avisar)
+        }
+        avisar(if (n == 0) "No sé de qué consola es. Ponlo en una carpeta con su nombre." else if (n == 1) "Copiando ${archivos.first().nombre}" else "Copiando $n archivos")
     }
 
     private fun pantallaDe(d: Destino): Int = if (d == Destino.ABAJO) segunda ?: Display.DEFAULT_DISPLAY else Display.DEFAULT_DISPLAY
@@ -555,13 +596,12 @@ class Estado(
     // Partidas
 
     private suspend fun guardarPartida(s: SesionGuardada, j: Juego) {
-        if (s.raiz == null || !ajustes.partidasSolas) return
         val i = emuladores(j).firstOrNull { it.paquete == s.paquete } ?: return
         withContext(Dispatchers.IO) {
             runCatching {
                 val p = sincronia.alTerminar(s, i, j, ajustes) ?: return@runCatching null
                 withContext(Dispatchers.Main) { cambiar { copy(partidas = partidas + (j.id to p)) } }
-                sincronia.sincronizar(i, j, ajustes, Sincronia.Orden.AUTOMATICO)
+                if (ajustes.partidasSolas && sincronia.impedimento(i, j, ajustes) == null) sincronia.sincronizar(i, j, ajustes, Sincronia.Orden.AUTOMATICO) else null
             }
         }.onSuccess { r -> r?.let { terminado(j, it) } }.onFailure { avisar("Partida sin subir: ${it.message}") }
     }

@@ -23,36 +23,47 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-data class Descarga(val juego: JuegoRomm, val hecho: Long = 0, val total: Long = juego.tamano, val fallo: String? = null) {
+/** Algo que se está trayendo a la consola, de RomM o de una carpeta de la red. */
+data class Descarga(
+    val id: String, val titulo: String, val consola: String, val archivo: String, val total: Long, val varios: Boolean = false, val hecho: Long = 0, val fallo: String? = null,
+    val traer: (File, () -> Boolean, (Long, Long) -> Unit) -> Unit
+) {
     val porcentaje: Int get() = if (total > 0) (hecho * 100 / total).toInt().coerceIn(0, 100) else 0
 }
 
-/** Cola de descargas de RomM, de una en una. */
-class Descargas(private val contexto: Context, private val ambito: CoroutineScope, private val cuentas: Cuentas, private val alTerminar: (JuegoRomm) -> Unit) {
+/** Cola de descargas, de una en una. */
+class Descargas(private val contexto: Context, private val ambito: CoroutineScope, private val cuentas: Cuentas, private val alTerminar: (Descarga, Boolean) -> Unit) {
     var cola by mutableStateOf<List<Descarga>>(emptyList())
         private set
     private var trabajo: Job? = null
-    @Volatile private var cancelada: Int? = null
+    @Volatile private var cancelada: String? = null
 
-    fun de(id: Int): Descarga? = cola.firstOrNull { it.juego.id == id }
+    fun de(j: JuegoRomm): Descarga? = de("romm:${j.id}")
+    fun de(id: String): Descarga? = cola.firstOrNull { it.id == id }
 
-    fun pedir(j: JuegoRomm, raices: List<String>, avisar: (String) -> Unit) {
-        if (de(j.id)?.fallo == null && de(j.id) != null) return
-        cola = cola.filterNot { it.juego.id == j.id } + Descarga(j)
+    fun pedir(j: JuegoRomm, raices: List<String>, avisar: (String) -> Unit) = pedir(
+        Descarga("romm:${j.id}", j.titulo, j.consola, j.archivo, j.tamano, j.varios) { destino, seguir, avance ->
+            (cuentas.romm ?: throw FalloRed("RomM no está conectado")).descargar(j, destino, seguir, avance)
+        }, raices, avisar
+    )
+
+    fun pedir(d: Descarga, raices: List<String>, avisar: (String) -> Unit) {
+        if (de(d.id).let { it != null && it.fallo == null }) return
+        cola = cola.filterNot { it.id == d.id } + d
         if (trabajo?.isActive == true) return
         trabajo = ambito.launch {
             runCatching { contexto.startForegroundService(Intent(contexto, ServicioDescargas::class.java)) }
             try {
                 while (true) {
-                    val d = cola.firstOrNull { it.fallo == null } ?: break
-                    val r = withContext(Dispatchers.IO) { runCatching { bajar(d.juego, carpeta(d.juego, raices)) } }
+                    val a = cola.firstOrNull { it.fallo == null } ?: break
+                    val r = withContext(Dispatchers.IO) { runCatching { bajar(a, carpeta(a.consola, raices)) } }
                     r.onSuccess {
-                        cola = cola.filterNot { it.juego.id == d.juego.id }
-                        alTerminar(d.juego)
+                        cola = cola.filterNot { it.id == a.id }
+                        alTerminar(a, cola.none { it.fallo == null })
                     }.onFailure { e ->
-                        if (cancelada == d.juego.id) cola = cola.filterNot { it.juego.id == d.juego.id } else {
-                            cambiar(d.juego.id) { copy(fallo = e.message ?: "No se ha podido descargar") }
-                            avisar("${d.juego.titulo}: ${e.message}")
+                        if (cancelada == a.id) cola = cola.filterNot { it.id == a.id } else {
+                            cambiar(a.id) { copy(fallo = e.message ?: "No se ha podido descargar") }
+                            avisar("${a.titulo}: ${e.message}")
                         }
                     }
                     cancelada = null
@@ -63,35 +74,34 @@ class Descargas(private val contexto: Context, private val ambito: CoroutineScop
         }
     }
 
-    fun cancelar(id: Int) {
-        if (cola.firstOrNull { it.fallo == null }?.juego?.id == id) cancelada = id else cola = cola.filterNot { it.juego.id == id }
+    fun cancelar(id: String) {
+        if (cola.firstOrNull { it.fallo == null }?.id == id) cancelada = id else cola = cola.filterNot { it.id == id }
     }
 
-    private fun cambiar(id: Int, f: Descarga.() -> Descarga) { cola = cola.map { if (it.juego.id == id) it.f() else it } }
+    private fun cambiar(id: String, f: Descarga.() -> Descarga) { cola = cola.map { if (it.id == id) it.f() else it } }
 
     /** La carpeta de esa consola que ya exista o, si no hay, una nueva en la primera raíz. */
-    private fun carpeta(j: JuegoRomm, raices: List<String>): File {
-        raices.map(::File).firstOrNull { Consolas.porCarpeta(it.name)?.id == j.consola }?.let { return it }
-        raices.forEach { r -> File(r).listFiles()?.firstOrNull { it.isDirectory && Consolas.porCarpeta(it.name)?.id == j.consola }?.let { return it } }
-        return File(raices.firstOrNull() ?: throw IOException("Elige antes una carpeta de ROMs"), j.consola)
+    private fun carpeta(consola: String, raices: List<String>): File {
+        raices.map(::File).firstOrNull { Consolas.porCarpeta(it.name)?.id == consola }?.let { return it }
+        raices.forEach { r -> File(r).listFiles()?.firstOrNull { it.isDirectory && Consolas.porCarpeta(it.name)?.id == consola }?.let { return it } }
+        return File(raices.firstOrNull() ?: throw IOException("Elige antes una carpeta de ROMs"), consola)
     }
 
-    private fun bajar(j: JuegoRomm, carpeta: File) {
-        val servidor = cuentas.romm ?: throw FalloRed("RomM no está conectado")
+    private fun bajar(d: Descarga, carpeta: File) {
         carpeta.mkdirs()
         val libre = carpeta.usableSpace
         // Los juegos de varios archivos llegan en un .zip y hay que tener sitio para las dos copias.
-        if (libre < j.tamano * (if (j.varios) 2 else 1) + 64L * 1024 * 1024) throw IOException("No hay sitio: hacen falta ${tamano(j.tamano)} y quedan ${tamano(libre)}")
+        if (libre < d.total * (if (d.varios) 2 else 1) + 64L * 1024 * 1024) throw IOException("No hay sitio: hacen falta ${tamano(d.total)} y quedan ${tamano(libre)}")
         var ultimo = 0L
-        val destino = File(carpeta, if (j.varios) j.archivo + ".bisel.zip" else j.archivo)
-        servidor.descargar(j, destino, { cancelada != j.id }) { hecho, total ->
+        val destino = File(carpeta, if (d.varios) d.archivo + ".bisel.zip" else d.archivo)
+        d.traer(destino, { cancelada != d.id }) { hecho, total ->
             val ahora = System.currentTimeMillis()
             if (ahora - ultimo > 250) {
                 ultimo = ahora
-                ambito.launch { cambiar(j.id) { copy(hecho = hecho, total = if (total > 0) total else this.total) } }
+                ambito.launch { cambiar(d.id) { copy(hecho = hecho, total = if (total > 0) total else this.total) } }
             }
         }
-        if (j.varios) try { extraer(destino, File(carpeta, j.archivo)) } finally { destino.delete() }
+        if (d.varios) try { extraer(destino, File(carpeta, d.archivo)) } finally { destino.delete() }
     }
 
     private fun extraer(zip: File, destino: File) {

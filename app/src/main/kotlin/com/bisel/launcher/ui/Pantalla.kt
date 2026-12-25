@@ -2,6 +2,7 @@ package com.bisel.launcher.ui
 
 import android.content.Context
 import android.os.BatteryManager
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +32,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -257,7 +262,7 @@ private fun Arriba(estado: Estado, sistema: Sistema, v: Vista) {
                     Texto(if (v is Vista.Corregir) "Elige la carátula" else d.detalle, 18f, Modifier.widthIn(max = 520.dp), alto = 1.4f, lineas = 5)
                     if (d.pie.isNotEmpty() && v !is Vista.Corregir) Texto(d.pie, 16f, Modifier.widthIn(max = 520.dp), c.mu, alto = 1.4f, lineas = 4)
                 }
-                if (muestra != null) Muestra(estado, sistema, muestra, Modifier.width(300.dp))
+                if (muestra != null) Muestra(estado, sistema, muestra, Modifier.width(300.dp)) else if (v is Vista.Asistente) Simbolo(Modifier.size(300.dp))
                 if (opcion != null) AsyncImage(opcion.portada, null, Modifier.height(420.dp).widthIn(max = 420.dp).redondo(14))
             }
             Hora(Modifier.padding(start = 40.dp, top = 30.dp))
@@ -332,6 +337,18 @@ private fun Arriba(estado: Estado, sistema: Sistema, v: Vista) {
     }
 }
 
+/** El símbolo de Bisel: la pantalla grande en contorno y la pequeña llena. */
+@Composable
+private fun Simbolo(modifier: Modifier) {
+    val c = LocalColores.current
+    Canvas(modifier) {
+        // Mismas medidas que el icono, sobre 52 unidades.
+        val u = size.width / 52
+        drawRoundRect(c.fg, Offset(3 * u, 3 * u), Size(46 * u, 22 * u), CornerRadius(3.5f * u), Stroke(6 * u))
+        drawRoundRect(c.ac, Offset(11 * u, 33 * u), Size(30 * u, 19 * u), CornerRadius(4 * u))
+    }
+}
+
 /** El inicio en miniatura, con tus juegos y los ajustes que se están tocando. */
 @Composable
 private fun Muestra(estado: Estado, sistema: Sistema, v: Vista, modifier: Modifier) {
@@ -392,6 +409,7 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
                         Row(Modifier.fillMaxSize(), Arrangement.spacedBy(44.dp)) {
                             Column(Modifier.width(lado).fillMaxHeight()) {
                                 if (muestra != null) Muestra(estado, sistema, muestra, Modifier.fillMaxWidth().padding(top = 4.dp))
+                                else if (v is Vista.Asistente) Simbolo(Modifier.padding(top = 8.dp).size(130.dp))
                                 Rotulo(d, Modifier.weight(1f).fillMaxWidth(), if (muestra != null) 34f else if (v is Vista.Asistente) 46f else 40f)
                             }
                             Contenido(estado, sistema, Modifier.weight(1f).fillMaxHeight(), v)

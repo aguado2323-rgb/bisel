@@ -45,7 +45,7 @@ class BiselApp : Application() {
             sistema, Almacen(this), secretos, Emuladores.leer(json), Emuladores.leerApps(json), biblioteca,
             Sincronia(this, biblioteca) { sistema.volumenes() }, Actualizador(this, ambito), ambito
         )
-        estado.descargas = Descargas(this, ambito, cuentas) { j -> estado.avisar("${j.titulo} descargado"); estado.escanear() }
+        estado.descargas = Descargas(this, ambito, cuentas) { d, ultima -> estado.avisar("${d.titulo} ya está en la consola"); if (ultima) estado.escanear() }
         Sonidos.preparar(this, estado)
         estado.actualizarSistema()
         if (estado.ajustes.asistenteHecho) {
