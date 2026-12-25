@@ -11,8 +11,10 @@ import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Desplazamiento
 import com.bisel.nucleo.Dibujo
 import com.bisel.nucleo.Destino
+import com.bisel.nucleo.Diario
 import com.bisel.nucleo.Equipo
 import com.bisel.nucleo.Origen
+import java.io.File
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -259,6 +261,10 @@ data class Ajustes(
     val historial: Map<String, Registro> = emptyMap(),
     val titulos: Map<String, String> = emptyMap(),
     val ocultos: Set<String> = emptySet(),
+    /** Lo que el usuario quiere recordar de cada juego. */
+    val notas: Map<String, String> = emptyMap(),
+    /** Por dónde va cada manual o guía, por ruta. */
+    val lecturas: Map<String, Lectura> = emptyMap(),
     // Carátulas y datos
     val fuentes: List<String> = listOf("romm", "steamgriddb", "screenscraper", "igdb", "libretro"),
     val fuentesApagadas: Set<String> = emptySet(),
@@ -363,6 +369,12 @@ class Almacen(contexto: Context) {
     }?.let { a -> val suya = prefs.getString("consola", null) ?: consola; if (suya == consola) a else a.deOtraConsola(suya) } ?: Ajustes()
 
     fun guardar(a: Ajustes) = prefs.edit().putString("ajustes", a.texto()).putString("consola", consola).apply()
+
+    private val archivoDiario = File(contexto.filesDir, "diario.json")
+
+    fun leerDiario(): Diario = Diario(runCatching { Ajustes.json.decodeFromString<Map<String, Map<String, Int>>>(archivoDiario.readText()) }.getOrDefault(emptyMap()))
+
+    fun guardarDiario(d: Diario) { runCatching { val parte = File(archivoDiario.path + ".parte"); parte.writeText(Ajustes.json.encodeToString(d.dias)); parte.renameTo(archivoDiario) } }
 
     /** Número de encendido de la consola en el que ya se vio el vídeo de bienvenida. */
     var arranque: Int

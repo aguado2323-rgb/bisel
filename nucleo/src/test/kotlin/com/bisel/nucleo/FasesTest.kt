@@ -540,4 +540,45 @@ class FasesTest {
         assertEquals(Medidas(), Telemetria.leer("ruido\n\nzona x"))
         assertTrue("SurfaceFlinger --latency \"$" + "c\"" in Telemetria.guion)
     }
+
+    @Test
+    fun ponmeAlgo() {
+        val dia = 86_400_000L
+        val ahora = 1_000 * dia
+        val todos = listOf(
+            Candidato("nuevo-corto", dura = 120), Candidato("nuevo-largo", dura = 3_600, generos = listOf("Role-playing (RPG)")),
+            Candidato("a-medias", jugado = 300, ultima = ahora - 5 * dia, dura = 900), Candidato("olvidado", jugado = 60, ultima = ahora - 200 * dia),
+            Candidato("acabado", jugado = 1_000, ultima = ahora - 100 * dia, dura = 600)
+        )
+        fun salen(r: Rato, g: Ganas) = (1..400).mapNotNull { Elegir.proponer(todos, r, g, ahora, azar = kotlin.random.Random(it))?.id }.groupingBy { it }.eachCount()
+        assertEquals(setOf("nuevo-corto", "nuevo-largo"), salen(Rato.HORA, Ganas.EMPEZAR).keys)
+        assertEquals(setOf("a-medias"), salen(Rato.HORA, Ganas.SEGUIR).keys)
+        assertEquals(setOf("olvidado"), salen(Rato.HORA, Ganas.RETOMAR).keys)
+        val poco = salen(Rato.POCO, Ganas.EMPEZAR)
+        assertTrue(poco.getValue("nuevo-corto") > poco["nuevo-largo"].let { it ?: 0 } * 5)
+        val tarde = salen(Rato.TARDE, Ganas.EMPEZAR)
+        assertTrue(tarde.getValue("nuevo-largo") > poco["nuevo-largo"].let { it ?: 0 })
+        // No repite hasta agotar.
+        val vistos = LinkedHashSet<String>()
+        repeat(5) { vistos += Elegir.proponer(todos, Rato.HORA, Ganas.LO_QUE_SEA, ahora, vistos)!!.id }
+        assertEquals(5, vistos.size)
+        assertNull(Elegir.proponer(emptyList(), Rato.HORA, Ganas.LO_QUE_SEA, ahora))
+        assertEquals("Lo dejaste hace 5 días, y llevas 5 horas. Te queda alrededor de 10 horas.", Elegir.proponer(todos, Rato.HORA, Ganas.SEGUIR, ahora)!!.motivo)
+        assertEquals("hace 6 meses", Elegir.ultimaVez(ahora - 200 * dia, ahora))
+        assertEquals("ayer", Elegir.ultimaVez(ahora - dia, ahora))
+    }
+
+    @Test
+    fun diarioPorDias() {
+        val hoy = java.time.LocalDate.of(2026, 12, 25)
+        // Media hora de hoy y una de ayer: la partida pasó de medianoche.
+        val d = Diario().sesion(hoy, 30, "a", 90).con(hoy, "b", 10).con(hoy.minusDays(8), "a", 500)
+        assertEquals(40, d.total(hoy))
+        assertEquals(60, d.total(hoy.minusDays(1)))
+        assertEquals(listOf("a" to 90, "b" to 10), d.porJuego(7, hoy))
+        assertEquals(listOf("a" to 590, "b" to 10), d.porJuego(30, hoy))
+        assertEquals(7, d.ultimos(7, hoy).size)
+        assertEquals(hoy to 40, d.ultimos(7, hoy).last())
+        assertEquals(d, d.con(hoy, "c", 0))
+    }
 }

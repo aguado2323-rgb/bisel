@@ -52,16 +52,21 @@ object Caratulas {
 
     fun fallo(modelo: Any) { (modelo as? String)?.let(fallidas::add) }
 
-    fun propias(j: Juego, arte: Arte) = File(Biblioteca.publica, "media/${esde[j.consola] ?: j.consola}/${arte.carpeta}")
+    /** Carpeta de Bisel con todo lo de los juegos de esa consola. */
+    fun raiz(j: Juego) = File(Biblioteca.publica, "media/${esde[j.consola] ?: j.consola}")
 
-    fun local(j: Juego, arte: Arte): File? {
-        val nombre = j.nombreArchivo
+    fun propias(j: Juego, arte: Arte) = File(raiz(j), arte.carpeta)
+
+    /** Dónde puede haber archivos de esas clases para un juego: en Bisel, en ES-DE y junto a las ROMs. */
+    fun donde(j: Juego, clases: List<String>): Sequence<File> {
         val sistemas = listOfNotNull(esde[j.consola], j.consola).distinct()
         val medios = (listOf("Bisel/media", "ES-DE/downloaded_media", "ES-DE/ES-DE/downloaded_media")).map { File(Environment.getExternalStorageDirectory(), it) }
         val junto = if (j.remoto != null || j.consola == Consolas.ANDROID) emptyList() else generateSequence(File(j.ruta).parentFile) { it.parentFile }.take(2).toList()
-        return carpetas.getValue(arte).asSequence().flatMap { c -> medios.asSequence().flatMap { m -> sistemas.map { File(m, "$it/$c") } } + junto.asSequence().flatMap { listOf(File(it, "media/$c"), File(it, c)) } }
-            .filter { it.isDirectory }.flatMap { d -> extensiones.asSequence().map { File(d, "$nombre.$it") } }.firstOrNull { it.isFile }
+        return clases.asSequence().flatMap { c -> medios.asSequence().flatMap { m -> sistemas.map { File(m, "$it/$c") } } + junto.asSequence().flatMap { listOf(File(it, "media/$c"), File(it, c)) } }
+            .filter { it.isDirectory }
     }
+
+    fun local(j: Juego, arte: Arte): File? = donde(j, carpetas.getValue(arte)).flatMap { d -> extensiones.asSequence().map { File(d, "${j.nombreArchivo}.$it") } }.firstOrNull { it.isFile }
 
     fun candidatas(j: Juego, arte: Arte, datos: Datos?): List<Any> {
         val elegida = datos?.de(arte)

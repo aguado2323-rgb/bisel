@@ -48,7 +48,7 @@ object Emuladores {
         (Json.parseToJsonElement(json).jsonObject["apps"] as? JsonObject)?.mapValues { (_, v) -> origen(v as JsonObject) } ?: emptyMap()
 
     private fun origen(o: JsonObject) = Origen(
-        o.texto("url")!!, Origen.Tipo.valueOf((o.texto("tipo") ?: "github").uppercase()), o.texto("apk"), o.texto("titulo"), o.si("preliminares"), o.texto("version")
+        o.texto("url")!!, Origen.Tipo.valueOf((o.texto("tipo") ?: "github").uppercase()), o.texto("apk"), o.texto("titulo"), o.si("preliminares"), o.texto("version"), o.texto("nombre")
     )
 
     fun coincide(patron: String, paquete: String): Boolean =

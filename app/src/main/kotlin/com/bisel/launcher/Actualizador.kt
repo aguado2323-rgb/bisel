@@ -58,7 +58,8 @@ class Actualizador(private val contexto: Context, private val ambito: CoroutineS
         val nombres = instaladas.associateBy { it.paquete }
         val origenes = LinkedHashMap<String, Triple<String, Origen, List<String>>>()
         catalogo.forEach { e -> e.origenes.forEach { (p, o) -> origenes[p] = Triple(nombres[p]?.nombre ?: nombreDe(e, p), o, e.consolas) } }
-        otras.forEach { (p, o) -> if (p in nombres || p == contexto.packageName) origenes.putIfAbsent(p, Triple(nombres[p]?.nombre ?: "Bisel", o, emptyList())) }
+        // Las que se pueden instalar desde aquí llevan nombre. El asistente de dos pantallas solo sirve en las consolas que las tienen.
+        otras.forEach { (p, o) -> if (p in nombres || p == contexto.packageName || (o.nombre != null && ("dualscreen" !in p || Consola.disponible))) origenes.putIfAbsent(p, Triple(nombres[p]?.nombre ?: o.nombre ?: "Bisel", o, emptyList())) }
         a.importadas.forEach { (p, o) -> if (o.tipo != Origen.Tipo.OBTAINIUM) origenes[p] = Triple(nombres[p]?.nombre ?: o.nombre, o.origen, origenes[p]?.third ?: emptyList()) }
         val antes = apps.associateBy { it.paquete }
         apps = origenes.map { (p, d) ->

@@ -31,13 +31,17 @@ data class Datos(
     val fuente: String? = null,
     /** El título dibujado, sobre transparente. */
     val logo: String? = null,
-    val icono: String? = null
+    val icono: String? = null,
+    /** Minutos que se tarda en acabar la historia. */
+    val dura: Int? = null,
+    /** Dirección del manual en PDF. */
+    val manual: String? = null
 ) {
     /** Completa lo que falta aquí con lo que traiga [otros]. */
     fun con(otros: Datos?): Datos = if (otros == null) this else Datos(
         titulo ?: otros.titulo, portada ?: otros.portada, fondo ?: otros.fondo, resumen ?: otros.resumen, ano ?: otros.ano,
         generos.ifEmpty { otros.generos }, empresa ?: otros.empresa, nota ?: otros.nota, logros ?: otros.logros, fuente ?: otros.fuente,
-        logo ?: otros.logo, icono ?: otros.icono
+        logo ?: otros.logo, icono ?: otros.icono, dura ?: otros.dura, manual ?: otros.manual
     )
 
     fun de(arte: Arte): String? = when (arte) { Arte.PORTADA -> portada; Arte.FONDO -> fondo; Arte.LOGO -> logo; Arte.ICONO -> icono }
@@ -128,7 +132,10 @@ class Romm(val cuenta: CuentaRomm) {
                 empresa = (m.textos("developers") + m.textos("companies")).firstOrNull(),
                 nota = m.decimal("average_rating")?.toInt()?.takeIf { it in 1..100 },
                 logros = o.entero("ra_id"),
-                fuente = "romm"
+                fuente = "romm",
+                // HowLongToBeat lo da en segundos.
+                dura = o.en("hltb_metadata").largo("main_story")?.let { (it / 60).toInt() }?.takeIf { it in 10..60_000 },
+                manual = o.texto("path_manual")?.takeIf { it.isNotBlank() }?.let(::recurso)
             )
         )
     }

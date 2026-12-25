@@ -63,11 +63,12 @@
       "partidas": { "rutas": ["RetroArch/saves", "{rom}", "Android/data/{paquete}/files/saves"], "modo": "archivo", "extensiones": ["srm", "sav", "mcr"] } }
   ],
   "apps": {
-    "com.limelight": { "url": "https://github.com/moonlight-stream/moonlight-android", "apk": "nonRoot" },
+    "com.limelight": { "nombre": "Moonlight", "url": "https://github.com/moonlight-stream/moonlight-android", "apk": "nonRoot" },
     "com.limelight.noir": { "url": "https://github.com/ClassicOldSong/moonlight-android", "preliminares": true },
     "com.limelight.qiin": { "url": "https://github.com/qiin2333/moonlight-vplus" },
-    "psplay.grill.com": { "url": "https://github.com/streamingdv/PSPlay-Application-Hosting", "apk": "PXPlay_Android.*\\.apk", "version": "v[\\d.]+_v([\\d.]+)" },
+    "psplay.grill.com": { "nombre": "PXPlay", "url": "https://github.com/streamingdv/PSPlay-Application-Hosting", "apk": "PXPlay_Android.*\\.apk", "version": "v[\\d.]+_v([\\d.]+)" },
     "dev.imranr.obtainium": { "url": "https://github.com/ImranR98/Obtainium" },
+    "com.stormpanda.betterdualscreenassistant": { "nombre": "Better Dual Screen Assistant", "url": "https://github.com/stormpanda/better-dual-screen-assistant" },
     "com.bisel.launcher": { "url": "https://github.com/aguado2323-rgb/bisel" },
     "com.bisel.launcher.pruebas": { "url": "https://github.com/aguado2323-rgb/bisel", "preliminares": true, "apk": "pruebas" }
   }

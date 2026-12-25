@@ -26,6 +26,9 @@ interface Fuente {
     /** Lo mismo para una consola. */
     fun imagenesConsola(consola: Consola, arte: Arte): List<Hallazgo> = emptyList()
 
+    /** Dirección del manual en PDF, si lo tiene. */
+    fun manual(consulta: Consulta): String? = null
+
     val nombre: String
 }
 
@@ -222,6 +225,16 @@ class ScreenScraper(private val desarrollador: String, private val claveDesarrol
         val porArchivo = consulta.archivo.takeIf { it.isNotEmpty() }?.let { leer(pedir("jeuInfos.php", "systemeid" to sistema, "romnom" to it, "romtaille" to consulta.tamano.takeIf { t -> t > 0 }).en("jeu")) }
         return porArchivo ?: Buscar.mejor(consulta.titulo, opciones(consulta)) { it.titulo ?: "" }
     }
+
+    /** Aparte de la ficha: su dirección lleva las claves de la cuenta y no debe guardarse. */
+    override fun manual(consulta: Consulta): String? {
+        val sistema = Claves.screenscraper[consulta.consola.id] ?: return null
+        val j = consulta.archivo.takeIf { it.isNotEmpty() }?.let { pedir("jeuInfos.php", "systemeid" to sistema, "romnom" to it, "romtaille" to consulta.tamano.takeIf { t -> t > 0 }).en("jeu") }?.takeIf { it.objeto != null }
+            ?: Buscar.mejor(consulta.titulo, pedir("jeuRecherche.php", "systemeid" to sistema, "recherche" to consulta.titulo).en("jeux").lista) { porRegion(it.en("noms").lista, "text") ?: "" }
+        return manual(j)
+    }
+
+    internal fun manual(j: JsonElement?): String? = porRegion(j.en("medias").lista.filter { it.texto("type") == "manuel" }, "url")
 
     override fun opciones(consulta: Consulta): List<Datos> = pedir("jeuRecherche.php", "systemeid" to Claves.screenscraper[consulta.consola.id], "recherche" to consulta.titulo)
         .en("jeux").lista.mapNotNull(::leer).filter { !it.vacio }

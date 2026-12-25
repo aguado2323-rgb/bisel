@@ -12,7 +12,9 @@ data class Origen(
     val filtroTitulo: String? = null,
     val preliminares: Boolean = false,
     /** Dónde está el número de versión dentro de la etiqueta, si no es lo primero. */
-    val version: String? = null
+    val version: String? = null,
+    /** Cómo se llama la app, para enseñarla antes de instalarla. */
+    val nombre: String? = null
 ) {
     enum class Tipo { GITHUB, RELEASE_JSON, WEB, OBTAINIUM }
 }

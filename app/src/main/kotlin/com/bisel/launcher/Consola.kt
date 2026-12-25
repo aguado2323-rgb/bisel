@@ -87,6 +87,10 @@ object Consola {
         }
     }
 
+    /** Detiene los procesos del juego donde están, o los deja seguir. */
+    fun congelar(paquete: String, si: Boolean): Boolean =
+        disponible && Regex("[A-Za-z0-9_.]+").matches(paquete) && ejecutar("for p in ${'$'}(pidof $paquete); do kill -${if (si) "STOP" else "CONT"} ${'$'}p; done; echo si")?.endsWith("si") == true
+
     /** Pasa el juego a la otra pantalla sin cerrarlo. */
     fun mover(paquete: String, pantalla: Int): Boolean {
         if (!disponible || !Regex("[A-Za-z0-9_.]+").matches(paquete)) return false

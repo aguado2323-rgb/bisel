@@ -104,15 +104,16 @@ fun Pistas(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.vist
     val renglon = if (v is Vista.Lista || v is Vista.Asistente) estado.renglones(v).getOrNull(estado.seleccion(Estado.Z_RENGLONES, v)) else null
     val enConsola = estado.categoriaDestacada(v) != null
     val pistas = when (v) {
-        Vista.Inicio -> if (enConsola) listOf("A" to "Abrir", "Y" to "Opciones", "Start" to "Seguir jugando") else listOf("A" to "Abrir", "Start" to "Jugar", "X" to "Jugar con", "Y" to "Favorito")
+        Vista.Inicio -> if (enConsola) listOf("A" to "Abrir", "X" to "Ponme algo", "Y" to "Opciones", "Start" to "Seguir jugando") else listOf("A" to "Abrir", "Start" to "Jugar", "X" to "Jugar con", "Y" to "Favorito")
         is Vista.Carpeta -> listOfNotNull("A" to "Abrir", "B" to "Volver", "Start" to "Jugar", "Y" to "Favorito", ("Select" to "Opciones").takeIf { !estado.doble }, "L2 R2" to "Tamaño")
         is Vista.Ficha -> listOf("A" to "Elegir", "B" to "Volver", "Start" to (if (estado.juegoFicha?.remoto != null) "Descargar" else "Jugar"), "Y" to "Favorito")
         Vista.Pc, Vista.Apps -> listOf("A" to "Abrir", "Y" to "Opciones", "B" to "Volver")
         Vista.Buscar, Vista.Escribir -> listOf("A" to "Escribir", "X" to "Borrar", "Y" to "Espacio", "B" to "Volver") + if (v == Vista.Escribir) listOf("Start" to "Hecho") else emptyList()
         is Vista.Logros -> listOf("B" to "Volver")
+        is Vista.Leer -> listOf("▲ ▼" to "Bajar", "‹ ›" to "Página", "L2 R2" to "Tamaño", "X" to "Entera", "B" to "Volver")
         is Vista.Imagenes -> listOf("A" to (if (estado.seleccion(Estado.Z_OPCIONES, v) >= 0) "Poner esta" else "Elegir"), "B" to "Volver")
         is Vista.Asistente -> listOf("A" to "Elegir", "B" to "Atrás", "Start" to "Siguiente")
-        is Vista.Lista -> listOfNotNull(("A" to "Elegir").takeIf { renglon?.abrir != null || renglon?.cambiar != null }, ("‹ ›" to "Cambiar").takeIf { renglon?.cambiar != null }, "B" to "Volver")
+        is Vista.Lista -> listOfNotNull(("A" to "Elegir").takeIf { renglon?.abrir != null || renglon?.cambiar != null }, ("‹ ›" to "Cambiar").takeIf { renglon?.cambiar != null }, ("X" to "Otro").takeIf { v == Estado.PONME }, "B" to "Volver")
     }
     Row(modifier, Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
         pistas.forEach { (tecla, texto) ->
@@ -138,6 +139,7 @@ fun Contenido(estado: Estado, sistema: Sistema, modifier: Modifier = Modifier, v
             Vista.Escribir -> Escribir(estado)
             is Vista.Logros -> Logros(estado, v)
             is Vista.Imagenes -> Imagenes(estado, v)
+            is Vista.Leer -> Lector(estado, Modifier.weight(1f).fillMaxWidth())
             is Vista.Lista, is Vista.Asistente -> Renglones(estado, v)
         }
     }
@@ -447,6 +449,7 @@ private fun Opcion(r: Renglon, elegido: Boolean, modifier: Modifier, alTocar: ()
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically
     ) {
         if (r.imagen != null) AsyncImage(r.imagen, null, Modifier.fillMaxHeight().padding(vertical = 3.dp).aspectRatio(if (r.imagen is java.io.File) 1.4f else .667f, true).redondo(4).background(c.s1), contentScale = ContentScale.Crop)
+        if (r.juego != null) ImagenJuego(r.juego, Arte.PORTADA, Modifier.fillMaxHeight().padding(vertical = 3.dp).aspectRatio(.78f, true).redondo(4)) { PortadaEscrita(r.juego, "") }
         Texto(r.titulo, 17f, Modifier.weight(1f), color, peso = if (r.principal) 750 else 600, lineas = 1)
         if (r.valor.isNotEmpty()) Texto(if (r.cambiar != null && elegido) "‹  ${r.valor}  ›" else r.valor, 15f, Modifier.weight(1f, false), color.copy(alpha = .8f), lineas = 1)
     }

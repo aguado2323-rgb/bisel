@@ -46,12 +46,12 @@ import kotlinx.serialization.encodeToString
 @Serializable
 private data class FichaGuardada(
     val t: String? = null, val p: String? = null, val f: String? = null, val r: String? = null, val a: Int? = null, val g: List<String> = emptyList(),
-    val e: String? = null, val n: Int? = null, val l: Int? = null, val o: String? = null, val s: String? = null, val i: String? = null
+    val e: String? = null, val n: Int? = null, val l: Int? = null, val o: String? = null, val s: String? = null, val i: String? = null, val h: Int? = null, val m: String? = null
 ) {
-    fun datos() = Datos(t, p, f, r, a, g, e, n, l, o, s, i)
+    fun datos() = Datos(t, p, f, r, a, g, e, n, l, o, s, i, h, m)
 }
 
-private fun Datos.guardada() = FichaGuardada(titulo, portada, fondo, resumen, ano, generos, empresa, nota, logros, fuente, logo, icono)
+private fun Datos.guardada() = FichaGuardada(titulo, portada, fondo, resumen, ano, generos, empresa, nota, logros, fuente, logo, icono, dura, manual)
 
 @Serializable
 private data class RommGuardado(
@@ -333,6 +333,23 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         if (listo.de(arte) == null) throw FalloRed("No se ha podido descargar esa imagen")
         poner(j, if (nuevos != null) listo.con(Datos(logros = ficha.logros)) else ficha.poner(arte, listo.de(arte)))
     }
+
+    /** Baja el manual de RomM o de la primera fuente que lo tenga. Nulo si ninguna lo tiene. */
+    suspend fun traerManual(j: Juego, a: Ajustes): File? = withContext(Dispatchers.IO) {
+        val c = consulta(j, titulo(j, a), emptySet())
+        val sitios = sequence { datos(j)?.manual?.let { yield(it) }; fuentes(a, j.consola).forEach { f -> f.manual(c)?.let { yield(it) } } }
+        for (url in sitios) {
+            val f = File(Guias.propias(j), "${j.nombreArchivo}.pdf")
+            f.parentFile?.mkdirs()
+            Red.descargar(url, f)
+            if (f.inputStream().use { it.readNBytes(1024) }.toString(Charsets.ISO_8859_1).contains("%PDF")) return@withContext f
+            f.delete()
+        }
+        null
+    }
+
+    /** Copia una guía del usuario a la carpeta de ese juego. */
+    suspend fun anadirGuia(j: Juego, f: File) { withContext(Dispatchers.IO) { val d = File(Guias.propias(j), j.nombreArchivo).apply { mkdirs() }; f.copyTo(File(d, f.name), true) } }
 
     /** Vuelve a la imagen que encuentre Bisel. */
     suspend fun quitar(j: Juego, arte: Arte) {
