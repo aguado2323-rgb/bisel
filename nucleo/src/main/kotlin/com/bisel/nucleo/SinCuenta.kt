@@ -21,7 +21,13 @@ class Wikipedia(private val leer: (String) -> JsonElement = { Red.exigir(it, esp
 
     private class Articulo(val texto: String, val elemento: String?, val idioma: Idioma)
 
-    private fun buscar(titulo: String, idioma: Idioma): Articulo? {
+    /** Años en los que salieron juegos de cada consola: distingue un original de su nueva versión. */
+    private val anos = mapOf(
+        "ps2" to 2000..2014, "psx" to 1994..2006, "psp" to 2004..2015, "ps3" to 2006..2020, "vita" to 2011..2024, "switch" to 2010..2040, "3ds" to 2011..2023, "nds" to 2004..2015, "gba" to 2001..2010, "gbc" to 1998..2003, "gb" to 1989..2001,
+        "wiiu" to 2012..2020, "wii" to 2006..2020, "gc" to 2001..2008, "n64" to 1996..2003, "snes" to 1990..2000, "nes" to 1983..1995, "dreamcast" to 1998..2008, "saturn" to 1994..2000, "megadrive" to 1988..1998, "mastersystem" to 1985..1998, "gamegear" to 1990..1998
+    )
+
+    private fun buscar(titulo: String, idioma: Idioma, consola: String): Articulo? {
         val palabras = juego.getValue(idioma)
         val r = leer(
             "https://${idioma.codigo}.wikipedia.org/w/api.php?" + Red.consulta(
@@ -38,8 +44,12 @@ class Wikipedia(private val leer: (String) -> JsonElement = { Red.exigir(it, esp
             if (saga.containsMatchIn(dice) || palabras.none { it in dice.lowercase() || it in principio.lowercase() }) return@mapNotNull null
             val nombre = (p.texto("title") ?: "").replace(entreParentesis, "")
             // En otro idioma el título puede ser distinto, pero el artículo dice el original en la primera frase.
-            val parecido = maxOf(Buscar.parecido(titulo, nombre), if (llano.length > 5 && llano in Buscar.llano(principio.substringBefore(". "))) .8 else 0.0)
-            (p to parecido).takeIf { parecido >= .74 }
+            // "Juego 4 Prologue" no es "Juego 4", aunque lo nombre al empezar.
+            val otro = Buscar.llano(nombre).let { it.startsWith("$llano ") }
+            val parecido = maxOf(Buscar.parecido(titulo, nombre), if (!otro && llano.length > 5 && llano in Buscar.llano(principio.substringBefore(". "))) .8 else 0.0)
+            val salio = Regex("""\b(19[789]\d|20[0-4]\d)\b""").find("$dice $principio")?.value?.toInt()
+            val fuera = salio != null && anos[consola]?.contains(salio) == false
+            (p to parecido - if (fuera) .15 else 0.0).takeIf { parecido >= .74 && !(otro && parecido < 1) }
         }.maxByOrNull { it.second }?.first?.let { Articulo(limpio(it.texto("extract")!!), it.en("pageprops").texto("wikibase_item"), idioma) }
     }
 
@@ -57,7 +67,7 @@ class Wikipedia(private val leer: (String) -> JsonElement = { Red.exigir(it, esp
 
     override fun datos(consulta: Consulta): Datos? {
         if (consulta.titulo.length < 2) return null
-        val a = listOf(Gustos.idioma, Idioma.INGLES).distinct().firstNotNullOfOrNull { buscar(consulta.titulo, it) } ?: return null
+        val a = listOf(Gustos.idioma, Idioma.INGLES).distinct().firstNotNullOfOrNull { buscar(consulta.titulo, it, consulta.consola.id) } ?: return null
         val base = Datos(resumen = a.texto, fuente = id, credito = "Wikipedia, CC BY-SA 4.0")
         val ficha = a.elemento?.let { e -> runCatching { ficha(e) }.getOrNull() } ?: return base
         return base.con(ficha)

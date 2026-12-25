@@ -516,6 +516,8 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
                     // En claro, un arte oscuro a medio borrar ensucia el blanco: empieza más a la derecha y de golpe.
                     val lado = if (estado.ajustes.oscuro) arrayOf(0f to Color.Transparent, .16f to Color.Black.copy(alpha = .16f), .66f to Color.Black) else arrayOf(.44f to Color.Transparent, .76f to Color.Black)
                     ArteGrande(d, Modifier.fillMaxSize().fundido(*lado).fundido(0f to Color.Black, (if (conArte(x)) .5f else .4f) to Color.Black, (if (conArte(x)) .9f else .76f) to Color.Transparent, vertical = true))
+                    // En la ficha hay texto seguido: necesita un fondo tranquilo aunque el arte sea muy claro.
+                    if (conArte(x) && estado.ajustes.oscuro) Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to c.bg.copy(alpha = .9f), .5f to c.bg.copy(alpha = .72f), .8f to Color.Transparent)))
                     // Las secciones y la hora se leen sobre cualquier imagen.
                     if (estado.ajustes.oscuro) Box(Modifier.fillMaxWidth().height(92.dp).background(Brush.verticalGradient(listOf(c.bg.copy(alpha = .72f), Color.Transparent))))
                 }
