@@ -11,3 +11,6 @@
 -dontwarn org.slf4j.**
 -dontwarn javax.security.auth.**
 -dontwarn javax.naming.**
+
+# Filament llama a sus clases desde código nativo.
+-keep class com.google.android.filament.** { *; }

@@ -480,7 +480,7 @@ class Estado(
     fun juegoDe(v: Vista): Juego? = when (v) {
         is Vista.Ficha -> porId[v.juego]
         is Vista.Logros -> porId[v.juego]
-        is Vista.Imagenes -> if (v.deConsola) null else porId[v.id]
+        is Vista.Imagenes -> if (v.deConsola) null else porId[v.id] ?: app(v.id.substringAfter(':'))?.let(::comoJuego)
         is Vista.Leer -> porId[v.juego]
         is Vista.Info -> porId[v.juego]
         is Vista.Lista -> if (v == PONME) propuesta?.let { porId[it.id] } else porId[v.dato]
@@ -490,8 +490,8 @@ class Estado(
     val juegoFicha: Juego? get() = juegoDe(vista)
 
     /** Imágenes que han ofrecido los sitios para la vista Imágenes, y si alguno falta por responder. */
-    var hallazgos by mutableStateOf<List<Hallazgo>>(emptyList())
-        private set
+    private var todosHallazgos by mutableStateOf<List<Hallazgo>>(emptyList())
+    val hallazgos by derivedStateOf { if (sitio.isEmpty()) todosHallazgos else todosHallazgos.filter { it.fuente.startsWith(sitio) } }
     var buscandoImagenes by mutableStateOf(false)
         private set
 
@@ -1546,18 +1546,62 @@ class Estado(
 
     fun abrirImagenes(consola: String) { consulta = ""; verImagenes(Vista.Imagenes(consola, true, Arte.PORTADA), true) }
 
+    /** Una app, contada como un juego de Android: así se le ponen imágenes con las mismas herramientas. */
+    fun comoJuego(a: AppInstalada) = Juego("${Consolas.ANDROID}:${a.paquete}", a.nombre, Consolas.ANDROID, a.paquete)
+
+    /** Sitio del que se quieren ver las imágenes. Vacío: todos. */
+    var sitio by mutableStateOf("")
+        private set
+    val sitios by derivedStateOf { todosHallazgos.map { it.fuente.substringBefore(',') }.distinct() }
+
+    fun otroSitio(paso: Int) {
+        val l = listOf("") + sitios
+        sitio = l[(l.indexOf(sitio) + paso).mod(l.size)]
+        sonar(Toque.SECCION)
+        recolocar()
+    }
+
+    /** Modelos 3D que se han encontrado para una consola. */
+    var modelos by mutableStateOf<List<com.bisel.nucleo.Modelo3d>>(emptyList())
+        private set
+
+    fun buscarModelos(consola: String, texto: String) {
+        if (secretos["sketchfab.clave"].isEmpty()) return escribir("Clave de Sketchfab", "Cuenta gratuita. En sketchfab.com: Settings, Password & API, API token. Desde el móvil se pega con el código.", secreto = true) { c -> if (c.isNotEmpty()) { secretos["sketchfab.clave"] = c; buscarModelos(consola, texto) } }
+        probar("Buscando modelos", { val l = com.bisel.nucleo.Sketchfab(secretos["sketchfab.clave"]).buscar(texto); ambito.launch(Dispatchers.Main) { modelos = l }; if (l.isEmpty()) throw FalloRed("No hay modelos que se puedan bajar con ese nombre"); "${l.size} modelos" }, "Sketchfab") { ir(Vista.Lista("modelos", consola)) }
+    }
+
+    fun ponerModelo(consola: String, m: com.bisel.nucleo.Modelo3d) {
+        avisar("Bajando ${m.nombre}")
+        ambito.launch {
+            runCatching { biblioteca.ponerModelo(consola, m.credito) { f -> com.bisel.nucleo.Sketchfab(secretos["sketchfab.clave"]).bajar(m, f) { h, t -> ambito.launch { bajandoModelo = if (t > 0) h.toFloat() / t else 0f } } } }
+                .onSuccess { avisar("Modelo puesto"); if (vista == Vista.Lista("modelos", consola)) volver() }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; if ((it as? FalloRed)?.codigo == 401) secretos["sketchfab.clave"] = ""; avisar(explicar(it), true) }
+            bajandoModelo = null
+        }
+    }
+
+    var bajandoModelo by mutableStateOf<Float?>(null)
+        private set
+
+    fun modeloPropio(consola: String) = explorar(Exploracion("Un modelo 3D", "Un archivo .glb. Bisel guarda una copia.", setOf("glb")) { f ->
+        ambito.launch { runCatching { biblioteca.ponerModelo(consola, f.name) { f.copyTo(it, true) } }.onSuccess { avisar("Modelo puesto") }.onFailure { avisar(explicar(it), true) } }
+    })
+
+    fun quitarModelo(consola: String) { ambito.launch { biblioteca.quitarModelo(consola); avisar("Modelo quitado") } }
+
     private var pidiendoImagenes: Job? = null
 
     /** Pregunta a todos los sitios. Cada uno añade lo suyo cuando responde, sin mover lo que ya se ve. */
     private fun verImagenes(v: Vista.Imagenes, nueva: Boolean = false) {
         if (nueva) ir(v) else vista = v
-        hallazgos = emptyList()
+        todosHallazgos = emptyList()
+        if (nueva) sitio = ""
         buscandoImagenes = true
         pidiendoImagenes?.cancel()
         pidiendoImagenes = ambito.launch {
             // Al pasar deprisa por las clases no hace falta preguntar por todas.
             delay(if (nueva) 0 else 250)
-            val sumar: (List<Hallazgo>) -> Unit = { l -> hallazgos = (hallazgos + l).distinctBy { it.url } }
+            val sumar: (List<Hallazgo>) -> Unit = { l -> todosHallazgos = (todosHallazgos + l).distinctBy { it.url } }
             try {
                 val fallos = if (v.deConsola) biblioteca.imagenesConsola(v.id, v.arte, ajustes, sumar) else juegoDe(v)?.let { biblioteca.imagenes(it, v.arte, consulta, ajustes, sumar) } ?: emptyList()
                 fallos.firstOrNull()?.let(::avisar)
@@ -1611,6 +1655,7 @@ class Estado(
             bajando.firstOrNull()?.let { d -> add(Actividad(Cosa.DESCARGAS, d.titulo + if (bajando.size > 1) " y ${bajando.size - 1} más" else "", listOf("${d.porcentaje} %", descargas.ritmo(d)).filter { it.isNotEmpty() }.joinToString(", "), d.porcentaje / 100f)) }
             actualizador.progreso?.let { (p, n) -> add(Actividad(Cosa.APPS, actualizador.apps.firstOrNull { it.paquete == p }?.nombre ?: p, if (n >= 100) "Instalando" else "$n %", n / 100f)) }
             if (actualizador.buscando) add(Actividad(Cosa.APPS, "Buscando versiones nuevas", "", null))
+            bajandoModelo?.let { add(Actividad(Cosa.DESCARGAS, "Modelo 3D", "${(it * 100).toInt()} %", it)) }
             val a = biblioteca.avance
             if (a != null) add(Actividad(if (a.que == "RomM") Cosa.CATALOGO else Cosa.DATOS, a.que, listOf("${a.hecho} de ${a.total}", a.quedan).filter { it.isNotEmpty() }.joinToString(", "), a.parte))
             else biblioteca.actividad?.let { add(Actividad(if ("RomM" in it) Cosa.CATALOGO else Cosa.DATOS, it, "", null)) }

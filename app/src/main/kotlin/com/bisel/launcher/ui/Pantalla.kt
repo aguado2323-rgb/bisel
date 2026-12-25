@@ -113,9 +113,9 @@ private fun credito(d: Datos?): String = listOfNotNull(d?.ano?.toString(), d?.em
 /** Lo que enseña la parte de arriba: un juego, una consola o el nombre de la sección. */
 private class Destacado(
     val titulo: String, val sobre: String = "", val corto: String = "", val detalle: String = "", val pie: String = "", val juego: Juego? = null, val esCategoria: Boolean = false,
-    val otros: List<Juego> = emptyList(), val resumen: String = "", val consola: Consola? = null
+    val otros: List<Juego> = emptyList(), val resumen: String = "", val consola: Consola? = null, /** En grande se ve la consola y no uno de sus juegos. */ val propia: Boolean = false
 ) {
-    val cuadro get() = Cuadro(juego, otros, consola?.takeIf { esCategoria && (Caratulas.elegidaConsola(it.id, Arte.FONDO) != null) })
+    val cuadro get() = Cuadro(juego, otros, consola?.takeIf { esCategoria && (propia || Caratulas.elegidaConsola(it.id, Arte.FONDO) != null) })
     /** De quién sería el logo que sustituye al título. */
     val delLogo: Cuadro? get() = if (esCategoria) consola?.let { Cuadro(null, consola = it) } else juego?.let { Cuadro(it) }
 }
@@ -131,7 +131,7 @@ private fun destacado(e: Estado, v: Vista): Destacado {
     e.categoriaDestacada(v)?.let { k ->
         val j = e.juegoDestacado(v)
         val ultimo = j?.takeIf { e.ajustes.historial.containsKey(it.id) }?.let { "Último: ${it.titulo}" } ?: ""
-        return Destacado(k.nombre, "Consola", k.corto, cuantos(k.juegos.size), ultimo, j, true, k.juegos, consola = Consolas.porId(k.id))
+        return Destacado(k.nombre, "Consola", k.corto, cuantos(k.juegos.size), ultimo, j, true, k.juegos, consola = Consolas.porId(k.id), propia = e.ajustes.fondoConsolas == com.bisel.launcher.FondoConsola.CONSOLA)
     }
     if (v is Vista.Imagenes) {
         val h = e.hallazgos.getOrNull(e.seleccion(Estado.Z_OPCIONES, v))
@@ -153,8 +153,11 @@ private fun destacado(e: Estado, v: Vista): Destacado {
     }
     e.juegoDestacado(v)?.let { return de(it) }
     return when (v) {
-        Vista.Pc -> Destacado(e.appsPc.getOrNull(e.seleccion(Estado.Z_APPS, v))?.nombre ?: "PC y PS5")
-        Vista.Apps -> Destacado(e.soloApps.getOrNull(e.seleccion(Estado.Z_APPS, v))?.nombre ?: "Apps")
+        // Una app con imágenes propias se ve como un juego.
+        Vista.Pc, Vista.Apps -> (if (v == Vista.Pc) e.appsPc else e.soloApps).getOrNull(e.seleccion(Estado.Z_APPS, v)).let { x ->
+            val j = x?.let(e::comoJuego)?.takeIf { e.biblioteca.fichas[it.id]?.let { d -> d.fondo != null || d.logo != null } == true }
+            Destacado(x?.nombre ?: if (v == Vista.Pc) "PC y PS5" else "Apps", if (j != null) "App" else "", juego = j)
+        }
         // Arriba nunca se queda vacío: mientras se escribe, el arte del primer resultado.
         Vista.Buscar -> e.encontrados.firstOrNull()?.takeIf { e.doble && e.texto.isNotBlank() }?.let(::de) ?: Destacado("Buscar", detalle = if (e.texto.isBlank()) "En todos tus juegos, también los de RomM." else cuantos(e.encontrados.size, "resultado"))
         Vista.Escribir -> Destacado(e.escritura?.titulo ?: "", detalle = e.escritura?.explicacion ?: "")

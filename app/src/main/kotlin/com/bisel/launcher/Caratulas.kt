@@ -93,6 +93,7 @@ object Caratulas {
      */
     fun leerConsolas(): Map<String, File> = buildMap {
         Consolas.todas.forEach { c ->
+            File(carpetaConsola(c.id), "3d").listFiles { f -> f.extension.lowercase() == "glb" }.orEmpty().maxByOrNull { it.lastModified() }?.let { put("${c.id}/3d", it) }
             Arte.entries.forEach { arte ->
                 val todos = File(carpetaConsola(c.id), arte.carpeta).listFiles { f -> f.isFile && f.extension.lowercase() in extensiones }.orEmpty()
                 todos.filter { !it.name.startsWith("auto") }.maxByOrNull { it.lastModified() }?.let { put("${c.id}/${arte.name}", it) }
@@ -109,6 +110,9 @@ object Caratulas {
     fun modo(id: String, a: Ajustes): ImagenConsola = if (a.imagenConsolas == ImagenConsola.JUEGOS && elegidaConsola(id, Arte.PORTADA) != null) ImagenConsola.DIBUJO else a.imagenConsolas
 
     fun conIcono(id: String, a: Ajustes): Boolean = Consolas.porId(id) != null && (elegidaConsola(id, Arte.ICONO) != null || a.imagenConsolas == ImagenConsola.DIBUJO || a.imagenConsolas == ImagenConsola.FOTO)
+
+    /** Modelo 3D de una consola, si se le ha puesto uno. */
+    fun modelo(id: String): File? = deConsolas["$id/3d"]
 
     fun autoConsola(id: String, arte: Arte): File? = deConsolas["$id/auto/${arte.name}"]
 

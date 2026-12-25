@@ -69,6 +69,7 @@ object Botones {
                 pon(Boton.A, if (zona == Z.Z_OPCIONES) "Poner esta" else "Elegir", e::aceptar)
                 pon(Boton.L1, "") { e.otraClase(-1) }
                 pon(Boton.R1, "Otra clase") { e.otraClase(1) }
+                if (e.sitios.size > 1) { pon(Boton.L2, "") { e.otroSitio(-1) }; pon(Boton.R2, e.sitio.ifEmpty { "Todos los sitios" }) { e.otroSitio(1) } }
                 volver()
             }
             is Vista.Leer -> {

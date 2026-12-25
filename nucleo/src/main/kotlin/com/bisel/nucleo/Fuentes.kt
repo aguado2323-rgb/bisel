@@ -84,7 +84,7 @@ class SteamGridDb(private val clave: String, private val base: String = "https:/
 
     override fun opciones(consulta: Consulta): List<Datos> = imagenes(consulta, Arte.PORTADA).map { Datos(titulo = it.titulo, portada = it.url, fuente = id) }
 
-    override fun imagenes(consulta: Consulta, arte: Arte): List<Hallazgo> = buscar(consulta.titulo).take(3).flatMapIndexed { i, (juego, titulo) -> lista(arte, juego, titulo).take(if (i == 0) 18 else 6) }
+    override fun imagenes(consulta: Consulta, arte: Arte): List<Hallazgo> = buscar(consulta.titulo).take(3).flatMapIndexed { i, (juego, titulo) -> lista(arte, juego, titulo).take(if (i == 0) 48 else 12) }
 
     /** Las consolas también tienen ficha en SteamGridDB, como si fueran un programa. */
     override fun imagenesConsola(consola: Consola, arte: Arte): List<Hallazgo> =

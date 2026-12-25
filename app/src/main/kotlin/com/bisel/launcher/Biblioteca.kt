@@ -28,6 +28,7 @@ import com.bisel.nucleo.Red
 import com.bisel.nucleo.RetroLogros
 import com.bisel.nucleo.Romm
 import com.bisel.nucleo.ScreenScraper
+import com.bisel.nucleo.Sketchfab
 import com.bisel.nucleo.Steam
 import com.bisel.nucleo.SteamGridDb
 import com.bisel.nucleo.Wikipedia
@@ -471,6 +472,27 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         }
         leerConsolas()
     }
+
+    /** Pone el modelo que [traer] deje en el archivo que se le da. */
+    suspend fun ponerModelo(id: String, credito: String, traer: (File) -> Unit) {
+        withContext(Dispatchers.IO) {
+            val d = File(Caratulas.carpetaConsola(id), "3d").apply { mkdirs() }
+            val f = File(d, "modelo-${System.currentTimeMillis() / 1000}.glb")
+            val parte = File(d, "nuevo.tmp")
+            try {
+                traer(parte)
+                if (!Sketchfab.vale(parte)) throw FalloRed("Ese archivo no es un modelo GLB o pasa de 80 MB")
+                d.listFiles()?.filter { it.extension == "glb" }?.forEach { it.delete() }
+                parte.renameTo(f)
+                File(d, "credito.txt").writeText(credito)
+            } finally { parte.delete() }
+        }
+        leerConsolas()
+    }
+
+    fun creditoModelo(id: String): String = runCatching { File(Caratulas.carpetaConsola(id), "3d/credito.txt").readText() }.getOrDefault("")
+
+    suspend fun quitarModelo(id: String) { withContext(Dispatchers.IO) { File(Caratulas.carpetaConsola(id), "3d").deleteRecursively() }; leerConsolas() }
 
     suspend fun quitarConsola(id: String, arte: Arte) {
         withContext(Dispatchers.IO) { File(Caratulas.carpetaConsola(id), arte.carpeta).listFiles()?.filter { it.name.startsWith("elegida") }?.forEach { it.delete() } }

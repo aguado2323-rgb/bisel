@@ -424,8 +424,16 @@ class Cuadro(val juego: Juego?, val otros: List<Juego> = emptyList(), val consol
 @Composable
 private fun ArteDe(q: Cuadro, modifier: Modifier, contentScale: ContentScale, alEstar: (Boolean) -> Unit = {}) {
     if (q.consola != null) {
-        val lista = Caratulas.candidatas(q.consola, Arte.FONDO, LocalAjustes.current)
-        Imagenes(lista, modifier, contentScale, false, 1f, alEstar) { }
+        val elegida = Caratulas.elegidaConsola(q.consola.id, Arte.FONDO)
+        if (elegida != null) Imagenes(listOf(elegida), modifier, contentScale, false, 1f, alEstar) { }
+        else {
+            LaunchedEffect(Unit) { alEstar(true) }
+            BoxWithConstraints(modifier) {
+                val ancha = maxWidth > 700.dp
+                val baja = maxHeight < 200.dp
+                ConsolaGrande(q.consola, Modifier.align(if (ancha) Alignment.CenterEnd else Alignment.Center).padding(end = if (ancha) maxWidth * .04f else 0.dp, bottom = maxHeight * .22f).width(maxWidth * if (ancha) .46f else .7f).height(maxHeight * .72f), quieta = baja)
+            }
+        }
     } else if (q.juego != null) ImagenJuego(q.juego, Arte.FONDO, modifier, q.otros, contentScale, alEstar) { SinArte(q.juego) }
 }
 
@@ -578,6 +586,7 @@ fun BoxScope.PortadaEscrita(juego: Juego, corto: String) {
 /** Icono de una app por su paquete. */
 @Composable
 fun IconoPaquete(paquete: String, modifier: Modifier) {
+    iconoElegido(paquete)?.let { return AsyncImage(it, null, modifier.redondo(12), contentScale = ContentScale.Fit) }
     val pedir = LocalIcono.current
     val dibujo by produceState<Drawable?>(null, paquete) { value = withContext(Dispatchers.IO) { pedir(paquete) } }
     val mapa = remember(dibujo) { dibujo?.toBitmap(256, 256)?.asImageBitmap() }
@@ -586,6 +595,7 @@ fun IconoPaquete(paquete: String, modifier: Modifier) {
 
 @Composable
 fun IconoApp(sistema: Sistema, app: AppInstalada, modifier: Modifier) {
+    iconoElegido(app.paquete)?.let { return AsyncImage(it, null, modifier.redondo(12), contentScale = ContentScale.Fit) }
     val dibujo by produceState<Drawable?>(null, app.paquete) { value = withContext(Dispatchers.IO) { sistema.icono(app) } }
     val mapa = remember(dibujo) { dibujo?.toBitmap(144, 144)?.asImageBitmap() }
     if (mapa != null) Image(mapa, null, modifier) else Box(modifier)
@@ -705,3 +715,7 @@ private fun BoxScope.Barra(s: LazyGridState, porLinea: Int, visibles: Int, total
 
 @Composable
 fun Modifier.redondo(r: Int) = clip(esquina(r))
+
+/** El icono que se le ha puesto a mano a una app. */
+@Composable
+private fun iconoElegido(paquete: String): java.io.File? = LocalDatos.current(Juego("${Consolas.ANDROID}:$paquete", "", Consolas.ANDROID, paquete))?.icono?.takeIf { it.startsWith("/") }?.let { java.io.File(it) }

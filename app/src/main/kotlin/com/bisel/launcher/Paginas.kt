@@ -83,6 +83,8 @@ object Paginas {
             "regiones" -> "Regiones preferidas" to "Con varias ediciones, se usan la carátula, el nombre y la fecha de la primera que exista. Izquierda y derecha cambian el orden."
             "datosFicha" -> "Qué se ve de cada juego" to "Lo que elijas sale en su ficha, si se sabe. En Datos está siempre todo."
             "mosca" -> "La mosca" to "Un aviso pequeño en una esquina mientras Bisel hace algo."
+            "modelo" -> "Modelo 3D" to (Consolas.porId(v.dato)?.nombre ?: "")
+            "modelos" -> "Elige un modelo" to "Los más valorados, primero."
             "bisel" -> "Actualizar Bisel" to "Tus ajustes, favoritos y partidas se conservan."
             "listaApps" -> "Lista de apps en JSON" to "Las apps que quieres que Bisel instale y tenga al día."
             "actividad" -> "Actividad" to "Lo que Bisel está haciendo ahora. Sigue mientras juegas."
@@ -183,6 +185,14 @@ object Paginas {
                 Renglon("Solo en ${c.nombre}", a.rejillaConsola[c.id]?.let { "${auto(it[0])} × ${auto(it[1])}" } ?: "Como las demás", "Filas y columnas propias para esta consola.", abrir = ir(e, "consola", c.id))
             }
             "consola" -> consola(e, v.dato)
+            "modelo" -> buildList {
+                val nombre = Consolas.porId(v.dato)?.nombre ?: ""
+                add(Renglon("Buscar en Sketchfab", "", "Modelos hechos por gente, con su autor y su licencia. Hace falta una cuenta gratuita.", verbo = "Buscar", abrir = { e.buscarModelos(v.dato, nombre + " console") }))
+                add(Renglon("Buscar con otras palabras", "", "En inglés salen más.", verbo = "Buscar", abrir = { e.escribir("Buscar un modelo", "Por ejemplo, $nombre slim console.", nombre) { t -> if (t.isNotEmpty()) e.buscarModelos(v.dato, t) } }))
+                add(Renglon("Elegir un archivo", ".glb", "Un modelo que tengas en la consola.", abrir = { e.modeloPropio(v.dato) }))
+                if (Caratulas.modelo(v.dato) != null) { add(Renglon("Autor", "", e.biblioteca.creditoModelo(v.dato))); add(Renglon("Quitar el modelo", "", "Vuelve la foto.", verbo = "Quitar", abrir = { e.quitarModelo(v.dato) })) }
+            }
+            "modelos" -> e.modelos.map { m -> Renglon(m.nombre, if (m.tamano > 0) Descargas.tamano(m.tamano) else "", "${m.autor}. ${m.licencia}.", imagen = m.miniatura, id = m.id, verbo = "Poner", abrir = { if (e.bajandoModelo == null) e.ponerModelo(v.dato, m) }) }
             "categorias" -> e.todas.map { c ->
                 val oculta = c.id in a.ocultas
                 Renglon(c.nombre, if (oculta) "Oculta" else "Visible", "Pulsa para mostrarla u ocultarla. Izquierda la sube y derecha la baja.",
@@ -419,6 +429,7 @@ object Paginas {
             add(Renglon("Cada juego se ve con", a.imagenJuegos.nombre, "Si a un juego le falta esa imagen, se usa su carátula.", cambiar = { p -> e.cambiar { copy(imagenJuegos = imagenJuegos.gira(p, Arte.entries)) } }))
             if (a.imagenJuegos == Arte.PORTADA) add(Renglon("Forma de las carátulas", a.forma.nombre, "La caja original cambia con cada consola: cuadrada en PS1, alta en Switch, ancha en Super Nintendo.", cambiar = { p -> e.cambiar { copy(forma = forma.gira(p, Forma.entries)) } }))
             add(Renglon("Cada consola se ve con", a.imagenConsolas.nombre, "Para cambiar la de una sola, ponte encima y pulsa Y.", cambiar = { p -> e.cambiar { copy(imagenConsolas = imagenConsolas.gira(p, ImagenConsola.entries)) } }))
+            add(Renglon("En grande, de cada consola", a.fondoConsolas.nombre, "Lo que se ve detrás al ponerte sobre ella. Si le pones un modelo 3D, sale girando.", cambiar = { p -> e.cambiar { copy(fondoConsolas = fondoConsolas.gira(p, FondoConsola.entries)) } }))
             if (a.imagenConsolas == ImagenConsola.DIBUJO) add(Renglon("Estilo del dibujo", a.dibujo.nombre, "Son los iconos libres de RetroArch.", cambiar = { p -> e.cambiar { copy(dibujo = dibujo.gira(p, Dibujo.entries)) } }))
             add(Renglon("Logo en lugar del título", siNo(a.logos), "Cuando el juego o la consola lo tienen.", cambiar = { e.cambiar { copy(logos = !logos) } }))
             add(Renglon("Título bajo la carátula", siNo(a.titulosVisibles), cambiar = { e.cambiar { copy(titulosVisibles = !titulosVisibles) } }))
@@ -519,6 +530,7 @@ object Paginas {
         return buildList {
             if (deVerdad) {
                 add(Renglon("Imágenes", "", "Foto o dibujo, fondo, logo e icono, a elegir entre lo que ofrecen tus fuentes o un archivo tuyo.", abrir = { e.abrirImagenes(id) }))
+                add(Renglon("Modelo 3D", if (e.bajandoModelo != null) "Bajando" else if (Caratulas.modelo(id) != null) "Puesto" else "", "La consola girando en grande cuando te pones sobre ella.", abrir = ir(e, "modelo", id)))
                 val hay = e.emuladores(id)
                 val puesto = hay.firstOrNull { it.paquete == a.emuladorConsola[id] } ?: hay.firstOrNull()
                 if (puesto != null) add(Renglon("Emulador", e.nombre(puesto), "Con el que se abren sus juegos, salvo los que tengan uno propio.", cambiar = { d -> e.cambiar { copy(emuladorConsola = emuladorConsola + (id to puesto.gira(d, hay).paquete)) } }))
@@ -535,6 +547,7 @@ object Paginas {
         val x = e.app(paquete) ?: return listOf(Renglon("Ya no está instalada"))
         return listOf(
             Renglon("Abrir", principal = true, abrir = { e.abrirApp(x) }),
+            Renglon("Imágenes", "", "Icono, portada, fondo y logo, de SteamGridDB y los demás sitios o de un archivo tuyo.", abrir = { e.abrirImagenes(e.comoJuego(x)) }),
             Renglon("Es un juego", siNo(e.esJuego(x)), "Los juegos salen en la categoría Android, con carátula, tiempo jugado y favoritos.", cambiar = { val era = e.esJuego(x); e.cambiar { copy(juegosAndroid = juegosAndroid + (paquete to !era)) } }),
             Renglon("Ocultar en Apps", siNo(paquete in e.ajustes.appsOcultas), "Para volver a verla, Ajustes, Biblioteca, Ocultos.", cambiar = { e.cambiar { copy(appsOcultas = if (paquete in appsOcultas) appsOcultas - paquete else appsOcultas + paquete) } }),
             Renglon("Información de la app", "", "Los permisos y el almacenamiento, en los ajustes de Android.", abrir = { e.sistema.informacion(paquete) }),
@@ -632,6 +645,7 @@ object Paginas {
         return listOf(
             Renglon("RetroAchievements", estado("ra.usuario", "ra.clave"), "Tu usuario y la clave web de retroachievements.org, en Ajustes, Claves. Puedes copiarla en el navegador y pegarla aquí.", abrir = { conectarLogros(e) }),
             Renglon("SteamGridDB", estado("sgdb.clave"), "La clave está en tu perfil de steamgriddb.com, en Preferencias, API.", abrir = { conectarSteamGrid(e) }),
+            Renglon("Sketchfab", estado("sketchfab.clave"), "Para los modelos 3D de las consolas. La clave está en tu perfil: Settings, Password & API.", abrir = { e.escribir("Clave de Sketchfab", "API token", secreto = true) { c -> s["sketchfab.clave"] = c; e.avisar(if (c.isEmpty()) "Clave quitada" else "Guardada") } }),
             Renglon("IGDB", estado("igdb.id", "igdb.secreto"), "Crea una aplicación en dev.twitch.tv y copia el identificador y el secreto.", abrir = {
                 e.escribir("Identificador de Twitch", "Client ID", s["igdb.id"]) { i -> s["igdb.id"] = i; if (i.isNotEmpty()) e.escribir("Secreto de Twitch", "Client Secret", secreto = true) { c ->
                     s["igdb.secreto"] = c

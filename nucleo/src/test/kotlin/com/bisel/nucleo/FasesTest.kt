@@ -668,4 +668,13 @@ class FasesTest {
         val m = Telemetria.leer("zona cpu-0 61000\nzona gpuss-0 55000\nprocesador  100 0 50 800 50 0 0 0 0 0\nocupa VmRSS:   2500000 kB")
         assertEquals("61 55 2.5 (150, 1000)", "${m.grados} ${m.gradosGpu} ${m.memoriaJuego} ${m.cuentas}")
     }
+
+    @Test
+    fun modelosDeSketchfab() {
+        val s = Sketchfab("x") { _, _ -> Json.parseToJsonElement("""{"results":[{"uid":"a1","name":"Consola","user":{"displayName":"Ana"},"license":{"label":"CC Attribution"},"faceCount":9000,"thumbnails":{"images":[{"url":"g","width":1024},{"url":"p","width":256},{"url":"m","width":64}]},"archives":{"glb":{"size":5000000}}},{"uid":"b","name":"Enorme","archives":{"glb":{"size":900000000}}}]}""") }
+        val m = s.buscar("consola").single()
+        assertEquals("p|\"Consola\", Ana, CC Attribution, sketchfab.com/3d-models/a1", m.miniatura + "|" + m.credito)
+        val f = File.createTempFile("modelo", ".glb")
+        f.writeText("glTF" + "x".repeat(40)); assertTrue(Sketchfab.vale(f)); f.writeText("<html>".repeat(9)); assertTrue(!Sketchfab.vale(f))
+    }
 }
