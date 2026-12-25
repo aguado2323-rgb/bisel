@@ -302,15 +302,8 @@ private fun ColumnScope.Cintas(estado: Estado, v: Vista) {
                 }
             }
         }
-        // Cuántas filas hay y en cuál se está.
-        if (tiras.size > 2) Column(Modifier.align(Alignment.CenterEnd).offset(x = if (estado.doble) 9.dp else 24.dp), Arrangement.spacedBy(6.dp)) {
-            tiras.indices.forEach { n -> Box(Modifier.size(5.dp, if (n == activa) 18.dp else 5.dp).background(if (n == activa) c().ac else c().mu.copy(alpha = .45f), CircleShape)) }
-        }
     }
 }
-
-@Composable
-private fun c() = LocalColores.current
 
 @Composable
 private fun CasillaApp(app: com.bisel.launcher.AppInstalada, elegida: Boolean, modifier: Modifier, alTocar: () -> Unit) {
@@ -601,6 +594,8 @@ private fun ColumnScope.Renglones(estado: Estado, v: Vista) {
     (v as? Vista.Lista)?.takeIf { it.id == "color" }?.let { Paleta(estado, it.dato) }
     if (v == Estado.VISTA_JUEGO) PanelJuego(estado)
     if (lista.isNotEmpty()) Lista(lista, sel, Modifier.weight(1f).fillMaxWidth()) { i -> estado.tocar(Estado.Z_RENGLONES, i) }
+    // Arriba sigue el juego del que se trata, así que lo que hace cada opción se explica aquí.
+    if (estado.doble && estado.enHoja(v)) Explica(lista.getOrNull(sel)?.explicacion.orEmpty(), Modifier.fillMaxWidth().height(48.dp).padding(start = 4.dp))
 }
 
 // Escribir y buscar

@@ -271,12 +271,12 @@ fun Modifier.marco(elegido: Boolean, radio: Int = 12, /** Los botones no encogen
 
 /** Lo que no está elegido, más pequeño y más apagado si así se ha pedido. */
 @Composable
-fun Modifier.presencia(elegido: Boolean): Modifier {
+fun Modifier.presencia(elegido: Boolean, /** En una lista, encoger dejaría cada renglón con un margen distinto. */ encoge: Boolean = true): Modifier {
     val a = LocalAjustes.current
-    if (a.aumento == 0 && a.atenuar == 0) return this
+    if ((a.aumento == 0 || !encoge) && a.atenuar == 0) return this
     val v by animateFloatAsState(if (elegido) 1f else 0f, tween(a.ritmo.milis), label = "presencia")
     return this.graphicsLayer {
-        val escala = 1f - (1f - v) * a.aumento / 100f
+        val escala = 1f - (1f - v) * (if (encoge) a.aumento else 0) / 100f
         scaleX = escala
         scaleY = escala
         alpha = 1f - (1f - v) * a.atenuar / 100f
@@ -298,7 +298,7 @@ fun Modifier.fila(elegido: Boolean, radio: Int = 9, base: Color = Color.Transpar
     val a = LocalAjustes.current
     val c = LocalColores.current
     val forma = esquina(radio)
-    val m = this.presencia(elegido)
+    val m = this.presencia(elegido, false)
     if (!elegido) return m.background(base, forma)
     return when (a.marca) {
         Marca.AUTOMATICA, Marca.RELLENO -> m.background(c.se, forma)

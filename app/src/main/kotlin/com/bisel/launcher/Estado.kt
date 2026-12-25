@@ -105,6 +105,8 @@ class Renglon(
     var icono: Icono? = null
     /** Lo que hace se pinta en el color de acento. En listas de cosas para elegir, no. */
     var tinta = false
+    /** Que diga "No" no significa que solo haya dos posibilidades. */
+    var varias = false
     /** Quita o borra algo. */
     var grave = false
     /** Lleva a otra pantalla, aunque no sea una página de opciones. */
@@ -112,7 +114,7 @@ class Renglon(
 
     val tipo: Tipo get() = when {
         abrir == null && cambiar == null -> Tipo.INFORMA
-        cambiar != null && valor in DOS -> Tipo.INTERRUPTOR
+        cambiar != null && !varias && valor in DOS -> Tipo.INTERRUPTOR
         cambiar != null && !mueve -> Tipo.ELIGE
         entra || pagina != null || abrir is Paginas.Entrar -> Tipo.ENTRA
         else -> Tipo.HACE
@@ -227,9 +229,11 @@ class Estado(
     fun camino(v: Vista): List<String> {
         val antes = detras(v).filter { if (enHoja(v)) enHoja(it) else Paginas.seccionDe(it) != null || it == AJUSTES }
         val raiz = if (enHoja(v)) "Opciones" else "Ajustes"
+        // Se puede llegar de golpe, por ejemplo a instalar lo que le falta a un juego: la ruta dice igual dónde está.
+        val seccion = if (enHoja(v) || antes.any { it != AJUSTES }) null else Paginas.seccionDe(v)?.let { Paginas.rotulo(this, Vista.Lista(it)).first }
         val nombres = antes.filter { it != AJUSTES }.map { if (enHoja(it) && it == antes.first()) raiz else Paginas.rotulo(this, it).first }
         val suyo = if (v == AJUSTES) emptyList() else if (enHoja(v) && antes.isEmpty()) emptyList() else listOf(Paginas.rotulo(this, v).let { (t, x) -> if (enHoja(v)) Paginas.nombreEnHoja(v) ?: t else t })
-        return ((if (enHoja(v) && antes.isNotEmpty()) emptyList() else listOf(raiz)) + nombres + suyo).distinct()
+        return ((if (enHoja(v) && antes.isNotEmpty()) emptyList() else listOf(raiz)) + listOfNotNull(seccion) + nombres + suyo).distinct()
     }
 
     /** Dónde estaba el cursor en las últimas vistas: mientras una se va, tiene que seguir viéndose igual. */
@@ -383,7 +387,7 @@ class Estado(
     val categoriasVisibles by derivedStateOf { todas.filter { it.id !in ajustes.ocultas } }
 
     /** En Escaparate, lo reciente tiene su propia fila y no se repite entre las consolas. */
-    val carpetas by derivedStateOf { if (ajustes.tema == Tema.ESCAPARATE) categoriasVisibles.filter { it.id != RECIENTES } else categoriasVisibles }
+    val carpetas by derivedStateOf { if (ajustes.tema == Tema.ESCAPARATE) categoriasVisibles.filter { it.id != RECIENTES && !(it.id == FAVORITOS && enCintas && FilaInicio.FAVORITOS in ajustes.filasInicio) } else categoriasVisibles }
 
     val filaReciente by derivedStateOf { if (ajustes.tema == Tema.ESCAPARATE && RECIENTES !in ajustes.ocultas) recientes else emptyList() }
 
@@ -444,7 +448,7 @@ class Estado(
     val pestanas by derivedStateOf { Pestana.entries.filter { if (it == Pestana.JUGANDO) acompana && ajustes.panelJuego else it == Pestana.JUEGOS || it == Pestana.AJUSTES || it !in ajustes.pestanasOcultas } }
 
     val pestana: Pestana
-        get() = when (vista) {
+        get() = if (vista != VISTA_JUEGO && Paginas.seccionDe(vista) != null) Pestana.AJUSTES else when (vista) {
             Vista.Pc -> Pestana.PC
             Vista.Apps -> Pestana.APPS
             Vista.Buscar -> Pestana.BUSCAR

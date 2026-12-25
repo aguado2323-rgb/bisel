@@ -207,7 +207,7 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
                 // Con un juego en la otra pantalla, en esta va lo que se maneja.
                 sesion != null && estado.doble && sesion.pantalla != pantalla -> Abajo(estado, sistema, ancha, estado.vista)
                 !estado.doble -> if (principal) { Una(estado, sistema, estado.baseDe(estado.vista)); Hoja(estado, sistema, estado.vista) }
-                principal != ajustes.intercambiar -> Arriba(estado, sistema, estado.vista)
+                principal != ajustes.intercambiar -> Arriba(estado, sistema, estado.baseDe(estado.vista))
                 else -> Abajo(estado, sistema, ancha, estado.vista)
             }
             // Con dos pantallas, el aviso sale donde están las listas; si se está jugando, en la que queda libre.
@@ -532,7 +532,7 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
                 if (v is Vista.Leer) CabeceraLector(estado, Modifier.weight(1f))
                 else if (v is Vista.Ficha) Puesto(estado)
                 else if (ficha(v)) Texto(if (v == Estado.PONME) "Sugerir juego" else estado.juegoDe(v)?.titulo ?: Consolas.porId((v as? Vista.Imagenes)?.id ?: "")?.nombre ?: "", 16f, color = c.mu, peso = 600, lineas = 1)
-                else Secciones(estado, v = v)
+                else Secciones(estado, if (!estado.ajustes.oscuro && enJuegos(v) && tema == Tema.ESCAPARATE) Modifier.background(c.bg.copy(alpha = .88f), RoundedCornerShape(22.dp)).padding(horizontal = 8.dp) else Modifier, v)
                 if (v !is Vista.Leer) Spacer(Modifier.weight(1f))
                 val tapada = !estado.ajustes.oscuro && (enJuegos(v) && tema == Tema.ESCAPARATE || conArte(v))
                 Hora(estado, if (tapada) Modifier.background(c.bg.copy(alpha = .88f), RoundedCornerShape(16.dp)).padding(horizontal = 13.dp, vertical = 6.dp) else Modifier.padding(start = 16.dp))
@@ -702,7 +702,7 @@ private fun DosPaneles(estado: Estado, sistema: Sistema, v: Vista) {
                 Lista(hermanos, if (dentro) -1 else abierto, Modifier.weight(1f).fillMaxWidth().alpha(if (dentro) .72f else 1f), if (dentro) abierto else -1, estrecha = true, compacta = true) { i ->
                     if (!dentro) estado.tocar(Estado.Z_RENGLONES, i) else if (enRaiz) estado.irASeccion(i) else { estado.volver(); estado.tocar(Estado.Z_RENGLONES, i) }
                 }
-                if (dentro && muestra) Muestra(estado, sistema, Vista.Inicio, Modifier.fillMaxWidth(), (pagina as? Vista.Lista)?.id == "movimiento")
+                if (dentro && muestra) Muestra(estado, sistema, Vista.Inicio, Modifier.fillMaxWidth(.82f), (pagina as? Vista.Lista)?.id == "movimiento")
             }
             Column(Modifier.weight(1f).fillMaxHeight().alpha(if (dentro) 1f else .5f)) {
                 Row(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 12.dp), Arrangement.spacedBy(20.dp), Alignment.Bottom) {

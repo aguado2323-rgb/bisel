@@ -175,6 +175,8 @@ object Paginas {
     /** Listas de cosas entre las que se elige: ahí el color no diría nada. */
     private val sinTinta = setOf("explorar", "modelos", "steam", "conocidas", "guias", "copias", "avisos", "descargas", "actividad", "tiempo", "red", "ocultos", "biblioteca", "asistente", "ponme", "regiones", "fuentes", "categorias", "jugando", "rapido", "ajustes")
 
+    private val variasOpciones = setOf("Esperar antes de actualizar", "Sonidos", "Agrandar lo elegido", "Atenuar lo demás", "Oscurecer", "Desenfocar", "Fondo de los datos", "Vídeo de bienvenida", "Datos sobre el juego")
+
     private val graves = setOf("Desinstalar", "Volver al aspecto original", "Desconectar", "Olvidar la lista cargada", "Quitar", "Quitar el modelo", "Quitar los sonidos del tema", "Quitar una guía", "Cerrar el juego")
 
     private fun vestir(id: String, l: List<Renglon>): List<Renglon> {
@@ -185,6 +187,7 @@ object Paginas {
             if (id in conDibujo) r.icono = dibujos[r.titulo] ?: if (r.titulo.startsWith("Brillo")) Icono.BRILLO else null
             r.entra = r.titulo in entran && r.abrir != null || id == "explorar" && r.valor == "Abrir" || r.verbo == "Abrir" && r.abrir != null && id != "laapp"
             r.grave = r.titulo in graves
+            r.varias = r.titulo in variasOpciones
             r.tinta = id !in sinTinta && !r.principal
         }
         return l
