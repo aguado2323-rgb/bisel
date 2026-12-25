@@ -541,9 +541,10 @@ fun BoxScope.PortadaEscrita(juego: Juego, corto: String) {
         val mapa = remember(dibujo) { dibujo?.toBitmap(192, 192)?.asImageBitmap() }
         val lado = minOf(maxWidth, maxHeight) * .58f
         val tam = (maxWidth.value / 9f).coerceIn(9f, 20f)
+        val conTitulo = maxHeight > maxWidth
         Column(Modifier.fillMaxSize().padding((tam * .7f).dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
             if (mapa != null) Image(mapa, null, Modifier.size(lado))
-            if (maxHeight > maxWidth) Texto(juego.titulo, tam, peso = 650, alto = 1.1f, lineas = 2, alinear = TextAlign.Center)
+            if (conTitulo) Texto(juego.titulo, tam, peso = 650, alto = 1.1f, lineas = 2, alinear = TextAlign.Center)
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(c.s2)) {
