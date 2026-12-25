@@ -18,21 +18,21 @@ tecla $A; foto r05-ficha 3; tecla $R1; foto r06-vecino 2; tecla $DER; foto r06b-
 tecla $SEL; foto r09-rapido 2; tecla $ABAJO $DER; foto r09b-rapido 1; tecla $B
 abre_ajuste 0; foto r10-aspecto 3; tecla $B; foto r11-ajustes 2; veces 13 $ABAJO; foto r11b-ajustes-fin 2; veces 13 $ARRIBA; tecla $A $ABAJO $ABAJO $A; foto r12-colores 2; tecla $B; veces 10 $ABAJO; foto r13-fin 1.5; tecla $A; foto r14-pregunta 1.5; tecla $B
 abre_ajuste 6; foto r15-apps 3; abre_ajuste 1; veces 5 $ABAJO; tecla $A; foto r16-categorias 2
-veces 7 $B; tecla $X; foto r17-sugerir 2; tecla $X; foto r17b-otro 2; tecla $ABAJO $ABAJO $ABAJO $DER; foto r17c-rato 2; veces 7 $B
+inicio; tecla $X; foto r17-sugerir 2; tecla $X; foto r17b-otro 2; tecla $ABAJO $ABAJO $ABAJO $DER; foto r17c-rato 2; inicio
 # PSP: ficha con manual, jugar y volver
 tecla $DER $DER $DER $DER $A $A; foto r20-ficha-psp 3; adb shell input keyevent $START; foto r21-abriendo .05; foto r22-jugando 4; tecla 4; sleep 5; foto r23-vuelta 1
 tecla $Y; foto r24-opciones 2; veces 7 $ABAJO; foto r24b-mas 1; tecla $B
-veces 7 $B; foto r25-inicio-reciente 2; tecla $ABAJO; foto r26-consolas 2; tecla $DER $DER $DER; foto r26b-consolas 1.5; tecla $ARRIBA; foto r26c-arriba 1.5; tecla $Y; foto r27-opciones-reciente 2; tecla $B
-tecla $ABAJO; veces 12 $DER; foto r28-android 1.5; tecla $A $A; foto r28b-ficha-android 2; veces 7 $B
+inicio; foto r25-inicio-reciente 2; tecla $ABAJO; foto r26-consolas 2; tecla $DER $DER $DER; foto r26b-consolas 1.5; tecla $ARRIBA; foto r26c-arriba 1.5; tecla $Y; foto r27-opciones-reciente 2; tecla $B
+tecla $ABAJO; veces 12 $DER; foto r28-android 1.5; tecla $A $A; foto r28b-ficha-android 2; inicio
 # Manual
 tecla $R1 $R1 $R1; sleep .5; escribir orbita; foto r29-buscar 1.5; tecla $START $A; sleep 1; tecla $DER $DER; foto r30-botones 1; tecla $A; foto r31-guias 2; tecla $A; foto r32-manual 3; tecla $ABAJO; foto r33-manual-baja 1; tecla $R1; foto r34-manual-pagina 2; tecla $X; foto r35-manual-entera 2; tecla $B $ABAJO; foto r36-guias 1; tecla $A; foto r37-texto 2; tecla $ABAJO $ABAJO $R2; foto r38-texto-grande 2; tecla $B
-veces 7 $B; tecla $R1; foto r40-pc 3; tecla $R1; foto r41-apps 2; tecla $Y; foto r42-app 2; tecla $B
+inicio; tecla $R1; foto r40-pc 3; tecla $R1; foto r41-apps 2; tecla $Y; foto r42-app 2; tecla $B
 abre_ajuste 11; foto r43-tiempo 3
-for t in vitrina cartel panoramico tipografico; do abre_ajuste 0; tecla $DER; veces 7 $B; foto "r5-$t" 3; tecla $DER $ABAJO $DER $A; foto "r5-$t-dentro" 3; done
-abre_ajuste 0; tecla $DER; tecla $ABAJO $DER; foto r60-claro-aspecto 3; veces 7 $B; foto r61-claro 3; tecla $ABAJO $DER $DER; foto r62-claro-consolas 2; tecla $A; foto r63-claro-carpeta 3; tecla $A; foto r64-claro-ficha 3
-abre_ajuste 0; tecla $ABAJO $DER; veces 7 $B
+for t in vitrina cartel panoramico tipografico; do abre_ajuste 0; tecla $DER; inicio; foto "r5-$t" 3; tecla $DER $ABAJO $DER $A; foto "r5-$t-dentro" 3; done
+abre_ajuste 0; tecla $DER; tecla $ABAJO $DER; foto r60-claro-aspecto 3; inicio; foto r61-claro 3; tecla $ABAJO $DER $DER; foto r62-claro-consolas 2; tecla $A; foto r63-claro-carpeta 3; tecla $A; foto r64-claro-ficha 3
+abre_ajuste 0; tecla $ABAJO $DER; inicio
 adb shell settings put global overlay_display_devices "1240x1080/320"; sleep 4
 abrir; foto r70-doble 4; D2=$(adb shell dumpsys display | grep -oE 'mDisplayId=[0-9]+' | cut -d= -f2 | sort -n | tail -1); anota "Segunda pantalla: $D2"; tecla $ABAJO $DER $DER; foto r71-doble-consolas 2; tecla $A; foto r72-doble-carpeta 3; tecla $A; foto r73-doble-ficha 3; tecla $SEL; foto r74-doble-rapido 2; tecla $B; abre_ajuste 0; foto r75-doble-aspecto 3
-veces 7 $B; tecla $A; foto r76-doble-jugando 5; en2() { adb shell input -d $D2 keyevent "$@"; sleep .4; }; en2 $ABAJO $ABAJO $A; foto r76b-doble-guias 2; en2 $A; foto r76c-doble-manual-jugando 3; en2 $B $B; adb shell am force-stop org.ppsspp.ppsspp; sleep 5; tecla $R1 $R1 $R1; veces 8 $X; escribir orbita; tecla $START $A; sleep 1; tecla $ABAJO $DER $DER; foto r77-doble-ficha-psp 2; tecla $A $A; foto r78-doble-manual 4
+inicio; tecla $A; foto r76-doble-jugando 5; en2() { adb shell input -d $D2 keyevent "$@"; sleep .4; }; en2 $ABAJO $ABAJO $A; foto r76b-doble-guias 2; en2 $A; foto r76c-doble-manual-jugando 3; en2 $B $B; adb shell am force-stop org.ppsspp.ppsspp; sleep 5; tecla $R1 $R1 $R1; veces 8 $X; escribir orbita; tecla $START $A; sleep 1; tecla $ABAJO $DER $DER; foto r77-doble-ficha-psp 2; tecla $A $A; foto r78-doble-manual 4
 adb shell settings put global overlay_display_devices none; sleep 2
 fallos 1

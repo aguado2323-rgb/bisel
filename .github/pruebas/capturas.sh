@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Lo que comparten las pruebas en el Android virtual: preparar la biblioteca, instalar y manejar la app
-# solo con botones. Uso: capturas.sh uso | aspecto | revision
+# solo con botones. Uso: capturas.sh uso | aspecto | temas | revision
 PARTE=$1
 P=com.bisel.launcher.pruebas
 S=capturas; mkdir -p $S; : > $S/comprobaciones-$1.txt
@@ -12,7 +12,7 @@ escribir() { adb shell input text "'$1'"; sleep 0.6; }
 abrir() { adb shell am start -W --display 0 -n $P/com.bisel.launcher.PrincipalActivity >/dev/null; }
 anota() { echo "$*" | tee -a $S/comprobaciones-$PARTE.txt; }
 api() { curl -s -u admin:Bisel-1234 -H 'Content-Type: application/json' "$@"; }
-L2=104; R2=105; ARRIBA=19; ABAJO=20; IZQ=21; DER=22; A=96; B=97; X=99; Y=100; L1=102; R1=103; SEL=109; START=108
+L2=104; R2=105; ARRIBA=19; ABAJO=20; IZQ=21; DER=22; A=96; B=97; X=99; Y=100; L1=102; R1=103; SEL=109; START=108; PAG=92
 
 adb root; sleep 3; adb wait-for-device
 adb shell wm size 1920x1080; adb shell wm density 320
@@ -49,8 +49,10 @@ for p in org.ppsspp.ppsspp; do adb shell appops set --uid $p MANAGE_EXTERNAL_STO
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c; adb logcat -G 16M
 
+# Como el botón de inicio de la consola: arriba del todo, sin preguntas ni menús abiertos.
+inicio() { adb shell am start --display 0 -a android.intent.action.MAIN -c android.intent.category.HOME -n $P/com.bisel.launcher.PrincipalActivity >/dev/null; sleep .6; }
 # Cada sección recuerda dónde se dejó: se sube antes de contar.
-abre_ajuste() { veces 7 $B; sleep .4; tecla $L1; veces 15 $ARRIBA; [ "$1" = 0 ] || veces "$1" $ABAJO; tecla $A; }
+abre_ajuste() { inicio; tecla $L1; tecla $PAG $PAG; [ "$1" = 0 ] || veces "$1" $ABAJO; tecla $A; }
 fallos() { adb logcat -b crash -d | head -120 > "$S/fallos-$PARTE-$1.txt"; }
 # Salta la configuración inicial con el permiso ya dado
 sin_asistente() {

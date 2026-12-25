@@ -40,7 +40,7 @@ jobs:
       - name: Nombrar el APK
         run: |
           mkdir -p salida
-          cp app/build/outputs/apk/pruebas/*.apk "salida/bisel-pruebas-0.2.$GITHUB_RUN_NUMBER.apk"
+          cp app/build/outputs/apk/pruebas/*.apk "salida/bisel-pruebas-0.3.$GITHUB_RUN_NUMBER.apk"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -52,8 +52,8 @@ jobs:
       - name: Publicar versión
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.2.${{ github.run_number }}
-          name: Bisel 0.2.${{ github.run_number }}
+          tag_name: v0.3.${{ github.run_number }}
+          name: Bisel 0.3.${{ github.run_number }}
           files: salida/*.apk
           body: Edición de pruebas, lista para instalar. Android pedirá permiso para instalar apps de este origen.
           fail_on_unmatched_files: true

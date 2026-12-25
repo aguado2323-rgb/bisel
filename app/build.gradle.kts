@@ -18,7 +18,7 @@ android {
         // En GitHub Actions el número de compilación siempre sube, y así Android acepta la actualización.
         val compilacion = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
         versionCode = (compilacion ?: 0) + 1
-        versionName = if (compilacion != null) "0.2.$compilacion" else "0.2.0-local"
+        versionName = if (compilacion != null) "0.3.$compilacion" else "0.3.0-local"
         ndk {
             abiFilters += "arm64-v8a"
             // El Android virtual de las capturas es x86.

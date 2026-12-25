@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [uso, aspecto]
+        parte: [uso, aspecto, temas]
     env:
       BISEL_CAPTURAS: "1"
     steps:
