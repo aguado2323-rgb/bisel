@@ -104,7 +104,8 @@ private class Visor(contexto: Context, private val vista: TextureView) {
         motor = Engine.create()
         visor = ModelViewer(vista, motor, ayuda, null)
         visor.cameraFocalLength = 36f
-        visor.view.blendMode = com.google.android.filament.View.BlendMode.TRANSLUCENT
+        // Opaca sobre un lienzo que ya empieza transparente: mezclarla pediría un paso más.
+        visor.view.blendMode = com.google.android.filament.View.BlendMode.OPAQUE
         visor.scene.skybox = null
         visor.view.setShadowingEnabled(false)
         // Sin retoques posteriores: hay controladores que no los compilan, y Filament cierra la app. Los bordes se suavizan dibujando más grande.
