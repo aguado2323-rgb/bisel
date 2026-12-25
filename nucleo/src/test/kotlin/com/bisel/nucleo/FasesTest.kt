@@ -449,4 +449,83 @@ class FasesTest {
         assertEquals(EstadoEquipo.REPOSO, Equipos.leerPs5("HTTP/1.1 620 Server Standby\nhost-id:1"))
         assertEquals(EstadoEquipo.ENCENDIDO, Equipos.leerPs5("HTTP/1.1 200 Ok"))
     }
+
+    @Test
+    fun imagenesDeCadaSitio() {
+        fun j(t: String) = Json.parseToJsonElement(t)
+        // SteamGridDB
+        val sg = SteamGridDb("").leer(listOf(j("""{"url":"g.png","thumb":"t.png","author":{"name":"Ana"}}"""), j("""{"thumb":"x"}""")), "Hades")
+        assertEquals(listOf(Hallazgo("g.png", "SteamGridDB", "Hades", "t.png", "Ana")), sg)
+        // ScreenScraper: primero el tipo y luego la región
+        val ss = ScreenScraper("", "", "", "")
+        val juego = j("""{"noms":[{"region":"eu","text":"Juego"}],"medias":[{"type":"wheel","region":"us","url":"w-us"},{"type":"wheel","region":"eu","url":"w-eu"},{"type":"wheel-hd","region":"jp","url":"hd"},{"type":"fanart","url":"f"}]}""")
+        assertEquals(listOf("hd", "w-eu", "w-us"), ss.medios(juego, Arte.LOGO).map { it.url })
+        assertEquals("hd", ss.leer(juego)!!.logo)
+        val sistema = j("""{"medias":[{"type":"wheel","url":"logo"},{"type":"photo","url":"foto"},{"type":"video","url":"v"},{"type":"icon","url":"i"},{"type":"background","url":"b"},{"type":"logo-monochrome","format":"svg","url":"no"}]}""")
+        assertEquals(listOf("foto", "b", "logo", "i"), Arte.entries.map { a -> ss.deSistema(sistema, a).joinToString { it.url } })
+        // IGDB: el de la consola y los de sus modelos, sin repetir
+        val logos = Igdb("", "").logos(listOf(j("""{"name":"PS3","platform_logo":{"image_id":"a"},"versions":[{"name":"Slim","platform_logo":{"image_id":"b"}},{"name":"Fat","platform_logo":{"image_id":"a"}},{"name":"X"}]}""")))
+        assertEquals(listOf("PS3", "Slim"), logos.map { it.titulo })
+        assertTrue(logos[0].url.endsWith("/t_720p/a.png"))
+        // RetroAchievements: las imágenes de relleno no cuentan
+        val ra = RetroLogros("", "").leerImagenes(j("""{"Title":"Sonic","ImageIcon":"/Images/067895.png","ImageTitle":"/Images/000002.png","ImageIngame":"/Images/5.png"}"""), Arte.FONDO)
+        assertEquals(listOf("https://media.retroachievements.org/Images/5.png"), ra.map { it.url })
+        // RomM
+        val r = Romm(CuentaRomm("http://casa", ""))
+        val rom = j("""{"name":"Ico","path_cover_large":"roms/1/2/cover/big.png?ts=1","merged_screenshots":["a b.png"],"ss_metadata":{"logo_path":"roms/1/2/logo/logo.png","fanart_url":"https://ss/f"},"launchbox_metadata":{"box3d_path":"roms/1/2/box3d.png"}}""")
+        assertEquals(listOf("http://casa/assets/romm/resources/roms/1/2/cover/big.png?ts=1", "http://casa/assets/romm/resources/roms/1/2/box3d.png"), r.leerImagenes(rom, Arte.PORTADA).map { it.url })
+        assertEquals(listOf("http://casa/assets/romm/resources/a%20b.png", "https://ss/f"), r.leerImagenes(rom, Arte.FONDO).map { it.url })
+        assertEquals("RomM, ScreenScraper", r.leerImagenes(rom, Arte.LOGO).single().fuente)
+        val c = r.leerCaratulas(j("""[{"provider":"sgdb","name":"Ico","resources":[{"url":"u","thumb":"t","type":"static"},{"url":"v","type":"animated"}]}]"""))
+        assertEquals(listOf(Hallazgo("u", "RomM, SteamGridDB", "Ico", "t")), c)
+        // Wikimedia
+        val w = Commons.leer(j("""{"query":{"pages":[{"index":2,"title":"File:B.jpg","imageinfo":[{"mime":"image/jpeg","thumburl":"b"}]},{"index":1,"title":"File:PS2_Set.png","imageinfo":[{"mime":"image/png","url":"o","thumburl":"a","extmetadata":{"Artist":{"value":"<a href='x'>Evan-Amos</a>"},"LicenseShortName":{"value":"Public domain"}}}]},{"index":3,"title":"File:C.ogg","imageinfo":[{"mime":"audio/ogg","url":"c"}]}]}}"""))
+        assertEquals(Hallazgo("a", "Wikimedia", "PS2 Set", credito = "Evan-Amos, Public domain"), w.first())
+        assertEquals(2, w.size)
+    }
+
+    @Test
+    fun dibujosDeTodasLasConsolas() {
+        Consolas.todas.forEach { c -> Dibujo.entries.forEach { d -> assertTrue(DibujosLibretro.url(c, d) != null, c.id) } }
+        assertTrue("/flatux/" in DibujosLibretro.url(Consolas.porId("ps3")!!, Dibujo.DETALLE)!!)
+        assertNull(Consolas.porCarpeta("Android"))
+    }
+
+    @Test
+    fun coloresLegibles() {
+        assertEquals(0xFF7033, Rgb.aHsv(0xFF7033).let { (h, s, v) -> Rgb.deHsv(h, s, v) })
+        assertEquals(0xFF0000, Rgb.deHsv(360, 100, 100))
+        assertEquals(Triple(0, 0, 100), Rgb.aHsv(0xFFFFFF))
+        assertEquals(0, Rgb.encima(0xFFC83D))
+        assertEquals(0xFFFFFF, Rgb.encima(0x1B3A8F))
+        assertTrue(Rgb.contraste(Rgb.visible(0x000010, 0), 0) >= 2.2)
+        assertTrue(Rgb.contraste(Rgb.visible(0xFFFFFF, 0xF7F7F5), 0xF7F7F5) >= 2.2)
+        assertEquals(0xFF7033, Rgb.visible(0xFF7033, 0))
+    }
+
+    @Test
+    fun codigoQr() {
+        // Comprobado con un lector de verdad.
+        val q = Qr.crear("http://192.168.1.123:8765/abcde")
+        assertEquals(29, q.size)
+        assertEquals("235f94ab", q.joinToString("") { f -> f.joinToString("") { if (it) "1" else "0" } }.hashCode().toString(16))
+    }
+
+    @Test
+    fun escribirDesdeElMovil() {
+        var recibido = ""
+        val m = DesdeMovil("Clave <de> prueba", "Pégala aquí") { recibido = it }
+        try {
+            fun pedir(ruta: String, cuerpo: String? = null): Pair<Int, String> {
+                val c = java.net.URL("http://127.0.0.1:${m.puerto}$ruta").openConnection(java.net.Proxy.NO_PROXY) as java.net.HttpURLConnection
+                if (cuerpo != null) { c.doOutput = true; c.outputStream.use { it.write(cuerpo.toByteArray()) } }
+                return c.responseCode to ((if (c.responseCode < 400) c.inputStream else c.errorStream)?.readBytes()?.toString(Charsets.UTF_8) ?: "")
+            }
+            assertEquals(404, pedir("/").first)
+            assertEquals(404, pedir("/otra", "t=mal").first)
+            assertTrue("Clave &lt;de> prueba" in pedir(m.ruta).second)
+            assertTrue("Enviado" in pedir(m.ruta, "t=a%2Bb+%C3%B1").second)
+            assertEquals("a+b ñ", recibido)
+        } finally { m.cerrar() }
+    }
 }

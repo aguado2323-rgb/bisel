@@ -1,6 +1,8 @@
 package com.bisel.nucleo
 
 object Consolas {
+    const val ANDROID = "android"
+
     private val comprimidos = setOf("zip", "7z")
 
     private fun c(
@@ -49,7 +51,9 @@ object Consolas {
         c("arcade", "Arcade", "Arcade", "mame fbneo fba neogeo cps1 cps2 cps3", "chd"),
         // Sin comprimidos: aquí solo cuentan las entradas que exportan las apps de PC.
         c("pc", "PC", "PC", "windows win steam gog epic amazon gamenative gamehub droiddeck butterpollo nightjar moonlight pcgames", "steam gog epic amazon pcgame art", "steam gog epic amazon pcgame art")
-            .copy(extensiones = JuegosPc.extensiones)
+            .copy(extensiones = JuegosPc.extensiones),
+        // Los juegos instalados en Android. No tiene carpeta: /sdcard/Android no es de ROMs.
+        c(ANDROID, "Android", "Android", "", "").copy(carpetas = emptySet(), extensiones = emptySet())
     )
 
     private val porId = todas.associateBy { it.id }

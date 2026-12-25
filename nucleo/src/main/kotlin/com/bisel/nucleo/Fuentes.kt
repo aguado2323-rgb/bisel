@@ -3,7 +3,11 @@ package com.bisel.nucleo
 import kotlinx.serialization.json.JsonElement
 
 /** Lo que se busca: el título y el nombre exacto del archivo, que algunos sitios reconocen mejor. */
-data class Consulta(val titulo: String, val consola: Consola, val archivo: String = "", val tamano: Long = 0)
+data class Consulta(
+    val titulo: String, val consola: Consola, val archivo: String = "", val tamano: Long = 0,
+    /** Imágenes que interesan. Las demás no se piden si cuestan otra consulta. */
+    val artes: Set<Arte> = setOf(Arte.PORTADA, Arte.FONDO)
+)
 
 /** Un sitio del que sacar carátulas y datos. Las llamadas son de red: nunca desde el hilo principal. */
 interface Fuente {
@@ -12,8 +16,17 @@ interface Fuente {
     /** Lo mejor que tenga para ese juego, o nulo si no lo reconoce. */
     fun datos(consulta: Consulta): Datos?
 
-    /** Opciones para elegir a mano. */
+    /** Juegos que se parecen a lo que se busca, con su carátula. */
     fun opciones(consulta: Consulta): List<Datos> = listOfNotNull(datos(consulta))
+
+    /** Imágenes de una clase para elegir a mano. */
+    fun imagenes(consulta: Consulta, arte: Arte): List<Hallazgo> =
+        opciones(consulta.copy(artes = setOf(arte))).mapNotNull { d -> d.de(arte)?.let { Hallazgo(it, nombre, d.titulo ?: "", datos = d.takeIf { arte == Arte.PORTADA }) } }.distinctBy { it.url }
+
+    /** Lo mismo para una consola. */
+    fun imagenesConsola(consola: Consola, arte: Arte): List<Hallazgo> = emptyList()
+
+    val nombre: String
 }
 
 /** Números con los que cada sitio llama a cada consola. */
@@ -21,12 +34,12 @@ internal object Claves {
     val screenscraper = mapOf(
         "switch" to 225, "ps3" to 59, "ps2" to 58, "psx" to 57, "psp" to 61, "vita" to 62, "3ds" to 17, "nds" to 15, "gba" to 12, "gbc" to 10, "gb" to 9,
         "wiiu" to 18, "wii" to 16, "gc" to 13, "n64" to 14, "snes" to 4, "nes" to 3, "dreamcast" to 23, "saturn" to 22, "megadrive" to 1, "mastersystem" to 2,
-        "gamegear" to 21, "arcade" to 75, "pc" to 138
+        "gamegear" to 21, "arcade" to 75, "pc" to 138, "android" to 63
     )
     val igdb = mapOf(
         "switch" to 130, "ps3" to 9, "ps2" to 8, "psx" to 7, "psp" to 38, "vita" to 46, "3ds" to 37, "nds" to 20, "gba" to 24, "gbc" to 22, "gb" to 33,
         "wiiu" to 41, "wii" to 5, "gc" to 21, "n64" to 4, "snes" to 19, "nes" to 18, "dreamcast" to 23, "saturn" to 32, "megadrive" to 29, "mastersystem" to 64,
-        "gamegear" to 35, "arcade" to 52, "pc" to 6
+        "gamegear" to 35, "arcade" to 52, "pc" to 6, "android" to 34
     )
     val logros = mapOf(
         "ps2" to 21, "psx" to 12, "psp" to 41, "nds" to 18, "gba" to 5, "gbc" to 6, "gb" to 4, "wii" to 19, "gc" to 16, "n64" to 2, "snes" to 3, "nes" to 7,
@@ -34,33 +47,48 @@ internal object Claves {
     )
 }
 
-/** SteamGridDB: carátulas verticales y fondos anchos. Pide una clave gratuita. */
+/** SteamGridDB: carátulas, fondos, logos e iconos. Pide una clave gratuita. */
 class SteamGridDb(private val clave: String, private val base: String = "https://www.steamgriddb.com/api/v2") : Fuente {
     override val id = "steamgriddb"
+    override val nombre = "SteamGridDB"
 
     private fun pedir(ruta: String): JsonElement? = Red.exigir("$base/$ruta", cabeceras = mapOf("Authorization" to "Bearer $clave")).json.en("data")
 
     private fun buscar(titulo: String): List<Pair<Int, String>> =
         pedir("search/autocomplete/" + Red.codificar(titulo)).lista.mapNotNull { g -> (g.entero("id") ?: return@mapNotNull null) to (g.texto("name") ?: "") }
 
-    private fun portadas(juego: Int) = pedir("grids/game/$juego?dimensions=600x900,660x930,342x482&types=static&nsfw=false&humor=false").lista.mapNotNull { it.texto("url") }
+    /** Los animados se descartan: pesan mucho y no se verían moverse. */
+    private fun ruta(arte: Arte, juego: Int) = when (arte) {
+        Arte.PORTADA -> "grids/game/$juego?dimensions=600x900,660x930,342x482&"
+        Arte.FONDO -> "heroes/game/$juego?"
+        Arte.LOGO -> "logos/game/$juego?mimes=image/png,image/webp&"
+        Arte.ICONO -> "icons/game/$juego?mimes=image/png&"
+    } + "types=static&nsfw=false&humor=false"
 
-    private fun fondos(juego: Int) = pedir("heroes/game/$juego?types=static&nsfw=false&humor=false").lista.mapNotNull { it.texto("url") }
+    internal fun leer(arte: List<JsonElement>, titulo: String): List<Hallazgo> = arte.mapNotNull { g ->
+        Hallazgo(g.texto("url") ?: return@mapNotNull null, nombre, titulo, g.texto("thumb"), g.en("author").texto("name") ?: "")
+    }
+
+    private fun lista(arte: Arte, juego: Int, titulo: String) = leer(pedir(ruta(arte, juego)).lista, titulo)
 
     override fun datos(consulta: Consulta): Datos? {
-        val (juego, nombre) = Buscar.mejor(consulta.titulo, buscar(consulta.titulo)) { it.second } ?: return null
-        return Datos(titulo = nombre, portada = portadas(juego).firstOrNull(), fondo = fondos(juego).firstOrNull(), fuente = id).takeUnless { it.vacio }
+        val (juego, titulo) = Buscar.mejor(consulta.titulo, buscar(consulta.titulo)) { it.second } ?: return null
+        return consulta.artes.fold(Datos(titulo = titulo, fuente = id)) { d, arte -> d.poner(arte, lista(arte, juego, titulo).firstOrNull()?.url) }.takeIf { d -> Arte.entries.any { d.de(it) != null } }
     }
 
-    override fun opciones(consulta: Consulta): List<Datos> = buscar(consulta.titulo).take(2).flatMap { (juego, nombre) ->
-        val fondo = fondos(juego).firstOrNull()
-        portadas(juego).take(6).map { Datos(titulo = nombre, portada = it, fondo = fondo, fuente = id) }
-    }
+    override fun opciones(consulta: Consulta): List<Datos> = imagenes(consulta, Arte.PORTADA).map { Datos(titulo = it.titulo, portada = it.url, fuente = id) }
+
+    override fun imagenes(consulta: Consulta, arte: Arte): List<Hallazgo> = buscar(consulta.titulo).take(3).flatMapIndexed { i, (juego, titulo) -> lista(arte, juego, titulo).take(if (i == 0) 18 else 6) }
+
+    /** Las consolas también tienen ficha en SteamGridDB, como si fueran un programa. */
+    override fun imagenesConsola(consola: Consola, arte: Arte): List<Hallazgo> =
+        buscar(consola.nombre).filter { Buscar.parecido(it.second, consola.nombre) >= .8 }.take(2).flatMap { (juego, titulo) -> lista(arte, juego, titulo).take(18) }
 }
 
 /** IGDB: fichas completas. Se entra con una aplicación gratuita de Twitch. */
 class Igdb(private val cliente: String, private val secreto: String) : Fuente {
     override val id = "igdb"
+    override val nombre = "IGDB"
     private var llave: String? = null
 
     private fun entrar(): String = Red.exigir(
@@ -71,11 +99,16 @@ class Igdb(private val cliente: String, private val secreto: String) : Fuente {
     private fun buscar(consulta: Consulta): List<JsonElement> {
         val filtro = Claves.igdb[consulta.consola.id]?.let { " where platforms = ($it);" } ?: ""
         val texto = consulta.titulo.replace("\\", " ").replace("\"", " ")
-        val cuerpo = "search \"$texto\"; fields name,summary,first_release_date,total_rating,cover.image_id,screenshots.image_id,artworks.image_id,genres.name," +
-            "involved_companies.developer,involved_companies.company.name;$filtro limit 12;"
+        return pedir(
+            "games", "search \"$texto\"; fields name,summary,first_release_date,total_rating,cover.image_id,screenshots.image_id,artworks.image_id,genres.name," +
+                "involved_companies.developer,involved_companies.company.name;$filtro limit 12;"
+        )
+    }
+
+    private fun pedir(ruta: String, cuerpo: String): List<JsonElement> {
         repeat(2) { vuelta ->
             val l = llave ?: entrar().also { llave = it }
-            val r = Red.pedir("https://api.igdb.com/v4/games", "POST", mapOf("Client-ID" to cliente, "Authorization" to "Bearer $l"), cuerpo.toByteArray(), "text/plain")
+            val r = Red.pedir("https://api.igdb.com/v4/$ruta", "POST", mapOf("Client-ID" to cliente, "Authorization" to "Bearer $l"), cuerpo.toByteArray(), "text/plain")
             if (r.codigo == 401 && vuelta == 0) llave = null else if (!r.correcta) throw FalloRed(Red.explicar(r.codigo), r.codigo) else return r.json.lista
         }
         return emptyList()
@@ -93,6 +126,24 @@ class Igdb(private val cliente: String, private val secreto: String) : Fuente {
     override fun datos(consulta: Consulta): Datos? = Buscar.mejor(consulta.titulo, buscar(consulta).map(::leer)) { it.titulo ?: "" }
 
     override fun opciones(consulta: Consulta): List<Datos> = buscar(consulta).map(::leer).filter { it.portada != null }
+
+    override fun imagenes(consulta: Consulta, arte: Arte): List<Hallazgo> = when (arte) {
+        Arte.PORTADA -> super.imagenes(consulta, arte)
+        // De un juego hay varias ilustraciones y capturas: se enseñan todas.
+        Arte.FONDO -> buscar(consulta).take(3).flatMap { g -> (g.en("artworks").lista + g.en("screenshots").lista).mapNotNull { it.texto("image_id") }.take(12).map { Hallazgo(imagen(it, "t_1080p"), nombre, g.texto("name") ?: "", imagen(it, "t_screenshot_med")) } }
+        else -> emptyList()
+    }
+
+    private fun imagen(id: String, tamano: String, ext: String = "jpg") = "https://images.igdb.com/igdb/image/upload/$tamano/$id.$ext"
+
+    override fun imagenesConsola(consola: Consola, arte: Arte): List<Hallazgo> {
+        val n = Claves.igdb[consola.id]?.takeIf { arte == Arte.LOGO } ?: return emptyList()
+        return logos(pedir("platforms", "fields name,platform_logo.image_id,versions.name,versions.platform_logo.image_id; where id = $n;"))
+    }
+
+    /** El de la consola y los de cada modelo que ha tenido. */
+    internal fun logos(r: List<JsonElement>): List<Hallazgo> = r.flatMap { p -> listOf(p) + p.en("versions").lista }
+        .mapNotNull { v -> v.en("platform_logo").texto("image_id")?.let { Hallazgo(imagen(it, "t_720p", "png"), nombre, v.texto("name") ?: "", imagen(it, "t_logo_med", "png")) } }.distinctBy { it.url }
 }
 
 /**
@@ -101,6 +152,7 @@ class Igdb(private val cliente: String, private val secreto: String) : Fuente {
  */
 class ScreenScraper(private val desarrollador: String, private val claveDesarrollador: String, private val usuario: String, private val clave: String) : Fuente {
     override val id = "screenscraper"
+    override val nombre = "ScreenScraper"
     private val regiones = listOf("sp", "eu", "wor", "ss", "us", "jp")
 
     private fun pedir(ruta: String, vararg datos: Pair<String, Any?>): JsonElement? {
@@ -117,9 +169,10 @@ class ScreenScraper(private val desarrollador: String, private val claveDesarrol
         return r.json.en("response")
     }
 
+    private fun porRegion(lista: List<JsonElement>, clave: String) = lista.minByOrNull { x -> regiones.indexOf(x.texto("region")).let { if (it < 0) 99 else it } }.texto(clave)
+
     internal fun leer(j: JsonElement?): Datos? {
         if (j.objeto == null) return null
-        fun porRegion(lista: List<JsonElement>, clave: String) = lista.minByOrNull { x -> regiones.indexOf(x.texto("region")).let { if (it < 0) 99 else it } }.texto(clave)
         fun medio(vararg tipos: String) = tipos.firstNotNullOfOrNull { t -> j.en("medias").lista.filter { it.texto("type") == t }.takeIf { it.isNotEmpty() }?.let { porRegion(it, "url") } }
         val sinopsis = j.en("synopsis").lista
         return Datos(
@@ -127,8 +180,41 @@ class ScreenScraper(private val desarrollador: String, private val claveDesarrol
             resumen = (sinopsis.firstOrNull { it.texto("langue") == "es" } ?: sinopsis.firstOrNull { it.texto("langue") == "en" }).texto("text"),
             ano = porRegion(j.en("dates").lista, "text")?.take(4)?.toIntOrNull(), empresa = j.en("developpeur").texto("text"),
             generos = j.en("genres").lista.mapNotNull { g -> g.en("noms").lista.let { n -> (n.firstOrNull { it.texto("langue") == "es" } ?: n.firstOrNull()).texto("text") } }.take(3),
-            nota = j.en("note").texto("text")?.toDoubleOrNull()?.let { (it * 5).toInt() }, fuente = id
+            nota = j.en("note").texto("text")?.toDoubleOrNull()?.let { (it * 5).toInt() }, fuente = id, logo = medio("wheel-hd", "wheel")
         )
+    }
+
+    private val tipos = mapOf(
+        Arte.PORTADA to listOf("box-2D", "box-3D", "support-2D", "mixrbv2", "mixrbv1"), Arte.FONDO to listOf("fanart", "ss", "sstitle"),
+        Arte.LOGO to listOf("wheel-hd", "wheel", "wheel-carbon", "wheel-steel", "screenmarquee"), Arte.ICONO to listOf("support-2D", "support-texture")
+    )
+
+    internal fun medios(j: JsonElement?, arte: Arte): List<Hallazgo> {
+        val titulo = porRegion(j.en("noms").lista, "text") ?: ""
+        return tipos.getValue(arte).flatMap { t -> j.en("medias").lista.filter { it.texto("type") == t }.sortedBy { x -> regiones.indexOf(x.texto("region")).let { if (it < 0) 99 else it } }.take(3) }
+            .mapNotNull { m -> m.texto("url")?.let { Hallazgo(it, nombre, titulo, credito = m.texto("region")?.uppercase() ?: "", datos = if (arte == Arte.PORTADA) leer(j)?.copy(portada = it) else null) } }.distinctBy { it.url }
+    }
+
+    override fun imagenes(consulta: Consulta, arte: Arte): List<Hallazgo> =
+        pedir("jeuRecherche.php", "systemeid" to Claves.screenscraper[consulta.consola.id], "recherche" to consulta.titulo).en("jeux").lista.take(6).flatMap { medios(it, arte) }
+
+    override fun imagenesConsola(consola: Consola, arte: Arte): List<Hallazgo> {
+        val n = Claves.screenscraper[consola.id] ?: return emptyList()
+        return deSistema(pedir("systemesListe.php").en("systemes").lista.firstOrNull { it.entero("id") == n }, arte)
+    }
+
+    /** Las imágenes de sistemas se reconocen por el nombre de su tipo: hay fotos, dibujos, logos y fondos. */
+    internal fun deSistema(s: JsonElement?, arte: Arte): List<Hallazgo> = s.en("medias").lista.mapNotNull { m ->
+        val t = m.texto("type")?.lowercase() ?: return@mapNotNull null
+        val suyo = when {
+            "video" in t || "bezel" in t || m.texto("format")?.lowercase() in listOf("mp4", "svg", "pdf") -> null
+            "wheel" in t || "logo" in t -> Arte.LOGO
+            "icon" in t -> Arte.ICONO
+            "background" in t || "fanart" in t || "fond" in t -> Arte.FONDO
+            "photo" in t || "illustration" in t || "controller" in t || "boitier" in t -> Arte.PORTADA
+            else -> null
+        }
+        if (suyo != arte) null else m.texto("url")?.let { Hallazgo(it, nombre, m.texto("type") ?: "") }
     }
 
     override fun datos(consulta: Consulta): Datos? {
@@ -144,6 +230,7 @@ class ScreenScraper(private val desarrollador: String, private val claveDesarrol
 /** Miniaturas de Libretro: sin cuenta. Los nombres siguen los catálogos de No-Intro y Redump. */
 class Libretro(private val lista: (String, () -> List<String>) -> List<String> = { _, leer -> leer() }) : Fuente {
     override val id = "libretro"
+    override val nombre = "Libretro"
 
     private fun nombres(sistema: String, tipo: String): List<String> = lista("$sistema/$tipo") {
         val r = Red.pedir("https://api.github.com/repos/libretro-thumbnails/${repositorio(sistema)}/git/trees/HEAD:$tipo", cabeceras = Actualizar.cabeceras("https://api.github.com/"), espera = 60_000)
@@ -180,9 +267,18 @@ class Libretro(private val lista: (String, () -> List<String>) -> List<String> =
         val portadas = elegir(consulta, nombres(sistema, "Named_Boxarts"))
         val fondos = elegir(consulta, nombres(sistema, "Named_Snaps"))
         val fondo = fondos.firstOrNull()?.let { url(sistema, "Named_Snaps", it) }
-        return portadas.take(6).map { Datos(titulo = Escaner.titulo(it.substringBeforeLast('.')), portada = url(sistema, "Named_Boxarts", it), fondo = fondo, fuente = id) }
-            .ifEmpty { listOfNotNull(fondo?.let { Datos(titulo = consulta.titulo, fondo = it, fuente = id) }) }
+        val logo = if (Arte.LOGO in consulta.artes) elegir(consulta, nombres(sistema, "Named_Logos")).firstOrNull()?.let { url(sistema, "Named_Logos", it) } else null
+        return portadas.take(6).map { Datos(titulo = Escaner.titulo(it.substringBeforeLast('.')), portada = url(sistema, "Named_Boxarts", it), fondo = fondo, fuente = id, logo = logo) }
+            .ifEmpty { if (fondo == null && logo == null) emptyList() else listOf(Datos(titulo = consulta.titulo, fondo = fondo, fuente = id, logo = logo)) }
     }
+
+    override fun imagenes(consulta: Consulta, arte: Arte): List<Hallazgo> {
+        val sistema = consulta.consola.libretro ?: return emptyList()
+        val tipos = when (arte) { Arte.PORTADA -> listOf("Named_Boxarts"); Arte.FONDO -> listOf("Named_Snaps", "Named_Titles"); Arte.LOGO -> listOf("Named_Logos"); Arte.ICONO -> return emptyList() }
+        return tipos.flatMap { t -> elegir(consulta, nombres(sistema, t)).take(8).map { n -> Hallazgo(url(sistema, t, n), nombre, n.substringBeforeLast('.'), datos = if (arte == Arte.PORTADA) Datos(titulo = Escaner.titulo(n.substringBeforeLast('.')), portada = url(sistema, t, n), fuente = id) else null) } }
+    }
+
+    override fun imagenesConsola(consola: Consola, arte: Arte): List<Hallazgo> = if (arte == Arte.PORTADA || arte == Arte.ICONO) DibujosLibretro.todos(consola) else emptyList()
 
     companion object {
         private fun repositorio(sistema: String) = sistema.replace(' ', '_')
@@ -194,6 +290,7 @@ class Libretro(private val lista: (String, () -> List<String>) -> List<String> =
 /** Tienda de Steam: sin cuenta. Solo para juegos de PC. */
 object Steam : Fuente {
     override val id = "steam"
+    override val nombre = "Steam"
     private const val IMAGENES = "https://shared.steamstatic.com/store_item_assets/steam/apps"
 
     data class Encontrado(val app: Int, val titulo: String)
@@ -203,9 +300,10 @@ object Steam : Fuente {
 
     fun portada(app: Int) = "$IMAGENES/$app/library_600x900.jpg"
     fun fondo(app: Int) = "$IMAGENES/$app/library_hero.jpg"
+    fun logo(app: Int) = "$IMAGENES/$app/logo.png"
 
     fun ficha(app: Int): Datos {
-        val base = Datos(portada = portada(app), fondo = fondo(app), fuente = id)
+        val base = Datos(portada = portada(app), fondo = fondo(app), fuente = id, logo = logo(app))
         val d = runCatching { Red.exigir("https://store.steampowered.com/api/appdetails?appids=$app&l=spanish").json.en(app.toString()).en("data") }.getOrNull() ?: return base
         return base.copy(
             titulo = d.texto("name"), resumen = d.texto("short_description")?.let(::sinHtml), generos = d.en("genres").lista.mapNotNull { it.texto("description") }.take(3),
@@ -217,7 +315,7 @@ object Steam : Fuente {
 
     override fun datos(consulta: Consulta): Datos? = if (consulta.consola.id != "pc") null else Buscar.mejor(consulta.titulo, buscar(consulta.titulo)) { it.titulo }?.let { ficha(it.app) }
 
-    override fun opciones(consulta: Consulta): List<Datos> = if (consulta.consola.id != "pc") emptyList() else buscar(consulta.titulo).take(8).map { Datos(titulo = it.titulo, portada = portada(it.app), fondo = fondo(it.app), fuente = id) }
+    override fun opciones(consulta: Consulta): List<Datos> = if (consulta.consola.id != "pc") emptyList() else buscar(consulta.titulo).take(8).map { Datos(titulo = it.titulo, portada = portada(it.app), fondo = fondo(it.app), fuente = id, logo = logo(it.app)) }
 }
 
 data class Logro(val id: Int, val titulo: String, val descripcion: String, val puntos: Int, val insignia: String, /** Marca de tiempo, o cero si está pendiente. */ val conseguido: Long, val dificil: Boolean)
@@ -256,6 +354,13 @@ class RetroLogros(private val usuario: String, private val clave: String, privat
     }
 
     private fun marca(t: String?): Long = Romm.fecha(t)
+
+    /** El icono con el que el sitio representa el juego, y sus capturas. */
+    fun imagenes(juego: Int, arte: Arte): List<Hallazgo> = leerImagenes(pedir("API_GetGame.php", "i" to juego), arte)
+
+    internal fun leerImagenes(g: JsonElement, arte: Arte): List<Hallazgo> = when (arte) {
+        Arte.PORTADA -> listOf("ImageBoxArt"); Arte.FONDO -> listOf("ImageIngame", "ImageTitle"); Arte.ICONO -> listOf("ImageIcon", "GameIcon"); Arte.LOGO -> emptyList()
+    }.mapNotNull { g.texto(it) }.filterNot { "/000001." in it || "/000002." in it }.distinct().map { Hallazgo("https://media.retroachievements.org$it", "RetroAchievements", g.texto("Title") ?: g.texto("GameTitle") ?: "") }
 
     companion object {
         fun admite(consola: String) = consola in Claves.logros

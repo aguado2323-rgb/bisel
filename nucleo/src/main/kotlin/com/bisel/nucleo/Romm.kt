@@ -28,13 +28,21 @@ data class Datos(
     val nota: Int? = null,
     /** Identificador en RetroAchievements. */
     val logros: Int? = null,
-    val fuente: String? = null
+    val fuente: String? = null,
+    /** El título dibujado, sobre transparente. */
+    val logo: String? = null,
+    val icono: String? = null
 ) {
     /** Completa lo que falta aquí con lo que traiga [otros]. */
     fun con(otros: Datos?): Datos = if (otros == null) this else Datos(
         titulo ?: otros.titulo, portada ?: otros.portada, fondo ?: otros.fondo, resumen ?: otros.resumen, ano ?: otros.ano,
-        generos.ifEmpty { otros.generos }, empresa ?: otros.empresa, nota ?: otros.nota, logros ?: otros.logros, fuente ?: otros.fuente
+        generos.ifEmpty { otros.generos }, empresa ?: otros.empresa, nota ?: otros.nota, logros ?: otros.logros, fuente ?: otros.fuente,
+        logo ?: otros.logo, icono ?: otros.icono
     )
+
+    fun de(arte: Arte): String? = when (arte) { Arte.PORTADA -> portada; Arte.FONDO -> fondo; Arte.LOGO -> logo; Arte.ICONO -> icono }
+
+    fun poner(arte: Arte, valor: String?): Datos = when (arte) { Arte.PORTADA -> copy(portada = valor); Arte.FONDO -> copy(fondo = valor); Arte.LOGO -> copy(logo = valor); Arte.ICONO -> copy(icono = valor) }
 
     val vacio: Boolean get() = portada == null && fondo == null && resumen == null && ano == null
 }
@@ -133,6 +141,49 @@ class Romm(val cuenta: CuentaRomm) {
     }
 
     private fun completa(url: String) = if (url.startsWith("//")) "https:$url" else url
+
+    // Imágenes
+
+    /** Lo que el servidor ha guardado de cada sitio al reconocer el juego, para elegir a mano. */
+    fun imagenes(rom: Int, arte: Arte): List<Hallazgo> = leerImagenes(pedir("roms/$rom"), arte)
+
+    internal fun leerImagenes(o: JsonElement, arte: Arte): List<Hallazgo> {
+        val titulo = o.texto("name") ?: ""
+        val sitios = listOf("ss_metadata" to "ScreenScraper", "launchbox_metadata" to "LaunchBox", "gamelist_metadata" to "gamelist.xml")
+        fun medios(vararg claves: String) = sitios.flatMap { (campo, sitio) ->
+            claves.mapNotNull { k -> (recurso(o.en(campo).texto("${k}_path")) ?: o.en(campo).texto("${k}_url")?.takeIf { it.startsWith("http") })?.let { Hallazgo(it, "RomM, $sitio", titulo) } }
+        }
+        val propias = when (arte) {
+            Arte.PORTADA -> listOfNotNull(recurso(o.texto("path_cover_large") ?: o.texto("path_cover_l"))) + listOfNotNull(o.texto("url_cover")?.let(::completa))
+            Arte.FONDO -> o.textos("merged_screenshots").mapNotNull(::recurso)
+            else -> emptyList()
+        }.map { Hallazgo(it, "RomM", titulo) }
+        return (propias + when (arte) {
+            Arte.PORTADA -> medios("box2d", "box3d", "miximage", "physical")
+            Arte.FONDO -> medios("fanart", "title_screen")
+            Arte.LOGO -> medios("logo", "marquee")
+            Arte.ICONO -> medios("physical")
+        }).distinctBy { it.url }
+    }
+
+    /** Carátulas de SteamGridDB, Steam y GOG con las claves del servidor: aquí no hace falta ninguna cuenta. */
+    fun buscarCaratulas(titulo: String): List<Hallazgo> = leerCaratulas(pedir("search/cover?" + Red.consulta("search_term" to titulo)))
+
+    internal fun leerCaratulas(r: JsonElement): List<Hallazgo> = r.lista.flatMap { g ->
+        val sitio = when (val p = g.texto("provider")) { null, "sgdb" -> "SteamGridDB"; "gog" -> "GOG"; else -> p.replaceFirstChar { it.uppercase() } }
+        g.en("resources").lista.filter { it.texto("type") != "animated" }.mapNotNull { x ->
+            Hallazgo(x.texto("url") ?: return@mapNotNull null, "RomM, $sitio", g.texto("name") ?: "", x.texto("thumb"))
+        }
+    }
+
+    /** El icono y el logo con los que el servidor pinta cada plataforma. */
+    fun imagenesConsola(consola: Consola, arte: Arte): List<Hallazgo> {
+        if (arte != Arte.LOGO && arte != Arte.ICONO) return emptyList()
+        return pedir("platforms").lista.filter { p -> PlataformaRomm(0, p.texto("slug") ?: "", p.texto("fs_slug") ?: "", p.texto("name") ?: "", 0).consola?.id == consola.id }.mapNotNull { p ->
+            if (arte == Arte.LOGO) p.texto("url_logo")?.let { Hallazgo(completa(it), "RomM", p.texto("name") ?: consola.nombre) }
+            else p.texto("slug")?.let { Hallazgo("$base/assets/platforms/$it.ico", "RomM", p.texto("name") ?: consola.nombre) }
+        }.distinctBy { it.url }
+    }
 
     fun descargar(juego: JuegoRomm, destino: File, seguir: () -> Boolean, avance: (Long, Long) -> Unit) =
         Red.descargar("$base/api/roms/${juego.id}/content/${Red.codificar(juego.archivo)}", destino, cabeceras, seguir, avance)

@@ -7,7 +7,9 @@ import android.util.Base64
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Desplazamiento
+import com.bisel.nucleo.Dibujo
 import com.bisel.nucleo.Destino
 import com.bisel.nucleo.Equipo
 import com.bisel.nucleo.Origen
@@ -41,8 +43,40 @@ enum class Acento(val nombre: String, val oscuro: Long, val claro: Long) {
     TURQUESA("Turquesa", 0xFF35D0C0, 0xFF0B7168),
     VERDE("Verde", 0xFF6CD66A, 0xFF25732A),
     AMARILLO("Amarillo", 0xFFFFC83D, 0xFF7E5B00),
-    NEUTRO("Sin color", 0xFFF5F5F2, 0xFF131314)
+    NEUTRO("Sin color", 0xFFF5F5F2, 0xFF131314),
+    PROPIO("Propio", 0xFFF5F5F2, 0xFF131314)
 }
+
+/** De dónde sale el color de lo seleccionado. */
+enum class Tinte(val nombre: String) { TEXTO("Blanco o negro"), ACENTO("Como el acento"), PALETA("De la paleta"), PROPIO("Propio") }
+
+/** Cómo se señala lo seleccionado. Automática: marco en las carátulas y relleno en las listas. */
+enum class Marca(val nombre: String, val lema: String) {
+    AUTOMATICA("Automática", "Marco en las carátulas y relleno en las listas."), MARCO("Marco", "Un borde alrededor."),
+    RELLENO("Relleno", "Una placa de color detrás."), RESPLANDOR("Resplandor", "Un halo suave del color elegido."), LINEA("Línea", "Una raya debajo de las carátulas y a la izquierda en las listas.")
+}
+
+enum class Tono(val nombre: String) { PURO("Puro"), GRIS("Gris"), FRIO("Frío"), CALIDO("Cálido") }
+
+enum class Tipografia(val nombre: String) { ARCHIVO("Archivo"), ESTRECHA("Archivo estrecha"), ANCHA("Archivo ancha"), SISTEMA("La de Android"), FIJA("De ancho fijo") }
+
+enum class Trazo(val nombre: String, val suma: Int) { FINO("Fino", -100), NORMAL("Normal", 0), GRUESO("Grueso", 120) }
+
+/** Cómo se pasa de una pantalla a otra. */
+enum class Transicion(val nombre: String, val lema: String) {
+    FUNDIDO("Fundido", "Una se desvanece mientras aparece la otra."), DESLIZAR("Deslizar", "Entra por un lado y, al volver, por el contrario."),
+    SUBIR("Subir", "La nueva sube desde abajo."), ACERCAR("Acercar", "La nueva crece desde dentro; al volver, se aleja."),
+    CORTINA("Cortina", "La nueva se descubre de lado a lado."), NINGUNA("Ninguna", "Cambia al instante.")
+}
+
+/** Cómo cambia el arte grande al pasar de un juego a otro. */
+enum class CambioArte(val nombre: String) { FUNDIDO("Fundido"), DESLIZAR("Deslizar"), ACERCAR("Acercar despacio"), CORTE("Al instante") }
+
+/** Qué se ve en la casilla de cada consola. */
+enum class ImagenConsola(val nombre: String) { JUEGOS("Carátula de un juego"), CONSOLA("Dibujo o foto"), LOGO("Logo"), ICONO("Icono") }
+
+/** Fondos animados que dibuja Bisel, sin archivos. */
+enum class Animado(val nombre: String) { ONDAS("Ondas"), AURORA("Aurora"), NIEBLA("Niebla"), LUCES("Luces"), TRAMA("Trama") }
 
 enum class Forma(val nombre: String, val proporcion: Float?) {
     CONSOLA("Como la caja original", null), VERTICAL("Vertical", .75f), ALTA("Alta", .667f), CUADRADA("Cuadrada", 1f), ANCHA("Ancha", 1.45f)
@@ -50,11 +84,16 @@ enum class Forma(val nombre: String, val proporcion: Float?) {
 
 enum class Esquinas(val nombre: String, val radio: Int) { RECTAS("Rectas", 0), SUAVES("Suaves", 7), REDONDAS("Redondas", 16) }
 
-enum class Fondo(val nombre: String) { LISO("Liso"), VELADO("Arte difuminado") }
+enum class Fondo(val nombre: String, val lema: String) {
+    LISO("Liso", "Solo el color del tema."), VELADO("Arte difuminado", "Toma el color del juego elegido."), IMAGEN("Imagen o vídeo", "Un archivo tuyo o el fondo de un juego. Admite vídeo, GIF y WebP animado."),
+    ANIMADO("Animado", "Dibujado por Bisel, con el color de acento."), ANDROID("El de Android", "El fondo de pantalla de la consola, también si es animado.")
+}
 
 enum class OrdenJuegos(val nombre: String) { TITULO("Por título"), RECIENTE("Último jugado"), TIEMPO("Más jugado"), ANO("Por año") }
 
-enum class Ritmo(val nombre: String, val milis: Int) { NORMAL("Normales", 220), RAPIDO("Rápidas", 110), NINGUNO("Sin animaciones", 0) }
+enum class Ritmo(val nombre: String, val milis: Int) { LENTO("Lentas", 420), NORMAL("Normales", 220), RAPIDO("Rápidas", 110), NINGUNO("Sin animaciones", 0) }
+
+enum class Lugar(val nombre: String) { TODAS("Las dos"), ARRIBA("Solo arriba"), ABAJO("Solo abajo") }
 
 enum class Bienvenida(val nombre: String) { SONIDO("Con sonido"), SILENCIO("Sin sonido"), NO("No") }
 
@@ -148,10 +187,39 @@ data class Ajustes(
     val tema: Tema = Tema.ESCAPARATE,
     val oscuro: Boolean = true,
     val acento: Acento = Acento.NARANJA,
+    val acentoPropio: Int = 0xFF7033,
+    val tono: Tono = Tono.PURO,
     val fondo: Fondo = Fondo.LISO,
     val esquinas: Esquinas = Esquinas.SUAVES,
+    // Selección
+    val seleccion: Tinte = Tinte.TEXTO,
+    val seleccionPaleta: Acento = Acento.AZUL,
+    val seleccionPropia: Int = 0x62A8FF,
+    val marca: Marca = Marca.AUTOMATICA,
+    val grosor: Int = 2,
+    /** Cuánto más pequeño se ve lo que no está seleccionado, y cuánto más apagado. En tanto por ciento. */
+    val aumento: Int = 0,
+    val atenuar: Int = 0,
+    // Letra
     val letra: Int = 100,
+    val titulares: Int = 100,
+    val tipografia: Tipografia = Tipografia.ARCHIVO,
+    val trazo: Trazo = Trazo.NORMAL,
+    // Movimiento
+    val transicion: Transicion = Transicion.FUNDIDO,
+    val cambioArte: CambioArte = CambioArte.FUNDIDO,
     val ritmo: Ritmo = Ritmo.NORMAL,
+    // Fondo de pantalla
+    val fondoAnimado: Animado = Animado.ONDAS,
+    val fondoVelo: Int = 35,
+    val fondoDesenfoque: Int = 0,
+    val fondoLugar: Lugar = Lugar.TODAS,
+    // Imágenes
+    val imagenJuegos: Arte = Arte.PORTADA,
+    val imagenConsolas: ImagenConsola = ImagenConsola.JUEGOS,
+    val dibujo: Dibujo = Dibujo.PLANO,
+    val logos: Boolean = true,
+    // Lo que se ve
     val pistas: Boolean = true,
     val reloj: Boolean = true,
     val bateria: Boolean = true,
@@ -174,7 +242,13 @@ data class Ajustes(
     val botonesCambiados: Boolean = false,
     val sonidos: Boolean = false,
     val vibracion: Boolean = false,
+    // Fondos elegidos, uno por pantalla. Son rutas de esta consola.
+    val fondoArriba: String = "",
+    val fondoAbajo: String = "",
     // Biblioteca
+    /** Lo que el usuario ha dicho a mano: true, es un juego de Android; false, es una app. */
+    val juegosAndroid: Map<String, Boolean> = emptyMap(),
+    val appsOcultas: Set<String> = emptySet(),
     val raices: List<String> = emptyList(),
     val emuladorConsola: Map<String, String> = emptyMap(),
     val emuladorJuego: Map<String, String> = emptyMap(),
@@ -215,20 +289,28 @@ data class Ajustes(
 
     /** Ajustes que vienen de otra consola: lo que solo vale allí se queda fuera. */
     fun deOtraConsola(cual: String) = copy(
-        partidas = emptyMap(), carpetaPartidas = emptyMap(), instaladas = emptyMap(), raices = emptyList(),
+        fondoArriba = "", fondoAbajo = "", partidas = emptyMap(), carpetaPartidas = emptyMap(), instaladas = emptyMap(), raices = emptyList(),
         historial = historial.mapValues { (_, r) -> Registro(r.ultima, 0, r.otras + (cual to r.minutos)) }
     )
 
     /** El aspecto, sin nada personal, para guardarlo o pasárselo a alguien. */
     fun soloAspecto() = Ajustes(
-        tema = tema, oscuro = oscuro, acento = acento, fondo = fondo, esquinas = esquinas, letra = letra, ritmo = ritmo, pistas = pistas, reloj = reloj, bateria = bateria,
+        tema = tema, oscuro = oscuro, acento = acento, acentoPropio = acentoPropio, tono = tono, fondo = if (fondo == Fondo.IMAGEN) Fondo.LISO else fondo, esquinas = esquinas,
+        seleccion = seleccion, seleccionPaleta = seleccionPaleta, seleccionPropia = seleccionPropia, marca = marca, grosor = grosor, aumento = aumento, atenuar = atenuar,
+        letra = letra, titulares = titulares, tipografia = tipografia, trazo = trazo, transicion = transicion, cambioArte = cambioArte, ritmo = ritmo,
+        fondoAnimado = fondoAnimado, fondoVelo = fondoVelo, fondoDesenfoque = fondoDesenfoque, fondoLugar = fondoLugar,
+        imagenJuegos = imagenJuegos, imagenConsolas = imagenConsolas, dibujo = dibujo, logos = logos, pistas = pistas, reloj = reloj, bateria = bateria,
         columnasJuegos = columnasJuegos, filasJuegos = filasJuegos, columnasConsolas = columnasConsolas, filasConsolas = filasConsolas, desplazamiento = desplazamiento,
         forma = forma, titulosVisibles = titulosVisibles, rejillaConsola = rejillaConsola, ocultas = ocultas, ordenCategorias = ordenCategorias, ordenJuegos = ordenJuegos,
         pestanasOcultas = pestanasOcultas
     )
 
     fun conAspecto(a: Ajustes) = copy(
-        tema = a.tema, oscuro = a.oscuro, acento = a.acento, fondo = a.fondo, esquinas = a.esquinas, letra = a.letra.coerceIn(LETRA), ritmo = a.ritmo, pistas = a.pistas, reloj = a.reloj, bateria = a.bateria,
+        tema = a.tema, oscuro = a.oscuro, acento = a.acento, acentoPropio = a.acentoPropio and 0xFFFFFF, tono = a.tono, fondo = a.fondo, esquinas = a.esquinas,
+        seleccion = a.seleccion, seleccionPaleta = a.seleccionPaleta, seleccionPropia = a.seleccionPropia and 0xFFFFFF, marca = a.marca, grosor = a.grosor.coerceIn(GROSOR), aumento = a.aumento.coerceIn(AUMENTO), atenuar = a.atenuar.coerceIn(ATENUAR),
+        letra = a.letra.coerceIn(LETRA), titulares = a.titulares.coerceIn(TITULARES), tipografia = a.tipografia, trazo = a.trazo, transicion = a.transicion, cambioArte = a.cambioArte, ritmo = a.ritmo,
+        fondoAnimado = a.fondoAnimado, fondoVelo = a.fondoVelo.coerceIn(VELO), fondoDesenfoque = a.fondoDesenfoque.coerceIn(DESENFOQUE), fondoLugar = a.fondoLugar,
+        imagenJuegos = a.imagenJuegos, imagenConsolas = a.imagenConsolas, dibujo = a.dibujo, logos = a.logos, pistas = a.pistas, reloj = a.reloj, bateria = a.bateria,
         columnasJuegos = a.columnasJuegos.coerceIn(0, 10), filasJuegos = a.filasJuegos.coerceIn(0, 10), columnasConsolas = a.columnasConsolas.coerceIn(0, 10), filasConsolas = a.filasConsolas.coerceIn(0, 10),
         desplazamiento = a.desplazamiento, forma = a.forma, titulosVisibles = a.titulosVisibles,
         rejillaConsola = a.rejillaConsola.filterValues { it.size == 2 }.mapValues { r -> r.value.map { it.coerceIn(0, 10) } }, ocultas = a.ocultas, ordenCategorias = a.ordenCategorias,
@@ -236,7 +318,13 @@ data class Ajustes(
     )
 
     companion object {
-        val LETRA = 85..115
+        val LETRA = 80..130
+        val TITULARES = 60..140
+        val GROSOR = 1..6
+        val AUMENTO = 0..15
+        val ATENUAR = 0..70
+        val VELO = 0..90
+        val DESENFOQUE = 0..60
         val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; encodeDefaults = false }
 
         /** Si un ajuste no se entiende, por venir de otra versión, se pierde ese y no todos. */
