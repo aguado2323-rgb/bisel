@@ -1908,10 +1908,10 @@ class Estado(
     /** La primera vez que se abre una versión, qué trae. */
     private fun contarNovedades() {
         val antes = almacen.version
+        // Recién instalado no hay nada que contar: para eso está el asistente.
+        if (!ajustes.asistenteHecho) { almacen.version = sistema.version; return }
         if (antes == sistema.version || dialogo != null || video || sesion != null) return
         almacen.version = sistema.version
-        // Recién instalado no hay nada que contar: para eso está el asistente.
-        if (!ajustes.asistenteHecho) return
         preguntar(Dialogo("Bisel ${sistema.version}", resumir(sistema.novedades()), listOf("Entendido" to {})))
     }
 

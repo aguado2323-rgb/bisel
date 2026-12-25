@@ -61,7 +61,7 @@ fun ConsolaGrande(consola: Consola, modifier: Modifier = Modifier, quieta: Boole
                 delay(450)
                 val s = seguro(contexto)
                 val veces = withContext(Dispatchers.IO) { runCatching { s.readText().split('|').let { if (it[0] == modelo.path) it[1].toInt() else 0 } }.getOrDefault(0) }
-                if (veces >= 2) return@LaunchedEffect Unit.also { Log.w("Bisel", "Sin 3D: ${consola.id} ha fallado dos veces") }
+                if (veces >= 2) { Log.w("Bisel", "Sin 3D: ${consola.id} ha fallado dos veces"); return@LaunchedEffect }
                 withContext(Dispatchers.IO) { runCatching { s.writeText("${modelo.path}|${veces + 1}") } }
                 toca = true
                 delay(15_000)
@@ -148,7 +148,8 @@ private class Visor(contexto: Context, vista: TextureView) {
         Matrix.rotateM(m, 0, -28f + segundos * 20f, 0f, 1f, 0f)
         Matrix.multiplyMM(r, 0, m, 0, centro, 0)
         motor.transformManager.let { it.setTransform(it.getInstance(a.root), r) }
-        if (visor.render(t)) vistos++
+        visor.render(t)
+        vistos++
     }
 
     private companion object { val preparar by lazy { Utils.init() } }
