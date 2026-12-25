@@ -1,6 +1,9 @@
 name: Capturas
 
 # Ejecuta la app en un Android virtual, con una y con dos pantallas, y guarda lo que se ve.
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
   push:
@@ -33,8 +36,10 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash .github/pruebas/capturas.sh
-      - uses: actions/upload-artifact@v4
+      # Rama suelta que se reescribe en cada prueba.
+      - name: Guardar en la rama temporal
         if: always()
-        with:
-          name: capturas
-          path: capturas/
+        run: |
+          mkdir -p capturas && cd capturas && git init -q -b capturas-salida
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -qm "Capturas" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" capturas-salida

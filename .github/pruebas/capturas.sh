@@ -12,9 +12,20 @@ adb shell settings put system accelerometer_rotation 0
 R=/sdcard/ROMs
 adb shell "mkdir -p $R/switch $R/ps3/Muestra.ps3/PS3_GAME $R/ps2 $R/psx $R/psp $R/n3ds $R/nds $R/gba"
 adb shell "cd $R/switch && touch 'Cordillera [0100000000010000][v0].nsp' 'Cordillera [0100000000010800][v65536].nsp' 'Nortada.xci' 'Vias muertas.nsp'"
-adb shell "cd $R/ps2 && touch 'Marea baja (Spain).chd' 'Kilometro Cero (Europe).iso' 'Salitre.iso' 'Turno de noche.iso' 'Contraluz.iso' 'Fiebre blanca.iso' 'Plaza Mayor.iso' 'Nudo.iso' 'Faro Sur.iso' 'Un titulo realmente largo para ver como se corta.iso' 'Katamari Damacy (USA).iso'"
-adb shell "cd $R/psx && touch 'Hojalata (Disc 1).chd' 'Hojalata (Disc 2).chd' 'Orbita 9.chd' 'Crash Bandicoot (USA).chd'"
-adb shell "cd $R/psp && touch 'Orbita.iso' 'Patapon (USA).iso'; cd $R/n3ds && touch 'Kites.cci' 'Brisa.3ds'; cd $R/nds && touch 'Invernadero.nds' 'Jardin.nds'; cd $R/gba && touch 'Uno.gba' 'Dos.gba' 'Tres.gba'"
+adb shell "cd $R/ps2 && touch 'Marea baja (Spain).chd' 'Kilometro Cero (Europe).iso' 'Salitre.iso' 'Turno de noche.iso' 'Contraluz.iso' 'Fiebre blanca.iso' 'Plaza Mayor.iso' 'Nudo.iso' 'Faro Sur.iso' 'Un titulo realmente largo para ver como se corta.iso'"
+adb shell "cd $R/psx && touch 'Hojalata (Disc 1).chd' 'Hojalata (Disc 2).chd' 'Orbita 9.chd'"
+adb shell "cd $R/psp && touch 'Orbita.iso' 'Vertigo solar.cso'; cd $R/n3ds && touch 'Kites.cci' 'Brisa.3ds'; cd $R/nds && touch 'Invernadero.nds' 'Jardin.nds'; cd $R/gba && touch 'Uno.gba' 'Dos.gba' 'Tres.gba'"
+
+M=/sdcard/ES-DE/downloaded_media
+arte() { # sistema, archivo sin extensión, imagen
+  adb shell mkdir -p $M/$1/covers $M/$1/fanart
+  adb push .github/pruebas/arte/$3-c.webp "$M/$1/covers/$2.webp" >/dev/null
+  adb push .github/pruebas/arte/$3-w.webp "$M/$1/fanart/$2.webp" >/dev/null
+}
+arte switch 'Cordillera [0100000000010000][v0]' cordillera; arte switch 'Vias muertas' vias
+arte ps2 'Marea baja (Spain)' marea; arte ps2 'Kilometro Cero (Europe)' km0; arte ps2 Salitre salitre; arte ps2 'Turno de noche' turno
+arte ps2 Contraluz contraluz; arte ps2 'Fiebre blanca' fiebre; arte ps2 'Plaza Mayor' plaza; arte ps2 Nudo nudo
+arte psx 'Hojalata (Disc 1)' hojalata; arte psp Orbita orbita; arte psp 'Vertigo solar' vertigo; arte n3ds Kites nortada; arte nds Invernadero invernadero
 
 adb install -r app/build/outputs/apk/pruebas/*.apk
 adb logcat -c
@@ -58,4 +69,5 @@ tecla $SEL $L1 $DER $DER $R1; foto 25-doble-cartel 3
 adb shell dumpsys activity activities | grep -E "bisel|Display #" | head -30 > capturas/actividades.txt
 adb shell dumpsys display | grep -E "mDisplayId|DisplayInfo\{" | head -12 >> capturas/actividades.txt
 adb logcat -d -t 4000 | grep -E "AndroidRuntime|FATAL|bisel" | head -80 > capturas/registro.txt
+curl -sI 'https://thumbnails.libretro.com/Sony%20-%20PlayStation%202/Named_Boxarts/' | head -1 >> capturas/registro.txt
 exit 0
