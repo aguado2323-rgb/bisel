@@ -219,7 +219,7 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
             estado.carpetas.getOrNull(i)?.let { k ->
                 val toque = { estado.tocar(Estado.Z_CONSOLAS, i) }
                 when (tema) {
-                    Tema.CARTEL -> if (z.columnas > 2) Casilla(k, i == sel, m, toque) else Linea(k.nombre, cuantos(k.juegos.size), k.juegos, i == sel, z.columnas == 1, m, 19f, false, k, toque)
+                    Tema.CARTEL -> if (z.columnas > 2) Casilla(k, i == sel, m, toque) else Linea(if (z.columnas == 1) k.nombre else k.corto, cuantos(k.juegos.size), k.juegos, i == sel, z.columnas == 1, m, 19f, false, k, toque)
                     Tema.PANORAMICO -> Ancha(k.nombre, cuantos(k.juegos.size), k.juegos, i == sel, m, k, toque)
                     Tema.TIPOGRAFICO -> Letra(k, i == sel, z.columnas == 1, m, toque)
                     else -> Casilla(k, i == sel, m, toque)

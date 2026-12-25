@@ -645,7 +645,7 @@ class Estado(
     /** Las filas que dejan cada casilla con su forma cuando solo se han elegido las columnas. */
     private fun filasPara(columnas: Int, forma: Float): Int {
         // En las listas, hasta dos columnas siguen siendo renglones. A partir de ahí el nombre no cabe y se pasa a casillas.
-        if (ajustes.tema == Tema.TIPOGRAFICO || ajustes.tema == Tema.CARTEL && columnas <= 2) return 8
+        if (ajustes.tema == Tema.TIPOGRAFICO || ajustes.tema == Tema.CARTEL && columnas <= 2) return (7f * 100 / ajustes.letra.coerceAtLeast(100)).roundToInt()
         val (ancho, alto) = if (doble) 532 to 350 else when (ajustes.tema) { Tema.CARTEL -> 372 to 400; Tema.VITRINA -> 572 to 350; Tema.PANORAMICO -> 880 to 262; else -> 880 to 270 }
         val casilla = (ancho.toFloat() / columnas - 12) / forma + if (ajustes.titulosVisibles || ajustes.tema == Tema.PANORAMICO) 30 else 8
         return (alto / casilla).roundToInt().coerceIn(1, 8)
