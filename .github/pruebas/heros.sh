@@ -21,6 +21,7 @@ for k,v in m.items(): v.pop('v',None)
 k=[k for k in m if 'Psycho' in k][0]; m[k]['f']='/storage/emulated/0/Bisel/media/ps2/fanart/Psychonauts.png'; m[k].pop('cp',None)
 json.dump(m,open('/tmp/f2.json','w'))"
 adb push /tmp/f2.json /data/local/tmp/f2.json >/dev/null; adb shell "cat /data/local/tmp/f2.json > $D/fichas.json"
-fichas antes; abrir; sleep 45; fichas despues; anota "Carpetas: $(adb shell ls /sdcard/Bisel/media/ps2/fanart /sdcard/Bisel/media/ps2/screenshots | tr '\n' ' ')"
+# Al ser la pantalla de inicio, Android la reabre en cuanto se cierra: se cierra otra vez para que lea la ficha nueva.
+fichas antes; adb shell am force-stop $P; sleep 1; abrir; sleep 45; fichas despues; anota "Carpetas: $(adb shell ls /sdcard/Bisel/media/ps2/fanart /sdcard/Bisel/media/ps2/screenshots | tr '\n' ' ')"
 buscar psychonauts; foto r06-psychonauts-arreglado 3
 fallos 1; anota "Cierres: $(grep -c 'Process: com.bisel' $S/fallos-heros-1.txt)"

@@ -2154,6 +2154,7 @@ class Estado(
             } finally {
                 buscando = false
             }
+            biblioteca.separarCapturas(locales + deAndroid)
             if (ajustes.caratulasSolas && ajustes.asistenteHecho) completarImagenes()
         }
     }

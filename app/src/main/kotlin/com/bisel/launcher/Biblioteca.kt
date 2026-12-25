@@ -127,6 +127,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     private val buscados = java.util.concurrent.ConcurrentHashMap<String, Long>()
     /** Fichas de versiones anteriores, donde el hero puede ser en realidad una captura. */
     private val porSeparar = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private var sinMirar = false
     private var paso by mutableStateOf<String?>(null)
 
     /** La búsqueda de imágenes y datos o la lectura del catálogo, con su cuenta. */
@@ -149,8 +150,11 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         runCatching { Ajustes.json.decodeFromString<Map<String, FichaGuardada>>(archivoDatos.readText()) }.getOrNull()?.let { m ->
             fichas.putAll(m.mapValues { it.value.datos() })
             m.forEach { (id, f) -> if (f.v == 0 && f.f != null) porSeparar += id }
+            sinMirar = m.values.any { it.v == 0 && it.f == null }
         }
         runCatching { Ajustes.json.decodeFromString<Map<String, Long>>(archivoBuscados.readText()) }.getOrNull()?.let(buscados::putAll)
+        // Lo que no apareció con la versión anterior merece otra vuelta: ahora se pregunta en más sitios.
+        if (sinMirar) buscados.keys.removeAll { it.endsWith("|${Arte.FONDO.name}") }
         romm = runCatching { Ajustes.json.decodeFromString<List<RommGuardado>>(archivoRomm.readText()).map { JuegoRomm(it.id, it.consola, it.archivo, it.titulo, it.tamano, it.varios, it.datos.datos().let { d -> if (it.datos.v == 0) d.copy(fondo = null, captura = d.fondo) else d }, it.carpeta, it.codigo) } }.getOrDefault(emptyList())
     }
 
@@ -416,9 +420,8 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
      * Antes, a falta de hero se guardaba una captura en su sitio. Se reconocen por la forma, porque un hero es
      * mucho más ancho que una pantalla, y pasan a la carpeta de capturas. Lo elegido a mano no se toca.
      */
-    private suspend fun separarCapturas(juegos: List<Juego>) {
-        if (porSeparar.isEmpty()) return
-        buscados.keys.removeAll { it.endsWith("|${Arte.FONDO.name}") }
+    suspend fun separarCapturas(juegos: List<Juego>) {
+        if (juegos.none { it.id in porSeparar }) return
         val cambios = withContext(Dispatchers.IO) {
             juegos.filter { it.id in porSeparar }.associateWith { j ->
                 val fondo = fichas[j.id]?.fondo
@@ -437,6 +440,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         }
         cambios.forEach { (j, captura) ->
             porSeparar -= j.id
+            buscados.remove("${j.id}|${Arte.FONDO.name}")
             if (captura != null) fichas[j.id]?.let { fichas[j.id] = it.copy(fondo = null, captura = captura.ifEmpty { null }) }
         }
         guardarFichas()
