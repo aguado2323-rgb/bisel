@@ -103,7 +103,9 @@ class FasesTest {
         assertFalse(nueva("1.10", "v1.10.0"))
         assertFalse(nueva("2.0.1", "v2.0.0"))
         assertFalse(nueva("1.2.3-beta", "v1.2.3"))
-        assertFalse(nueva("cualquiera", "nightly-7", anterior = "nightly-7", fecha = 5000))
+        assertFalse(nueva("cualquiera", "nightly-7", anterior = "nightly-7@5000", fecha = 5000))
+        assertFalse(nueva("1.0", "nightly", anterior = "nightly@5000", fecha = 5000))
+        assertTrue(nueva("1.0", "nightly", anterior = "nightly@5000", fecha = 9000))
         assertTrue(nueva("abcdef1", "nightly", fecha = 5000))
         assertFalse(nueva("abcdef1", "nightly", fecha = 500))
         assertFalse(nueva("28035.9f1e2d3", "9f1e2d3", fecha = 5000))
@@ -234,7 +236,7 @@ class FasesTest {
     @Test
     fun miniaturasDeLibretro() {
         val l = Libretro()
-        val nombres = l.extraer("""<a href="?C=N">x</a><a href="Final%20Fantasy%20X%20(USA).png">a</a><a href="Final%20Fantasy%20X%20(Europe,%20Australia).png">b</a><a href="Final%20Fantasy%20X-2%20(Europe).png">c</a><a href="R%2BR%20(Spain).png">d</a>""")
+        val nombres = l.extraer(Json.parseToJsonElement("""{"tree":[{"mode":"100644","path":"Final Fantasy X (USA).png"},{"mode":"100644","path":"Final Fantasy X (Europe, Australia).png"},{"mode":"120000","path":"Final Fantasy X (Spain).png"},{"mode":"100644","path":"Final Fantasy X-2 (Europe).png"},{"mode":"100644","path":"R+R (Spain).png"}]}"""))
         assertEquals(4, nombres.size)
         val ps2 = Consolas.porId("ps2")!!
         assertEquals("Final Fantasy X (Europe, Australia).png", l.elegir(Consulta("Final Fantasy X", ps2, "ffx"), nombres).first())

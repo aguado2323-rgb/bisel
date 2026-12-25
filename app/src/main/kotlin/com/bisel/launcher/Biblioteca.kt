@@ -51,6 +51,9 @@ private fun Datos.guardada() = FichaGuardada(titulo, portada, fondo, resumen, an
 @Serializable
 private data class RommGuardado(val id: Int, val consola: String, val archivo: String, val titulo: String, val tamano: Long, val varios: Boolean, val datos: FichaGuardada)
 
+@Serializable
+private data class JuegoGuardado(val i: String, val t: String, val c: String, val r: String, val d: List<String> = emptyList())
+
 /** Cuentas del usuario. Cada una devuelve nulo si falta algún dato. */
 class Cuentas(private val s: Secretos) {
     val romm: Romm? get() = s["romm.url"].takeIf { it.isNotEmpty() }?.let { url -> s["romm.acceso"].takeIf { it.isNotEmpty() }?.let { Romm(CuentaRomm(url, it)) } }
@@ -69,6 +72,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     private val carpeta = File(contexto.filesDir, "biblioteca").apply { mkdirs() }
     private val archivoDatos = File(carpeta, "fichas.json")
     private val archivoRomm = File(carpeta, "romm.json")
+    private val archivoJuegos = File(carpeta, "juegos.json")
     private var trabajo: Job? = null
     private var guardado: Job? = null
 
@@ -89,6 +93,11 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         runCatching { Ajustes.json.decodeFromString<Map<String, FichaGuardada>>(archivoDatos.readText()) }.getOrNull()?.let { m -> fichas.putAll(m.mapValues { it.value.datos() }) }
         romm = runCatching { Ajustes.json.decodeFromString<List<RommGuardado>>(archivoRomm.readText()).map { JuegoRomm(it.id, it.consola, it.archivo, it.titulo, it.tamano, it.varios, it.datos.datos()) } }.getOrDefault(emptyList())
     }
+
+    /** La última biblioteca encontrada, para enseñarla al momento al encender. */
+    fun juegosGuardados(): List<Juego> = runCatching { Ajustes.json.decodeFromString<List<JuegoGuardado>>(archivoJuegos.readText()).map { Juego(it.i, it.t, it.c, it.r, it.d) } }.getOrDefault(emptyList())
+
+    fun guardarJuegos(l: List<Juego>) = runCatching { escribir(archivoJuegos, Ajustes.json.encodeToString(l.map { JuegoGuardado(it.id, it.titulo, it.consola, it.ruta, it.discos) })) }
 
     private fun guardarFichas() {
         guardado?.cancel()

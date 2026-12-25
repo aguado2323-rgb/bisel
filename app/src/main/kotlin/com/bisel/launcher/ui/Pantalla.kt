@@ -227,7 +227,7 @@ private fun Jugando(estado: Estado) {
 @Composable
 private fun Velo(d: Destacado) {
     if (LocalAjustes.current.fondo != Fondo.VELADO || d.juego == null) return
-    ImagenJuego(d.juego, Imagen.FONDO, Modifier.fillMaxSize().alpha(if (LocalAjustes.current.oscuro) .42f else .3f).blur(70.dp), d.otros)
+    ImagenJuego(d.juego, Imagen.FONDO, Modifier.fillMaxSize().alpha(if (LocalAjustes.current.oscuro) .42f else .22f).blur(70.dp), d.otros)
 }
 
 @Composable
@@ -380,13 +380,14 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
     Box(Modifier.fillMaxSize()) {
         if (enJuegos && tema != Tema.ESCAPARATE || ficha) Velo(d)
         if (enJuegos && tema == Tema.ESCAPARATE) {
-            Arte(d, Modifier.align(Alignment.TopEnd).width(700.dp).height(330.dp).fundido(.55f to Color.Black, 1f to Color.Transparent, vertical = true).fundido(.05f to Color.Transparent, .6f to Color.Black))
+            Arte(d, Modifier.align(Alignment.TopEnd).width(700.dp).height(330.dp).fundido(.55f to Color.Black, 1f to Color.Transparent, vertical = true).fundido((if (estado.ajustes.oscuro) .05f else .3f) to Color.Transparent, (if (estado.ajustes.oscuro) .6f else .72f) to Color.Black))
         }
         if (v is Vista.Ficha) {
-            Arte(d, Modifier.width(560.dp).height(430.dp).fundido(.35f to Color.Black, .85f to Color.Transparent, vertical = true).fundido(.62f to Color.Black, 1f to Color.Transparent))
+            Arte(d, Modifier.width(560.dp).height(430.dp).fundido(.35f to Color.Black, .85f to Color.Transparent, vertical = true).fundido(.5f to Color.Black, .9f to Color.Transparent))
         }
         Column(Modifier.fillMaxSize().padding(horizontal = 40.dp)) {
-            val fondoBarra = if (velado) Color.Transparent else c.bg
+            // Sobre el arte, la hora y el botón de volver necesitan su propio fondo.
+            val fondoBarra = if (velado && !(enJuegos && tema == Tema.ESCAPARATE) && v !is Vista.Ficha) Color.Transparent else c.bg
             Row(Modifier.fillMaxWidth().height(60.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (ficha) {
                     Box(Modifier.height(44.dp).background(fondoBarra, RoundedCornerShape(22.dp)).toque("Volver") { estado.volver() }.padding(horizontal = 18.dp), Alignment.Center) { Texto("‹  Volver", 15f, peso = 600) }

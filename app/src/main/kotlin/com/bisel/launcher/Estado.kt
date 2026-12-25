@@ -81,7 +81,7 @@ class Estado(
         private set
     var ficha by mutableStateOf(0)
         private set
-    private var locales by mutableStateOf<List<Juego>>(emptyList())
+    private var locales by mutableStateOf(biblioteca.juegosGuardados())
     var apps by mutableStateOf<List<AppInstalada>>(emptyList())
         private set
     var buscando by mutableStateOf(false)
@@ -736,7 +736,14 @@ class Estado(
             buscando = true
             try {
                 val raices = ajustes.raices.ifEmpty { withContext(Dispatchers.IO) { sistema.raicesProbables().map { it.absolutePath } } }
-                locales = withContext(Dispatchers.IO) { Escaner.escanear(raices.map(::File)) }
+                val antes = locales
+                locales = withContext(Dispatchers.IO) {
+                    // Al encender, la tarjeta tarda en aparecer: mientras no esté, se conserva lo que tenía.
+                    val faltan = raices.filter { !File(it).isDirectory }
+                    val nuevos = Escaner.escanear(raices.map(::File))
+                    val puestos = nuevos.mapTo(HashSet()) { it.id }
+                    (nuevos + antes.filter { j -> j.id !in puestos && faltan.any { j.ruta.startsWith("$it/") } }).also { biblioteca.guardarJuegos(it) }
+                }
                 if (ajustes.raices.isEmpty() && raices.isNotEmpty()) cambiar { copy(raices = raices) }
             } finally {
                 buscando = false

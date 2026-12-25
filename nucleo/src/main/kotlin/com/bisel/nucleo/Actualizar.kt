@@ -15,9 +15,12 @@ data class Origen(
     enum class Tipo { GITHUB, RELEASE_JSON, WEB, OBTAINIUM }
 }
 
-data class Paquete(val nombre: String, val url: String, val tamano: Long)
+data class Paquete(val nombre: String, val url: String, val tamano: Long, val fecha: Long = 0)
 
-data class Publicacion(val etiqueta: String, val titulo: String, val fecha: Long, val preliminar: Boolean, val paquete: Paquete)
+data class Publicacion(val etiqueta: String, val titulo: String, val fecha: Long, val preliminar: Boolean, val paquete: Paquete) {
+    /** Hay proyectos que publican siempre con la misma etiqueta ("nightly"): la fecha distingue una de otra. */
+    val marca: String get() = "$etiqueta@$fecha"
+}
 
 object Actualizar {
     private val numeros = Regex("""\d+""")
@@ -27,7 +30,7 @@ object Actualizar {
     /** Clave de GitHub, opcional: solo sirve para tener más consultas por hora. */
     var clave: String? = null
 
-    private fun cabeceras(url: String) = mapOf("Accept" to "application/json") + (clave?.takeIf { url.startsWith("https://api.github.com/") }?.let { mapOf("Authorization" to "Bearer $it") } ?: emptyMap())
+    internal fun cabeceras(url: String) = mapOf("Accept" to "application/json") + (clave?.takeIf { url.startsWith("https://api.github.com/") }?.let { mapOf("Authorization" to "Bearer $it") } ?: emptyMap())
 
     /** La publicación más reciente que sirve para esta consola, o nulo si no hay ninguna con APK. */
     fun ultima(o: Origen, minimoDias: Int = 0, ahora: Long = System.currentTimeMillis()): Publicacion? = when (o.tipo) {
@@ -54,10 +57,10 @@ object Actualizar {
             .mapNotNull { r ->
                 val apk = apk(r.en("assets").lista.mapNotNull { a ->
                     val url = a.texto("browser_download_url") ?: a.texto("url") ?: return@mapNotNull null
-                    Paquete(a.texto("name") ?: url.substringAfterLast('/'), url, a.largo("size") ?: 0)
+                    Paquete(a.texto("name") ?: url.substringAfterLast('/'), url, a.largo("size") ?: 0, Romm.fecha(a.texto("updated_at") ?: a.texto("created_at")))
                 }, o.filtroApk) ?: return@mapNotNull null
                 val etiqueta = r.texto("tag_name") ?: return@mapNotNull null
-                Publicacion(etiqueta, r.texto("name") ?: etiqueta, Romm.fecha(r.texto("published_at") ?: r.texto("created_at")), r.si("prerelease"), apk)
+                Publicacion(etiqueta, r.texto("name") ?: etiqueta, maxOf(Romm.fecha(r.texto("published_at") ?: r.texto("created_at")), apk.fecha), r.si("prerelease"), apk)
             }
             .firstOrNull { minimoDias == 0 || it.fecha == 0L || ahora - it.fecha >= minimoDias * 86_400_000L }
     }
@@ -79,11 +82,13 @@ object Actualizar {
     }
 
     /**
-     * Si lo publicado es más nuevo que lo instalado. [anterior] es la etiqueta que instaló Bisel, si fue
+     * Si lo publicado es más nuevo que lo instalado. [anterior] es la marca de lo que instaló Bisel, si fue
      * él: es la comparación más fiable, porque muchas apps no ponen el mismo número dentro y fuera.
      */
     fun hayNueva(instalada: String, publicada: Publicacion, anterior: String?, instaladaEl: Long): Boolean {
-        if (anterior != null && anterior == publicada.etiqueta) return false
+        if (anterior != null && anterior == publicada.marca) return false
+        // La instaló Bisel con esta misma etiqueta y ahora hay otra compilación.
+        if (anterior != null && anterior.substringBeforeLast('@') == publicada.etiqueta) return publicada.fecha > (anterior.substringAfterLast('@').toLongOrNull() ?: 0)
         val a = partes(instalada)
         val b = partes(publicada.etiqueta).ifEmpty { partes(publicada.titulo) }
         if (a.size >= 2 && b.size >= 2) {

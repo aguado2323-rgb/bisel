@@ -1,10 +1,10 @@
 package com.bisel.launcher
 
-import android.net.Uri
 import android.os.Environment
 import com.bisel.nucleo.Consolas
 import com.bisel.nucleo.Datos
 import com.bisel.nucleo.Juego
+import com.bisel.nucleo.Libretro
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
@@ -50,7 +50,7 @@ object Caratulas {
         val sistema = Consolas.porId(j.consola)?.libretro
         val limpio = j.nombreArchivo.replace(Regex("""[&*/:`<>?\\|"]"""), "_")
         val tipos = if (tipo == Imagen.PORTADA) listOf("Named_Boxarts") else listOf("Named_Snaps", "Named_Titles")
-        val publicas = if (sistema == null) emptyList() else tipos.map { "https://thumbnails.libretro.com/${Uri.encode(sistema)}/$it/${Uri.encode(limpio)}.png" }
+        val publicas = if (sistema == null) emptyList() else tipos.map { Libretro.direccion(sistema, it, "$limpio.png") }
         return listOfNotNull(guardada, local(j, tipo)).distinct() + (listOfNotNull(remota) + publicas).filterNot { it in fallidas }
     }
 }

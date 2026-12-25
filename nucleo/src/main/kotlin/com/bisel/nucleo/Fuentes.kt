@@ -142,18 +142,23 @@ class ScreenScraper(private val desarrollador: String, private val claveDesarrol
 }
 
 /** Miniaturas de Libretro: sin cuenta. Los nombres siguen los catálogos de No-Intro y Redump. */
-class Libretro(private val base: String = "https://thumbnails.libretro.com", private val lista: (String, () -> List<String>) -> List<String> = { _, leer -> leer() }) : Fuente {
+class Libretro(private val lista: (String, () -> List<String>) -> List<String> = { _, leer -> leer() }) : Fuente {
     override val id = "libretro"
-    private val enlaces = Regex("""href="([^"?/][^"]*\.(?:png|jpg))"""", RegexOption.IGNORE_CASE)
 
     private fun nombres(sistema: String, tipo: String): List<String> = lista("$sistema/$tipo") {
-        val r = Red.pedir("$base/${Red.codificar(sistema)}/$tipo/", espera = 60_000)
-        if (r.codigo == 404) emptyList() else if (!r.correcta) throw FalloRed(Red.explicar(r.codigo), r.codigo) else extraer(r.texto)
+        val r = Red.pedir("https://api.github.com/repos/libretro-thumbnails/${repositorio(sistema)}/git/trees/HEAD:$tipo", cabeceras = Actualizar.cabeceras("https://api.github.com/"), espera = 60_000)
+        when {
+            r.codigo == 404 -> emptyList()
+            r.cabecera("x-ratelimit-remaining") == "0" && !r.correcta -> throw FalloRed("GitHub no admite más consultas durante una hora", 429)
+            !r.correcta -> throw FalloRed(Red.explicar(r.codigo), r.codigo)
+            else -> extraer(r.json)
+        }
     }
 
-    internal fun extraer(html: String): List<String> = enlaces.findAll(html).map { java.net.URLDecoder.decode(it.groupValues[1].replace("+", "%2B").replace("&amp;", "&"), "UTF-8") }.toList()
+    /** Los enlaces simbólicos (modo 120000) no son imágenes. */
+    internal fun extraer(j: JsonElement): List<String> = j.en("tree").lista.filter { it.texto("mode")?.startsWith("100") == true }.mapNotNull { it.texto("path") }.filter { it.endsWith(".png", true) || it.endsWith(".jpg", true) }
 
-    private fun url(sistema: String, tipo: String, nombre: String) = "$base/${Red.codificar(sistema)}/$tipo/${Red.codificar(nombre)}"
+    private fun url(sistema: String, tipo: String, nombre: String) = direccion(sistema, tipo, nombre)
 
     /** Primero el archivo exacto; si no, el título, con preferencia por la edición española o europea. */
     internal fun elegir(consulta: Consulta, nombres: List<String>): List<String> {
@@ -176,6 +181,12 @@ class Libretro(private val base: String = "https://thumbnails.libretro.com", pri
         val fondo = fondos.firstOrNull()?.let { url(sistema, "Named_Snaps", it) }
         return portadas.take(6).map { Datos(titulo = Escaner.titulo(it.substringBeforeLast('.')), portada = url(sistema, "Named_Boxarts", it), fondo = fondo, fuente = id) }
             .ifEmpty { listOfNotNull(fondo?.let { Datos(titulo = consulta.titulo, fondo = it, fuente = id) }) }
+    }
+
+    companion object {
+        private fun repositorio(sistema: String) = sistema.replace(' ', '_')
+
+        fun direccion(sistema: String, tipo: String, nombre: String) = "https://raw.githubusercontent.com/libretro-thumbnails/${repositorio(sistema)}/HEAD/$tipo/${Red.codificar(nombre)}"
     }
 }
 

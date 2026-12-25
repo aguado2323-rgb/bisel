@@ -63,7 +63,7 @@
       "partidas": { "rutas": ["RetroArch/saves", "{rom}", "Android/data/{paquete}/files/saves"], "modo": "archivo", "extensiones": ["srm", "sav", "mcr"] } }
   ],
   "apps": {
-    "com.limelight": { "url": "https://github.com/moonlight-stream/moonlight-android" },
+    "com.limelight": { "url": "https://github.com/moonlight-stream/moonlight-android", "apk": "nonRoot" },
     "com.limelight.noir": { "url": "https://github.com/ClassicOldSong/moonlight-android", "preliminares": true },
     "com.limelight.qiin": { "url": "https://github.com/qiin2333/moonlight-vplus" },
     "psplay.grill.com": { "url": "https://github.com/streamingdv/PSPlay-Application-Hosting", "apk": "PXPlay_Android.*\\.apk" },

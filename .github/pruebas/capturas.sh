@@ -118,11 +118,13 @@ tecla $B $B $SEL; foto 65-doble-intercambio 3
 tecla $SEL $L1 $A; foto 66-doble-ajustes 3
 tecla $B $B $B; tecla $ABAJO $ABAJO $A $A; adb logcat -c; tecla $START; foto 67-doble-jugando 4
 adb logcat -d -s FALSO:I | sed 's/.*FALSO *: //' > $S/lanzado-doble.txt
-adb shell settings put global overlay_display_devices none; sleep 2
+tecla 4; sleep 5; foto 68-doble-vuelta 1
+veces 6 $B; tecla $R1 $R1 $R1; escribir 'orb'; foto 69-doble-buscar 2
+adb shell settings put global overlay_display_devices none; sleep 2; foto 69b-sin-segunda 3
 adb logcat -b crash -d | head -120 > $S/fallos-2.txt
 
 # Encendido con Bisel como inicio: tiene que verse el vídeo
-adb shell am force-stop $P
+adb shell am force-stop $P; adb shell cmd appops write-settings
 adb shell cmd package set-home-activity $P/com.bisel.launcher.PrincipalActivity | tee -a $S/comprobaciones.txt; sleep 15
 anota "Inicio: $(adb shell cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN | tail -1)"
 adb reboot; adb wait-for-device

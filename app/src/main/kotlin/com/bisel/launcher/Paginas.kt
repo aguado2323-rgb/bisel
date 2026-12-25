@@ -276,7 +276,7 @@ object Paginas {
         if (e.biblioteca.cuentas.romm == null) return conectarRomm(e) {}
         return listOf(
             Renglon("Actualizar catálogo", e.biblioteca.actividad ?: "${e.biblioteca.romm.size} juegos", e.secretos["romm.url"], abrir = { e.traerRomm() }),
-            Renglon("Mostrar lo que no está descargado", siNo(a.rommSinDescargar), "Aparece en cada consola, más apagado, y se descarga desde su ficha.", cambiar = { e.cambiar { copy(rommSinDescargar = !rommSinDescargar) } }),
+            Renglon("Ver juegos sin descargar", siNo(a.rommSinDescargar), "Aparece en cada consola, más apagado, y se descarga desde su ficha.", cambiar = { e.cambiar { copy(rommSinDescargar = !rommSinDescargar) } }),
             Renglon("Partidas", if (a.partidasSolas) "Automáticas" else "A mano", abrir = ir(e, "partidas")),
             Renglon("Desconectar", "", "Olvida el servidor. No borra juegos ni partidas.", abrir = { e.secretos["romm.url"] = ""; e.secretos["romm.acceso"] = ""; e.biblioteca.olvidarRomm(); e.avisar("RomM desconectado"); e.volver() })
         )

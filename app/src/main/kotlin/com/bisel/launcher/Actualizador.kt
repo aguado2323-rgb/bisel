@@ -116,7 +116,7 @@ class Actualizador(private val contexto: Context, private val ambito: CoroutineS
                     if (info.packageName != g.paquete) throw java.io.IOException("El archivo es de otra app (${info.packageName})")
                     entregar(f, g.paquete)
                 }
-                ReceptorInstalacion.alTerminar[g.paquete] = { fallo -> if (fallo == null) { alInstalar(g.paquete, p.etiqueta); avisar("${g.nombre} instalado") } else avisar("${g.nombre}: $fallo") }
+                ReceptorInstalacion.alTerminar[g.paquete] = { fallo -> if (fallo == null) { alInstalar(g.paquete, p.marca); avisar("${g.nombre} instalado") } else avisar("${g.nombre}: $fallo") }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 avisar("${g.nombre}: ${e.message ?: "no se ha podido descargar"}")

@@ -1,8 +1,10 @@
 package com.bisel.launcher
 
 import android.app.Application
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.hardware.display.DisplayManager
 import android.media.AudioAttributes
 import android.media.SoundPool
@@ -47,6 +49,10 @@ class BiselApp : Application() {
         )
         estado.descargas = Descargas(this, ambito, cuentas) { d, ultima -> estado.avisar("${d.titulo} ya está en la consola"); if (ultima) estado.escanear() }
         Sonidos.preparar(this, estado)
+        // Poner o quitar la tarjeta cambia la biblioteca.
+        registerReceiver(object : BroadcastReceiver() {
+            override fun onReceive(contexto: Context, intent: Intent) { estado.actualizarSistema(); estado.escanear() }
+        }, IntentFilter().apply { addAction(Intent.ACTION_MEDIA_MOUNTED); addAction(Intent.ACTION_MEDIA_UNMOUNTED); addDataScheme("file") })
         estado.actualizarSistema()
         if (estado.ajustes.asistenteHecho) {
             estado.traerRomm(callado = true)
