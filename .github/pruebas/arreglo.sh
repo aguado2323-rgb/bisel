@@ -9,7 +9,7 @@ PY
 }
 source .github/pruebas/entrar.sh
 foto g01-aspecto 3
-tecla $ABAJO $ABAJO $ABAJO $ABAJO; foto g01b-fondo 1; veces 4 $DER; foto g02-android 2
+tecla $ABAJO $ABAJO $ABAJO $ABAJO; foto g01b-fondo 1; tecla $IZQ; foto g02-android 2
 tecla $ABAJO; sleep .3; tecla $ABAJO; sleep .3; tecla $ARRIBA $ARRIBA; foto g03-android-mover 2
 tecla $START $START $START $START; sleep 4
 paseo() { tecla $R1; sleep .5; tecla $R1; sleep .5; tecla $DER $DER; tecla $R1; sleep .5; tecla $R1; sleep .5; tecla $ABAJO $ABAJO $ABAJO; tecla $A; sleep .5; tecla $ABAJO $ABAJO $B; sleep .5; inicio; tecla $DER $DER $DER; tecla $IZQ $IZQ $IZQ; }
