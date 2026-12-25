@@ -382,7 +382,7 @@ fun ImagenJuego(
 fun DibujoConsola(consola: Consola, arte: Arte, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Fit, foto: Boolean? = null, sustituta: @Composable BoxScope.() -> Unit = {}) {
     val a = LocalAjustes.current
     val lista = Caratulas.candidatas(consola, arte, a, foto ?: (a.imagenConsolas == ImagenConsola.FOTO))
-    key(consola.id, arte, lista, Caratulas.vuelta) { Imagenes(lista, modifier, contentScale, arte == Arte.LOGO, .12f, {}, sustituta) }
+    key(consola.id, arte, lista, Caratulas.vuelta) { Imagenes(lista, modifier, contentScale, arte == Arte.LOGO, .12f, {}, sustituta = sustituta) }
 }
 
 /** Recorre [modelos] hasta que uno carga. Nulo: aún no se sabe cuáles hay. */
