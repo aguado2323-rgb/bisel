@@ -492,7 +492,7 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
                 if (enJuegos(x) && tema == Tema.ESCAPARATE || conArte(x)) {
                     // A sangre. El arte se retira por la izquierda, donde está el título, y por abajo, donde están los botones.
                     // En claro, un arte oscuro a medio borrar ensucia el blanco: empieza más a la derecha y de golpe.
-                    val lado = if (estado.ajustes.oscuro) arrayOf(0f to Color.Transparent, .16f to Color.Black.copy(alpha = .16f), .66f to Color.Black) else arrayOf(.34f to Color.Transparent, .62f to Color.Black)
+                    val lado = if (estado.ajustes.oscuro) arrayOf(0f to Color.Transparent, .16f to Color.Black.copy(alpha = .16f), .66f to Color.Black) else arrayOf(.44f to Color.Transparent, .76f to Color.Black)
                     ArteGrande(d, Modifier.fillMaxSize().fundido(*lado).fundido(0f to Color.Black, (if (conArte(x)) .5f else .4f) to Color.Black, (if (conArte(x)) .9f else .76f) to Color.Transparent, vertical = true))
                     // Las secciones y la hora se leen sobre cualquier imagen.
                     if (estado.ajustes.oscuro) Box(Modifier.fillMaxWidth().height(92.dp).background(Brush.verticalGradient(listOf(c.bg.copy(alpha = .72f), Color.Transparent))))
@@ -655,7 +655,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
         estado.zonas(v).none { it.total > 0 } -> Contenido(estado, sistema, Modifier.fillMaxSize(), v)
         tema == Tema.ESCAPARATE -> Column(Modifier.fillMaxSize()) {
             // El rótulo tiene un sitio fijo: al pasar de un juego a otro no sube ni baja nada.
-            Rotulo(d, Modifier.height(if (estado.enCintas && v !is Vista.Carpeta) 138.dp else 122.dp).width(540.dp), 40f, altoLogo = 66.dp, fijo = true)
+            Rotulo(d, Modifier.height(if (estado.enCintas && v !is Vista.Carpeta) 142.dp else 126.dp).width(540.dp), 40f, altoLogo = 66.dp, fijo = true)
             Contenido(estado, sistema, Modifier.weight(1f).fillMaxWidth(), v)
         }
         tema == Tema.PANORAMICO -> Column(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp)) {
@@ -706,8 +706,8 @@ private fun Rotulo(d: Destacado, modifier: Modifier, tam: Float, resumen: String
     val c = LocalColores.current
     if (fijo) return Column(modifier) {
         Texto(if (d.esCategoria) " " else d.sobre, 16f, Modifier.height(24.dp), c.mu, peso = 600, lineas = 1)
-        Box(Modifier.height(altoLogo).fillMaxWidth(), Alignment.CenterStart) { Titulo(d, if (d.titulo.length > 24) tam * .72f else tam, 2, 340.dp, altoLogo) }
-        Texto(listOf(d.detalle, d.pie).filter { it.isNotEmpty() }.joinToString("  ·  "), 16f, Modifier.padding(top = 5.dp).height(24.dp), c.fg.copy(alpha = .86f), lineas = 1)
+        Box(Modifier.height(altoLogo).fillMaxWidth(), Alignment.CenterStart) { Titulo(d, if (d.titulo.length > 24) tam * .72f else tam, 2, 320.dp, altoLogo - 6.dp) }
+        Texto(listOf(d.detalle, d.pie).filter { it.isNotEmpty() }.joinToString("  ·  "), 16f, Modifier.padding(top = 9.dp).height(24.dp), c.fg.copy(alpha = .86f), lineas = 1)
     }
     BoxWithConstraints(modifier) {
         val ancho = if (constraints.hasBoundedWidth) minOf(maxWidth, 430.dp) else 430.dp

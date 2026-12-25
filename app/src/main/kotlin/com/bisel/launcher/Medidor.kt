@@ -22,9 +22,11 @@ import kotlinx.coroutines.withContext
 
 /** Datos que se pueden enseñar mientras se juega, en el orden en que salen. */
 enum class Dato(val nombre: String, val corto: String, /** Solo lo sabe el servicio de la consola. */ val privado: Boolean = false) {
-    FPS("Imágenes por segundo", "FPS", true), GRADOS("Temperatura", "TEMP"), CPU("Procesador", "CPU"), GPU("Gráfica", "GPU", true), VATIOS("Consumo", "W"),
+    FPS("Imágenes por segundo", "FPS", true), GRADOS("Temperatura", "TEMP"), CPU("Procesador", "CPU"), GPU("Gráfica", "GPU", true), VATIOS("Consumo", ""),
     BATERIA("Batería", "BAT"), RESTA("Batería que queda", "QUEDA"), MEMORIA("Memoria", "RAM"), VENTILADOR("Ventilador", "VENT", true), HORA("Hora", "")
 }
+
+private val espanol = java.util.Locale("es", "ES")
 
 /**
  * Mide una vez por segundo mientras alguien mira. Con el servicio de AYN lo sabe todo; en otros aparatos,
@@ -105,12 +107,12 @@ class Medidor(private val contexto: Context, private val ambito: CoroutineScope)
         when (d) {
             Dato.FPS -> m.fps?.toString()
             Dato.GRADOS -> m.grados?.let { "$it°" }
-            Dato.CPU -> m.cpuMhz?.let { "%.1f GHz".format(it / 1000.0) }
+            Dato.CPU -> m.cpuMhz?.takeIf { it >= 100 }?.let { "%.1f GHz".format(espanol, it / 1000.0) }
             Dato.GPU -> m.gpuUso?.let { "$it %" } ?: m.gpuMhz?.let { "$it MHz" }
-            Dato.VATIOS -> m.vatios?.let { if (it < 0) "+%.1f W".format(-it) else "%.1f W".format(it) }
+            Dato.VATIOS -> m.vatios?.let { if (it < 0) "+%.1f W".format(espanol, -it) else "%.1f W".format(espanol, it) }
             Dato.BATERIA -> m.bateria?.let { "$it %" }
             Dato.RESTA -> resta?.let { if (it >= 60) "${it / 60} h ${it % 60} min" else "$it min" }
-            Dato.MEMORIA -> m.memoria?.let { "%.1f GB".format(it) }
+            Dato.MEMORIA -> m.memoria?.let { "%.1f GB".format(espanol, it) }
             Dato.VENTILADOR -> m.ventilador?.let { "$it %" }
             Dato.HORA -> java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("H:mm"))
         }

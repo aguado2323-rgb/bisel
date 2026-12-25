@@ -46,9 +46,9 @@ private class VistaDatos(contexto: Context, private val estado: Estado) : View(c
 
     fun actualizar() {
         val a = estado.ajustes
-        val tam = 13f * u * a.encimaTamano / 100f
+        val tam = 16f * u * a.encimaTamano / 100f
         valor.textSize = tam
-        nombre.textSize = tam * .74f
+        nombre.textSize = tam * .82f
         nombre.color = 0xFF000000.toInt() or (if (a.acento == Acento.PROPIO) a.acentoPropio else a.acento.oscuro.toInt() and 0xFFFFFF)
         // Sin placa, una sombra corta para que se lea sobre cualquier imagen.
         val sombra = if (a.encimaPlaca == 0) tam * .22f else 0f
@@ -56,7 +56,7 @@ private class VistaDatos(contexto: Context, private val estado: Estado) : View(c
         nombre.setShadowLayer(sombra, 0f, 0f, Color.BLACK)
         placa.color = Color.argb(a.encimaPlaca * 255 / 100, 0, 0, 0)
         val datos = if (a.encima == Encima.FPS) listOf(Dato.FPS) else Dato.entries.filter { it in a.encimaDatos }
-        val nuevas = datos.mapNotNull { d -> estado.medidor.texto(d)?.let { d.corto to it } }
+        val nuevas = datos.mapNotNull { d -> estado.medidor.texto(d)?.let { d.corto.ifEmpty { if (enColumna && d == Dato.VATIOS) "GASTO" else "" } to it } }
         val cambiaTamano = nuevas.map { it.second.length } != filas.map { it.second.length } || nuevas.size != filas.size
         filas = nuevas
         if (cambiaTamano || !isLaidOut) requestLayout()

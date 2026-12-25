@@ -703,7 +703,7 @@ object Paginas {
         addAll(c.filter { it.titulo.startsWith("Brillo") }); addAll(c.filter { it.titulo in listOf("Rendimiento", "Ventilador") })
         e.descargas.cola.let { q -> add(Renglon("Descargas", if (q.isEmpty()) "Ninguna" else if (q.all { it.fallo != null }) "${q.size} sin terminar" else "${q.size}, ${q.firstOrNull { it.fallo == null }?.porcentaje ?: 0} %", verbo = "Abrir", abrir = ir(e, "descargas"))) }
         add(Renglon("Avisos", e.avisos.size.toString(), verbo = "Abrir", abrir = ir(e, "avisos")))
-        if (e.doble) add(Renglon("Intercambiar pantallas", if (e.ajustes.intercambiar) "Listas arriba" else "Listas abajo", cambiar = { e.intercambiar() }))
+        if (e.doble) add(Renglon("Listas en la pantalla de", if (e.ajustes.intercambiar) "Arriba" else "Abajo", cambiar = { e.intercambiar() }))
         add(Renglon("Ajustes de Android", verbo = "Abrir", abrir = { e.sistema.abrir(Settings.ACTION_SETTINGS) }))
         if (Consola.disponible) add(Renglon("Suspender", verbo = "Suspender", abrir = { e.sistema.dormir() }))
     }

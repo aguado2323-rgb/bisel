@@ -194,6 +194,7 @@ object Mando {
 
     fun tecla(estado: Estado, e: KeyEvent): Boolean {
         val baja = e.action == KeyEvent.ACTION_DOWN
+        android.util.Log.i("BiselTecla", "${e.keyCode} ${if (baja) "baja" else "sube"} ${e.repeatCount} en ${estado.vista}")
         if (estado.video) {
             // Cualquier botón salta el vídeo de bienvenida, menos los del volumen.
             if (e.keyCode == KeyEvent.KEYCODE_VOLUME_UP || e.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || e.keyCode == KeyEvent.KEYCODE_VOLUME_MUTE) return false

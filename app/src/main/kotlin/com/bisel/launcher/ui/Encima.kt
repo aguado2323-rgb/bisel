@@ -55,6 +55,7 @@ import com.bisel.launcher.Vista
 import com.bisel.nucleo.Direccion
 import com.bisel.nucleo.Juego
 import com.bisel.nucleo.Zona
+import kotlinx.coroutines.delay
 
 // Lo que se pone encima de todo: preguntas, menú rápido, avisos y el arte del juego que se abre.
 
@@ -131,7 +132,8 @@ fun Abriendo(juego: Juego) {
     val c = LocalColores.current
     val ve = remember { Animatable(0f) }
     val crece = remember { Animatable(1f) }
-    LaunchedEffect(Unit) { ve.animateTo(1f, tween(180)) }
+    // Un momento para que el arte esté cargado: si no, se vería un parpadeo negro.
+    LaunchedEffect(Unit) { delay(90); ve.animateTo(1f, tween(180)) }
     LaunchedEffect(Unit) { crece.animateTo(1.05f, tween(3_000, easing = LinearEasing)) }
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = ve.value }.background(c.bg)) {
         ArteVivo(Cuadro(juego), Modifier.fillMaxSize().graphicsLayer { scaleX = crece.value; scaleY = crece.value })

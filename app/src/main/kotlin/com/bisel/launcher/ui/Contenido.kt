@@ -592,7 +592,7 @@ private fun Teclas(estado: Estado, v: Vista) {
         Box(
             m.background(if (i == sel) c.se else if (t == Teclado.HECHO || puesta) c.ac else if (larga) c.s2 else c.s1, esquina(7)).toque(t, i == sel) { estado.tocar(Estado.Z_TECLAS, i) },
             Alignment.Center
-        ) { Texto(t, if (larga) 14f else 20f, color = if (i == sel) c.so else if (t == Teclado.HECHO || puesta) c.ao else c.fg, peso = 600, lineas = 1) }
+        ) { Texto(t, if (!larga) 20f else if (t.length > 6 && estado.doble) 12.5f else 14f, color = if (i == sel) c.so else if (t == Teclado.HECHO || puesta) c.ao else c.fg, peso = 600, lineas = 1) }
     }
 }
 

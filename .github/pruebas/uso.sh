@@ -28,7 +28,7 @@ tecla $B $B
 # Lanzar PSP con RomM: activa las partidas automáticas
 tecla $L1; foto 18-ajustes
 veces 7 $ABAJO; tecla $A $DER; foto 19-partidas
-tecla $R1; tecla $DER $DER $DER $DER; foto 20-psp; tecla $A $A; foto 21-ficha-psp 3
+tecla $R1; tecla $B; tecla $DER $DER $DER $DER; foto 20-psp; tecla $A $A; foto 21-ficha-psp 3
 tecla $START; foto 22-jugando 4
 adb logcat -d -s FALSO:I | sed 's/.*FALSO *: //' > $S/lanzado-psp.txt
 tecla 4; sleep 7; foto 23-vuelta 1
@@ -37,14 +37,15 @@ RID=$(api "http://localhost:8080/api/roms?limit=10" | python3 -c "import json,sy
 anota "Partidas en RomM: $(api "http://localhost:8080/api/saves?rom_id=$RID" | python3 -c "import json,sys; print([(s['file_name'],s['slot'],s['emulator']) for s in json.load(sys.stdin) if (s['slot'] or '').startswith('bisel')])")"
 # Se estropea la partida local y se trae la del servidor
 adb shell "printf 99 > /sdcard/PSP/SAVEDATA/ULES00001DATA/DATA.BIN"
-tecla $ABAJO $ABAJO; foto 24-ficha-mas; tecla $A; foto 25-partida 3
-tecla $A; sleep 5; foto 26-partida-traida 1
+tecla $DER $DER; foto 24-ficha-mas; tecla $A; foto 25-partida 3
+tecla $A; foto 25b-pregunta 1; tecla $DER $A; sleep 5; foto 26-partida-traida 1
 anota "Partida tras traerla: $(adb shell cat /sdcard/PSP/SAVEDATA/ULES00001DATA/DATA.BIN) (1 es correcto)"
 anota "Copias locales: $(adb shell 'ls /sdcard/Bisel/partidas/psp/Orbita/ppsspp/' | tr '\n' ' ')"
-tecla $B; tecla $DER $DER; foto 27-ficha-opciones; tecla $A; foto 28-menu-juego
+tecla $B; tecla $DER; foto 27-ficha-opciones; tecla $Y; foto 28-menu-juego
 tecla $B $B $B $B
 # Android cierra Bisel mientras se juega: al volver tiene que guardar la partida igual
-tecla $A $A; foto 28b-seguir 2; tecla $START; sleep 5
+# Desde Seguir jugando, una sola pulsación
+foto 28b-seguir 2; tecla $A; sleep 5
 adb shell "printf 77 > /sdcard/PSP/SAVEDATA/ULES00001DATA/DATA.BIN; mkdir -p /sdcard/PSP/SAVEDATA/ULES00001SLOT1; printf 5 > /sdcard/PSP/SAVEDATA/ULES00001SLOT1/DATA.BIN"
 adb root >/dev/null; adb shell "kill -9 \$(pidof $P)"; sleep 2; anota "Bisel cerrado: [$(adb shell pidof $P)] (vacío es correcto)"
 tecla 4; sleep 1; abrir; sleep 10; foto 28c-vuelta-en-frio 1
@@ -55,20 +56,20 @@ veces 6 $B
 # Un juego de varios discos, desde la búsqueda
 tecla $R1 $R1 $R1; sleep 1; escribir 'dos discos'; tecla 66; tecla $A; foto 28d-varios 2; tecla $START; sleep 8; foto 28e-varios-descargado 1
 anota "Dos discos: $(adb shell "ls '$R/ps2/Dos discos'" | tr '\n' ' ')"
-veces 6 $B; tecla $ABAJO; veces 4 $DER
+veces 6 $B; tecla $ABAJO; veces 12 $IZQ; veces 7 $DER
 # Descarga desde RomM
-tecla $DER $DER $DER $DER $DER $DER $DER $DER; foto 29-inicio-gba; tecla $A; foto 30-carpeta-gba 2
+foto 29-inicio-gba; tecla $A; foto 30-carpeta-gba 2
 tecla $DER $DER $DER; foto 31-remoto; tecla $A; foto 32-ficha-remota 2; tecla $START; foto 33-descargando 1; sleep 8; foto 34-descargado 1
 anota "Cometa descargado: $(adb shell sha1sum $R/gba/Cometa.gba | cut -d' ' -f1) esperado $(sha1sum /tmp/romm/library/roms/gba/Cometa.gba | cut -d' ' -f1)"
 veces 6 $B
 # Buscar, PC, apps
-tecla $L1 $L1; escribir 'con'; foto 35-buscar 2
+tecla $L1 $L1; veces 12 $X; escribir 'con'; foto 35-buscar 2
 tecla $L1 $L1; foto 36-pc 3
 tecla $A; foto 37-ficha-pc 2; adb logcat -c; tecla $START; sleep 3; adb logcat -d -s FALSO:I | sed 's/.*FALSO *: //' > $S/lanzado-pc.txt; tecla 4; sleep 2
 anota "GameNative: $(grep -c 'app_id=.*Integer' $S/lanzado-pc.txt) entero, $(grep 'game_source' $S/lanzado-pc.txt)"
 tecla $B; tecla $R1; foto 38-apps 2
 # Ajustes, uno a uno
-n=40; for i in 0 1 2 3 4 5 6 8 9 10 11 12; do abre_ajuste $i; foto "$n-ajuste-$i" 2; n=$((n+1)); done
+n=40; for i in 0 1 2 3 4 5 6 8 9 10 11 12 13; do abre_ajuste $i; foto "$n-ajuste-$i" 2; n=$((n+1)); done
 abre_ajuste 1; veces 5 $ABAJO; tecla $A; foto 51-categorias 2; tecla $ABAJO $ABAJO $DER; foto 52-categoria-movida 1
 # Instalar un emulador de verdad, con la confirmación de Android, y abrir un juego con él
 toca() { # texto, filtro de la app
@@ -87,7 +88,7 @@ for _ in $(seq 1 30); do adb shell pm path org.ppsspp.ppsspp | grep -q package &
 foto 52d-instalado 3
 anota "PPSSPP instalado desde Bisel: $(adb shell dumpsys package org.ppsspp.ppsspp | grep -E 'versionName|installerPackageName' | tr -s ' \n' ' ')"
 adb shell appops set --uid org.ppsspp.ppsspp MANAGE_EXTERNAL_STORAGE allow
-veces 7 $B; tecla $R1 $R1 $R1; sleep 1; escribir 'orbita'; tecla 66; tecla $A; foto 52e-ficha 2; tecla $START; foto 52f-ppsspp-real 12
+veces 7 $B; tecla $R1 $R1 $R1; sleep 1; veces 12 $X; escribir 'orbita'; tecla 66; tecla $A; foto 52e-ficha 2; tecla $START; foto 52f-ppsspp-real 12
 anota "Delante: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | tr -s ' ')"
 adb shell am force-stop org.ppsspp.ppsspp; abrir; sleep 4; veces 7 $B
 fallos 1
@@ -95,16 +96,17 @@ fallos 1
 # Dos pantallas: Android dibuja la segunda como una ventana sobre la primera.
 adb shell am force-stop $P; adb shell pm clear $P >/dev/null; adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
 adb shell settings put global overlay_display_devices "1240x1080/320"; sleep 3
-abrir; foto 60-doble-hola 6
+adb shell am start -W --display 0 -n $P/com.bisel.launcher.PrincipalActivity >/dev/null; foto 60-doble-hola 6
 veces 5 $START; foto 61-doble-aspecto 4
 veces 5 $START; foto 62-doble-inicio 5
 tecla $DER $DER; foto 63-doble-mando 2
 tecla $A $DER $A; foto 64-doble-ficha 3
-tecla $B $B $SEL; foto 65-doble-intercambio 3
-tecla $SEL $L1 $A; foto 66-doble-ajustes 3
-tecla $B $B $B; tecla $ABAJO $ABAJO $A $A; adb logcat -c; tecla $START; foto 67-doble-jugando 4
+# Intercambiar pantallas está en el menú rápido
+tecla $B $B $SEL; tecla $ABAJO $ABAJO $ABAJO $DER; foto 65-doble-intercambio 3; tecla $IZQ $B
+abre_ajuste 0; foto 66-doble-ajustes 3
+veces 7 $B; veces 12 $IZQ; veces 8 $DER; tecla $A $A; adb logcat -c; tecla $START; foto 67-doble-jugando 4
 adb logcat -d -s FALSO:I | sed 's/.*FALSO *: //' > $S/lanzado-doble.txt
-tecla 4; sleep 5; foto 68-doble-vuelta 1
+adb shell input -d 0 keyevent 4; sleep 5; foto 68-doble-vuelta 1
 veces 6 $B; tecla $R1 $R1 $R1; escribir 'orb'; foto 69-doble-buscar 2
 adb shell settings put global overlay_display_devices none; sleep 2; foto 69b-sin-segunda 3
 fallos 2
