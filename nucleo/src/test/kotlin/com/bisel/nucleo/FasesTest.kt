@@ -44,6 +44,10 @@ class FasesTest {
         assertEquals("http://servidor:3000", Romm.direccion("servidor:3000"))
         assertEquals("https://romm.midominio.es", Romm.direccion("romm.midominio.es"))
         assertEquals("http://romm.midominio.es", Romm.direccion("http://romm.midominio.es/api"))
+        assertEquals(listOf("http://192.168.1.10", "http://192.168.1.10:8080", "https://192.168.1.10"), Romm.candidatas("192.168.1.10"))
+        assertEquals(listOf("https://romm.midominio.es"), Romm.candidatas("https://romm.midominio.es/"))
+        assertEquals(listOf("https://romm.midominio.es", "http://romm.midominio.es"), Romm.candidatas("romm.midominio.es"))
+        assertTrue(Romm.alMenos("4.8.0-beta.1", 4, 8) && Romm.alMenos("5.0.0", 4, 8) && !Romm.alMenos("4.7.2", 4, 8) && Romm.alMenos("development", 4, 8))
     }
 
     @Test

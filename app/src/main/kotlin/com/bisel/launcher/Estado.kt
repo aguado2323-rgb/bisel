@@ -19,6 +19,7 @@ import com.bisel.nucleo.Diario
 import com.bisel.nucleo.Direccion
 import com.bisel.nucleo.Candidato
 import com.bisel.nucleo.Elegir
+import com.bisel.nucleo.FalloRed
 import com.bisel.nucleo.Ganas
 import com.bisel.nucleo.Propuesta
 import com.bisel.nucleo.Rato
@@ -251,6 +252,7 @@ class Estado(
         cursor = c ?: recordado(v)
         recordar()
         if (v != Vista.Escribir) cerrarMovil()
+        if (v != APROBAR) { aprobacion?.cancel(); aprobacion = null; emparejando = null }
     }
 
     private fun cursorDe(v: Vista): Cursor = if (v == vista) cursor else ultimos[v] ?: recuerdos[clave(v)]?.let { recordado(v) } ?: Cursor()
@@ -381,6 +383,53 @@ class Estado(
     }
 
     private fun cerrarMovil() { movil?.let { m -> movil = null; ambito.launch(Dispatchers.IO) { m.cerrar() } } }
+
+    // RomM
+
+    /** Código que espera a que lo aprueben en el móvil. */
+    var emparejando by mutableStateOf<Romm.Companion.Emparejamiento?>(null)
+        private set
+    private var aprobacion: Job? = null
+
+    fun aprobarRomm(s: Romm.Companion.Servidor) {
+        ir(APROBAR)
+        aprobacion = ambito.launch {
+            runCatching {
+                val m = withContext(Dispatchers.IO) { Romm.aprobarEnMovil(s.url, secretos["aparato"].ifEmpty { "bisel-" + java.util.UUID.randomUUID().also { secretos["aparato"] = "bisel-$it" } }, sistema.modelo, sistema.version) }
+                emparejando = m
+                Log.i("Bisel", "Código ${m.codigo}")
+                while (System.currentTimeMillis() < m.caduca) {
+                    delay(m.cada)
+                    // Que se caiga la red un momento no es motivo para empezar de nuevo.
+                    val c = withContext(Dispatchers.IO) { runCatching { m.respuesta() }.getOrElse { if (it is java.io.IOException && it !is FalloRed) null else throw it } } ?: continue
+                    val saludo = withContext(Dispatchers.IO) { guardarRomm(c) }
+                    aprobacion = null
+                    if (vista == APROBAR) volver()
+                    avisar(saludo)
+                    rommListo()
+                    return@launch
+                }
+                throw FalloRed("El código ha caducado. Pide otro.")
+            }.onFailure { f ->
+                if (f is kotlinx.coroutines.CancellationException) throw f
+                aprobacion = null
+                if (vista == APROBAR) volver()
+                sonar(Toque.ERROR)
+                preguntar(Dialogo("No se ha podido emparejar", explicar(f), listOf("Cerrar" to {}, "Otro código" to { aprobarRomm(s) })))
+            }
+        }
+    }
+
+    /** Se guarda la clave después de haber leído la biblioteca con ella. El nombre es opcional: hay claves sin ese permiso. */
+    fun guardarRomm(c: com.bisel.nucleo.CuentaRomm, usuario: String? = null): String {
+        val nombre = usuario ?: runCatching { Romm(c).usuario() }.getOrDefault("")
+        secretos["romm.url"] = c.url
+        secretos["romm.usuario"] = nombre
+        secretos["romm.acceso"] = c.acceso
+        return if (nombre.isEmpty()) "RomM conectado" else "Hola, $nombre"
+    }
+
+    fun rommListo() { traerRomm() }
 
     fun teclear(t: String) { if (texto.length < 400) texto += t.filter { !it.isISOControl() } }
     fun borrar() { texto = texto.dropLast(1) }
@@ -946,6 +995,9 @@ class Estado(
 
     private var lanzando = false
 
+    /** El servicio de AYN lo sabe seguro. Sin él, pasadas unas horas lo normal es que Android ya lo haya cerrado. */
+    private fun sigueAbierto(paquete: String, j: Juego): Boolean = Consola.vivo(paquete) ?: (System.currentTimeMillis() - (ajustes.historial[j.id]?.ultima ?: 0) < 6 * 3_600_000L)
+
     /** El último juego abierto con cada emulador, por paquete. Volver a él no lo reinicia. */
     private var abiertos by mutableStateOf<Map<String, String>>(emptyMap())
 
@@ -968,7 +1020,7 @@ class Estado(
         val paquete = i?.paquete ?: juego.ruta
         if (lanzando) return
         // Abrir otro juego en el mismo emulador cierra el que hubiera, con lo que no se haya guardado dentro.
-        val abierto = if (i != null) abiertos[paquete]?.let { porId[it] } else null
+        val abierto = (if (i != null) abiertos[paquete]?.let { porId[it] } else null)?.takeIf { sigueAbierto(paquete, it) }
         if (!seguro && abierto != null && (deNuevo || abierto.id != juego.id)) {
             return if (deNuevo) preguntar("¿Empezar ${juego.titulo} de nuevo?", "Lo que no hayas guardado dentro del juego se perderá.", "Empezar de nuevo") { jugar(juego, true, true) }
             else preguntar("¿Cerrar ${abierto.titulo}?", "Lo que no hayas guardado dentro del juego se perderá.", "Cerrar y abrir ${juego.titulo}") { jugar(juego, deNuevo, true) }
@@ -1643,17 +1695,20 @@ class Estado(
     }
 
     /** Lanza algo que tarda y avisa del resultado. */
-    fun probar(texto: String, tarea: () -> String, alAcertar: () -> Unit = {}) {
+    /** [siFalla]: título del cuadro que explica el fallo. Sin él, basta con un aviso que se va solo. */
+    fun probar(texto: String, tarea: () -> String, siFalla: String? = null, alAcertar: () -> Unit = {}) {
         avisar(texto)
         ambito.launch {
-            withContext(Dispatchers.IO) { runCatching(tarea) }.onSuccess { avisar(it); alAcertar() }.onFailure { avisar(explicar(it), true) }
+            withContext(Dispatchers.IO) { runCatching(tarea) }.onSuccess { avisar(it); alAcertar() }.onFailure { f ->
+                if (siFalla == null) avisar(explicar(f), true) else { sonar(Toque.ERROR); quitarAviso(); preguntar(Dialogo(siFalla, explicar(f), listOf("Cerrar" to {}, "Reintentar" to { probar(texto, tarea, siFalla, alAcertar) }))) }
+            }
         }
     }
 
     private fun explicar(e: Throwable): String = when (e) {
         is java.net.UnknownHostException -> "No encuentro ese servidor. Revisa la dirección y la red."
-        is java.net.ConnectException, is java.net.SocketTimeoutException -> "El servidor no responde. Revisa la dirección y que esté encendido."
-        is javax.net.ssl.SSLException -> "La conexión segura ha fallado. Si el servidor está en casa, prueba con http://"
+        is java.net.ConnectException, is java.net.SocketTimeoutException, is java.net.NoRouteToHostException -> "El servidor no responde. Revisa la dirección, el puerto y que la consola esté en la misma red."
+        is javax.net.ssl.SSLException -> if (generateSequence(e as Throwable) { it.cause }.any { it is java.security.cert.CertificateException || it is java.security.cert.CertPathValidatorException }) "Android no se fía del certificado de ese servidor, lo normal si es uno propio. Usa la dirección de casa con http:// o instala tu certificado en Android." else "La conexión segura ha fallado. Si el servidor está en casa, prueba con http://"
         else -> e.message ?: "No ha funcionado"
     }
 
@@ -1762,6 +1817,8 @@ class Estado(
         if (antes.imagenConsolas != ajustes.imagenConsolas || (!antes.logos && ajustes.logos)) biblioteca.completarConsolas(juegos, ajustes)
     }
 
+    private fun quitarAviso() { avisoPendiente?.cancel(); aviso = null }
+
     fun avisar(texto: String, error: Boolean = false) {
         Log.i("Bisel", texto)
         val a = Aviso(texto, error)
@@ -1779,6 +1836,8 @@ class Estado(
         val AJUSTES: Vista = Vista.Lista("ajustes")
         /** Bisel propone a qué jugar. */
         val PONME: Vista = Vista.Lista("ponme")
+        /** Se espera a que alguien apruebe Bisel en RomM desde el móvil. */
+        val APROBAR: Vista = Vista.Lista("aprobar")
         const val RECIENTES = "recientes"
         const val FAVORITOS = "favoritos"
         const val Z_RECIENTES = "recientes"

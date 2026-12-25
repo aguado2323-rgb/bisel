@@ -516,8 +516,10 @@ fun <T> Cambio(objetivo: T, modifier: Modifier = Modifier, soloFundir: Boolean =
     AnimatedContent(
         objetivo, modifier, label = "cambio", contentKey = clave,
         transitionSpec = {
-            val entra = tween<Float>((milis * 1.15f).toInt(), easing = FastOutSlowInEasing)
-            val sale = tween<Float>((milis * .7f).toInt())
+            // Primero se va lo anterior y después entra lo nuevo: dos textos nunca se leen uno encima del otro.
+            val hueco = if (soloFundir) 0 else (milis * .28f).toInt()
+            val entra = tween<Float>((milis * if (soloFundir) 1.15f else .9f).toInt(), hueco, FastOutSlowInEasing)
+            val sale = tween<Float>(if (soloFundir) (milis * .7f).toInt() else hueco)
             val mueve = tween<IntOffset>((milis * 1.3f).toInt(), easing = FastOutSlowInEasing)
             when (tipo) {
                 Transicion.DESLIZAR -> (slideInHorizontally(mueve) { it / 5 * sentido } + fadeIn(entra)) togetherWith (slideOutHorizontally(mueve) { -it / 5 * sentido } + fadeOut(sale))

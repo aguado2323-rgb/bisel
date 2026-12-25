@@ -247,29 +247,133 @@ class Romm(val cuenta: CuentaRomm) {
             }
         }
 
-        /** Versión del servidor. Sirve para comprobar la dirección antes de pedir nada más. */
-        fun version(url: String): String {
-            val r = Red.exigir("$url/api/heartbeat", espera = 10_000)
-            return r.json.en("SYSTEM").texto("VERSION") ?: r.json.texto("VERSION") ?: throw FalloRed("Ahí responde algo, pero no es RomM")
+        /** Direcciones que probar para lo que se ha escrito, de más a menos probable. */
+        fun candidatas(texto: String): List<String> {
+            val primera = direccion(texto)
+            val escrita = texto.trim().let { it.startsWith("http://") || it.startsWith("https://") }
+            val otra = if (primera.startsWith("http://")) "https://" + primera.removePrefix("http://") else "http://" + primera.removePrefix("https://")
+            // Con una dirección de casa sin puerto, RomM suele estar en el 8080.
+            val sinPuerto = Regex("""^http://(localhost|\d+\.\d+\.\d+\.\d+)$""").matches(primera)
+            return buildList {
+                add(primera)
+                if (sinPuerto) add("$primera:8080")
+                // De https a http nunca se baja si se ha pedido https: la clave viajaría a la vista.
+                if (!escrita || primera.startsWith("http://")) add(otra)
+            }
         }
 
-        fun emparejar(url: String, codigo: String): CuentaRomm {
+        class Servidor(val url: String, val version: String)
+
+        /** Busca RomM en lo que se ha escrito y se queda con la dirección que de verdad responde. */
+        fun buscar(texto: String): Servidor {
+            var primero: Throwable? = null
+            candidatas(texto).forEach { u ->
+                runCatching { responde(u) }.onSuccess { return it }.onFailure { f -> if (primero == null || (primero !is FalloRed && f is FalloRed)) primero = f }
+            }
+            throw primero!!
+        }
+
+        private fun responde(url: String): Servidor {
+            val r = Red.pedir("$url/api/heartbeat", espera = 8_000)
+            if (r.esPagina) throw FalloRed("En $url contesta una página web, no RomM. Si tienes una pantalla de acceso delante (Cloudflare, Authelia), usa la dirección de casa, con su puerto.", r.codigo)
+            if (!r.correcta) throw FalloRed("${Red.explicar(r.codigo)} al buscar RomM en $url", r.codigo)
+            val version = r.json.en("SYSTEM").texto("VERSION") ?: r.json.texto("VERSION") ?: throw FalloRed("En $url responde algo, pero no es RomM")
+            return Servidor(r.url.removeSuffix("/api/heartbeat").ifEmpty { url }, version)
+        }
+
+        /** Versión del servidor. */
+        fun version(url: String): String = responde(url).version
+
+        /** "4.8.0-beta.1" es al menos 4.8. Las versiones de desarrollo no llevan número y valen siempre. */
+        fun alMenos(version: String, mayor: Int, menor: Int): Boolean {
+            val n = Regex("""^v?(\d+)\.(\d+)""").find(version)?.destructured?.let { (a, b) -> a.toInt() to b.toInt() } ?: return true
+            return n.first > mayor || (n.first == mayor && n.second >= menor)
+        }
+
+        private fun fallo(r: Respuesta, siHayPermiso: String? = null): FalloRed = FalloRed(
+            when {
+                r.esPagina -> "Ha contestado una página web en vez de RomM. Puede haber una pantalla de acceso delante del servidor."
+                r.codigo == 403 && siHayPermiso != null -> siHayPermiso
+                r.motivo != null -> "${Red.explicar(r.codigo)}. RomM dice: ${r.motivo}"
+                else -> Red.explicar(r.codigo)
+            }, r.codigo
+        )
+
+        /** Vale lo que se copie de RomM: la clave entera, que empieza por rmm_, o el código de ocho letras. */
+        fun conClave(url: String, texto: String, version: String = ""): CuentaRomm {
+            val t = texto.trim().trim('"', '\'').removePrefix("Bearer ").trim()
+            return if (t.startsWith("rmm_", true)) comprobada(CuentaRomm(url, "Bearer $t")) else emparejar(url, t, version)
+        }
+
+        fun emparejar(url: String, codigo: String, version: String = ""): CuentaRomm {
             val limpio = codigo.uppercase().filter { it.isLetterOrDigit() }
+            if (version.isNotEmpty() && !alMenos(version, 4, 8)) throw FalloRed("Tu RomM es la versión $version y las claves llegaron con la 4.8. Actualízalo o entra con usuario y contraseña.")
+            if (limpio.length != 8) throw FalloRed("Eso no parece un código de RomM: son ocho letras y números. La clave entera empieza por rmm_.")
             val r = Red.pedir("$url/api/client-tokens/exchange", "POST", cuerpo = buildJsonObject { put("code", limpio) }.toString().toByteArray(), tipo = "application/json")
-            if (r.codigo == 404) throw FalloRed("El código no vale o ha caducado. Dura un minuto: genera otro en RomM.", 404)
-            if (!r.correcta) throw FalloRed(Red.explicar(r.codigo), r.codigo)
-            return CuentaRomm(url, "Bearer " + (r.json.texto("raw_token") ?: throw FalloRed("RomM no ha devuelto la clave")))
+            if (r.codigo == 404 || r.codigo == 405) throw FalloRed("RomM no reconoce ese código. Solo dura un minuto y se usa una vez: genera otro, o pega la clave entera, que no caduca.", r.codigo)
+            if (r.codigo == 429) throw FalloRed("RomM ha bloqueado los intentos un minuto. Espera y prueba otra vez.", 429)
+            if (!r.correcta) throw fallo(r)
+            return comprobada(CuentaRomm(url, "Bearer " + (r.json.texto("raw_token") ?: throw FalloRed("RomM no ha devuelto la clave"))))
+        }
+
+        /** Mira que la clave deje leer la biblioteca, que es lo mínimo, y si no dice qué permiso le falta. */
+        private fun comprobada(c: CuentaRomm): CuentaRomm {
+            listOf("platforms" to "platforms.read", "roms?limit=1" to "roms.read").forEach { (que, permiso) ->
+                val r = Red.pedir("${c.url}/api/$que", cabeceras = mapOf("Authorization" to c.acceso))
+                if (r.codigo == 401) throw FalloRed("RomM no acepta esa clave. Puede estar mal copiada, revocada o caducada.", 401)
+                if (!r.correcta) throw fallo(r, "La clave funciona, pero le falta el permiso $permiso. En RomM, crea otra con todos los permisos de lectura y los de tus partidas (assets y roms.user).")
+            }
+            return c
+        }
+
+        /** Lo que se enseña mientras se espera a que alguien lo apruebe en el móvil. */
+        class Emparejamiento(val url: String, val codigo: String, private val secreto: String, val enlace: String, val cada: Long, val caduca: Long) {
+            /** Nulo mientras no se conteste. */
+            fun respuesta(): CuentaRomm? {
+                val r = Red.pedir("$url/api/auth/device/token", "POST", cuerpo = buildJsonObject { put("device_code", secreto) }.toString().toByteArray(), tipo = "application/json")
+                if (r.correcta) return comprobada(CuentaRomm(url, "Bearer " + (r.json.texto("access_token") ?: throw FalloRed("RomM no ha devuelto la clave"))))
+                return when (r.motivo) {
+                    "authorization_pending", "slow_down" -> null
+                    "access_denied" -> throw FalloRed("Lo has rechazado en RomM.", r.codigo)
+                    "expired_token" -> throw FalloRed("El código ha caducado. Pide otro.", r.codigo)
+                    else -> if (r.codigo == 429) null else throw fallo(r)
+                }
+            }
+        }
+
+        /** Empieza a emparejar: RomM da un código, se aprueba desde un móvil con la sesión abierta y nadie escribe nada en la consola. */
+        fun aprobarEnMovil(url: String, aparato: String, nombre: String, version: String): Emparejamiento {
+            val cuerpo = buildJsonObject {
+                put("client_device_identifier", aparato); put("name", nombre.take(200)); put("client", "bisel"); put("platform", "android"); put("client_version", version)
+                put("requested_scopes", JsonArray(permisos.map(::JsonPrimitive)))
+            }
+            val r = Red.pedir("$url/api/auth/device/init", "POST", cuerpo = cuerpo.toString().toByteArray(), tipo = "application/json")
+            if (r.codigo == 404 || r.codigo == 405) throw FalloRed("Tu versión de RomM todavía no deja aprobar desde el móvil. Usa una clave, o usuario y contraseña.", r.codigo)
+            if (!r.correcta) throw fallo(r)
+            val j = r.json
+            val codigo = j.texto("user_code") ?: throw FalloRed("RomM no ha dado ningún código")
+            return Emparejamiento(
+                url, codigo, j.texto("device_code") ?: throw FalloRed("RomM no ha dado ningún código"), url + (j.texto("verification_path_complete") ?: "/pair/device?user_code=$codigo"),
+                (j.entero("interval") ?: 5).coerceIn(2, 30) * 1000L, System.currentTimeMillis() + (j.entero("expires_in") ?: 600) * 1000L
+            )
         }
 
         /** Entra con usuario y contraseña y, si el servidor lo admite, los cambia por una clave propia que se puede revocar. */
         fun entrar(url: String, usuario: String, clave: String): CuentaRomm {
             val basica = "Basic " + java.util.Base64.getEncoder().encodeToString("$usuario:$clave".toByteArray())
-            val directa = CuentaRomm(url, basica)
-            Romm(directa).usuario()
+            val prueba = Red.pedir("$url/api/users/me", cabeceras = mapOf("Authorization" to basica))
+            // La entrada básica no entiende eñes ni acentos en la contraseña; la de aplicaciones, sí.
+            val acceso = if (prueba.correcta) basica else "Bearer " + (runCatching { ficha(url, usuario, clave) }.getOrNull() ?: throw if (prueba.codigo == 401) FalloRed("RomM no acepta ese usuario y contraseña. Si entras con Google, Authentik u otra cuenta externa, usa una clave o apruébalo desde el móvil.", 401) else fallo(prueba))
             val cuerpo = buildJsonObject { put("name", "Bisel"); put("scopes", JsonArray(permisos.map(::JsonPrimitive))) }.toString().toByteArray()
-            val r = runCatching { Red.pedir("$url/api/client-tokens", "POST", mapOf("Authorization" to basica), cuerpo, "application/json") }.getOrNull()
+            val r = runCatching { Red.pedir("$url/api/client-tokens", "POST", mapOf("Authorization" to acceso), cuerpo, "application/json") }.getOrNull()
             val propia = r?.takeIf { it.correcta }?.let { runCatching { it.json.texto("raw_token") }.getOrNull() }
-            return if (propia != null) CuentaRomm(url, "Bearer $propia") else directa
+            if (propia == null && !prueba.correcta) throw FalloRed("Has entrado, pero RomM no ha dado una clave para Bisel${r?.motivo?.let { ": $it" } ?: "."}", r?.codigo ?: 0)
+            return comprobada(CuentaRomm(url, if (propia != null) "Bearer $propia" else basica))
+        }
+
+        private fun ficha(url: String, usuario: String, clave: String): String? {
+            val cuerpo = Red.consulta("grant_type" to "password", "username" to usuario, "password" to clave, "scope" to permisos.joinToString(" "))
+            return Red.pedir("$url/api/token", "POST", cuerpo = cuerpo.toByteArray(), tipo = "application/x-www-form-urlencoded").takeIf { it.correcta }?.json?.texto("access_token")
         }
 
         fun fecha(texto: String?): Long = texto?.let { t ->

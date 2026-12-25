@@ -239,10 +239,16 @@ abstract class Base : ComponentActivity() {
         return super.dispatchGenericMotionEvent(event)
     }
 
-    /** Con el fondo de Android, la ventana se vuelve transparente y el sistema lo pinta detrás. */
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // La ventana nace con transparencia y ya no cambia. Si se declara opaca y se vuelve transparente después, Android
+        // da por hecho que cada fotograma la tapa entera y no la borra: lo anterior se queda pintado debajo.
+        window.setFormat(PixelFormat.TRANSLUCENT)
+        super.onCreate(savedInstanceState)
+    }
+
+    /** Con el fondo de Android, la ventana deja ver el que pinta el sistema detrás. */
     protected fun aplicarFondo() {
         val suyo = estado.ajustes.fondo == Fondo.ANDROID
-        window.setFormat(if (suyo) PixelFormat.TRANSLUCENT else PixelFormat.OPAQUE)
         window.setBackgroundDrawable(ColorDrawable(if (suyo) 0 else 0xFF000000.toInt()))
         if (suyo) window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) else window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
     }

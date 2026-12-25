@@ -69,6 +69,7 @@ object Paginas {
             "ocultos" -> "Ocultos" to "Elige uno para que vuelva a verse."
             "fuentes" -> "Imágenes y datos" to "Se pregunta en este orden hasta encontrar el juego. Izquierda y derecha mueven cada sitio."
             "romm" -> "RomM" to "Tu servidor: catálogo, descargas, carátulas y partidas."
+            "aprobar" -> "Apruébalo en el móvil" to "Apunta con la cámara, entra en RomM si te lo pide y pulsa aprobar. Bisel se conecta solo."
             "cuentas" -> "Cuentas" to "Las claves se guardan cifradas en esta consola."
             "apps" -> "Emuladores y apps" to "Se descargan de donde los publica cada proyecto."
             "app" -> (e.actualizador.apps.firstOrNull { it.paquete == v.dato }?.nombre ?: "App") to (e.actualizador.apps.firstOrNull { it.paquete == v.dato }?.version?.let { "Instalada: $it" } ?: "Sin instalar")
@@ -196,6 +197,7 @@ object Paginas {
                     abrir = { if (!lista) e.ir(Vista.Lista(if (f == "romm") "romm" else "cuentas")) else e.cambiar { copy(fuentesApagadas = if (f in fuentesApagadas) fuentesApagadas - f else fuentesApagadas + f) } })
             }
             "romm" -> romm(e)
+            "aprobar" -> aprobar(e)
             "cuentas" -> cuentas(e)
             "apps" -> listOf(
                 Renglon("Buscar novedades", if (e.actualizador.buscando) "Buscando" else "", "Pregunta a cada proyecto por su última versión.", abrir = {
@@ -541,7 +543,7 @@ object Paginas {
 
     private fun romm(e: Estado): List<Renglon> {
         val a = e.ajustes
-        if (e.biblioteca.cuentas.romm == null) return conectarRomm(e) {}
+        if (e.biblioteca.cuentas.romm == null) return conectarRomm(e)
         return listOf(
             Renglon("Actualizar catálogo", e.biblioteca.actividad ?: "${e.biblioteca.romm.size} juegos", e.secretos["romm.url"], abrir = { e.traerRomm() }),
             Renglon("Ver juegos sin descargar", siNo(a.rommSinDescargar), "Aparece en cada consola, más apagado, y se descarga desde su ficha.", cambiar = { e.cambiar { copy(rommSinDescargar = !rommSinDescargar) } }),
@@ -550,27 +552,29 @@ object Paginas {
         )
     }
 
-    private fun conectarRomm(e: Estado, alConectar: () -> Unit): List<Renglon> {
-        fun direccion(sigue: (String) -> Unit) = e.escribir("Dirección de RomM", "La misma que usas en el navegador, por ejemplo 192.168.1.20:8080", e.secretos["romm.url"]) { t ->
-            if (t.isNotEmpty()) e.probar("Buscando RomM", { val u = Romm.direccion(t); val ver = Romm.version(u); e.secretos["romm.url"] = u; "RomM $ver encontrado" }) { sigue(e.secretos["romm.url"]) }
+    private fun conectarRomm(e: Estado): List<Renglon> {
+        fun direccion(sigue: (Romm.Companion.Servidor) -> Unit) = e.escribir("Dirección de RomM", "La misma que usas en el navegador, por ejemplo 192.168.1.20:8080 o romm.midominio.es", e.secretos["romm.url"]) { t ->
+            if (t.isEmpty()) return@escribir
+            var visto: Romm.Companion.Servidor? = null
+            e.probar("Buscando RomM", { Romm.buscar(t).let { visto = it; e.secretos["romm.url"] = it.url; "RomM ${it.version} encontrado" } }, "No encuentro RomM") { visto?.let(sigue) }
         }
-        /** Solo queda conectado si la clave deja leer los juegos. El nombre es opcional: hay claves sin ese permiso. */
-        fun guardar(u: String, acceso: String, usuario: String? = null): String {
-            val servidor = Romm(CuentaRomm(u, acceso))
-            servidor.plataformas()
-            val nombre = usuario ?: runCatching { servidor.usuario() }.getOrDefault("")
-            e.secretos["romm.usuario"] = nombre
-            e.secretos["romm.acceso"] = acceso
-            return if (nombre.isEmpty()) "RomM conectado" else "Hola, $nombre"
-        }
-        fun hecho() { e.avisar("RomM conectado"); e.traerRomm(); alConectar() }
         return listOf(
-            Renglon("Con un código", "", "En RomM abre tu perfil, crea una clave de aplicación y pulsa emparejar. El código dura un minuto, así que escribe antes la dirección.", abrir = {
-                direccion { u -> e.escribir("Código de RomM", "Las ocho letras y números que muestra RomM.") { c -> if (c.isNotEmpty()) e.probar("Conectando", { guardar(u, Romm.emparejar(u, c).acceso) }, ::hecho) } }
+            Renglon("Aprobar en el móvil", "", "Lo más cómodo. Aquí sale un código, lo abres con la cámara del móvil, entras en RomM y pulsas aprobar. No hay que copiar ninguna clave.", abrir = { direccion { s -> e.aprobarRomm(s) } }),
+            Renglon("Con una clave o un código", "", "En RomM: tu usuario, Tokens de API de cliente, crear token. Vale pegar la clave entera, que empieza por rmm_, o el código de ocho letras de Emparejar dispositivo.", abrir = {
+                direccion { s -> e.escribir("Clave o código de RomM", "La clave entera, que empieza por rmm_, o el código de ocho letras, que solo dura un minuto.") { c -> if (c.isNotEmpty()) e.probar("Conectando", { e.guardarRomm(Romm.conClave(s.url, c, s.version)) }, "RomM no ha dejado entrar", e::rommListo) } }
             }),
             Renglon("Con usuario y contraseña", "", "Bisel la cambia por una clave propia que puedes anular desde RomM. La contraseña no se guarda si tu versión lo admite.", abrir = {
-                direccion { u -> e.escribir("Usuario de RomM", "") { n -> if (n.isNotEmpty()) e.escribir("Contraseña de RomM", "Para $n", secreto = true) { c -> if (c.isNotEmpty()) e.probar("Conectando", { guardar(u, Romm.entrar(u, n, c).acceso, n) }, ::hecho) } } }
+                direccion { s -> e.escribir("Usuario de RomM", "El mismo con el que entras en la web.") { n -> if (n.isNotEmpty()) e.escribir("Contraseña de RomM", "Para $n", secreto = true) { c -> if (c.isNotEmpty()) e.probar("Conectando", { e.guardarRomm(Romm.entrar(s.url, n, c), n) }, "RomM no ha dejado entrar", e::rommListo) } } }
             })
+        )
+    }
+
+    /** Mientras se espera a que alguien lo apruebe. El código grande y el QR van al lado. */
+    private fun aprobar(e: Estado): List<Renglon> {
+        val m = e.emparejando ?: return listOf(Renglon("Pidiendo un código a RomM"))
+        return listOf(
+            Renglon("Código", m.codigo.chunked(4).joinToString("-"), "Si la cámara no lo abre, entra en ${m.url.substringAfter("//")}/pair/device desde el móvil y escribe el código.", abrir = {}),
+            Renglon("Usar una clave", "", "Vuelve atrás para elegir otra forma de entrar.", verbo = "Volver", abrir = { e.volver() })
         )
     }
 
@@ -834,8 +838,8 @@ object Paginas {
             "permiso" -> if (e.acceso) listOf(seguir(), Renglon("Acceso a los archivos", "Concedido")) else listOf(Renglon("Dar permiso", "", if (Consola.disponible) "" else "En la pantalla de Android baja hasta el interruptor, púlsalo con A y vuelve con B.", principal = true, abrir = { e.darAcceso() }), seguir("Ahora no"))
             "carpetas" -> listOf(seguir()) + a.raices.map { r -> Renglon(lugar(r), "", verbo = "Quitar", abrir = { quitarCarpeta(e, r) }) } +
                 listOf(Renglon(if (a.raices.isEmpty()) "Elegir carpeta" else "Añadir otra", if (e.buscando) "Buscando" else "${e.cuantosLocales} juegos", abrir = { e.elegirCarpetaDeRoms() }))
-            "romm" -> if (e.biblioteca.cuentas.romm != null) listOf(seguir(), Renglon("RomM", e.biblioteca.actividad ?: "${e.biblioteca.romm.size} juegos")) else conectarRomm(e) {} + seguir("No uso RomM")
-            "emuladores" -> listOf(seguir()) + e.todas.filter { c -> Consolas.porId(c.id) != null }.map { c ->
+            "romm" -> if (e.biblioteca.cuentas.romm != null) listOf(seguir(), Renglon("RomM", e.biblioteca.actividad ?: "${e.biblioteca.romm.size} juegos")) else conectarRomm(e) + seguir("No uso RomM")
+            "emuladores" -> listOf(seguir()) + e.todas.filter { c -> c.id != Consolas.ANDROID && Consolas.porId(c.id) != null }.map { c ->
                 val hay = e.emuladores(c.id)
                 val puesto = hay.firstOrNull { it.paquete == a.emuladorConsola[c.id] } ?: hay.firstOrNull()
                 val origen = e.actualizador.apps.firstOrNull { c.id in it.consolas && it.version == null }

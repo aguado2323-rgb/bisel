@@ -29,6 +29,10 @@ data class AppInstalada(val paquete: String, val actividad: String, val nombre: 
 class Sistema(private val contexto: Context) {
     private val pm = contexto.packageManager
 
+    /** Cómo se llama la consola, para que se reconozca en la lista de aparatos de RomM. */
+    val modelo: String = listOf(Build.MANUFACTURER, Build.MODEL).filter { it.isNotBlank() }.let { (if (it.size == 2 && it[1].startsWith(it[0], true)) it[1] else it.joinToString(" ")) }.ifEmpty { "Android" }
+    val version: String = BuildConfig.VERSION_NAME
+
     fun apps(): List<AppInstalada> {
         val consulta = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return pm.queryIntentActivities(consulta, PackageManager.ResolveInfoFlags.of(0))

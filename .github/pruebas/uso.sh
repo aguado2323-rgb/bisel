@@ -1,19 +1,7 @@
 # Uso diario: configuración, RomM, jugar, partidas, descargas, emuladores, dos pantallas y encendido.
 
 # Configuración inicial
-abrir; sleep 3; tecla $B; foto 01-hola 2
-tecla $START; foto 02-permiso
-adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
-adb shell input keyevent 3; sleep 1; abrir; sleep 4
-tecla $START; foto 03-carpetas 2
-tecla $START; foto 04-romm
-tecla $A; escribir '10.0.2.2:8080'; foto 05-escribir
-tecla $START; sleep 4
-T=$(api -X POST -d '{"name":"Consola de prueba","scopes":["me.read","me.write","roms.read","platforms.read","assets.read","assets.write","roms.user.read","roms.user.write"]}' http://localhost:8080/api/client-tokens | python3 -c "import json,sys; print(json.load(sys.stdin)['id'])")
-C=$(api -X POST http://localhost:8080/api/client-tokens/$T/pair | python3 -c "import json,sys; print(json.load(sys.stdin)['code'])")
-escribir "$C"; foto 06-codigo 1; tecla $START; sleep 5; foto 07-romm-conectado
-tecla $START; foto 08-emuladores
-tecla $START; foto 09-aspecto 3
+source .github/pruebas/entrar.sh
 tecla $ABAJO $DER $DER; foto 10-aspecto-tema 3
 tecla $IZQ $IZQ $START; foto 11-logros
 tecla $START; foto 12-inicio

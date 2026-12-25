@@ -11,14 +11,22 @@ import java.net.URL
 import java.net.URLEncoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 class FalloRed(mensaje: String, val codigo: Int = 0) : IOException(mensaje)
 
-class Respuesta(val codigo: Int, val cuerpo: ByteArray, private val cabeceras: Map<String, String>) {
+class Respuesta(val codigo: Int, val cuerpo: ByteArray, private val cabeceras: Map<String, String>, /** De dónde ha salido al final, después de las redirecciones. */ val url: String = "") {
     val texto: String get() = cuerpo.toString(Charsets.UTF_8)
     val json: JsonElement get() = runCatching { Json.parseToJsonElement(texto) }.getOrElse { throw FalloRed("La respuesta no se entiende", codigo) }
     val correcta: Boolean get() = codigo in 200..299
     fun cabecera(nombre: String): String? = cabeceras[nombre.lowercase()]
+
+    /** Lo que el propio servidor dice que ha pasado, si lo dice. */
+    val motivo: String? get() = runCatching { ((Json.parseToJsonElement(texto) as? JsonObject)?.get("detail") as? JsonPrimitive)?.takeIf { it.isString }?.content }.getOrNull()?.takeIf { it.isNotBlank() }?.take(160)
+
+    /** Ha contestado una página web donde se esperaban datos: casi siempre, una puerta de acceso delante del servidor. */
+    val esPagina: Boolean get() = cabecera("content-type")?.contains("text/html") == true || texto.trimStart().startsWith("<")
 }
 
 /** Un archivo o un campo dentro de un formulario. */
@@ -52,7 +60,7 @@ object Red {
             val codigo = c.responseCode
             val entrada = if (codigo >= 400) c.errorStream else c.inputStream
             val datos = entrada?.use { leer(it, limite) } ?: ByteArray(0)
-            return Respuesta(codigo, datos, c.headerFields.entries.filter { it.key != null }.associate { it.key.lowercase() to it.value.first() })
+            return Respuesta(codigo, datos, c.headerFields.entries.filter { it.key != null }.associate { it.key.lowercase() to it.value.first() }, c.url.toString())
         } finally {
             c.disconnect()
         }
@@ -166,8 +174,11 @@ object Red {
             if (codigo !in setOf(301, 302, 303, 307, 308)) return c
             val lugar = c.getHeaderField("Location") ?: return c
             c.disconnect()
-            if (cuerpo != null) throw FalloRed("El servidor redirige a otra dirección: revisa si es http o https", codigo)
             val nueva = URI(actual.toString()).resolve(lugar.replace(" ", "%20")).toURL()
+            // Pasar de http a https en el mismo servidor es lo normal detrás de un proxy: se repite el envío allí, con las mismas credenciales.
+            val aSegura = nueva.host.equals(actual.host, true) && actual.protocol == "http" && nueva.protocol == "https"
+            if (aSegura) { actual = nueva; return@repeat }
+            if (cuerpo != null) throw FalloRed("El servidor redirige a otra dirección: revisa si es http o https", codigo)
             if (nueva.host != actual.host || nueva.port != actual.port || nueva.protocol != actual.protocol) actuales = actuales.filterKeys { it.lowercase() !in privadas }
             actual = nueva
         }

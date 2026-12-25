@@ -39,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -149,7 +151,8 @@ private fun destacado(e: Estado, v: Vista): Destacado {
     return when (v) {
         Vista.Pc -> Destacado(e.appsPc.getOrNull(e.seleccion(Estado.Z_APPS, v))?.nombre ?: "PC y PS5")
         Vista.Apps -> Destacado(e.soloApps.getOrNull(e.seleccion(Estado.Z_APPS, v))?.nombre ?: "Apps")
-        Vista.Buscar -> Destacado("Buscar", detalle = if (e.texto.isBlank()) "En todos tus juegos, también los de RomM." else cuantos(e.encontrados.size, "resultado"))
+        // Arriba nunca se queda vacío: mientras se escribe, el arte del primer resultado.
+        Vista.Buscar -> e.encontrados.firstOrNull()?.takeIf { e.doble && e.texto.isNotBlank() }?.let(::de) ?: Destacado("Buscar", detalle = if (e.texto.isBlank()) "En todos tus juegos, también los de RomM." else cuantos(e.encontrados.size, "resultado"))
         Vista.Escribir -> Destacado(e.escritura?.titulo ?: "", detalle = e.escritura?.explicacion ?: "")
         else -> Destacado("Bisel", detalle = if (e.buscando) "Buscando juegos" else "")
     }
@@ -182,7 +185,8 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
     val c = colores(ajustes).let { if (ajustes.fondo != Fondo.LISO && ajustes.fondo != Fondo.VELADO && hayFondo(estado, principal)) it.copy(mu = it.fg.copy(alpha = .86f)) else it }
     // Con el fondo de Android, la ventana deja ver lo que hay detrás.
     val transparente = ajustes.fondo == Fondo.ANDROID && hayFondo(estado, principal) && !estado.video
-    BoxWithConstraints(Modifier.fillMaxSize().background(if (transparente) Color.Transparent else c.bg)) {
+    // Se borra a conciencia antes de dibujar: sin un fondo opaco propio, nadie más lo haría.
+    BoxWithConstraints(Modifier.fillMaxSize().then(if (transparente) Modifier.drawBehind { drawRect(Color.Black, blendMode = BlendMode.Clear) } else Modifier.background(c.bg))) {
         val ancha = constraints.maxWidth.toFloat() / constraints.maxHeight.coerceAtLeast(1) > 1.45f
         CompositionLocalProvider(
             LocalDensity provides Density(constraints.maxWidth / if (ancha) 960f else 560f, ajustes.letra / 100f),
@@ -331,6 +335,16 @@ private fun DesdeElMovil(estado: Estado, lado: Dp) {
     }
 }
 
+/** Código para aprobar Bisel en RomM, que también se puede escribir a mano. */
+@Composable
+private fun ParaAprobar(estado: Estado, lado: Dp) {
+    val m = estado.emparejando ?: return
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        CodigoQr(m.enlace, Modifier.size(lado))
+        Texto(m.codigo.chunked(4).joinToString(" "), 30f, peso = 750, lineas = 1)
+    }
+}
+
 @Composable
 private fun Arriba(estado: Estado, sistema: Sistema, v: Vista) {
     val tema = estado.ajustes.tema
@@ -355,6 +369,7 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
                 else if (v is Vista.Asistente) Simbolo(Modifier.size(280.dp))
                 else if (v is Vista.Imagenes) Prevista(estado, v, Modifier.width(520.dp).height(400.dp))
                 else if (v == Vista.Escribir) DesdeElMovil(estado, 230.dp)
+                else if (v == Estado.APROBAR) ParaAprobar(estado, 300.dp)
                 else if (esTiempo(v)) Barras(estado, Modifier.width(430.dp).height(300.dp))
             }
             Hora(estado, Modifier.padding(start = 40.dp, top = 30.dp))
@@ -646,6 +661,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
                     if (muestra != null) Muestra(estado, sistema, muestra, Modifier.fillMaxWidth().padding(top = 4.dp), (v as? Vista.Lista)?.id == "movimiento")
                     else if (v is Vista.Asistente) Simbolo(Modifier.padding(top = 8.dp).size(120.dp))
                     else if (v == Vista.Escribir) DesdeElMovil(estado, 164.dp)
+                    else if (v == Estado.APROBAR) ParaAprobar(estado, 196.dp)
                     else if (v is Vista.Lista && v != Estado.PONME) DeQuien(estado, sistema, v, Modifier.padding(top = 4.dp).height(214.dp).fillMaxWidth())
                     Rotulo(d, Modifier.weight(1f).fillMaxWidth(), if (muestra != null) 34f else if (v is Vista.Asistente) 46f else if (v == Vista.Escribir) 32f else 40f)
                 }
