@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Lo que comparten las pruebas en el Android virtual: preparar la biblioteca, instalar y manejar la app
-# solo con botones. Uso: capturas.sh uso | aspecto
+# solo con botones. Uso: capturas.sh uso | aspecto | revision
 PARTE=$1
 P=com.bisel.launcher.pruebas
 S=capturas; mkdir -p $S; : > $S/comprobaciones-$1.txt
@@ -49,7 +49,8 @@ for p in org.ppsspp.ppsspp; do adb shell appops set --uid $p MANAGE_EXTERNAL_STO
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c; adb logcat -G 16M
 
-abre_ajuste() { veces 7 $B; sleep .4; tecla $L1; veces "$1" $ABAJO; tecla $A; }
+# Cada sección recuerda dónde se dejó: se sube antes de contar.
+abre_ajuste() { veces 7 $B; sleep .4; tecla $L1; veces 15 $ARRIBA; [ "$1" = 0 ] || veces "$1" $ABAJO; tecla $A; }
 fallos() { adb logcat -b crash -d | head -120 > "$S/fallos-$PARTE-$1.txt"; }
 # Salta la configuración inicial con el permiso ya dado
 sin_asistente() {
