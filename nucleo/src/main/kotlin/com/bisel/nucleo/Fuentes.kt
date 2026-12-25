@@ -26,6 +26,9 @@ interface Fuente {
     /** Lo mismo para una consola. */
     fun imagenesConsola(consola: Consola, arte: Arte): List<Hallazgo> = emptyList()
 
+    /** Solo tiene texto: no se le piden imágenes. */
+    val soloDatos: Boolean get() = false
+
     /** Dirección del manual en PDF, si lo tiene. */
     fun manual(consulta: Consulta): String? = null
 
@@ -104,7 +107,7 @@ class Igdb(private val cliente: String, private val secreto: String) : Fuente {
         val texto = consulta.titulo.replace("\\", " ").replace("\"", " ")
         return pedir(
             "games", "search \"$texto\"; fields name,summary,first_release_date,total_rating,cover.image_id,screenshots.image_id,artworks.image_id,genres.name," +
-                "involved_companies.developer,involved_companies.company.name;$filtro limit 12;"
+                "involved_companies.developer,involved_companies.publisher,involved_companies.company.name,franchises.name,collections.name,game_modes.slug;$filtro limit 12;"
         )
     }
 
@@ -122,7 +125,11 @@ class Igdb(private val cliente: String, private val secreto: String) : Fuente {
         return Datos(
             titulo = g.texto("name"), portada = imagen("cover", "t_cover_big_2x"), fondo = imagen("artworks", "t_1080p") ?: imagen("screenshots", "t_1080p"),
             resumen = g.texto("summary"), ano = g.largo("first_release_date")?.let { Romm.ano(it) }, generos = g.en("genres").lista.mapNotNull { it.texto("name") }.take(3),
-            empresa = g.en("involved_companies").lista.firstOrNull { it.si("developer") }.en("company").texto("name"), nota = g.decimal("total_rating")?.toInt(), fuente = id
+            empresa = g.en("involved_companies").lista.firstOrNull { it.si("developer") }.en("company").texto("name"), nota = g.decimal("total_rating")?.toInt(), fuente = id,
+            editora = g.en("involved_companies").lista.firstOrNull { it.si("publisher") }.en("company").texto("name"),
+            saga = (g.en("franchises").lista + g.en("collections").lista).firstNotNullOfOrNull { it.texto("name") },
+            jugadores = g.en("game_modes").lista.mapNotNull { it.texto("slug") }.let { m -> if (m.isEmpty()) null else if (m.any { it != "single-player" }) "1 o más" else "1" },
+            salida = g.largo("first_release_date")?.let { Romm.dia(it) }
         )
     }
 
@@ -156,7 +163,7 @@ class Igdb(private val cliente: String, private val secreto: String) : Fuente {
 class ScreenScraper(private val desarrollador: String, private val claveDesarrollador: String, private val usuario: String, private val clave: String) : Fuente {
     override val id = "screenscraper"
     override val nombre = "ScreenScraper"
-    private val regiones = listOf("sp", "eu", "wor", "ss", "us", "jp")
+    private val regiones get() = Gustos.screenscraper
 
     private fun pedir(ruta: String, vararg datos: Pair<String, Any?>): JsonElement? {
         val r = Red.pedir(
@@ -180,12 +187,18 @@ class ScreenScraper(private val desarrollador: String, private val claveDesarrol
         val sinopsis = j.en("synopsis").lista
         return Datos(
             titulo = porRegion(j.en("noms").lista, "text"), portada = medio("box-2D"), fondo = medio("fanart", "ss"),
-            resumen = (sinopsis.firstOrNull { it.texto("langue") == "es" } ?: sinopsis.firstOrNull { it.texto("langue") == "en" }).texto("text"),
+            resumen = enIdioma(sinopsis),
             ano = porRegion(j.en("dates").lista, "text")?.take(4)?.toIntOrNull(), empresa = j.en("developpeur").texto("text"),
-            generos = j.en("genres").lista.mapNotNull { g -> g.en("noms").lista.let { n -> (n.firstOrNull { it.texto("langue") == "es" } ?: n.firstOrNull()).texto("text") } }.take(3),
-            nota = j.en("note").texto("text")?.toDoubleOrNull()?.let { (it * 5).toInt() }, fuente = id, logo = medio("wheel-hd", "wheel")
+            generos = j.en("genres").lista.mapNotNull { g -> enIdioma(g.en("noms").lista) }.take(3),
+            nota = j.en("note").texto("text")?.toDoubleOrNull()?.let { (it * 5).toInt() }, fuente = id, logo = medio("wheel-hd", "wheel"),
+            editora = j.en("editeur").texto("text"), jugadores = j.en("joueurs").texto("text")?.takeIf { it.any(Char::isDigit) },
+            saga = j.en("familles").lista.firstNotNullOfOrNull { enIdioma(it.en("noms").lista) },
+            edad = Romm.edad(j.en("classifications").lista.mapNotNull { c -> c.texto("text")?.let { "${c.texto("type") ?: ""} $it".trim() } }),
+            salida = porRegion(j.en("dates").lista, "text")?.takeIf { it.length == 10 }
         )
     }
+
+    private fun enIdioma(l: List<JsonElement>): String? = (l.firstOrNull { it.texto("langue") == Gustos.idioma.codigo } ?: l.firstOrNull { it.texto("langue") == "en" } ?: l.firstOrNull()).texto("text")
 
     private val tipos = mapOf(
         Arte.PORTADA to listOf("box-2D", "box-3D", "support-2D", "mixrbv2", "mixrbv1"), Arte.FONDO to listOf("fanart", "ss", "sstitle"),
@@ -260,17 +273,16 @@ class Libretro(private val lista: (String, () -> List<String>) -> List<String> =
 
     private fun url(sistema: String, tipo: String, nombre: String) = direccion(sistema, tipo, nombre)
 
-    /** Primero el archivo exacto; si no, el título, con preferencia por la edición española o europea. */
+    /** Todas las ediciones del título, primero la de la región preferida y, a igualdad, la que se llama como el archivo. */
     internal fun elegir(consulta: Consulta, nombres: List<String>): List<String> {
         val exacto = consulta.archivo.replace(Regex("""[&*/:`<>?\\|"]"""), "_")
-        nombres.firstOrNull { it.substringBeforeLast('.') == exacto }?.let { return listOf(it) }
         val titulos = nombres.groupBy { Escaner.titulo(it.substringBeforeLast('.')) }
-        val mejor = Buscar.mejor(consulta.titulo, titulos.keys.toList(), .8) { it } ?: return emptyList()
+        val suyo = nombres.firstOrNull { it.substringBeforeLast('.') == exacto }
+        val mejor = suyo?.let { Escaner.titulo(it.substringBeforeLast('.')) } ?: Buscar.mejor(consulta.titulo, titulos.keys.toList(), .8) { it } ?: return emptyList()
         // A igual región, el nombre más corto es la edición normal; los largos son promociones y variantes.
         return titulos.getValue(mejor).sortedWith(compareBy({ n ->
-            val region = listOf("spain", "europe", "world", "usa", "japan").indexOfFirst { it in n.lowercase() }
-            (if (region < 0) 9 else region) + (if (Regex("beta|demo|proto|sample", RegexOption.IGNORE_CASE).containsMatchIn(n)) 20 else 0)
-        }, { it.length }))
+            Gustos.puesto(n) + (if (Regex("beta|demo|proto|sample", RegexOption.IGNORE_CASE).containsMatchIn(n)) 50 else 0)
+        }, { if (it == suyo) 0 else 1 }, { it.length }))
     }
 
     override fun datos(consulta: Consulta): Datos? = opciones(consulta).firstOrNull()
@@ -306,6 +318,8 @@ object Steam : Fuente {
     override val nombre = "Steam"
     private const val IMAGENES = "https://shared.steamstatic.com/store_item_assets/steam/apps"
 
+    private val steam = mapOf(Idioma.ESPANOL to "spanish", Idioma.INGLES to "english", Idioma.FRANCES to "french", Idioma.ALEMAN to "german", Idioma.ITALIANO to "italian", Idioma.PORTUGUES to "portuguese")
+
     data class Encontrado(val app: Int, val titulo: String)
 
     fun buscar(titulo: String): List<Encontrado> = Red.exigir("https://store.steampowered.com/api/storesearch/?" + Red.consulta("term" to titulo, "l" to "spanish", "cc" to "ES"))
@@ -317,10 +331,11 @@ object Steam : Fuente {
 
     fun ficha(app: Int): Datos {
         val base = Datos(portada = portada(app), fondo = fondo(app), fuente = id, logo = logo(app))
-        val d = runCatching { Red.exigir("https://store.steampowered.com/api/appdetails?appids=$app&l=spanish").json.en(app.toString()).en("data") }.getOrNull() ?: return base
+        val d = runCatching { Red.exigir("https://store.steampowered.com/api/appdetails?appids=$app&l=${steam[Gustos.idioma]}").json.en(app.toString()).en("data") }.getOrNull() ?: return base
         return base.copy(
             titulo = d.texto("name"), resumen = d.texto("short_description")?.let(::sinHtml), generos = d.en("genres").lista.mapNotNull { it.texto("description") }.take(3),
-            empresa = d.textos("developers").firstOrNull(), nota = d.en("metacritic").entero("score"), ano = d.en("release_date").texto("date")?.let { Regex("""\d{4}""").find(it)?.value?.toInt() }
+            empresa = d.textos("developers").firstOrNull(), editora = d.textos("publishers").firstOrNull(), nota = d.en("metacritic").entero("score"),
+            edad = d.entero("required_age")?.takeIf { it > 0 }?.let { "$it años" }, jugadores = d.en("categories").lista.mapNotNull { it.entero("id") }.let { c -> if (c.isEmpty()) null else if (c.any { it in listOf(1, 9, 24, 27, 36, 38, 39) }) "1 o más" else "1" }, ano = d.en("release_date").texto("date")?.let { Regex("""\d{4}""").find(it)?.value?.toInt() }
         )
     }
 

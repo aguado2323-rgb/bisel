@@ -35,14 +35,35 @@ data class Datos(
     /** Minutos que se tarda en acabar la historia. */
     val dura: Int? = null,
     /** Dirección del manual en PDF. */
-    val manual: String? = null
+    val manual: String? = null,
+    val editora: String? = null,
+    /** Como se diga: "1", "1-4". */
+    val jugadores: String? = null,
+    val saga: String? = null,
+    /** Clasificación por edades: "PEGI 12". */
+    val edad: String? = null,
+    /** Fecha de salida, aaaa-mm-dd. */
+    val salida: String? = null,
+    /** De quién es el texto de la descripción, cuando hay que decirlo. */
+    val credito: String? = null
 ) {
     /** Completa lo que falta aquí con lo que traiga [otros]. */
-    fun con(otros: Datos?): Datos = if (otros == null) this else Datos(
-        titulo ?: otros.titulo, portada ?: otros.portada, fondo ?: otros.fondo, resumen ?: otros.resumen, ano ?: otros.ano,
-        generos.ifEmpty { otros.generos }, empresa ?: otros.empresa, nota ?: otros.nota, logros ?: otros.logros, fuente ?: otros.fuente,
-        logo ?: otros.logo, icono ?: otros.icono, dura ?: otros.dura, manual ?: otros.manual
-    )
+    fun con(otros: Datos?): Datos = if (otros == null) this else {
+        // La descripción, mejor en el idioma elegido aunque venga de un sitio que va detrás.
+        val texto = if (resumen == null || (otros.resumen != null && Idioma.de(resumen) != Gustos.idioma && Idioma.de(otros.resumen) == Gustos.idioma)) otros else this
+        Datos(
+            titulo ?: otros.titulo, portada ?: otros.portada, fondo ?: otros.fondo, texto.resumen, ano ?: otros.ano,
+            generos.ifEmpty { otros.generos }, empresa ?: otros.empresa, nota ?: otros.nota, logros ?: otros.logros, fuente ?: otros.fuente,
+            logo ?: otros.logo, icono ?: otros.icono, dura ?: otros.dura, manual ?: otros.manual,
+            editora ?: otros.editora, jugadores ?: otros.jugadores, saga ?: otros.saga, edad ?: otros.edad, salida ?: otros.salida, texto.credito
+        )
+    }
+
+    /** Solo lo escrito, sin imágenes. */
+    val soloTexto: Datos get() = copy(portada = null, fondo = null, logo = null, icono = null)
+
+    /** Hay descripción y está en el idioma elegido, o no se sabe en cuál está. */
+    val bienDescrito: Boolean get() = resumen != null && Idioma.de(resumen).let { it == null || it == Gustos.idioma }
 
     fun de(arte: Arte): String? = when (arte) { Arte.PORTADA -> portada; Arte.FONDO -> fondo; Arte.LOGO -> logo; Arte.ICONO -> icono }
 
@@ -130,6 +151,11 @@ class Romm(val cuenta: CuentaRomm) {
                 ano = fecha?.let { ano(it) },
                 generos = m.textos("genres").ifEmpty { o.textos("genres") }.take(3),
                 empresa = (m.textos("developers") + m.textos("companies")).firstOrNull(),
+                editora = m.textos("publishers").firstOrNull(),
+                jugadores = m.texto("player_count")?.takeIf { it.isNotBlank() && it != "0" },
+                saga = (m.textos("franchises") + m.textos("collections")).firstOrNull(),
+                edad = edad(m.textos("age_ratings")),
+                salida = fecha?.let { dia(it) },
                 nota = m.decimal("average_rating")?.toInt()?.takeIf { it in 1..100 },
                 logros = o.entero("ra_id"),
                 fuente = "romm",
@@ -380,6 +406,11 @@ class Romm(val cuenta: CuentaRomm) {
             runCatching { OffsetDateTime.parse(t).toInstant().toEpochMilli() }.getOrNull()
                 ?: runCatching { java.time.LocalDateTime.parse(t.replace(' ', 'T')).toInstant(java.time.ZoneOffset.UTC).toEpochMilli() }.getOrNull()
         } ?: 0
+
+        /** Entre varias clasificaciones, la europea; un número suelto es la suya. */
+        internal fun edad(l: List<String>): String? = (l.firstOrNull { it.contains("PEGI", true) } ?: l.firstOrNull())?.trim()?.takeIf { it.isNotEmpty() }?.let { if (it.all(Char::isDigit)) "PEGI $it" else it.replace(':', ' ') }
+
+        internal fun dia(marca: Long): String? = ano(marca)?.let { java.time.Instant.ofEpochMilli(if (kotlin.math.abs(marca) < 100_000_000_000L) marca * 1000 else marca).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString() }
 
         /** RomM usa milisegundos; IGDB, segundos. */
         internal fun ano(marca: Long): Int? = java.time.Instant.ofEpochMilli(if (kotlin.math.abs(marca) < 100_000_000_000L) marca * 1000 else marca)

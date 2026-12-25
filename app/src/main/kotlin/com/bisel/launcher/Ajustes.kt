@@ -13,7 +13,9 @@ import com.bisel.nucleo.Dibujo
 import com.bisel.nucleo.Destino
 import com.bisel.nucleo.Diario
 import com.bisel.nucleo.Equipo
+import com.bisel.nucleo.Idioma
 import com.bisel.nucleo.Origen
+import com.bisel.nucleo.Region
 import java.io.File
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -98,6 +100,21 @@ enum class Ritmo(val nombre: String, val milis: Int) { LENTO("Lentas", 420), NOR
 enum class Lugar(val nombre: String) { TODAS("Las dos"), ARRIBA("Solo arriba"), ABAJO("Solo abajo") }
 
 enum class Bienvenida(val nombre: String) { SONIDO("Con sonido"), SILENCIO("Sin sonido"), NO("No") }
+
+/** Lo que se puede enseñar de un juego en su ficha. */
+enum class DatoFicha(val nombre: String, val corto: String) {
+    DESCRIPCION("Descripción", ""), JUGADO("Tiempo jugado", "Jugado"), ULTIMA("Última vez que jugaste", "Última vez"), DURA("Cuánto dura", "Dura"), LOGROS("Logros", "Logros"), PARTIDA("Estado de la partida", "Partida"),
+    ANO("Año o fecha de salida", "Salió"), ESTUDIO("Estudio", "Estudio"), EDITORA("Editora", "Editora"), GENERO("Género", "Género"), JUGADORES("Jugadores", "Jugadores"), NOTA("Valoración", "Nota"), EDAD("Edad recomendada", "Edad"), SAGA("Saga", "Saga"),
+    REGION("Región del archivo", "Región"), EMULADOR("Emulador", "Emulador"), TAMANO("Tamaño del archivo", "Ocupa");
+
+    companion object { val normales = setOf(DESCRIPCION, JUGADO, ULTIMA, DURA, LOGROS, PARTIDA, ANO, ESTUDIO, GENERO, JUGADORES, NOTA) }
+}
+
+/** De qué avisa la mosca. */
+enum class Cosa(val nombre: String, val lema: String) {
+    DATOS("Imágenes y datos", "Cuántos juegos lleva y cuántos le faltan."), DESCARGAS("Descargas", "Lo que baja de RomM o de la red, con su barra."),
+    APPS("Emuladores y apps", "Lo que se está instalando y cuántas versiones nuevas hay."), CATALOGO("Catálogo de RomM", "Mientras lee tu servidor.")
+}
 
 @Serializable
 data class Registro(
@@ -269,7 +286,17 @@ data class Ajustes(
     /** Por dónde va cada manual o guía, por ruta. */
     val lecturas: Map<String, Lectura> = emptyMap(),
     // Carátulas y datos
-    val fuentes: List<String> = listOf("romm", "steamgriddb", "screenscraper", "igdb", "libretro"),
+    val fuentes: List<String> = listOf("romm", "steamgriddb", "screenscraper", "igdb", "libretro", "wikipedia", "libretrodb"),
+    /** De más a menos preferida: carátulas, fechas y nombres de esa edición. */
+    val regiones: List<Region> = Region.entries,
+    /** En qué idioma se quieren las descripciones. Si no la hay, en inglés. */
+    val idioma: Idioma = Idioma.ESPANOL,
+    /** Buscar también la descripción y los datos, no solo las imágenes. */
+    val buscarTexto: Boolean = true,
+    /** Lo que enseña la ficha de un juego. */
+    val datosFicha: Set<DatoFicha> = DatoFicha.normales,
+    /** Renglones de la descripción en la ficha. */
+    val lineasResumen: Int = 3,
     val fuentesApagadas: Set<String> = emptySet(),
     val caratulasSolas: Boolean = true,
     // RomM y partidas
@@ -285,9 +312,16 @@ data class Ajustes(
     val fijadas: Set<String> = emptySet(),
     val instaladas: Map<String, String> = emptyMap(),
     val importadas: Map<String, OrigenGuardado> = emptyMap(),
+    /** Si la lista de apps viene de una dirección, se vuelve a leer al buscar novedades. */
+    val listaUrl: String = "",
+    // La mosca: el aviso pequeño que dice qué está haciendo Bisel
+    val mosca: Boolean = true,
+    val moscaCosas: Set<Cosa> = Cosa.entries.toSet(),
     // Mientras se juega
     val encima: Encima = Encima.NO,
-    val encimaDatos: Set<Dato> = setOf(Dato.FPS, Dato.GRADOS, Dato.VATIOS, Dato.BATERIA),
+    val encimaDatos: Set<Dato> = Conjunto.NORMAL.datos,
+    /** Dibujar también el tiempo de cada fotograma. */
+    val encimaGrafica: Boolean = false,
     val encimaRincon: Rincon = Rincon.ARRIBA_IZQUIERDA,
     val encimaTamano: Int = 100,
     val encimaPlaca: Int = 55,
@@ -349,7 +383,10 @@ data class Ajustes(
         fun leer(texto: String): Ajustes = runCatching { json.decodeFromString<Ajustes>(texto) }.getOrElse {
             val todo = json.parseToJsonElement(texto).jsonObject
             json.decodeFromJsonElement<Ajustes>(JsonObject(todo.filter { (k, v) -> runCatching { json.decodeFromJsonElement<Ajustes>(JsonObject(mapOf(k to v))) }.isSuccess }))
-        }.let { a -> a.copy(partidas = a.partidas.filterValues { it.codigo.isNotEmpty() }) }
+        }.let { a ->
+            // Las fuentes y regiones que no existían cuando se guardó van al final.
+            a.copy(partidas = a.partidas.filterValues { it.codigo.isNotEmpty() }, fuentes = a.fuentes + (Ajustes().fuentes - a.fuentes.toSet()), regiones = a.regiones + (Region.entries - a.regiones.toSet()))
+        }
     }
 
     fun texto(): String = json.encodeToString(this)

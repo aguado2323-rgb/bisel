@@ -1,7 +1,10 @@
 package com.bisel.nucleo
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /** De dónde sale cada app. Los mismos datos que usa Obtainium. */
 data class Origen(
@@ -16,7 +19,8 @@ data class Origen(
     /** Cómo se llama la app, para enseñarla antes de instalarla. */
     val nombre: String? = null
 ) {
-    enum class Tipo { GITHUB, RELEASE_JSON, WEB, OBTAINIUM }
+    /** OBTAINIUM es lo que Bisel no sabe leer: tiendas que no dejan bajar sin su app o sin pasar por anuncios. */
+    enum class Tipo { GITHUB, RELEASE_JSON, WEB, OBTAINIUM, FDROID, GITLAB, APK }
 }
 
 data class Paquete(val nombre: String, val url: String, val tamano: Long, val fecha: Long = 0)
@@ -41,6 +45,15 @@ object Actualizar {
         Origen.Tipo.GITHUB -> elegir(o, publicaciones(api(o.url).let { Red.exigir(it, cabeceras = cabeceras(it)) }.json), minimoDias, ahora)
         Origen.Tipo.RELEASE_JSON -> Red.exigir(o.url).json.let { r -> elegir(o.copy(preliminares = true), listOf(r), minimoDias, ahora) }
         Origen.Tipo.WEB -> enWeb(o, Red.exigir(o.url).texto)
+        Origen.Tipo.FDROID -> enFdroid(o.url).let { (api, repo) -> leerFdroid(Red.exigir(api).json, repo) }
+        Origen.Tipo.GITLAB -> elegir(o, deGitlab(Red.exigir(gitlab(o.url)).json), minimoDias, ahora)
+        Origen.Tipo.APK -> Red.pedir(o.url, "HEAD").let { r ->
+            if (!r.correcta) throw FalloRed(Red.explicar(r.codigo), r.codigo)
+            val fecha = r.cabecera("last-modified")?.let { runCatching { java.time.ZonedDateTime.parse(it, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() }.getOrNull() } ?: 0
+            val nombre = o.url.substringBefore('?').substringAfterLast('/')
+            val version = Regex("""\d+(?:[._]\d+)+""").find(nombre)?.value?.replace('_', '.') ?: java.time.Instant.ofEpochMilli(fecha).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
+            Publicacion(version, version, fecha, false, Paquete(nombre, o.url, r.cabecera("content-length")?.toLongOrNull() ?: 0, fecha))
+        }
         Origen.Tipo.OBTAINIUM -> null
     }
 
@@ -79,10 +92,38 @@ object Actualizar {
 
     internal fun enWeb(o: Origen, html: String): Publicacion? {
         val filtro = Regex(o.filtroApk ?: """\.apk$""")
-        val enlace = Regex("""href="([^"]+)"""").findAll(html).map { it.groupValues[1] }.firstOrNull { filtro.containsMatchIn(it) } ?: return null
-        val url = java.net.URI(o.url).resolve(enlace).toString()
-        val version = Regex("""\d+(?:[._]\d+)+""").find(enlace)?.value?.replace('_', '.') ?: return null
+        val enlaces = Regex("""href=["']([^"']+)["']""").findAll(html).map { it.groupValues[1].replace("&amp;", "&") }.filter { filtro.containsMatchIn(it) }.toList()
+        fun version(e: String) = o.version?.let { Regex(it).find(e)?.let { m -> m.groupValues.getOrElse(1) { m.value } } } ?: Regex("""\d+(?:[._]\d+)+""").find(e.substringBefore('?'))?.value?.replace('_', '.')
+        // La página puede listar también las anteriores, en cualquier orden.
+        val enlace = enlaces.filter { version(it) != null }.maxWithOrNull { a, b -> compararListas(partes(version(a)!!), partes(version(b)!!)) } ?: return null
+        val url = java.net.URI(o.url).resolve(enlace.replace(" ", "%20")).toString()
+        val version = version(enlace)!!
         return Publicacion(version, version, 0, false, Paquete(url.substringAfterLast('/'), url, 0))
+    }
+
+    /** De la página de una app en F-Droid o IzzyOnDroid, dónde preguntar por ella y de dónde se baja. */
+    internal fun enFdroid(url: String): Pair<String, String> {
+        val u = java.net.URI(url)
+        val id = u.path.trim('/').split('/').last { '.' in it }
+        return if (u.host.contains("izzysoft")) "https://apt.izzysoft.de/fdroid/api/v1/packages/$id" to "https://apt.izzysoft.de/fdroid/repo/" else "https://f-droid.org/api/v1/packages/$id" to "https://f-droid.org/repo/"
+    }
+
+    internal fun leerFdroid(r: JsonElement, repo: String): Publicacion? {
+        val id = r.texto("packageName") ?: return null
+        val versiones = r.en("packages").lista
+        val v = versiones.firstOrNull { it.largo("versionCode") == r.largo("suggestedVersionCode") } ?: versiones.maxByOrNull { it.largo("versionCode") ?: 0 } ?: return null
+        val nombre = v.texto("versionName") ?: return null
+        return Publicacion(nombre, nombre, 0, false, Paquete("${id}_${v.largo("versionCode")}.apk", "$repo${id}_${v.largo("versionCode")}.apk", 0))
+    }
+
+    internal fun gitlab(url: String): String { val u = java.net.URI(url); return "${u.scheme}://${u.host}/api/v4/projects/${Red.codificar(u.path.trim('/').substringBefore("/-/"))}/releases" }
+
+    /** Las publicaciones de GitLab, contadas como las de GitHub. */
+    private fun deGitlab(j: JsonElement): List<JsonElement> = j.lista.map { r ->
+        buildJsonObject {
+            put("tag_name", r.texto("tag_name") ?: ""); put("name", r.texto("name") ?: ""); put("published_at", r.texto("released_at") ?: ""); put("prerelease", r.si("upcoming_release"))
+            put("assets", JsonArray(r.en("assets").en("links").lista.map { l -> buildJsonObject { val u = l.texto("direct_asset_url") ?: l.texto("url") ?: ""; put("name", (l.texto("name") ?: "").let { n -> if (n.endsWith(".apk")) n else u.substringAfterLast('/') }); put("browser_download_url", u) } }))
+        }
     }
 
     /**
@@ -135,22 +176,55 @@ object Actualizar {
         return inicio.split('.').mapNotNull { it.toLongOrNull() }
     }
 
-    data class DeObtainium(val paquete: String, val nombre: String, val origen: Origen)
+    data class DeLista(val paquete: String, val nombre: String, val origen: Origen)
 
-    /** Lee la exportación de Obtainium, para no volver a configurar lo que ya sigue el usuario. */
-    fun leerObtainium(texto: String): List<DeObtainium> {
-        val raiz = Json.parseToJsonElement(texto)
-        return raiz.en("apps").lista.ifEmpty { raiz.lista }.mapNotNull { a ->
-            val url = a.texto("url") ?: return@mapNotNull null
+    /**
+     * Lee una lista de apps en JSON. Es el mismo formato que exporta Obtainium: {"apps": [{"id", "url", "name",
+     * "additionalSettings"}]}. De cada una basta con el identificador y la dirección.
+     */
+    fun leerLista(texto: String): List<DeLista> {
+        val raiz = runCatching { Json.parseToJsonElement(texto.trim().removePrefix("\uFEFF")) }.getOrNull()?.takeIf { it is JsonArray || it.objeto != null } ?: throw FalloRed("Eso no es un archivo JSON")
+        val apps = raiz.en("apps").lista.ifEmpty { raiz.lista }
+        return apps.mapNotNull { a ->
+            val url = a.texto("url")?.trim() ?: return@mapNotNull null
             val bruto = a.en("additionalSettings")
             val ajustes = bruto.objeto ?: runCatching { Json.parseToJsonElement(a.texto("additionalSettings") ?: "{}") }.getOrNull()
-            val anfitrion = runCatching { java.net.URI(url).host }.getOrNull() ?: return@mapNotNull null
-            val fuente = a.texto("overrideSource")
-            val tipo = if (anfitrion == "github.com" || fuente == "GitHub" || fuente == "Codeberg" || anfitrion == "codeberg.org") Origen.Tipo.GITHUB else Origen.Tipo.OBTAINIUM
-            DeObtainium(
-                a.texto("id") ?: return@mapNotNull null, ajustes.texto("appName") ?: a.texto("name") ?: a.texto("id")!!,
-                Origen(url, tipo, ajustes.texto("apkFilterRegEx"), ajustes.texto("filterReleaseTitlesByRegEx"), ajustes.si("includePrereleases"))
+            fun regla(k: String) = ajustes.texto(k)?.takeIf { it.isNotBlank() }?.takeIf { r -> runCatching { Regex(r) }.isSuccess }
+            val tipo = tipo(url, a.texto("overrideSource")) ?: return@mapNotNull null
+            val id = a.texto("id")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            DeLista(
+                id, ajustes.texto("appName")?.takeIf { it.isNotBlank() } ?: a.texto("name")?.takeIf { it.isNotBlank() } ?: id,
+                Origen(url, tipo, if (tipo == Origen.Tipo.WEB) regla("customLinkFilterRegex") ?: regla("apkFilterRegEx") else regla("apkFilterRegEx"), regla("filterReleaseTitlesByRegEx"), ajustes.si("includePrereleases"), regla("versionExtractionRegEx"))
             )
+        }.distinctBy { it.paquete }
+    }
+
+    private fun tipo(url: String, fuente: String?): Origen.Tipo? {
+        val sitio = runCatching { java.net.URI(url).host }.getOrNull()?.removePrefix("www.") ?: return null
+        return when {
+            fuente == "GitHub" || sitio == "github.com" || fuente == "Codeberg" || fuente == "Forgejo (Codeberg)" || sitio == "codeberg.org" -> Origen.Tipo.GITHUB
+            fuente == "GitLab" || sitio == "gitlab.com" -> Origen.Tipo.GITLAB
+            sitio == "f-droid.org" && "/packages/" in url || sitio.contains("izzysoft.de") -> Origen.Tipo.FDROID
+            url.substringBefore('?').endsWith(".apk") -> Origen.Tipo.APK
+            fuente == "HTML" -> Origen.Tipo.WEB
+            fuente != null || listOf("apkmirror", "apkpure", "aptoide", "uptodown", "t.me", "farsroid", "tencent", "huawei", "coolapk", "rustore").any { it in sitio } -> Origen.Tipo.OBTAINIUM
+            else -> Origen.Tipo.WEB
         }
     }
+
+    /** La lista en ese mismo formato, para llevarla a otra consola o abrirla con Obtainium. */
+    fun escribirLista(apps: List<DeLista>): String = buildJsonObject {
+        put("apps", JsonArray(apps.map { a ->
+            buildJsonObject {
+                put("id", a.paquete); put("url", a.origen.url); put("name", a.nombre); put("author", runCatching { java.net.URI(a.origen.url).path.trim('/').substringBefore('/') }.getOrDefault(""))
+                val ajustes = buildJsonObject {
+                    put("includePrereleases", a.origen.preliminares); put("appName", a.nombre)
+                    a.origen.filtroApk?.let { put(if (a.origen.tipo == Origen.Tipo.WEB) "customLinkFilterRegex" else "apkFilterRegEx", it) }
+                    a.origen.filtroTitulo?.let { put("filterReleaseTitlesByRegEx", it) }; a.origen.version?.let { put("versionExtractionRegEx", it) }
+                }
+                put("additionalSettings", ajustes.toString())
+                if (a.origen.tipo == Origen.Tipo.WEB) put("overrideSource", "HTML")
+            }
+        }))
+    }.toString()
 }

@@ -43,6 +43,11 @@ private class VistaDatos(contexto: Context, private val estado: Estado) : View(c
     private val placa = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private var filas: List<Pair<String, String>> = emptyList()
+    private var trazo: List<Float> = emptyList()
+    private val linea = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND }
+    private val camino = android.graphics.Path()
+    private val anchoTrazo get() = valor.textSize * 7f
+    private val altoTrazo get() = valor.textSize * 1.9f
 
     fun actualizar() {
         val a = estado.ajustes
@@ -56,11 +61,29 @@ private class VistaDatos(contexto: Context, private val estado: Estado) : View(c
         nombre.setShadowLayer(sombra, 0f, 0f, Color.BLACK)
         placa.color = Color.argb(a.encimaPlaca * 255 / 100, 0, 0, 0)
         val datos = if (a.encima == Encima.FPS) listOf(Dato.FPS) else Dato.entries.filter { it in a.encimaDatos }
-        val nuevas = datos.mapNotNull { d -> estado.medidor.texto(d)?.let { d.corto.ifEmpty { if (enColumna && d == Dato.VATIOS) "GASTO" else "" } to it } }
-        val cambiaTamano = nuevas.map { it.second.length } != filas.map { it.second.length } || nuevas.size != filas.size
+        val nuevas = datos.mapNotNull { d -> estado.medidor.texto(d)?.let { d.corto to it } }
+        trazo = if (a.encimaGrafica && a.encima != Encima.FPS) estado.medidor.trazo else emptyList()
+        val cambiaTamano = nuevas.map { it.second.length } != filas.map { it.second.length } || nuevas.size != filas.size || (trazo.size > 1) != conTrazo
+        conTrazo = trazo.size > 1
         filas = nuevas
         if (cambiaTamano || !isLaidOut) requestLayout()
         invalidate()
+    }
+
+    private var conTrazo = false
+
+    /** Tiempo entre fotogramas: una línea recta va fluida y cada pico es un tirón. La raya fina marca 60 por segundo. */
+    private fun dibujarTrazo(c: Canvas, x: Float, y: Float, w: Float, h: Float) {
+        val techo = maxOf(40f, trazo.max())
+        fun alto(ms: Float) = y + h - (ms / techo * h).coerceIn(0f, h)
+        linea.strokeWidth = u * .8f
+        linea.color = 0x55FFFFFF
+        alto(16.7f).let { c.drawLine(x, it, x + w, it, linea) }
+        camino.rewind()
+        trazo.forEachIndexed { i, ms -> val px = x + w * i / (trazo.size - 1); if (i == 0) camino.moveTo(px, alto(ms)) else camino.lineTo(px, alto(ms)) }
+        linea.strokeWidth = u * 1.6f
+        linea.color = nombre.color
+        c.drawPath(camino, linea)
     }
 
     private val enColumna get() = estado.ajustes.encima == Encima.COLUMNA
@@ -72,8 +95,10 @@ private class VistaDatos(contexto: Context, private val estado: Estado) : View(c
 
     override fun onMeasure(w: Int, h: Int) {
         if (filas.isEmpty()) return setMeasuredDimension(0, 0)
-        val a = if (enColumna) anchoNombre + valor.textSize * .8f + filas.maxOf { valor.measureText(it.second) } else filas.sumOf { ancho(it).toDouble() }.toFloat() + valor.textSize * .95f * (filas.size - 1)
-        setMeasuredDimension(ceil(a + margen * 2).toInt(), ceil(if (enColumna) alto * filas.size + margen * .7f else alto + margen * .35f).toInt())
+        val grafica = trazo.size > 1
+        val a = if (enColumna) maxOf(anchoNombre + valor.textSize * .8f + filas.maxOf { valor.measureText(it.second) }, if (grafica) anchoTrazo else 0f)
+        else filas.sumOf { ancho(it).toDouble() }.toFloat() + valor.textSize * .95f * (filas.size - 1) + if (grafica) anchoTrazo + valor.textSize else 0f
+        setMeasuredDimension(ceil(a + margen * 2).toInt(), ceil(if (enColumna) alto * filas.size + margen * .7f + (if (grafica) altoTrazo + margen * .5f else 0f) else alto + margen * .35f).toInt())
     }
 
     override fun onDraw(c: Canvas) {
@@ -85,6 +110,7 @@ private class VistaDatos(contexto: Context, private val estado: Estado) : View(c
             val y = arriba + alto * i + alto * .72f
             c.drawText(n, margen, y - valor.textSize * .03f, nombre)
             c.drawText(v, width - margen - valor.measureText(v), y, valor)
+            if (conTrazo && i == filas.lastIndex) dibujarTrazo(c, margen, arriba + alto * filas.size + margen * .35f, width - margen * 2, altoTrazo - margen * .35f)
         } else {
             var x = margen
             val y = arriba + alto * .72f
@@ -94,6 +120,7 @@ private class VistaDatos(contexto: Context, private val estado: Estado) : View(c
                 if (f.first.isNotEmpty()) { c.drawText(f.first, x + valor.textSize * .35f, y - valor.textSize * .03f, nombre); x += valor.textSize * .35f + nombre.measureText(f.first) }
                 x += valor.textSize * .95f
             }
+            if (conTrazo) dibujarTrazo(c, x, height * .16f, anchoTrazo, height * .68f)
         }
     }
 }

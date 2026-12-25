@@ -12,8 +12,62 @@ data class Medidas(
     /** Lo que gasta la consola; negativo si está cargando. */
     val vatios: Double? = null,
     val memoria: Double? = null, val memoriaTotal: Double? = null,
-    val bateria: Int? = null
+    val bateria: Int? = null,
+    /** Media del 1 % de fotogramas más lentos del último minuto, en imágenes por segundo: lo que se nota como tirones. */
+    val fpsBajo: Int? = null,
+    /** Milisegundos entre fotogramas. */
+    val milis: Double? = null,
+    val gradosGpu: Int? = null, val gradosBateria: Int? = null,
+    /** Ocupación del procesador, en tanto por ciento. */
+    val cpuUso: Int? = null,
+    /** Memoria que ocupa el juego, en gigas. */
+    val memoriaJuego: Double? = null,
+    /** Miliamperios que salen de la batería. */
+    val miliamperios: Int? = null,
+    /** Lo que se recibe por la red, en bytes por segundo. */
+    val red: Long? = null,
+    /** Cuentas del procesador desde que se encendió: ocupado y total. Para saber el uso hacen falta dos medidas. */
+    val cuentas: Pair<Long, Long>? = null
 )
+
+/**
+ * Fotogramas del último minuto. La consola solo guarda los 127 últimos, así que se van sumando los nuevos
+ * de cada medida; si entre dos medidas se ha perdido alguno, ese hueco no cuenta como un tirón.
+ */
+class Fotogramas(private val ventana: Long = 60_000_000_000L) {
+    private val duran = ArrayDeque<Pair<Long, Long>>()
+    private var ultimo = 0L
+
+    fun olvidar() { duran.clear(); ultimo = 0 }
+
+    fun sumar(tiempos: List<Long>) {
+        if (tiempos.isEmpty()) return
+        val seguido = ultimo > 0 && tiempos.first() <= ultimo
+        // Otro reloj o el juego ha vuelto a empezar.
+        if (tiempos.last() < ultimo) olvidar()
+        var antes = if (seguido) ultimo else tiempos.first()
+        tiempos.filter { it > antes }.forEach { t ->
+            // Más de un segundo sin dibujar es una carga o una pausa, no un tirón.
+            if (t - antes < 1_000_000_000L) duran.addLast(t to t - antes)
+            antes = t
+        }
+        ultimo = tiempos.last()
+        while (duran.isNotEmpty() && duran.first().first < ultimo - ventana) duran.removeFirst()
+    }
+
+    val bajo: Int? get() {
+        if (duran.size < 100) return null
+        val lentos = duran.map { it.second }.sortedDescending().take((duran.size / 100).coerceAtLeast(1))
+        return Math.round(1e9 / lentos.average()).toInt()
+    }
+
+    val milis: Double? get() = recientes.takeIf { it.isNotEmpty() }?.average()?.div(1e6)
+
+    private val recientes get() = duran.filter { it.first > ultimo - 1_000_000_000L }.map { it.second }
+
+    /** Los últimos, en milisegundos, para dibujarlos. */
+    fun trazo(n: Int): List<Float> = duran.takeLast(n).map { it.second / 1e6f }
+}
 
 /**
  * Lectura de sensores. El guion se ejecuta con el servicio de la consola, que puede leer lo que Android
@@ -33,9 +87,11 @@ object Telemetria {
         m=0; for c in /sys/devices/system/cpu/cpu[0-9]*; do n=${'$'}(cat ${'$'}c/cpufreq/cpuinfo_max_freq 2>/dev/null || echo 0); [ "${'$'}n" -ge "${'$'}m" ] && { m=${'$'}n; g=${'$'}c; }; done
         echo "cpumax ${'$'}m"; l cpu ${'$'}g/cpufreq/scaling_cur_freq
         k=/sys/class/kgsl/kgsl-3d0; l gpu ${'$'}k/devfreq/cur_freq; l gpumax ${'$'}k/devfreq/max_freq; l gpuuso ${'$'}k/gpu_busy_percentage
+        echo "procesador ${'$'}(head -n1 /proc/stat | cut -c5-)"
         b=/sys/class/power_supply/battery; l corriente ${'$'}b/current_now; l tension ${'$'}b/voltage_now
         l ventilador /sys/class/gpio5_pwm2/speed
         if [ -n "${'$'}1" ]; then
+          p=${'$'}(pidof "${'$'}1" 2>/dev/null | cut -d' ' -f1); [ -n "${'$'}p" ] && echo "ocupa ${'$'}(grep VmRSS /proc/${'$'}p/status 2>/dev/null)"
           c=${'$'}(dumpsys SurfaceFlinger --list 2>/dev/null | grep -F "${'$'}1" | grep -E 'SurfaceView' | grep -vE 'Background|bbq|Bounds' | tail -n1)
           [ -z "${'$'}c" ] && c=${'$'}(dumpsys SurfaceFlinger --list 2>/dev/null | grep -F "${'$'}1" | grep -F '/' | grep -vE 'Background|ActivityRecord|Bounds|Splash' | tail -n1)
           [ -n "${'$'}c" ] && { echo fotogramas; dumpsys SurfaceFlinger --latency "${'$'}c" 2>/dev/null | tail -n 127; }
@@ -52,22 +108,38 @@ object Telemetria {
             cpuMhz = n("cpu")?.let { (it / 1000).toInt() }, cpuMaximo = n("cpumax")?.let { (it / 1000).toInt() }?.takeIf { it > 0 },
             gpuMhz = n("gpu")?.let { (it / 1_000_000).toInt() }, gpuMaximo = n("gpumax")?.let { (it / 1_000_000).toInt() }, gpuUso = n("gpuuso")?.toInt()?.takeIf { it in 0..100 },
             // En la mayoría de los Qualcomm la corriente es negativa al cargar; en otros, al revés. El signo lo pone quien sabe si está enchufada.
-            vatios = n("tension")?.let { t -> corriente?.let { kotlin.math.abs(it / 1e6 * t / 1e6) } }
+            vatios = n("tension")?.let { t -> corriente?.let { kotlin.math.abs(it / 1e6 * t / 1e6) } },
+            miliamperios = corriente?.let { kotlin.math.abs(it / 1000).toInt() },
+            gradosGpu = zonas(datos).filter { it.first.startsWith("gpu") }.maxOfOrNull { it.second },
+            memoriaJuego = n("ocupa")?.takeIf { it > 0 }?.let { it / 1e6 },
+            cuentas = m["procesador"]?.trim()?.split(Regex("\\s+"))?.mapNotNull { it.toLongOrNull() }?.takeIf { it.size >= 7 }?.take(8)?.let { l -> l.sum() - l[3] - l[4] to l.sum() }
         )
     }
 
+    /** Cuánto ha trabajado el procesador entre dos medidas. */
+    fun uso(antes: Pair<Long, Long>?, ahora: Pair<Long, Long>?): Int? =
+        if (antes == null || ahora == null || ahora.second <= antes.second) null else ((ahora.first - antes.first) * 100 / (ahora.second - antes.second)).toInt().coerceIn(0, 100)
+
+    /** Cuándo se enseñó cada fotograma de los que guarda la consola, en nanosegundos. */
+    fun tiempos(salida: String): List<Long> = salida.lines().let { l -> l.indexOf("fotogramas").let { i -> if (i < 0) emptyList() else l.drop(i + 1) } }.let(::tiempos)
+
+    private fun tiempos(renglones: List<String>): List<Long> =
+        renglones.mapNotNull { it.trim().split(Regex("\\s+")).takeIf { p -> p.size == 3 }?.get(1)?.toLongOrNull() }.filter { it in 1 until Long.MAX_VALUE }.sorted()
+
     /** La más caliente de las del procesador. Las que no tienen sensor devuelven valores absurdos. */
     private fun grados(l: List<String>): Int? {
-        val zonas = l.filter { it.startsWith("zona ") }.mapNotNull { x -> x.split(' ').let { p -> p.getOrNull(2)?.toLongOrNull()?.let { p[1] to if (it > 1000) (it / 1000).toInt() else it.toInt() } } }.filter { it.second in 10..125 }
+        val zonas = zonas(l)
         return (zonas.filter { it.first.startsWith("cpu") }.ifEmpty { zonas }).maxOfOrNull { it.second }
     }
+
+    private fun zonas(l: List<String>) = l.filter { it.startsWith("zona ") }.mapNotNull { x -> x.split(' ').let { p -> p.getOrNull(2)?.toLongOrNull()?.let { p[1] to if (it > 1000) (it / 1000).toInt() else it.toInt() } } }.filter { it.second in 10..125 }
 
     /**
      * Cada renglón son tres tiempos en nanosegundos: cuándo se quiso enseñar, cuándo se enseñó y cuándo
      * estuvo listo. Se cuentan los del último segundo que hay registrado.
      */
     internal fun fps(renglones: List<String>): Int? {
-        val t = renglones.mapNotNull { it.trim().split(Regex("\\s+")).takeIf { p -> p.size == 3 }?.get(1)?.toLongOrNull() }.filter { it in 1 until Long.MAX_VALUE }.sorted()
+        val t = tiempos(renglones)
         if (t.size < 3) return if (renglones.isEmpty()) null else 0
         val ultimos = t.filter { it > t.last() - 1_000_000_000L }
         if (ultimos.size < 2) return ultimos.size

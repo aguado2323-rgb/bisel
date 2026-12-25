@@ -139,13 +139,21 @@ class FasesTest {
     }
 
     @Test
-    fun importaObtainium() {
+    fun listaDeApps() {
         val t = """{"apps":[{"id":"com.armsx2","url":"https://github.com/ARMSX2/ARMSX2","name":"ARMSX2","additionalSettings":"{\"includePrereleases\":true,\"apkFilterRegEx\":\"arm64\"}"},
             {"id":"org.x","url":"https://f-droid.org/packages/org.x","name":"X","additionalSettings":"{}"},{"name":"rota"}]}"""
-        val l = Actualizar.leerObtainium(t)
+        val l = Actualizar.leerLista(t)
         assertEquals(2, l.size)
         assertEquals(Origen("https://github.com/ARMSX2/ARMSX2", Origen.Tipo.GITHUB, "arm64", null, true), l[0].origen)
-        assertEquals(Origen.Tipo.OBTAINIUM, l[1].origen.tipo)
+        assertEquals(Origen.Tipo.FDROID, l[1].origen.tipo)
+        assertEquals("https://f-droid.org/api/v1/packages/org.x" to "https://f-droid.org/repo/", Actualizar.enFdroid(l[1].origen.url))
+        // Lo que se exporta se puede volver a leer igual.
+        assertEquals(l, Actualizar.leerLista(Actualizar.escribirLista(l)))
+        val f = Actualizar.leerFdroid(Json.parseToJsonElement("""{"packageName":"org.x","suggestedVersionCode":12,"packages":[{"versionName":"1.3-beta","versionCode":13},{"versionName":"1.2","versionCode":12}]}"""), "https://f-droid.org/repo/")!!
+        assertEquals("1.2 https://f-droid.org/repo/org.x_12.apk", f.version + " " + f.paquete.url)
+        assertEquals("https://gitlab.com/api/v4/projects/a%2Fb/releases", Actualizar.gitlab("https://gitlab.com/a/b/-/releases"))
+        assertEquals("2.10.1", Actualizar.enWeb(Origen("https://sitio.dev/x/", Origen.Tipo.WEB), "<a href='app-2.9.0.apk'>v</a><a href=\"app-2.10.1.apk\">n</a><a href=\"otra.zip\">z</a>")!!.version)
+        assertTrue(runCatching { Actualizar.leerLista("<html>") }.exceptionOrNull() is FalloRed)
     }
 
     private val reglas = Emuladores.leer(catalogo).associate { it.id to it.partidas }
@@ -420,7 +428,11 @@ class FasesTest {
         assertEquals(4, nombres.size)
         val ps2 = Consolas.porId("ps2")!!
         assertEquals("Final Fantasy X (Europe, Australia).png", l.elegir(Consulta("Final Fantasy X", ps2, "ffx"), nombres).first())
-        assertEquals(listOf("Final Fantasy X (USA).png"), l.elegir(Consulta("Final Fantasy X", ps2, "Final Fantasy X (USA)"), nombres))
+        // Manda la región elegida, aunque el archivo sea de otra.
+        assertEquals("Final Fantasy X (Europe, Australia).png", l.elegir(Consulta("Final Fantasy X", ps2, "Final Fantasy X (USA)"), nombres).first())
+        Gustos.regiones = listOf(Region.USA, Region.EUROPA)
+        assertEquals("Final Fantasy X (USA).png", l.elegir(Consulta("Final Fantasy X", ps2, "ffx"), nombres).first())
+        Gustos.regiones = Region.entries
         assertTrue(l.elegir(Consulta("Otra cosa", ps2, "otra"), nombres).isEmpty())
     }
 
@@ -431,7 +443,7 @@ class FasesTest {
             "medias":[{"type":"ss","region":"us","url":"s"},{"type":"box-2D","region":"us","url":"u"},{"type":"box-2D","region":"eu","url":"e"}],"dates":[{"region":"eu","text":"2004-05-06"}],"note":{"text":"17"},"developpeur":{"text":"Casa"}}"""
         )
         val d = ScreenScraper("", "", "", "").leer(j)!!
-        assertEquals(Datos("Game EU", "e", "s", "Hola", 2004, emptyList(), "Casa", 85, null, "screenscraper"), d)
+        assertEquals(Datos("Game EU", "e", "s", "Hola", 2004, emptyList(), "Casa", 85, null, "screenscraper", salida = "2004-05-06"), d)
     }
 
     @Test
@@ -538,7 +550,7 @@ class FasesTest {
         val salida = "zona cpu-1-7 61000\nzona cpu-0-0 48000\nzona gpuss-0 99000\nzona cpu-roto -274000\ncpumax 3187200\ncpu 2016000\ngpu 680000000\ngpumax 680000000\ngpuuso 47 %\ncorriente -1850000\ntension 3900000\nfotogramas\n16666666\n" +
             (0..80).joinToString("\n") { i -> "${i * 16_666_666L + 5}\t${i * 16_666_666L + 1_000_000}\t${i * 16_666_666L + 9}" } + "\n0\t9223372036854775807\t0\n"
         val m = Telemetria.leer(salida)
-        assertEquals(Medidas(fps = 60, grados = 61, cpuMhz = 2016, cpuMaximo = 3187, gpuMhz = 680, gpuMaximo = 680, gpuUso = 47, vatios = 7.215), m.copy(vatios = m.vatios?.let { Math.round(it * 1000) / 1000.0 }))
+        assertEquals(Medidas(fps = 60, grados = 61, cpuMhz = 2016, cpuMaximo = 3187, gpuMhz = 680, gpuMaximo = 680, gpuUso = 47, vatios = 7.215, gradosGpu = 99, miliamperios = 1850), m.copy(vatios = m.vatios?.let { Math.round(it * 1000) / 1000.0 }))
         assertEquals(30, Telemetria.fps((1..40).map { "0 ${it * 33_333_333L} 0" }))
         assertNull(Telemetria.leer("").fps)
         assertEquals(Medidas(), Telemetria.leer("ruido\n\nzona x"))
@@ -584,5 +596,76 @@ class FasesTest {
         assertEquals(7, d.ultimos(7, hoy).size)
         assertEquals(hoy to 40, d.ultimos(7, hoy).last())
         assertEquals(d, d.con(hoy, "c", 0))
+    }
+
+    @Test
+    fun regionesEIdiomas() {
+        assertEquals(listOf(Region.EUROPA, Region.USA), Region.de("Juego (USA, Europe) (En,Fr).iso"))
+        assertEquals(listOf(Region.ESPANA), Region.de("Juego (Spain) (Disc 1)"))
+        assertTrue(Region.de("Juego [v0]").isEmpty())
+        assertEquals(Idioma.ESPANOL, Idioma.de("Es un videojuego de carreras para la consola que salió en el año 2004 con muchos coches."))
+        assertEquals(Idioma.INGLES, Idioma.de("It is a racing game for the console that was released in 2004 with a lot of cars."))
+        assertNull(Idioma.de("Gran Turismo"))
+        val ingles = Datos(resumen = "It is a racing game for the console that was released in 2004 with a lot of cars.", empresa = "A")
+        val espanol = Datos(resumen = "Es un videojuego de carreras para la consola que salió en el año 2004 con muchos coches.", empresa = "B", credito = "W")
+        assertEquals("A W", ingles.con(espanol).let { it.empresa + " " + it.credito })
+        assertEquals(espanol.resumen, espanol.con(ingles).resumen)
+        assertTrue(!ingles.bienDescrito && espanol.bienDescrito)
+    }
+
+    @Test
+    fun wikipediaYWikidata() {
+        val respuestas = mapOf(
+            "https://es.wikipedia.org" to """{"query":{"pages":[
+                {"index":1,"title":"Gran Turismo (serie)","description":"serie de videojuegos","extract":"Gran Turismo es una serie de videojuegos de carreras desarrollada por Polyphony Digital y publicada por Sony.","pageprops":{"wikibase_item":"Q1"}},
+                {"index":3,"title":"Gran Turismo 3: A-Spec","description":"videojuego de 2001","extract":"Gran Turismo 3 es un videojuego de carreras para PlayStation 2 que se vendió mucho.","pageprops":{"wikibase_item":"Q3"}},
+                {"index":2,"title":"Gran Turismo 4","description":"videojuego de 2004","extract":"Gran Turismo 4 (グランツーリスモ4 Guran Tsūrisumo Fō?) es un videojuego de carreras para la consola PlayStation 2.\nTiene más de setecientos coches.","pageprops":{"wikibase_item":"Q4"}}]}}""",
+            "ids=Q4&props=claims" to """{"entities":{"Q4":{"claims":{"P178":[{"mainsnak":{"datavalue":{"value":{"id":"Q10"}}}}],"P136":[{"mainsnak":{"datavalue":{"value":{"id":"Q11"}}}}],"P1873":[{"mainsnak":{"datavalue":{"value":{"amount":"+6"}}}}],
+                "P577":[{"mainsnak":{"datavalue":{"value":{"time":"+2004-12-28T00:00:00Z","precision":11}}},"qualifiers":{"P291":[{"datavalue":{"value":{"id":"Q17"}}}]}},{"mainsnak":{"datavalue":{"value":{"time":"+2005-03-09T00:00:00Z","precision":11}}},"qualifiers":{"P291":[{"datavalue":{"value":{"id":"Q46"}}}]}}]}}}}""",
+            "props=labels" to """{"entities":{"Q10":{"labels":{"en":{"value":"Polyphony Digital"}}},"Q11":{"labels":{"es":{"value":"videojuego de carreras"},"en":{"value":"racing video game"}}}}}"""
+        )
+        val w = Wikipedia { url -> Json.parseToJsonElement(respuestas.entries.firstOrNull { it.key in url }?.value ?: "{}") }
+        val d = w.datos(Consulta("Gran Turismo 4", Consolas.porId("ps2")!!))!!
+        assertEquals("Gran Turismo 4 es un videojuego de carreras para la consola PlayStation 2.\n\nTiene más de setecientos coches.", d.resumen!!)
+        // La fecha es la europea, que va antes que la japonesa.
+        assertEquals("Polyphony Digital|Carreras|1-6|2005-03-09|2005", listOf(d.empresa, d.generos.single(), d.jugadores, d.salida, d.ano).joinToString("|"))
+        assertNull(w.datos(Consulta("Otra cosa sin artículo", Consolas.porId("ps2")!!)))
+    }
+
+    @Test
+    fun fichasDeLibretro() {
+        val f = FichasLibretro { clave, _ ->
+            val l = FichasLibretro()
+            when (clave.substringAfterLast('/')) {
+                "genre" -> l.extraer("game (\n\tcomment \"007 - NightFire (USA, Europe) (En,Fr,De)\"\n\tgenre \"Shooter\"\n\trom ( crc 56C83C16 )\n)")
+                "developer" -> l.extraer("game (\n\tcomment \"007: NightFire (USA, Europe) (En,Fr,De)\"\n\tdeveloper \"JV Games\"\n)")
+                "maxusers" -> l.extraer("game (\n\tcomment \"007 - NightFire (USA)\"\n\tusers 2\n)")
+                else -> emptyList()
+            }
+        }
+        val d = f.datos(Consulta("007 - NightFire", Consolas.porId("gba")!!))!!
+        assertEquals("Shooter|JV Games|1-2", listOf(d.generos.single(), d.empresa, d.jugadores).joinToString("|"))
+        assertEquals("Disparos", Generos.mostrar(d.generos.single()))
+        assertNull(f.datos(Consulta("007 - NightFire", Consolas.porId("ps2")!!)))
+    }
+
+    @Test
+    fun caidasDeFotogramas() {
+        val f = Fotogramas()
+        val paso = 16_666_667L
+        var t = 1_000_000_000L
+        // Diez segundos a 60, medidos cada segundo con solape, y un tirón de 100 ms por segundo.
+        val todos = buildList { repeat(600) { i -> t += if (i % 60 == 59) 100_000_000L else paso; add(t) } }
+        for (i in 60..600 step 60) f.sumar(todos.subList((i - 127).coerceAtLeast(0), i))
+        assertEquals(10, f.bajo!!)
+        assertTrue(f.trazo(60).max() > 99f)
+        // Una pantalla de carga de tres segundos no es un tirón, y un hueco entre medidas tampoco.
+        val g = Fotogramas()
+        val liso = (1..200).map { it * paso }
+        g.sumar(liso); g.sumar((1..200).map { liso.last() + 3_000_000_000L + it * paso })
+        assertEquals(60, g.bajo!!)
+        assertEquals(50, Telemetria.uso(100L to 1_000L, 200L to 1_200L))
+        val m = Telemetria.leer("zona cpu-0 61000\nzona gpuss-0 55000\nprocesador  100 0 50 800 50 0 0 0 0 0\nocupa VmRSS:   2500000 kB")
+        assertEquals("61 55 2.5 (150, 1000)", "${m.grados} ${m.gradosGpu} ${m.memoriaJuego} ${m.cuentas}")
     }
 }

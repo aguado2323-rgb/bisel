@@ -2,6 +2,7 @@ package com.bisel.launcher
 
 import android.content.Context
 import android.os.Environment
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +16,7 @@ import com.bisel.nucleo.CuentaRomm
 import com.bisel.nucleo.Datos
 import com.bisel.nucleo.Escaner
 import com.bisel.nucleo.FalloRed
+import com.bisel.nucleo.FichasLibretro
 import com.bisel.nucleo.Fuente
 import com.bisel.nucleo.Hallazgo
 import com.bisel.nucleo.Igdb
@@ -28,6 +30,7 @@ import com.bisel.nucleo.Romm
 import com.bisel.nucleo.ScreenScraper
 import com.bisel.nucleo.Steam
 import com.bisel.nucleo.SteamGridDb
+import com.bisel.nucleo.Wikipedia
 import java.io.File
 import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
@@ -39,6 +42,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -46,12 +51,13 @@ import kotlinx.serialization.encodeToString
 @Serializable
 private data class FichaGuardada(
     val t: String? = null, val p: String? = null, val f: String? = null, val r: String? = null, val a: Int? = null, val g: List<String> = emptyList(),
-    val e: String? = null, val n: Int? = null, val l: Int? = null, val o: String? = null, val s: String? = null, val i: String? = null, val h: Int? = null, val m: String? = null
+    val e: String? = null, val n: Int? = null, val l: Int? = null, val o: String? = null, val s: String? = null, val i: String? = null, val h: Int? = null, val m: String? = null,
+    val ed: String? = null, val j: String? = null, val sa: String? = null, val x: String? = null, val sl: String? = null, val c: String? = null
 ) {
-    fun datos() = Datos(t, p, f, r, a, g, e, n, l, o, s, i, h, m)
+    fun datos() = Datos(t, p, f, r, a, g, e, n, l, o, s, i, h, m, ed, j, sa, x, sl, c)
 }
 
-private fun Datos.guardada() = FichaGuardada(titulo, portada, fondo, resumen, ano, generos, empresa, nota, logros, fuente, logo, icono, dura, manual)
+private fun Datos.guardada() = FichaGuardada(titulo, portada, fondo, resumen, ano, generos, empresa, nota, logros, fuente, logo, icono, dura, manual, editora, jugadores, saga, edad, salida, credito)
 
 @Serializable
 private data class RommGuardado(
@@ -81,6 +87,22 @@ class Cuentas(private val s: Secretos) {
     }
 }
 
+/** Cómo va una tarea larga. */
+data class Avance(val que: String, val hecho: Int, val total: Int, val detalle: String = "", val empezo: Long = System.currentTimeMillis()) {
+    val parte: Float get() = if (total > 0) hecho.toFloat() / total else 0f
+    val texto: String get() = "$que: $hecho de $total"
+
+    /** Cuánto falta, al ritmo que lleva. */
+    val quedan: String get() {
+        if (hecho < 5 || hecho >= total) return ""
+        val s = (System.currentTimeMillis() - empezo) / hecho * (total - hecho) / 1000
+        return if (s < 60) "menos de un minuto" else if (s < 3600) "${s / 60} min" else "${s / 3600} h ${s % 3600 / 60} min"
+    }
+}
+
+/** Qué se busca: lo de los juegos nuevos, todo lo que falte o todo otra vez. */
+enum class Busqueda { NUEVOS, FALTAN, TODO }
+
 /** Datos de los juegos: catálogo de RomM, fichas y carátulas. Se guarda en disco para funcionar sin red. */
 class Biblioteca(private val contexto: Context, private val ambito: CoroutineScope, val cuentas: Cuentas) {
     private val carpeta = File(contexto.filesDir, "biblioteca").apply { mkdirs() }
@@ -97,14 +119,23 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         private set
     /** Cuándo se buscó cada imagen que no apareció, para no repetir la misma pregunta en cada arranque. */
     private val buscados = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    var actividad by mutableStateOf<String?>(null)
+    private var paso by mutableStateOf<String?>(null)
+
+    /** La búsqueda de imágenes y datos o la lectura del catálogo, con su cuenta. */
+    var avance by mutableStateOf<Avance?>(null)
         private set
 
-    private val libretro = Libretro { clave, leer ->
-        // La lista de cada consola se guarda una semana: son miles de nombres.
+    val actividad: String? get() = avance?.texto ?: paso
+
+    /** La lista de cada consola se guarda una semana: son miles de nombres. */
+    private fun guardada(clave: String, leer: () -> List<String>): List<String> {
         val f = File(contexto.cacheDir, "libretro/" + clave.replace('/', '_'))
-        if (f.isFile && System.currentTimeMillis() - f.lastModified() < 7 * 86_400_000L) f.readLines() else leer().also { f.parentFile?.mkdirs(); f.writeText(it.joinToString("\n")) }
+        return if (f.isFile && System.currentTimeMillis() - f.lastModified() < 7 * 86_400_000L) f.readLines() else leer().also { f.parentFile?.mkdirs(); f.writeText(it.joinToString("\n")) }
     }
+
+    private val libretro = Libretro(::guardada)
+    private val fichasLibretro = FichasLibretro(::guardada)
+    private val wikipedia = Wikipedia()
 
     fun cargar() {
         runCatching { Ajustes.json.decodeFromString<Map<String, FichaGuardada>>(archivoDatos.readText()) }.getOrNull()?.let { m -> fichas.putAll(m.mapValues { it.value.datos() }) }
@@ -162,13 +193,13 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     /** Trae el catálogo entero. Devuelve cuántos juegos hay. */
     suspend fun traerRomm(): Int {
         val servidor = cuentas.romm ?: throw FalloRed("RomM no está conectado")
-        actividad = "Leyendo RomM"
+        paso = "Leyendo RomM"
         try {
             val nuevos = withContext(Dispatchers.IO) {
                 val plataformas = servidor.plataformas().filter { it.juegos > 0 && it.consola != null }
                 plataformas.flatMapIndexed { i, p ->
                     ensureActive()
-                    withContext(Dispatchers.Main) { actividad = "RomM: ${p.nombre} (${i + 1} de ${plataformas.size})" }
+                    withContext(Dispatchers.Main) { avance = Avance("RomM", i + 1, plataformas.size, p.nombre) }
                     servidor.juegos(p)
                 }.also { todos ->
                     escribir(archivoRomm, Ajustes.json.encodeToString(todos.map { RommGuardado(it.id, it.consola, it.archivo, it.titulo, it.tamano, it.varios, it.datos.guardada(), it.carpeta, it.codigo) }))
@@ -177,7 +208,8 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
             romm = nuevos
             return nuevos.size
         } finally {
-            actividad = null
+            paso = null
+            avance = null
         }
     }
 
@@ -203,7 +235,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
 
     /** Fuentes que se pueden usar, en el orden elegido. RomM no aparece aquí: ya viene con el catálogo. */
     fun fuentes(a: Ajustes, consola: String): List<Fuente> =
-        (if (consola == "pc") listOf<Fuente>(Steam) else emptyList()) + a.fuentes.filter { it !in a.fuentesApagadas }.mapNotNull { if (it == "libretro") libretro else cuentas.fuente(it) }
+        (if (consola == "pc") listOf<Fuente>(Steam) else emptyList()) + a.fuentes.filter { it !in a.fuentesApagadas }.mapNotNull { when (it) { "libretro" -> libretro; "wikipedia" -> wikipedia; "libretrodb" -> fichasLibretro; else -> cuentas.fuente(it) } }
 
     /** Las imágenes que el aspecto elegido va a enseñar. */
     fun artes(a: Ajustes): Set<Arte> = buildSet {
@@ -217,59 +249,106 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         return Consulta(titulo, Consolas.porId(j.consola)!!, archivo, if (archivo.isEmpty()) 0 else File(j.ruta).length(), artes)
     }
 
-    /** Busca lo que le falta a cada juego y guarda las imágenes en la consola. */
-    fun completar(juegos: List<Juego>, a: () -> Ajustes, aMano: Boolean, avisar: (String) -> Unit, alTerminar: () -> Unit = {}) {
+    private class Pendiente(val juego: Juego, val artes: Set<Arte>, val texto: Boolean)
+
+    /** Una imagen puesta a mano lleva la hora en el nombre: esas no se cambian solas. */
+    private fun elegida(ruta: String?, j: Juego) = ruta != null && Regex("""\.\d{9,}\.\w+$""").containsMatchIn(ruta) && File(ruta).name.startsWith(j.nombreArchivo)
+
+    private fun pendientes(juegos: List<Juego>, a: Ajustes, modo: Busqueda): List<Pendiente> {
+        val quiero = artes(a)
+        val hace = System.currentTimeMillis() - 10 * 86_400_000L
+        val primeroRomm = "romm" !in a.fuentesApagadas && a.fuentes.indexOf("romm") <= (a.fuentes.indexOfFirst { it != "romm" && it !in a.fuentesApagadas }.takeIf { it >= 0 } ?: 99)
+        return juegos.filter { it.remoto == null }.mapNotNull { j ->
+            val d = fichas[j.id]
+            if (modo == Busqueda.TODO) return@mapNotNull Pendiente(j, quiero.filterTo(LinkedHashSet()) { !elegida(d?.de(it), j) }, true)
+            val servidor = deRomm(j)?.datos
+            fun toca(que: String) = modo == Busqueda.FALTAN || (buscados["${j.id}|$que"] ?: 0) < hace
+            val faltas = quiero.filterTo(LinkedHashSet()) { arte -> d?.de(arte) == null && Caratulas.local(j, arte) == null && toca(arte.name) }
+            // Con la carátula ya puesta por otro lado y sin nada más que buscar, no hace falta la ficha.
+            if (primeroRomm) faltas.removeAll { servidor?.de(it) != null }
+            // Un juego con carátula y sin fondo se deja como está si no se pide a mano: suele ser cosa de quien la puso.
+            if (modo == Busqueda.NUEVOS && Arte.PORTADA !in faltas && Arte.FONDO in faltas) faltas -= Arte.FONDO
+            val texto = a.buscarTexto && toca(TEXTO) && (d?.con(servidor) ?: servidor)?.bienDescrito != true
+            Pendiente(j, faltas, texto).takeIf { faltas.isNotEmpty() || texto }
+        }
+    }
+
+    /** Busca lo que le falta a cada juego y guarda las imágenes en la consola. Varios a la vez: casi todo es esperar a los sitios. */
+    fun completar(juegos: List<Juego>, a: () -> Ajustes, modo: Busqueda, avisar: (String) -> Unit, alTerminar: () -> Unit = {}) {
         if (trabajo?.isActive == true) return
         trabajo = ambito.launch {
             var nuevas = 0
             val rotas = HashMap<String, String>()
+            val seguidos = HashMap<String, Int>()
             try {
-                val quiero = artes(a())
-                val hace = System.currentTimeMillis() - 10 * 86_400_000L
-                val faltan = withContext(Dispatchers.IO) {
-                    juegos.filter { it.remoto == null }.mapNotNull { j ->
-                        val d = fichas[j.id]
-                        val servidor = deRomm(j)?.datos
-                        val faltas = quiero.filterTo(LinkedHashSet()) { arte -> d?.de(arte) == null && Caratulas.local(j, arte) == null && (aMano || (buscados["${j.id}|${arte.name}"] ?: 0) < hace) }
-                        // Con la carátula ya puesta por otro lado y sin nada más que buscar, no hace falta la ficha.
-                        val primeroRomm = a().fuentes.indexOf("romm") <= (a().fuentes.indexOfFirst { it != "romm" && it !in a().fuentesApagadas }.takeIf { it >= 0 } ?: 99)
-                        if ("romm" !in a().fuentesApagadas && primeroRomm) faltas.removeAll { servidor?.de(it) != null }
-                        // Un juego con carátula y sin fondo se deja como está si no se pide a mano: suele ser cosa de quien la puso.
-                        if (!aMano && Arte.PORTADA !in faltas && Arte.FONDO in faltas) faltas -= Arte.FONDO
-                        (j to faltas).takeIf { faltas.isNotEmpty() }
+                paso = "Mirando qué falta"
+                val faltan = withContext(Dispatchers.IO) { pendientes(juegos, a(), modo) }
+                val que = if (faltan.all { it.artes.isEmpty() }) "Datos" else "Imágenes y datos"
+                val empezo = System.currentTimeMillis()
+                var hechos = 0
+                val turno = Semaphore(3)
+                coroutineScope {
+                    faltan.forEach { p ->
+                        launch {
+                            turno.withPermit {
+                                avance = Avance(que, hechos, faltan.size, p.juego.titulo, empezo)
+                                if (uno(p, a(), modo, rotas, seguidos)) nuevas++
+                                hechos++
+                                avance = Avance(que, hechos, faltan.size, p.juego.titulo, empezo)
+                            }
+                        }
                     }
                 }
-                faltan.forEachIndexed { i, (j, faltas) ->
-                    actividad = "Imágenes: ${i + 1} de ${faltan.size}"
-                    var d: Datos? = null
-                    fun hecho() = faltas.all { d?.de(it) != null } && (Arte.PORTADA !in faltas || d?.resumen != null)
-                    for (f in fuentes(a(), j.consola)) {
-                        if (f.id in rotas) continue
-                        val r = withContext(Dispatchers.IO) { runCatching { f.datos(consulta(j, titulo(j, a()), faltas)) } }
-                        r.onFailure { e -> if (e is CancellationException) throw e; if ((e as? FalloRed)?.codigo in listOf(401, 403, 429)) rotas[f.id] = e.message ?: "" }
-                        d = d?.con(r.getOrNull()) ?: r.getOrNull()
-                        if (hecho()) break
-                    }
-                    if (Arte.LOGO in faltas && d?.logo == null) delServidor(j, Arte.LOGO)?.let { d = (d ?: Datos()).copy(logo = it) }
-                    if (Arte.ICONO in faltas && d?.icono == null) deLogros(j)?.let { d = (d ?: Datos()).copy(icono = it) }
-                    val hallada = d
-                    if (hallada != null) {
-                        // Solo se cambia lo que faltaba: lo elegido a mano no se toca.
-                        val soloNuevo = Arte.entries.fold(hallada) { x, arte -> if (arte in faltas) x else x.poner(arte, null) }
-                        val guardada = withContext(Dispatchers.IO) { guardarImagenes(j, soloNuevo) }
-                        if (Arte.entries.any { guardada.de(it) != null } || !guardada.vacio) { poner(j, fichas[j.id]?.con(guardada) ?: guardada); nuevas++ }
-                    }
-                    faltas.forEach { arte -> if (fichas[j.id]?.de(arte) == null) buscados["${j.id}|${arte.name}"] = System.currentTimeMillis() else buscados.remove("${j.id}|${arte.name}") }
-                }
+                avance = null
                 if (faltan.isNotEmpty()) withContext(Dispatchers.IO) { runCatching { escribir(archivoBuscados, Ajustes.json.encodeToString(buscados.toMap())) } }
                 completarConsolas(juegos.map { it.consola }.distinct(), a())
             } finally {
-                actividad = null
+                avance = null
+                paso = null
             }
             rotas.forEach { (f, m) -> avisar("${nombre(f)}: $m") }
-            if (nuevas > 0) avisar(if (nuevas == 1) "1 juego con imágenes nuevas" else "$nuevas juegos con imágenes nuevas")
+            if (nuevas > 0) avisar(if (nuevas == 1) "1 juego con datos nuevos" else "$nuevas juegos con datos nuevos")
             alTerminar()
         }
+    }
+
+    /** Lo que falta de un juego, preguntando por orden hasta tenerlo todo. Dice si ha encontrado algo. */
+    private suspend fun uno(p: Pendiente, a: Ajustes, modo: Busqueda, rotas: MutableMap<String, String>, seguidos: MutableMap<String, Int>): Boolean {
+        val j = p.juego
+        var d: Datos? = null
+        fun conImagenes() = p.artes.all { d?.de(it) != null }
+        fun conTexto() = !p.texto || d.let { it != null && it.bienDescrito && it.ano != null && it.generos.isNotEmpty() && it.empresa != null }
+        for (f in fuentes(a, j.consola)) {
+            if (f.id in rotas) continue
+            if (conTexto() && (f.soloDatos || conImagenes())) continue
+            if (conImagenes() && f.id in soloImagenes) continue
+            val r = withContext(Dispatchers.IO) { runCatching { f.datos(consulta(j, titulo(j, a), p.artes)) } }
+            r.onSuccess { seguidos.remove(f.id) }.onFailure { e ->
+                if (e is CancellationException) throw e
+                Log.i("Bisel", "${f.nombre}, ${j.titulo}: ${e.message}")
+                val codigo = (e as? FalloRed)?.codigo
+                // Un sitio que no deja pasar o que no contesta no se vuelve a preguntar mil veces.
+                if (codigo in listOf(401, 403, 429)) rotas[f.id] = e.message ?: "" else if (e is java.io.IOException && codigo == null) seguidos.merge(f.id, 1, Int::plus)?.let { if (it >= 5) rotas[f.id] = "no responde" }
+            }
+            d = d?.con(r.getOrNull()) ?: r.getOrNull()
+        }
+        if (Arte.LOGO in p.artes && d?.logo == null) delServidor(j, Arte.LOGO)?.let { d = (d ?: Datos()).copy(logo = it) }
+        if (Arte.ICONO in p.artes && d?.icono == null) deLogros(j)?.let { d = (d ?: Datos()).copy(icono = it) }
+        var algo = false
+        d?.let { hallada ->
+            // Solo se cambia lo que faltaba: lo elegido a mano no se toca.
+            val soloNuevo = Arte.entries.fold(hallada) { x, arte -> if (arte in p.artes) x else x.poner(arte, null) }
+            val lista = withContext(Dispatchers.IO) { guardarImagenes(j, soloNuevo) }
+            if (Arte.entries.any { lista.de(it) != null } || lista.soloTexto != Datos()) {
+                val antes = fichas[j.id]
+                poner(j, if (antes == null) lista else if (modo == Busqueda.TODO) lista.con(antes) else antes.con(lista))
+                algo = true
+            }
+        }
+        val ahora = System.currentTimeMillis()
+        p.artes.forEach { arte -> if (fichas[j.id]?.de(arte) == null) buscados["${j.id}|${arte.name}"] = ahora else buscados.remove("${j.id}|${arte.name}") }
+        if (p.texto) buscados["${j.id}|$TEXTO"] = ahora
+        return algo
     }
 
     private suspend fun delServidor(j: Juego, arte: Arte): String? = deRomm(j)?.let { r -> withContext(Dispatchers.IO) { runCatching { cuentas.romm?.imagenes(r.id, arte)?.firstOrNull()?.url }.getOrNull() } }
@@ -279,7 +358,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         runCatching { (datos(j)?.logros ?: buscarLogros(cuenta, j))?.let { cuenta.imagenes(it, Arte.ICONO).firstOrNull()?.url } }.getOrNull()
     }
 
-    fun parar() { trabajo?.cancel(); actividad = null }
+    fun parar() { trabajo?.cancel(); avance = null; paso = null }
 
     private fun titulo(j: Juego, a: Ajustes) = a.titulos[j.id] ?: j.titulo
 
@@ -298,7 +377,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
                 deRomm(j)?.let { r -> add("RomM" to { servidor.imagenes(r.id, arte).filter { h -> propias.none { it.url == h.url } } }) }
                 if (arte == Arte.PORTADA && cuentas.fuente("steamgriddb") == null) add("" to { servidor.buscarCaratulas(texto) })
             }
-            fuentes(a, j.consola).forEach { f -> add(f.nombre to { f.imagenes(c, arte) }) }
+            fuentes(a, j.consola).filter { !it.soloDatos }.forEach { f -> add(f.nombre to { f.imagenes(c, arte) }) }
             cuentas.logros?.takeIf { arte != Arte.LOGO && RetroLogros.admite(j.consola) }?.let { l -> add("RetroAchievements" to { (datos(j)?.logros ?: buscarLogros(l, j))?.let { l.imagenes(it, arte) }.orEmpty() }) }
         }, alLlegar)
     }
@@ -309,7 +388,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
             add("Libretro" to { libretro.imagenesConsola(c, arte) })
             add("Wikimedia" to { Commons.consola(c, arte) })
             cuentas.romm?.let { s -> add("RomM" to { s.imagenesConsola(c, arte) }) }
-            fuentes(a, "").filter { it.id != "libretro" }.forEach { f -> add(f.nombre to { f.imagenesConsola(c, arte) }) }
+            fuentes(a, "").filter { it.id != "libretro" && !it.soloDatos }.forEach { f -> add(f.nombre to { f.imagenesConsola(c, arte) }) }
         }, alLlegar)
     }
 
@@ -395,7 +474,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         val clases = buildList { if (a.imagenConsolas == ImagenConsola.FOTO) add(Arte.PORTADA); if (a.imagenConsolas == ImagenConsola.LOGO || a.logos) add(Arte.LOGO) }
         val faltan = clases.flatMap { arte -> ids.mapNotNull { Consolas.porId(it) }.filter { Caratulas.autoConsola(it.id, arte) == null && Caratulas.elegidaConsola(it.id, arte) == null }.map { it to arte } }
         if (faltan.isEmpty()) return
-        actividad = "Imágenes de consolas"
+        paso = "Imágenes de consolas"
         withContext(Dispatchers.IO) {
             faltan.forEach { (c, arte) ->
                 ensureActive()
@@ -412,7 +491,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     }
 
     /** Al cambiar el aspecto a uno que enseña consolas, se traen sus imágenes sin esperar a la próxima búsqueda. */
-    fun completarConsolas(juegos: List<Juego>, a: Ajustes) { ambito.launch { if (trabajo?.isActive != true) try { completarConsolas(juegos.map { it.consola }.distinct(), a) } finally { actividad = null } } }
+    fun completarConsolas(juegos: List<Juego>, a: Ajustes) { ambito.launch { if (trabajo?.isActive != true) try { completarConsolas(juegos.map { it.consola }.distinct(), a) } finally { paso = null } } }
 
     private fun extension(url: String) = url.substringBefore('?').substringAfterLast('.').lowercase().takeIf { it in Caratulas.extensiones } ?: "jpg"
 
@@ -493,7 +572,12 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     fun admiteLogros(j: Juego) = cuentas.logros != null && RetroLogros.admite(j.consola) && j.id !in sinLogros
 
     companion object {
-        val nombres = mapOf("romm" to "RomM", "steamgriddb" to "SteamGridDB", "screenscraper" to "ScreenScraper", "igdb" to "IGDB", "libretro" to "Libretro", "steam" to "Steam")
+        private const val TEXTO = "TEXTO"
+
+        /** De estas no sale ninguna descripción. */
+        private val soloImagenes = setOf("steamgriddb", "libretro")
+
+        val nombres = mapOf("romm" to "RomM", "steamgriddb" to "SteamGridDB", "screenscraper" to "ScreenScraper", "igdb" to "IGDB", "libretro" to "Libretro", "steam" to "Steam", "wikipedia" to "Wikipedia", "libretrodb" to "Fichas de Libretro")
 
         /** Carpeta pública de Bisel: sobrevive a una reinstalación. */
         val publica get() = File(Environment.getExternalStorageDirectory(), "Bisel")
