@@ -59,8 +59,8 @@ object Red {
     }
 
     /** Igual que [pedir], pero cualquier respuesta que no sea correcta es un fallo. */
-    fun exigir(url: String, metodo: String = "GET", cabeceras: Map<String, String> = emptyMap(), cuerpo: ByteArray? = null, tipo: String? = null, espera: Int = 20_000): Respuesta {
-        val r = pedir(url, metodo, cabeceras, cuerpo, tipo, espera)
+    fun exigir(url: String, metodo: String = "GET", cabeceras: Map<String, String> = emptyMap(), cuerpo: ByteArray? = null, tipo: String? = null, espera: Int = 20_000, limite: Int = LIMITE): Respuesta {
+        val r = pedir(url, metodo, cabeceras, cuerpo, tipo, espera, limite)
         if (r.codigo in setOf(403, 429) && r.cabecera("x-ratelimit-remaining") == "0") throw FalloRed("Demasiadas consultas en una hora. Prueba más tarde.", 429)
         if (!r.correcta) throw FalloRed(explicar(r.codigo), r.codigo)
         return r

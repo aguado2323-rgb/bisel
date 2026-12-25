@@ -114,6 +114,16 @@ class FasesTest {
         assertFalse(nueva("0.2.2.1", "v0.2.2.1-1"))
         assertTrue(nueva("0.2.2.1", "v0.2.2.1-2", anterior = "v0.2.2.1-1@1000", fecha = 2000))
         assertFalse(nueva("0.2.2.1", "v0.2.2.1-1", anterior = "v0.2.2.1-2@2000", fecha = 1000))
+        // De una web, sin fecha.
+        assertTrue(nueva("2.0.2", "2.0.3", anterior = "2.0.2@0"))
+        assertFalse(nueva("2.0.3", "2.0.3", anterior = "2.0.2@0"))
+        // La actualizó otra app después de publicarse.
+        assertFalse(nueva("1.10", "v1.10", anterior = "v1.9@500", fecha = 900))
+        // El número de dentro no se parece al de fuera.
+        assertTrue(nueva("0.3", "v2.1", anterior = "v2.0@1000", fecha = 2000))
+        assertFalse(nueva("0.3", "v2.0", anterior = "v2.0@1000", fecha = 1000))
+        assertTrue(nueva("abc", "nightly-20261225", anterior = "nightly-20261224@1000", fecha = 2000))
+        assertTrue(nueva("abc", "333d9c782", anterior = "111d9c782@1000", fecha = 2000))
     }
 
     @Test
@@ -267,10 +277,48 @@ class FasesTest {
         val antes = contenido(r)
         assertTrue(runCatching { a.sustituir(r.path, listOf("ULES00001A"), nuevo) }.isFailure, n)
         assertEquals(antes, contenido(r), n)
-        // Un corte con lo viejo apartado: al volver a mirar, regresa a su sitio.
-        File(r, Acceso.VIEJA).mkdirs(); File(r, "ULES00001A").renameTo(File(r, Acceso.VIEJA + "/ULES00001A")); escribir(r, Acceso.NUEVA + "/x", "a medias")
-        a.listar(r.path)
-        assertEquals(antes, contenido(r), n)
+        // Un corte en cada punto posible: al volver a mirar está entera la vieja o entera la nueva, nunca las dos a medias.
+        val lista = Acceso.lista(listOf("ULES00001A"), listOf("ULES00001A/D", "ULES00001A/F", "ULES00001B/G"))
+        val nueva = mapOf("ULES00001A/D" to "nueva", "ULES00001A/F" to "f", "ULES00001B/G" to "g")
+        for (punto in 0..7) {
+            val c = carpeta()
+            escribir(c, "ULES00001A/D", "mia"); escribir(c, "ULES00001A/E", "tambien"); escribir(c, "ULES00002X/D", "ajena")
+            nueva.forEach { (f, t) -> escribir(c, Acceso.NUEVA + "/" + f, t) }
+            fun mueve(de: String, donde: String) = File(c, donde).run { parentFile.mkdirs(); assertTrue(File(c, de).renameTo(this)) }
+            File(c, Acceso.VIEJA).mkdirs()
+            if (punto >= 1) escribir(c, Acceso.VIEJA + "/" + Acceso.LISTA, lista)
+            if (punto >= 2) mueve("ULES00001A", Acceso.VIEJA + "/ULES00001A")
+            if (punto >= 3) mueve(Acceso.NUEVA + "/ULES00001A/D", "ULES00001A/D")
+            if (punto >= 4) mueve(Acceso.NUEVA + "/ULES00001B/G", "ULES00001B/G")
+            if (punto == 5) { mueve(Acceso.NUEVA + "/ULES00001A/F", "ULES00001A/F"); escribir(c, Acceso.VIEJA + "/" + Acceso.LISTO, "") }
+            // Y un corte durante la propia recuperación, con lo viejo ya devuelto.
+            if (punto == 6) escribir(c, Acceso.VIEJA + "/" + Acceso.LIMPIO, "")
+            if (punto == 7) { escribir(c, Acceso.VIEJA + "/" + Acceso.LIMPIO, ""); File(c, "ULES00001A").deleteRecursively(); File(c, "ULES00001B/G").delete(); mueve(Acceso.VIEJA + "/ULES00001A", "ULES00001A") }
+            a.listar(c.path)
+            val espera = if (punto == 5) nueva else mapOf("ULES00001A/D" to "mia", "ULES00001A/E" to "tambien") + if (punto == 6) mapOf("ULES00001B/G" to "g") else emptyMap()
+            assertEquals((espera + ("ULES00002X/D" to "ajena")).toSortedMap().toMap(), contenido(c), "$n $punto")
+        }
+    }
+
+    @Test
+    fun soloCuentanLosPerfilesDeVerdad() {
+        val eden = reglas["eden"]!!
+        val z = "0".repeat(16); val yo = "A".repeat(32); val j = "0100ABCD12340000"
+        val marcas = mapOf("$z/$yo/$j/a" to Marca(1, 1), "cache/$j/$j/a" to Marca(9, 1), "$z/registro/$j/a" to Marca(9, 1))
+        assertEquals(setOf(Unidad("$z/$yo", j)), Partidas.unidades(marcas.keys, eden, j))
+        assertEquals(setOf("$z/$yo/$j/a"), Partidas.colocar(PaquetePartida("eden", j, "", mapOf("perfil/$j/a" to byteArrayOf(1))), eden, marcas, emptySet()).keys)
+        assertTrue(runCatching { Partidas.colocar(PaquetePartida("eden", j, "", mapOf("perfil/$j/a" to byteArrayOf(1))), eden, marcas.filterKeys { "cache" in it }, emptySet()) }.isFailure)
+        assertTrue(Partidas.esInstalacion("PSF CATEGORY MG TITLE".toByteArray()))
+        assertFalse(Partidas.esInstalacion("PSF CATEGORY MS SAVEDATA_PARAMS".toByteArray()))
+        assertTrue(Partidas.esDelNucleo("Mupen64Plus-Next", "mupen64plus_next_gles3") && Partidas.esDelNucleo("saves/Snes9x", "snes9x") && Partidas.esDelNucleo("Genesis Plus GX", "genesis_plus_gx"))
+        assertFalse(Partidas.esDelNucleo("Gambatte", "snes9x") || Partidas.esDelNucleo("", "snes9x") || Partidas.esDelNucleo("Snes9x", null))
+    }
+
+    @Test
+    fun siLaConsolaNoRespondeNoSeSupone() {
+        val mudo = AccesoPorOrdenes(carpeta()) { null }
+        assertTrue(runCatching { mudo.existe("/x") }.isFailure)
+        accesos().forEach { (n, a) -> assertTrue(a.existe(carpeta().path), n); assertFalse(a.existe("/no/existe"), n) }
     }
 
     @Test

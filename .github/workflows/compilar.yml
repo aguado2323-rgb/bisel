@@ -32,7 +32,7 @@ jobs:
         run: |
           chmod +x gradlew
           set -o pipefail
-          ./gradlew --no-daemon :nucleo:test :samba:test :app:assemblePruebas 2>&1 | tee build.log || {
+          ./gradlew --no-daemon :nucleo:test :samba:test :app:testPruebasUnitTest :app:assemblePruebas 2>&1 | tee build.log || {
             { grep -E "^e: " build.log | head -40; grep -E "FAILED|AssertionError" build.log | head -10; grep -E -A6 "What went wrong" build.log | head -14; } | while IFS= read -r l; do echo "::error::$l"; done
             exit 1
           }

@@ -85,29 +85,45 @@ object Actualizar {
 
     /**
      * Si lo publicado es más nuevo que lo instalado. [anterior] es la marca de lo que instaló Bisel, si fue
-     * él: es la comparación más fiable, porque muchas apps no ponen el mismo número dentro y fuera.
+     * él: compara etiqueta con etiqueta, porque muchas apps no ponen el mismo número dentro y fuera.
      */
     fun hayNueva(instalada: String, publicada: Publicacion, anterior: String?, instaladaEl: Long): Boolean {
-        if (anterior != null && anterior == publicada.marca) return false
-        // La instaló Bisel con esta misma etiqueta y ahora hay otra compilación.
-        if (anterior != null && anterior.substringBeforeLast('@') == publicada.etiqueta) return publicada.fecha > (anterior.substringAfterLast('@').toLongOrNull() ?: 0)
-        // La instaló Bisel, lo publicado tiene otra etiqueta y es posterior: es nueva diga lo que diga el número.
-        if (anterior != null) return publicada.fecha > (anterior.substringAfterLast('@').toLongOrNull() ?: Long.MAX_VALUE)
-        val a = partes(instalada)
-        val b = partes(publicada.version).ifEmpty { partes(publicada.titulo) }
-        if (a.size >= 2 && b.size >= 2) {
-            for (i in 0 until maxOf(a.size, b.size)) {
-                val x = a.getOrElse(i) { 0 }
-                val y = b.getOrElse(i) { 0 }
-                if (x != y) return y > x
-            }
-            // Mismo número: decide el final (rc.5 y rc.6), si los dos lo llevan escrito igual.
-            val x = final(instalada)
-            val y = final(publicada.version)
-            return x != null && y != null && x.first == y.first && y.second > x.second
+        if (anterior == publicada.marca) return false
+        val numero = comparar(instalada, publicada.version) ?: comparar(instalada, publicada.titulo)
+        if (anterior != null) {
+            val etiqueta = anterior.substringBeforeLast('@')
+            val fecha = anterior.substringAfterLast('@').toLongOrNull() ?: 0
+            // El mismo número y puesta después de publicarse: la actualizó otra app.
+            if (instaladaEl > publicada.fecha && publicada.fecha > 0 && (numero == 0 || etiqueta == publicada.etiqueta)) return false
+            if (numero == 0 && publicada.fecha == 0L) return false
+            val orden = if (etiqueta == publicada.etiqueta) 0 else comparar(etiqueta, publicada.etiqueta) ?: 0
+            return if (orden != 0) orden < 0 else publicada.fecha > fecha
         }
+        if (numero != null) return numero < 0
         if (instalada.contains(publicada.etiqueta.removePrefix("v"), true)) return false
         return publicada.fecha > 0 && publicada.fecha > instaladaEl
+    }
+
+    /** Negativo si [a] es anterior a [b]. Nulo si no se pueden comparar. */
+    private fun comparar(a: String, b: String): Int? {
+        val x = partes(a)
+        val y = partes(b)
+        if (x.size < 2 || y.size < 2) {
+            // "nightly-20261224" y "nightly-20261225": el mismo texto alrededor de los números. Una huella de git no cuenta.
+            val huella = Regex("^[0-9a-f]{7,40}$")
+            if (huella.matches(a) || huella.matches(b) || a.replace(numeros, "#") != b.replace(numeros, "#")) return null
+            return compararListas(numeros.findAll(a).mapNotNull { it.value.toLongOrNull() }.toList(), numeros.findAll(b).mapNotNull { it.value.toLongOrNull() }.toList())
+        }
+        compararListas(x, y).let { if (it != 0) return it }
+        // Mismo número: decide el final (rc.5 y rc.6), si los dos lo llevan escrito igual.
+        val p = final(a)
+        val q = final(b)
+        return if (p != null && q != null && p.first == q.first) p.second.compareTo(q.second) else 0
+    }
+
+    private fun compararListas(x: List<Long>, y: List<Long>): Int {
+        for (i in 0 until maxOf(x.size, y.size)) x.getOrElse(i) { 0 }.compareTo(y.getOrElse(i) { 0 }).let { if (it != 0) return it }
+        return 0
     }
 
     private fun final(v: String): Pair<String, Long>? = Regex("""\d+(?:\.\d+)+[-_ ]?([A-Za-z]*)[-_. ]?(\d+)$""").find(v)?.let { it.groupValues[1].lowercase() to it.groupValues[2].toLong() }

@@ -19,6 +19,9 @@ import javax.crypto.spec.GCMParameterSpec
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonObject
 
 enum class Tema(val nombre: String, val lema: String) {
     ESCAPARATE("Escaparate", "El arte del juego manda y se funde con el fondo."),
@@ -56,7 +59,15 @@ enum class Ritmo(val nombre: String, val milis: Int) { NORMAL("Normales", 220), 
 enum class Bienvenida(val nombre: String) { SONIDO("Con sonido"), SILENCIO("Sin sonido"), NO("No") }
 
 @Serializable
-data class Registro(val ultima: Long, val minutos: Int)
+data class Registro(
+    val ultima: Long,
+    /** Minutos en esta consola. */
+    val minutos: Int,
+    /** Minutos en las demás, por identificador de consola. */
+    val otras: Map<String, Int> = emptyMap()
+) {
+    val total: Int get() = minutos + otras.values.sum()
+}
 
 /** Rendimiento y ventilador de las consolas AYN. Nulo: no tocar. */
 @Serializable
@@ -67,7 +78,7 @@ data class Perfil(val rendimiento: Int? = null, val ventilador: Int? = null)
 data class Partida(
     val emulador: String,
     /** Cómo se llama el juego en las carpetas del emulador. */
-    val codigo: String,
+    val codigo: String = "",
     /** RetroArch y parecidos: la carpeta en la que está, cuando hay varias con el mismo nombre. */
     val carpeta: String? = null,
     val subida: String? = null, val vista: Long = 0,
@@ -85,13 +96,19 @@ data class OrigenGuardado(val nombre: String, val url: String, val tipo: Origen.
     val origen get() = Origen(url, tipo, apk, titulo, preliminares)
 }
 
+/** Lo jugado a un juego entre todas las consolas. Cada una solo cambia su cuenta, así que sumar dos veces es imposible. */
+@Serializable
+data class RegistroComun(val ultima: Long, val minutos: Map<String, Int>)
+
 /** Lo que tiene sentido llevar de una consola a otra. */
 @Serializable
 data class Compartidos(
     val favoritos: Set<String> = emptySet(),
-    val historial: Map<String, Registro> = emptyMap(),
+    val historial: Map<String, RegistroComun> = emptyMap(),
     val titulos: Map<String, String> = emptyMap(),
-    val ocultos: Set<String> = emptySet()
+    val ocultos: Set<String> = emptySet(),
+    /** Identifica el documento del servidor. */
+    val id: String = ""
 ) {
     companion object {
         /** Mezcla a tres: lo que cada lado ha añadido o quitado desde la última vez que coincidieron. */
@@ -102,12 +119,11 @@ data class Compartidos(
                 (if (x != b) x else y)?.let { k to it }
             }.toMap()
             val historial = (aqui.historial.keys + alli.historial.keys).associateWith { k ->
-                val b = base.historial[k]?.minutos ?: 0
                 val x = aqui.historial[k]; val y = alli.historial[k]
-                // Sin un punto en común, dos registros iguales son el mismo y no dos partidas distintas.
-                if (k !in base.historial && x == y) x!! else Registro(maxOf(x?.ultima ?: 0, y?.ultima ?: 0), b + maxOf(0, (x?.minutos ?: b) - b) + maxOf(0, (y?.minutos ?: b) - b))
+                val consolas = x?.minutos.orEmpty().keys + y?.minutos.orEmpty().keys
+                RegistroComun(maxOf(x?.ultima ?: 0, y?.ultima ?: 0), consolas.associateWith { c -> maxOf(x?.minutos?.get(c) ?: 0, y?.minutos?.get(c) ?: 0) })
             }
-            return Compartidos(conjunto(base.favoritos, aqui.favoritos, alli.favoritos), historial, titulos, conjunto(base.ocultos, aqui.ocultos, alli.ocultos))
+            return Compartidos(conjunto(base.favoritos, aqui.favoritos, alli.favoritos), historial, titulos, conjunto(base.ocultos, aqui.ocultos, alli.ocultos), alli.id)
         }
     }
 }
@@ -191,12 +207,17 @@ data class Ajustes(
     val bienvenida: Bienvenida = Bienvenida.SONIDO,
     val asistenteHecho: Boolean = false
 ) {
-    val compartidos get() = Compartidos(favoritos, historial, titulos, ocultos)
+    fun compartidos(consola: String) = Compartidos(favoritos, historial.mapValues { (_, r) -> RegistroComun(r.ultima, r.otras + (consola to r.minutos)) }, titulos, ocultos)
 
-    fun conCompartidos(c: Compartidos) = copy(favoritos = c.favoritos, historial = c.historial, titulos = c.titulos, ocultos = c.ocultos)
+    fun conCompartidos(c: Compartidos, consola: String) = copy(
+        favoritos = c.favoritos, historial = c.historial.mapValues { (_, r) -> Registro(r.ultima, r.minutos[consola] ?: 0, r.minutos - consola) }, titulos = c.titulos, ocultos = c.ocultos
+    )
 
     /** Ajustes que vienen de otra consola: lo que solo vale allí se queda fuera. */
-    fun deOtraConsola() = copy(partidas = emptyMap(), carpetaPartidas = emptyMap(), instaladas = emptyMap(), raices = emptyList())
+    fun deOtraConsola(cual: String) = copy(
+        partidas = emptyMap(), carpetaPartidas = emptyMap(), instaladas = emptyMap(), raices = emptyList(),
+        historial = historial.mapValues { (_, r) -> Registro(r.ultima, 0, r.otras + (cual to r.minutos)) }
+    )
 
     /** El aspecto, sin nada personal, para guardarlo o pasárselo a alguien. */
     fun soloAspecto() = Ajustes(
@@ -217,7 +238,12 @@ data class Ajustes(
     companion object {
         val LETRA = 85..115
         val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; encodeDefaults = false }
-        fun leer(texto: String): Ajustes = json.decodeFromString(texto)
+
+        /** Si un ajuste no se entiende, por venir de otra versión, se pierde ese y no todos. */
+        fun leer(texto: String): Ajustes = runCatching { json.decodeFromString<Ajustes>(texto) }.getOrElse {
+            val todo = json.parseToJsonElement(texto).jsonObject
+            json.decodeFromJsonElement<Ajustes>(JsonObject(todo.filter { (k, v) -> runCatching { json.decodeFromJsonElement<Ajustes>(JsonObject(mapOf(k to v))) }.isSuccess }))
+        }.let { a -> a.copy(partidas = a.partidas.filterValues { it.codigo.isNotEmpty() }) }
     }
 
     fun texto(): String = json.encodeToString(this)
@@ -231,9 +257,13 @@ class Almacen(contexto: Context) {
     /** Identifica esta consola en los archivos de ajustes. */
     val consola: String by lazy { aparte.getString("id", null) ?: java.util.UUID.randomUUID().toString().also { aparte.edit().putString("id", it).apply() } }
 
+    /** Había ajustes y no se han podido leer. */
+    var perdidos = false
+        private set
+
     fun leer(): Ajustes = prefs.getString("ajustes", null)?.let { t ->
-        runCatching { Ajustes.leer(t) }.onFailure { prefs.edit().putString("ajustes_rotos", t).apply() }.getOrNull()
-    }?.let { if (prefs.getString("consola", consola) == consola) it else it.deOtraConsola() } ?: Ajustes()
+        runCatching { Ajustes.leer(t) }.onFailure { perdidos = true; prefs.edit().putString("ajustes_rotos", t).apply() }.getOrNull()
+    }?.let { a -> val suya = prefs.getString("consola", null) ?: consola; if (suya == consola) a else a.deOtraConsola(suya) } ?: Ajustes()
 
     fun guardar(a: Ajustes) = prefs.edit().putString("ajustes", a.texto()).putString("consola", consola).apply()
 

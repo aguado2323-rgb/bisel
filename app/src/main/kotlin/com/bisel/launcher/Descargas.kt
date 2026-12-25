@@ -86,6 +86,14 @@ class Descargas(private val contexto: Context, private val ambito: CoroutineScop
 
     private fun cambiar(id: String, f: Descarga.() -> Descarga) { cola = cola.map { if (it.id == id) it.f() else it } }
 
+    /** Olvida una descarga que falló y borra lo que se hubiera bajado. */
+    fun quitar(d: Descarga, raices: List<String>) {
+        cola = cola.filterNot { it.id == d.id }
+        ambito.launch { withContext(Dispatchers.IO) { runCatching { Red.descartar(destino(d, carpeta(d.consola, raices))) } } }
+    }
+
+    private fun destino(d: Descarga, carpeta: File) = File(carpeta, Romm.nombreSeguro(d.archivo) + if (d.varios) ".bisel.zip" else "")
+
     /** Quita los paquetes que un corte dejó a medio extraer. Las descargas normales a medias se conservan para continuarlas. */
     fun limpiar(raices: List<String>) {
         if (trabajando) return
@@ -106,7 +114,7 @@ class Descargas(private val contexto: Context, private val ambito: CoroutineScop
         val nombre = Romm.nombreSeguro(d.archivo)
         val final = File(carpeta, nombre)
         if (final.exists()) throw IOException("Ya hay un $nombre en la carpeta de esa consola")
-        val destino = File(carpeta, if (d.varios) "$nombre.bisel.zip" else nombre)
+        val destino = destino(d, carpeta)
         // Los .zip que RomM hace al vuelo no se pueden continuar: siempre desde el principio.
         if (d.varios) Red.descartar(destino)
         val libre = carpeta.usableSpace + File(destino.path + ".parte").length()

@@ -35,6 +35,9 @@ object Consola {
         }
     }
 
+    /** Cierra una app del todo. Falso si aquí no se puede. */
+    fun cerrar(paquete: String): Boolean = disponible && Regex("[A-Za-z0-9_.]+").matches(paquete) && ejecutar("am force-stop $paquete && echo si") == "si"
+
     fun leer(): Perfil = Perfil(ejecutar("settings get system performance_mode")?.toIntOrNull(), ejecutar("settings get system fan_mode")?.toIntOrNull())
 
     fun aplicar(p: Perfil) {

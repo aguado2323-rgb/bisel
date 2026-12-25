@@ -112,6 +112,19 @@ tecla $B; tecla $R1; foto 38-apps 2
 abre_ajuste() { veces 7 $B; sleep .4; tecla $L1; veces "$1" $ABAJO; tecla $A; }
 n=40; for i in 0 1 2 3 4 5 6 8 9 10 11; do abre_ajuste $i; foto "$n-ajuste-$i" 2; n=$((n+1)); done
 abre_ajuste 1; veces 5 $ABAJO; tecla $A; foto 51-categorias 2; tecla $ABAJO $ABAJO $DER; foto 52-categoria-movida 1
+# Instalar un emulador de verdad, con la confirmación de Android
+adb shell appops set --uid $P REQUEST_INSTALL_PACKAGES allow
+abre_ajuste 6; veces 6 $ABAJO; tecla $A; foto 52b-app 1; tecla $A
+for _ in $(seq 1 30); do
+  sleep 4; adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1
+  L=$(adb shell cat /sdcard/v.xml | tr '>' '\n' | grep 'android.packageinstaller"' | grep -iE 'text="(install|instalar)"' | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1); [ -n "$L" ] && break
+done
+foto 52c-confirmar 0
+if [ -n "$L" ]; then set -- $(echo "$L" | tr -c '0-9\n' ' '); adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); fi
+for _ in $(seq 1 20); do adb shell pm path com.nanodata.armsx | grep -q package && break; sleep 2; done
+foto 52d-instalado 3
+anota "ARMSX1 instalado desde Bisel: $(adb shell dumpsys package com.nanodata.armsx | grep -E 'versionName|installerPackageName' | tr -s ' \n' ' ')"
+adb uninstall com.nanodata.armsx >/dev/null 2>&1
 # Temas, colores y formas
 abre_ajuste 0
 for t in vitrina cartel panoramico tipografico; do tecla $DER; foto "53-$t-muestra" 2; tecla $R1 $DER $DER; foto "54-$t" 3; tecla $A; foto "55-$t-dentro" 3; tecla $B $B $L1 $A; done

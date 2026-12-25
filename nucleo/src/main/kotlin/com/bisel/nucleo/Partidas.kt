@@ -32,6 +32,14 @@ data class ReglaPartidas(
     val extensiones: Set<String> = emptySet()
 ) {
     enum class Modo { ARCHIVO, CARPETA }
+
+    /** Si esas carpetas tienen la forma de un perfil. Junto a ellos los emuladores guardan también cachés y registros. */
+    fun esPerfil(p: String): Boolean = when {
+        perfil == 0 -> p.isEmpty()
+        codigo == Codigo.SWITCH -> Regex("[0-9A-Fa-f]{16}/([0-9A-Fa-f]{16}|[0-9A-Fa-f]{32})").matches(p)
+        codigo == Codigo.N3DS -> Regex("[0-9A-Fa-f]{32}/[0-9A-Fa-f]{32}").matches(p)
+        else -> p.count { it == '/' } == perfil - 1
+    }
 }
 
 data class Marca(val fecha: Long, val tamano: Long)
@@ -62,7 +70,9 @@ class PaquetePartida(val emulador: String, val codigo: String, val perfil: Strin
 
     companion object {
         private const val FICHA = ".bisel.json"
-        internal const val MAXIMO = 96L * 1024 * 1024
+        const val MAXIMO = 64L * 1024 * 1024
+
+        private fun segura(ruta: String) = !(ruta.startsWith("/") || '\\' in ruta || '\u0000' in ruta || ruta.split('/').any { it == ".." || it == "." || it.isEmpty() })
 
         /** Se comprueba entero antes de tocar nada: un .zip dañado o tramposo no llega a escribirse. */
         fun leer(datos: ByteArray): PaquetePartida {
@@ -73,7 +83,7 @@ class PaquetePartida(val emulador: String, val codigo: String, val perfil: Strin
                     val e = z.nextEntry ?: break
                     if (e.isDirectory) continue
                     val nombre = e.name
-                    if (nombre.startsWith("/") || '\\' in nombre || '\u0000' in nombre || nombre.split('/').any { it == ".." || it == "." || it.isEmpty() }) throw IOException("El paquete contiene rutas no válidas")
+                    if (!segura(nombre)) throw IOException("El paquete contiene rutas no válidas")
                     val b = z.readBytes()
                     total += b.size
                     if (total > MAXIMO) throw IOException("El paquete es demasiado grande")
@@ -82,7 +92,9 @@ class PaquetePartida(val emulador: String, val codigo: String, val perfil: Strin
             }
             val ficha = archivos.remove(FICHA)?.let { runCatching { Json.parseToJsonElement(it.toString(Charsets.UTF_8)) }.getOrNull() } ?: throw IOException("Esa partida no la guardó Bisel")
             if (archivos.isEmpty()) throw IOException("La partida del servidor está vacía")
-            return PaquetePartida(ficha.texto("emulador") ?: "", ficha.texto("codigo") ?: "", ficha.texto("perfil") ?: "", archivos)
+            val perfil = ficha.texto("perfil") ?: ""
+            if (perfil.isNotEmpty() && !segura(perfil)) throw IOException("El paquete contiene rutas no válidas")
+            return PaquetePartida(ficha.texto("emulador") ?: "", ficha.texto("codigo") ?: "", perfil, archivos)
         }
     }
 }
@@ -128,7 +140,7 @@ object Partidas {
     /** Código y carpeta a los que pertenece un archivo. */
     private fun clasificar(ruta: String, r: ReglaPartidas, ps: List<Plantilla>): Triple<String, Unidad, Boolean>? {
         val t = ruta.split('/')
-        if (t.any { it.startsWith(".") }) return null
+        if (t.any { it.startsWith(".") } || !r.esPerfil(t.take(r.perfil).joinToString("/"))) return null
         for (p in ps) {
             if (t.size <= r.perfil + p.trozos) continue
             val dentro = t.subList(r.perfil, r.perfil + p.trozos).joinToString("/")
@@ -168,6 +180,24 @@ object Partidas {
         return (comunes + propias.filter { it.perfil == perfil }).toSet()
     }
 
+    /** La última vez que se escribió en esas unidades. Cero si no hay ninguna. */
+    fun ultima(us: Collection<Unidad>, marcas: Map<String, Marca>): Long = if (us.isEmpty()) 0 else ultima(marcas, "", us.map { it.entera })
+
+    fun ocupan(us: Collection<Unidad>, marcas: Map<String, Marca>): Long = us.sumOf { u -> marcas.filterKeys { it == u.entera || it.startsWith(u.entera + "/") }.values.sumOf { it.tamano } }
+
+    /**
+     * En PSP, los juegos que se instalan en la memoria lo hacen junto a las partidas y con el mismo código.
+     * Se distinguen por su PARAM.SFO, que no lleva los campos de una partida.
+     */
+    fun esInstalacion(sfo: ByteArray): Boolean = String(sfo, Charsets.ISO_8859_1).let { "SAVEDATA_PARAMS" !in it && "SAVEDATA_FILE_LIST" !in it }
+
+    /** RetroArch pone las partidas en una carpeta con el nombre del núcleo, parecido al de su archivo: "Mupen64Plus-Next" y "mupen64plus_next_gles3". */
+    fun esDelNucleo(carpeta: String, nucleo: String?): Boolean {
+        fun limpio(t: String) = t.lowercase().filter { it.isLetterOrDigit() }
+        val c = limpio(carpeta.substringAfterLast('/'))
+        return nucleo != null && c.length >= 3 && limpio(nucleo).startsWith(c)
+    }
+
     private fun ultima(marcas: Map<String, Marca>, perfil: String, dentro: List<String>? = null): Long =
         marcas.filterKeys { k -> if (dentro != null) dentro.any { k == it || k.startsWith("$it/") } else perfil.isEmpty() || k.startsWith("$perfil/") }.values.maxOfOrNull { it.fecha } ?: 0
 
@@ -191,7 +221,7 @@ object Partidas {
     /** Dónde va cada archivo del paquete en esta consola. */
     fun colocar(p: PaquetePartida, r: ReglaPartidas, marcas: Map<String, Marca>, actuales: Set<Unidad>): Map<String, ByteArray> {
         val mio = actuales.firstOrNull { !esComun(it.perfil, r) }?.perfil ?: if (r.modo == ReglaPartidas.Modo.ARCHIVO) p.perfil else if (r.perfil == 0) "" else {
-            marcas.keys.map { it.split('/') }.filter { it.size > r.perfil && it.none { t -> t.startsWith(".") } }.map { it.take(r.perfil).joinToString("/") }.distinct().filter { !esComun(it, r) }
+            marcas.keys.map { it.split('/') }.filter { it.size > r.perfil }.map { it.take(r.perfil).joinToString("/") }.distinct().filter { r.esPerfil(it) && !esComun(it, r) }
                 .maxByOrNull { ultima(marcas, it) } ?: throw IOException("Abre el juego una vez en esta consola para que el emulador cree su carpeta, y vuelve a intentarlo.")
         }
         return p.archivos.mapKeys { (k, _) ->
@@ -241,7 +271,8 @@ object Partidas {
      * última vez que coincidieron en esta consola.
      */
     fun decidir(local: String?, subida: String?, remota: Long?, remotaVista: Long): Accion {
-        val haCambiadoAqui = local != null && local != subida
+        // Sin nada en el servidor da igual lo que se subiera antes: puede ser otro, o estar recién instalado.
+        val haCambiadoAqui = local != null && (local != subida || remota == null)
         val haCambiadoAlli = remota != null && remota > remotaVista
         return when {
             haCambiadoAqui && haCambiadoAlli -> Accion.PREGUNTAR
@@ -269,6 +300,12 @@ interface Acceso {
     companion object {
         const val NUEVA = ".bisel-nueva"
         const val VIEJA = ".bisel-vieja"
+        /** Dentro de [VIEJA]: lo que se quita y lo que se pone, y la marca de que ya está todo en su sitio. */
+        const val LISTA = ".unidades"
+        const val LISTO = ".listo"
+        const val LIMPIO = ".limpio"
+
+        fun lista(quitar: Collection<String>, poner: Collection<String>) = (quitar.map { "Q $it" } + poner.map { "P $it" }).joinToString("") { it + "\n" }
 
         fun archivos(f: File): List<String> = f.walkTopDown().filter { it.isFile }.map { it.path.removePrefix(f.path).trimStart('/') }.toList()
     }
@@ -291,12 +328,35 @@ object AccesoDirecto : Acceso {
         if (de.isDirectory) { if (!de.copyRecursively(a, true)) throw IOException("No se puede leer la partida") } else if (de.isFile) de.copyTo(a, true)
     }
 
-    /** Un corte a mitad de un cambio deja apartado lo viejo: vuelve a su sitio. */
+    /**
+     * Un corte a mitad de un cambio deja la lista de lo que se iba a mover. Si no se llegó a terminar, se quita
+     * lo nuevo y vuelve lo viejo entero, nunca una mezcla de los dos. Lo apartado no se borra hasta conseguirlo.
+     */
     private fun recuperar(r: File) {
         val vieja = File(r, Acceso.VIEJA)
-        if (vieja.isDirectory) Acceso.archivos(vieja).forEach { f -> File(r, f).let { if (!it.exists()) { it.parentFile?.mkdirs(); File(vieja, f).renameTo(it) } } }
+        val nueva = File(r, Acceso.NUEVA)
+        val lista = File(vieja, Acceso.LISTA)
+        if (lista.isFile && !File(vieja, Acceso.LISTO).exists()) {
+            val renglones = lista.readLines()
+            // Esta parte solo puede hacerse una vez: después de empezar a devolver lo viejo, borraría lo ya devuelto.
+            val limpio = File(vieja, Acceso.LIMPIO)
+            if (!limpio.exists()) {
+                renglones.filter { it.startsWith("P ") }.map { it.drop(2) }.forEach { f -> if (!File(nueva, f).exists()) File(r, f).delete() }
+                limpio.writeText("")
+            }
+            renglones.filter { it.startsWith("Q ") }.map { it.drop(2) }.forEach { u ->
+                val apartada = File(vieja, u)
+                if (!apartada.exists()) return@forEach
+                val sitio = File(r, u)
+                sitio.deleteRecursively()
+                sitio.parentFile?.mkdirs()
+                if (!apartada.renameTo(sitio)) throw IOException("No se ha podido devolver la partida a su sitio. Está en ${apartada.path}")
+            }
+        }
+        lista.delete()
+        if (lista.exists()) throw IOException("No se puede escribir en la carpeta de partidas")
         vieja.deleteRecursively()
-        File(r, Acceso.NUEVA).deleteRecursively()
+        nueva.deleteRecursively()
     }
 
     override fun sustituir(raiz: String, quitar: Collection<String>, nuevo: File) {
@@ -305,30 +365,28 @@ object AccesoDirecto : Acceso {
         val nueva = File(r, Acceso.NUEVA)
         val vieja = File(r, Acceso.VIEJA)
         val poner = Acceso.archivos(nuevo)
-        val apartados = mutableListOf<String>()
-        val puestos = mutableListOf<String>()
+        val fuera = quitar.filter { File(r, it).exists() }
         try {
             if (!nuevo.copyRecursively(nueva, true) || poner.any { File(nueva, it).length() != File(nuevo, it).length() }) throw IOException("No hay sitio para la partida")
-            quitar.filter { File(r, it).exists() }.forEach { u ->
+            vieja.mkdirs()
+            val borrador = File(vieja, Acceso.LISTA + ".tmp")
+            borrador.writeText(Acceso.lista(fuera, poner))
+            if (!borrador.renameTo(File(vieja, Acceso.LISTA))) throw IOException("No se puede escribir en la carpeta de partidas")
+            fuera.forEach { u ->
                 File(vieja, u).parentFile?.mkdirs()
                 if (!File(r, u).renameTo(File(vieja, u))) throw IOException("El emulador no deja cambiar la partida. Ciérralo y vuelve a intentarlo.")
-                apartados += u
             }
             poner.forEach { f ->
                 val a = File(r, f)
                 a.parentFile?.mkdirs()
                 if (a.exists() || !File(nueva, f).renameTo(a)) throw IOException("No se puede escribir ${a.name}")
-                puestos += f
             }
+            File(vieja, Acceso.LISTO).writeText("")
         } catch (e: Exception) {
-            puestos.forEach { File(r, it).delete() }
-            apartados.forEach { u -> File(r, u).let { if (it.isDirectory) it.deleteRecursively() }; File(vieja, u).renameTo(File(r, u)) }
-            nueva.deleteRecursively()
-            if (apartados.all { File(r, it).exists() }) vieja.deleteRecursively()
+            recuperar(r)
             throw e
         }
-        nueva.deleteRecursively()
-        vieja.deleteRecursively()
+        recuperar(r)
     }
 }
 
@@ -347,16 +405,29 @@ class AccesoPorOrdenes(private val trabajo: File, private val ejecutar: (String)
 
     private fun padre(u: String) = u.substringBeforeLast('/', "").let { if (it.isEmpty()) "." else it }
 
-    override fun existe(raiz: String) = ejecutar("[ -d ${q(raiz)} ] && echo BISEL_HECHO")?.contains("BISEL_HECHO") == true
+    /** "No" y "no ha respondido" no son lo mismo: confundirlos haría pasar por nuevo todo lo que ya había. */
+    override fun existe(raiz: String): Boolean = guion("if [ -d ${q(raiz)} ]; then echo SI; else echo NO; fi; echo BISEL_HECHO").trimStart().startsWith("SI")
+
+    /** Lo mismo que hace [AccesoDirecto] después de un corte. */
+    private val recuperar: String = run {
+        val v = "./" + Acceso.VIEJA
+        val n = "./" + Acceso.NUEVA
+        """
+        if [ -e $v/${Acceso.LISTA} ] && [ ! -e $v/${Acceso.LISTO} ]; then
+          [ -e $v/${Acceso.LIMPIO} ] || while IFS= read -r l; do f="${'$'}{l#??}"
+            case "${'$'}l" in "P "*) [ -e "$n/${'$'}f" ] || rm -f "./${'$'}f" ;; esac
+          done < $v/${Acceso.LISTA}
+          : > $v/${Acceso.LIMPIO} || exit 4
+          while IFS= read -r l; do f="${'$'}{l#??}"
+            case "${'$'}l" in "Q "*) if [ -e "$v/${'$'}f" ]; then rm -rf "./${'$'}f" && mkdir -p "./${'$'}(dirname "${'$'}f")" && mv "$v/${'$'}f" "./${'$'}f" || exit 4; fi ;; esac
+          done < $v/${Acceso.LISTA}
+        fi
+        rm -f $v/${Acceso.LISTA} && rm -rf $v $n || exit 4
+        """.trimIndent() + "\n"
+    }
 
     override fun listar(raiz: String): Map<String, Marca> {
-        val v = q("./" + Acceso.VIEJA)
-        val texto = guion(
-            "cd ${q(raiz)} || exit 1\n" +
-                // Restos de un cambio cortado: lo viejo vuelve a su sitio.
-                "if [ -d $v ]; then (cd $v && find . -type f) | while IFS= read -r f; do [ -e \"\$f\" ] || { mkdir -p \"\${f%/*}\" && mv $v/\"\$f\" \"\$f\"; }; done; rm -rf $v; fi\n" +
-                "rm -rf ${q("./" + Acceso.NUEVA)}\nfind . -type f -exec stat -c '%Y %s %n' {} + && echo BISEL_HECHO"
-        )
+        val texto = guion("cd ${q(raiz)} || exit 1\n" + recuperar + "find . -type f -exec stat -c '%Y %s %n' {} + && echo BISEL_HECHO")
         return texto.lineSequence().mapNotNull { l -> Regex("""^(\d+) (\d+) \./(.+)$""").matchEntire(l.trimEnd('\r'))?.let { m -> m.groupValues[3] to Marca(m.groupValues[1].toLong() * 1000, m.groupValues[2].toLong()) } }.toMap()
     }
 
@@ -367,17 +438,17 @@ class AccesoPorOrdenes(private val trabajo: File, private val ejecutar: (String)
     }
 
     override fun sustituir(raiz: String, quitar: Collection<String>, nuevo: File) {
-        val n = q("./" + Acceso.NUEVA)
-        val v = q("./" + Acceso.VIEJA)
+        val n = "./" + Acceso.NUEVA
+        val v = "./" + Acceso.VIEJA
         val poner = Acceso.archivos(nuevo)
-        val s = StringBuilder("cd ${q(raiz)} || exit 1\nD=\$(stat -c %u:%g .)\nF=\nrm -rf $n $v\n")
-        s.append("mkdir -p $n $v && cp -r ${q(nuevo.absolutePath + "/.")} $n/ && chown -R \$D $n && chmod -R u+rwX,g+rwX $n || { rm -rf $n $v; exit 2; }\n")
-        poner.forEach { s.append("[ \"\$(stat -c %s ${q("./${Acceso.NUEVA}/$it")})\" = ${File(nuevo, it).length()} ] || F=1\n") }
-        quitar.forEach { u -> s.append("if [ -z \"\$F\" ] && [ -e ${q("./$u")} ]; then mkdir -p ${q("./${Acceso.VIEJA}/${padre(u)}")} && mv ${q("./$u")} ${q("./${Acceso.VIEJA}/$u")} || F=1; fi\n") }
-        poner.forEach { f -> s.append("if [ -z \"\$F\" ]; then { [ -d ${q("./${padre(f)}")} ] || { mkdir -p ${q("./${padre(f)}")} && chown \$D ${q("./${padre(f)}")}; }; } && mv ${q("./${Acceso.NUEVA}/$f")} ${q("./$f")} || F=1; fi\n") }
-        s.append("if [ -n \"\$F\" ]; then\n")
-        quitar.forEach { u -> s.append("[ -e ${q("./${Acceso.VIEJA}/$u")} ] && { rm -rf ${q("./$u")}; mv ${q("./${Acceso.VIEJA}/$u")} ${q("./$u")}; }\n") }
-        s.append("rm -rf $n $v; exit 3\nfi\nrm -rf $n $v\necho BISEL_HECHO")
-        guion(s.toString())
+        val lista = File(nuevo.path + ".lista").apply { writeText(Acceso.lista(quitar, poner)) }
+        val s = StringBuilder("cd ${q(raiz)} || exit 1\n" + recuperar + "D=\$(stat -c %u:%g .)\nF=\n")
+        s.append("mkdir -p $n $v && cp -r ${q(nuevo.absolutePath + "/.")} $n/ && chown -R \$D $n && chmod -R u+rwX,g+rwX $n && cp ${q(lista.absolutePath)} $v/${Acceso.LISTA}.tmp || { rm -rf $n $v; exit 2; }\n")
+        poner.forEach { s.append("[ \"\$(stat -c %s ${q("$n/$it")})\" = ${File(nuevo, it).length()} ] || F=1\n") }
+        s.append("[ -z \"\$F\" ] && mv $v/${Acceso.LISTA}.tmp $v/${Acceso.LISTA} || F=1\n")
+        quitar.forEach { u -> s.append("if [ -z \"\$F\" ] && [ -e ${q("./$u")} ]; then mkdir -p ${q("$v/${padre(u)}")} && mv ${q("./$u")} ${q("$v/$u")} || F=1; fi\n") }
+        poner.forEach { f -> s.append("if [ -z \"\$F\" ]; then { [ -d ${q("./${padre(f)}")} ] || { mkdir -p ${q("./${padre(f)}")} && chown \$D ${q("./${padre(f)}")}; }; } && [ ! -e ${q("./$f")} ] && mv ${q("$n/$f")} ${q("./$f")} || F=1; fi\n") }
+        s.append("if [ -z \"\$F\" ]; then : > $v/${Acceso.LISTO} || F=1; fi\n").append(recuperar).append("[ -z \"\$F\" ] || exit 3\necho BISEL_HECHO")
+        try { guion(s.toString()) } finally { lista.delete() }
     }
 }

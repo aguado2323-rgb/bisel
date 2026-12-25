@@ -181,7 +181,7 @@ class PrincipalActivity : Base() {
         runCatching {
             when (paraQue) {
                 "estilo" -> (ArchivoBisel.leer(texto, ArchivoBisel.ESTILO) ?: ArchivoBisel.leer(texto, ArchivoBisel.AJUSTES)).let { f -> if (f != null) estado.cambiar { conAspecto(f.ajustes) }; estado.avisar(if (f != null) "Estilo cargado" else "Ese archivo no es un estilo de Bisel") }
-                "ajustes" -> estado.avisar(if (estado.recuperarAjustes(texto)) "Ajustes recuperados. Los de antes están en Bisel/ajustes-anteriores.json" else "Ese archivo no es una copia de los ajustes de Bisel")
+                "ajustes" -> estado.avisar(estado.recuperarAjustes(texto))
                 "obtainium" -> Actualizar.leerObtainium(texto).let { l ->
                     estado.cambiar { copy(importadas = l.associate { it.paquete to OrigenGuardado(it.nombre, it.origen.url, it.origen.tipo, it.origen.filtroApk, it.origen.filtroTitulo, it.origen.preliminares) }) }
                     estado.actualizarSistema()

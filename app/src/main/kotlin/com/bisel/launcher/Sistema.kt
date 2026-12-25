@@ -1,5 +1,6 @@
 package com.bisel.launcher
 
+import android.app.ActivityManager
 import android.app.ActivityOptions
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -10,6 +11,7 @@ import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.hardware.display.DisplayManager
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.os.storage.StorageManager
 import android.provider.Settings
@@ -97,6 +99,13 @@ class Sistema(private val contexto: Context) {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(ComponentName(app.paquete, app.actividad))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         contexto.startActivity(intent, en(pantalla))
+    }
+
+    /** Cierra un emulador que está en segundo plano. Falso si no hay forma: desde Android 14 una app no puede cerrar otra. */
+    fun cerrar(paquete: String): Boolean {
+        if (Consola.cerrar(paquete)) return true
+        if (Build.VERSION.SDK_INT >= 34) return false
+        return runCatching { contexto.getSystemService(ActivityManager::class.java).killBackgroundProcesses(paquete) }.isSuccess
     }
 
     fun portapapeles(): String? = contexto.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(contexto)?.toString()?.takeIf { it.isNotBlank() }

@@ -56,8 +56,12 @@ class Samba(private val servidor: String, private val compartida: String, privat
         s.openFile(ruta(ruta), EnumSet.of(AccessMask.GENERIC_READ), null, SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN, null).use { f ->
             val total = f.fileInformation.standardInformation.endOfFile
             val parte = File(destino.path + ".parte")
+            // Solo se continúa si lo que hay a medias es de este mismo archivo, sin cambios.
+            val sello = File(destino.path + ".sello")
+            val marca = "samba $servidor/$compartida/$ruta $total ${f.fileInformation.basicInformation.lastWriteTime.toEpochMillis()}"
             destino.parentFile?.mkdirs()
-            var suma = parte.length().takeIf { it in 1..total } ?: 0L
+            var suma = if (sello.isFile && sello.readText() == marca) parte.length().takeIf { it in 1..total } ?: 0L else 0L
+            sello.writeText(marca)
             java.io.RandomAccessFile(parte, "rw").use { salida ->
                 salida.setLength(suma)
                 salida.seek(suma)
@@ -71,7 +75,8 @@ class Samba(private val servidor: String, private val compartida: String, privat
                     avance(suma, total)
                 }
             }
-            if (destino.exists() && !destino.delete() || !parte.renameTo(destino)) throw IOException("No se puede guardar ${destino.name}")
+            if (!parte.renameTo(destino)) throw IOException("No se puede guardar ${destino.name}")
+            sello.delete()
         }
     }
 

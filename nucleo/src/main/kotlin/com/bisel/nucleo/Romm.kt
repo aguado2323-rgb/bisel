@@ -151,7 +151,7 @@ class Romm(val cuenta: CuentaRomm) {
         return PartidaRomm(s.entero("id") ?: 0, s.texto("file_name") ?: archivo, s.largo("file_size_bytes") ?: datos.size.toLong(), fecha(s.texto("updated_at")), s.texto("emulator"), s.texto("slot"))
     }
 
-    fun bajarPartida(id: Int): ByteArray = Red.exigir("$base/api/saves/$id/content", cabeceras = cabeceras, espera = 120_000).cuerpo
+    fun bajarPartida(id: Int): ByteArray = Red.exigir("$base/api/saves/$id/content", cabeceras = cabeceras, espera = 120_000, limite = (PaquetePartida.MAXIMO + 4 * 1024 * 1024).toInt()).cuerpo
 
     // Ajustes compartidos entre consolas (RomM reciente)
 

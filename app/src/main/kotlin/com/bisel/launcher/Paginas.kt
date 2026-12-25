@@ -206,7 +206,7 @@ object Paginas {
                 Renglon("Guardar copia de los ajustes", "", "Todo menos las claves de tus cuentas, en la carpeta Bisel.", abrir = {
                     e.probar("Guardando", { File(Biblioteca.publica, "ajustes.json").apply { parentFile?.mkdirs(); writeText(e.copiaAjustes()) }; "Copia guardada en Bisel/ajustes.json" })
                 }),
-                Renglon("Recuperar copia de los ajustes", "", "Elige el archivo ajustes.json. Los actuales se guardan antes en Bisel/ajustes-anteriores.json.", abrir = { e.pedirArchivo?.invoke("ajustes") }),
+                Renglon("Recuperar copia de los ajustes", "", "Elige el archivo ajustes.json. Los actuales se guardan antes en la carpeta Bisel.", abrir = { e.pedirArchivo?.invoke("ajustes") }),
                 Renglon("Versión", BuildConfig.VERSION_NAME, "Código abierto, GPL-3.0. github.com/aguado2323-rgb/bisel")
             )
             "juego" -> juego(e, v.dato)

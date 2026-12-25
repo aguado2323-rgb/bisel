@@ -1,0 +1,56 @@
+package com.bisel.launcher
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class AjustesTest {
+    /** Un ajuste de otra versión que no se entienda no puede llevarse por delante los demás. */
+    @Test
+    fun leeLoQueSePuede() {
+        val a = Ajustes.leer("""{"tema":"VITRINA","favoritos":["psp:A.iso"],"historial":{"psp:A.iso":{"ultima":5,"minutos":4000}},"partidas":{"psp:A.iso":{"emulador":"ppsspp","raiz":"/x","unidades":["U"]}},"acento":"NO EXISTE","letra":"mucha"}""")
+        assertEquals(Tema.VITRINA, a.tema)
+        assertEquals(setOf("psp:A.iso"), a.favoritos)
+        assertEquals(4000, a.historial["psp:A.iso"]?.total)
+        assertEquals(100, a.letra)
+        assertTrue(a.partidas.isEmpty())
+        assertTrue(runCatching { Ajustes.leer("hola") }.isFailure)
+        val b = Ajustes(tema = Tema.CARTEL, partidas = mapOf("x" to Partida("eden", "0100")))
+        assertEquals(b, Ajustes.leer(b.texto()))
+    }
+
+    @Test
+    fun noConfundeUnArchivoConOtro() {
+        val copia = ArchivoBisel(ArchivoBisel.AJUSTES, "odin", Ajustes(favoritos = setOf("a"))).texto()
+        assertNotNull(ArchivoBisel.leer(copia, ArchivoBisel.AJUSTES))
+        assertNull(ArchivoBisel.leer(copia, ArchivoBisel.ESTILO))
+        listOf("{}", "{\"apps\":[]}", "hola", ArchivoBisel(ArchivoBisel.ESTILO, ajustes = Ajustes()).texto()).forEach { assertNull(ArchivoBisel.leer(it, ArchivoBisel.AJUSTES), it) }
+    }
+
+    @Test
+    fun compartirEntreConsolas() {
+        val yo = Ajustes(favoritos = setOf("a"), historial = mapOf("j" to Registro(5, 100, mapOf("thor" to 30)))).compartidos("odin")
+        val el = Compartidos(setOf("b"), mapOf("j" to RegistroComun(9, mapOf("thor" to 50, "odin" to 60))), id = "d")
+        // Sin un acuerdo anterior se suma lo de los dos y no se borra nada.
+        val m = Compartidos.mezclar(Compartidos(), yo, el)
+        assertEquals(setOf("a", "b"), m.favoritos)
+        assertEquals(RegistroComun(9, mapOf("thor" to 50, "odin" to 100)), m.historial["j"])
+        assertEquals("d", m.id)
+        // Repetirlo, por ejemplo si se perdió la respuesta, no suma tiempo.
+        assertEquals(m, Compartidos.mezclar(Compartidos(), yo, m))
+        // Con acuerdo, lo que se quita aquí se quita en todas.
+        assertEquals(setOf("b"), Compartidos.mezclar(m, yo.copy(favoritos = setOf("b")), m).favoritos)
+        val vuelta = Ajustes().conCompartidos(m, "odin").historial["j"]
+        assertEquals(Registro(9, 100, mapOf("thor" to 50)), vuelta)
+        assertEquals(150, vuelta?.total)
+    }
+
+    @Test
+    fun ajustesDeOtraConsola() {
+        val a = Ajustes(raices = listOf("/x"), partidas = mapOf("j" to Partida("eden", "0100")), historial = mapOf("j" to Registro(5, 7))).deOtraConsola("vieja")
+        assertTrue(a.partidas.isEmpty() && a.raices.isEmpty())
+        assertEquals(Registro(5, 0, mapOf("vieja" to 7)), a.historial["j"])
+    }
+}

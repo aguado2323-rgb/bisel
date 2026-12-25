@@ -17,6 +17,7 @@ import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 
@@ -26,12 +27,15 @@ data class SesionGuardada(
     val juego: String, val pantalla: Int, val inicio: Long, val paquete: String = "",
     /** Encendido de la consola y tiempo despierta al empezar: el reposo no cuenta como tiempo jugado. */
     val encendido: Int = 0, val despierta: Long = 0,
-    val raiz: String? = null,
-    /** Archivos de partidas antes de jugar: fecha y tamaño. Nulo si no se pudieron mirar. */
-    val foto: Map<String, List<Long>>? = null,
-    /** El emulador aún no tenía carpeta de partidas: si aparece al volver, todo lo que haya es de esta sesión. */
-    val sinCarpeta: Boolean = false,
-    val anterior: Perfil? = null
+    /** Archivos de partidas antes de jugar, por carpeta: fecha y tamaño. Nulo si no se pudieron mirar. */
+    val fotos: Map<String, Map<String, List<Long>>>? = null,
+    /** Carpetas posibles que seguro que no existían: si al volver hay una, es de esta sesión. */
+    val ausentes: List<String> = emptyList(),
+    val anterior: Perfil? = null,
+    /** El juego ya estaba abierto y solo se trajo delante. */
+    val seguida: Boolean = false,
+    /** El tiempo ya está apuntado. */
+    val contada: Boolean = false
 )
 
 /** Partidas con RomM. Siempre se guarda una copia local antes de sustituir una partida. */
@@ -52,19 +56,44 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
 
     private fun acceso(raiz: String): Acceso = if (protegida(raiz)) protegido else AccesoDirecto
 
-    /** Carpeta de partidas de ese emulador para ese juego, si se sabe y se puede leer. */
-    fun raiz(i: Instalado, j: Juego, a: Ajustes): String? {
-        val regla = i.emulador.partidas ?: return null
-        a.carpetaPartidas[i.paquete]?.let { return it.takeIf { r -> acceso(r).existe(r) } }
-        val posibles = regla.rutas.flatMap { r -> if (r == "{rom}") listOfNotNull(File(j.ruta).parentFile) else volumenes().map { File(it, r.replace("{paquete}", i.paquete)) } }
-        val legibles = posibles.filter { !protegida(it.path) && it.isDirectory }
-        if (regla.modo == ReglaPartidas.Modo.ARCHIVO) legibles.firstOrNull { r -> tiene(r, j.nombreArchivo, regla) }?.let { return it.absolutePath }
-        return legibles.firstOrNull()?.absolutePath ?: if (a.protegidas && Consola.disponible) posibles.firstOrNull { protegida(it.path) && protegido.existe(it.path) }?.path else null
+    /** Carpetas de partidas que existen y las que seguro que no. De las que no se han podido mirar no se dice nada. */
+    class Sitios(val raices: List<String>, val ausentes: List<String> = emptyList())
+
+    fun sitios(i: Instalado, j: Juego, a: Ajustes): Sitios {
+        val regla = i.emulador.partidas ?: return Sitios(emptyList())
+        a.carpetaPartidas[i.paquete]?.let { r -> return Sitios(listOf(r).filter { File(it).isDirectory }) }
+        val (cerradas, abiertas) = regla.rutas
+            .flatMap { r -> if (r == "{rom}") listOfNotNull(File(j.ruta).parent) else volumenes().map { File(it, r.replace("{paquete}", i.paquete)).path } }.distinct().partition(::protegida)
+        val estados = abiertas.associateWith { File(it).isDirectory } +
+            if (!a.protegidas || !Consola.disponible) emptyList() else cerradas.mapNotNull { r -> runCatching { r to protegido.existe(r) }.getOrNull() }
+        return Sitios(estados.filterValues { it }.keys.toList(), estados.filterValues { !it }.keys.toList())
     }
 
-    /** Busca solo en la carpeta y en las de dentro: la de ROMs puede tener miles de archivos. */
-    private fun tiene(r: File, nombre: String, regla: ReglaPartidas) =
-        (listOf(r) + (r.listFiles()?.filter { it.isDirectory } ?: emptyList())).any { d -> regla.extensiones.any { File(d, "$nombre.$it").isFile } }
+    /**
+     * La carpeta en la que está la partida de ese juego. Con varias posibles manda la última en la que se guardó.
+     * Nulo si no se sabe: escribir en una que el emulador no mira sería perder la partida sin enterarse.
+     */
+    fun raiz(i: Instalado, j: Juego, a: Ajustes): String? {
+        val regla = i.emulador.partidas ?: return null
+        val rs = sitios(i, j, a).raices
+        if (rs.size <= 1 && regla.modo == ReglaPartidas.Modo.CARPETA) return rs.firstOrNull()
+        val codigo = codigo(i, j, a)
+        val marcas = rs.associateWith { r -> runCatching { synchronized(cerrojo) { acceso(r).listar(r) } }.getOrDefault(emptyMap()) }
+        val suyas = marcas.mapValues { (_, m) -> if (codigo == null) 0L else Partidas.ultima(propias(i, j, a, Partidas.unidades(m.keys, regla, codigo)), m) }
+        suyas.maxByOrNull { it.value }?.takeIf { it.value > 0 }?.let { return it.key }
+        if (regla.modo == ReglaPartidas.Modo.ARCHIVO) return a.carpetaPartidas[i.paquete]?.takeIf { it in rs }
+        return marcas.maxByOrNull { (_, m) -> m.values.maxOfOrNull { it.fecha } ?: 0 }?.key
+    }
+
+    /**
+     * En los emuladores que nombran la partida como la ROM puede haber dos juegos con el mismo nombre en consolas
+     * distintas. Vale la carpeta que se aprendió jugando, la del núcleo de esta consola o la raíz.
+     */
+    private fun propias(i: Instalado, j: Juego, a: Ajustes, us: Set<Unidad>): Set<Unidad> {
+        if (i.emulador.partidas?.modo != ReglaPartidas.Modo.ARCHIVO) return us
+        val carpeta = a.partidas[j.id]?.takeIf { it.emulador == i.emulador.id }?.carpeta
+        return us.filter { if (carpeta != null) it.perfil == carpeta else it.perfil.isEmpty() || Partidas.esDelNucleo(it.perfil, i.emulador.nucleos[j.consola]) }.toSet()
+    }
 
     /** Por qué no se pueden sincronizar las partidas de este juego, o nulo si se puede. Lee el disco: fuera del hilo principal. */
     fun impedimento(i: Instalado?, j: Juego, a: Ajustes): String? = when {
@@ -75,6 +104,7 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
         biblioteca.deRomm(j) == null -> "Este juego no está en tu RomM con el mismo nombre de archivo."
         raiz(i, j, a) == null -> when {
             i.paquete in a.carpetaPartidas -> "La carpeta de partidas que elegiste para ${i.emulador.nombre} ya no está. Cámbiala en Emuladores y apps."
+            i.emulador.partidas?.modo == ReglaPartidas.Modo.ARCHIVO && sitios(i, j, a).raices.isNotEmpty() -> "Bisel aún no sabe en qué carpeta guarda ${i.emulador.nombre} este juego. Juega una vez desde aquí, guarda dentro del juego y vuelve. También puedes indicarla en Emuladores y apps."
             !a.protegidas && Consola.disponible -> "${i.emulador.nombre} guarda en una carpeta protegida de Android. Puedes permitirlo en Ajustes, Partidas."
             else -> "No encuentro la carpeta de partidas de ${i.emulador.nombre}. Si guarda en Android/data, Android no deja leerla. Si está en otro sitio, indícalo en Emuladores y apps."
         }
@@ -88,20 +118,24 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
         return Partidas.codigo(tipo, biblioteca.deRomm(j)?.codigo) ?: Partidas.codigo(tipo, j.nombreArchivo) ?: a.partidas[j.id]?.takeIf { it.emulador == i.emulador.id }?.codigo
     }
 
-    fun foto(raiz: String): Map<String, List<Long>> = synchronized(cerrojo) { acceso(raiz).listar(raiz) }.mapValues { listOf(it.value.fecha, it.value.tamano) }
+    /** Fecha y tamaño de todo lo que hay en esas carpetas. Falla entera si falla una. */
+    fun fotos(raices: List<String>): Map<String, Map<String, List<Long>>> = raices.associateWith { r -> synchronized(cerrojo) { acceso(r).listar(r) }.mapValues { listOf(it.value.fecha, it.value.tamano) } }
 
     /** Al volver del juego: si ha cambiado su partida. Devuelve la ficha actualizada, o nulo si no hay nada que guardar. */
     fun alTerminar(s: SesionGuardada, i: Instalado, j: Juego, a: Ajustes): Partida? {
         val regla = i.emulador.partidas ?: return null
-        val raiz = s.raiz ?: (if (s.sinCarpeta) raiz(i, j, a) else null) ?: return null
-        val antes = if (s.raiz == null) emptyMap() else (s.foto ?: return null).mapValues { Marca(it.value[0], it.value[1]) }
-        val ahora = synchronized(cerrojo) { acceso(raiz).listar(raiz) }
-        val cambiados = Partidas.cambiados(antes, ahora)
-        val codigo = codigo(i, j, a) ?: Partidas.aprender(cambiados, regla) ?: return null
-        val suyas = Partidas.unidades(cambiados, regla, codigo)
-        if (suyas.isEmpty()) return null
+        val antes = s.fotos ?: return null
+        val raices = antes.keys + sitios(i, j, a).raices.filter { it in s.ausentes }
+        val hallados = raices.mapNotNull { raiz ->
+            val ahora = synchronized(cerrojo) { acceso(raiz).listar(raiz) }
+            val cambiados = Partidas.cambiados(antes[raiz].orEmpty().mapValues { Marca(it.value[0], it.value[1]) }, ahora)
+            val codigo = codigo(i, j, a) ?: Partidas.aprender(cambiados, regla) ?: return@mapNotNull null
+            val suyas = Partidas.unidades(cambiados, regla, codigo)
+            if (suyas.isEmpty()) null else Triple(codigo, Partidas.elegir(suyas, ahora, regla), Partidas.ultima(suyas, ahora))
+        }
+        val (codigo, suyas) = hallados.maxByOrNull { it.third } ?: return null
         val vieja = a.partidas[j.id]?.takeIf { it.emulador == i.emulador.id && it.codigo == codigo }
-        val carpeta = if (regla.modo == ReglaPartidas.Modo.ARCHIVO) Partidas.elegir(suyas, ahora, regla).first().perfil else null
+        val carpeta = if (regla.modo == ReglaPartidas.Modo.ARCHIVO) suyas.first().perfil else null
         return Partida(i.emulador.id, codigo, carpeta ?: vieja?.carpeta, vieja?.subida, vieja?.vista ?: 0, vieja?.conflicto ?: false)
     }
 
@@ -109,41 +143,61 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
 
     enum class Orden { AUTOMATICO, SUBIR, BAJAR }
 
-    private class Local(val unidades: Set<Unidad>, val marcas: Map<String, Marca>, val paquete: PaquetePartida?)
+    private class Local(val unidades: Set<Unidad>, val marcas: Map<String, Marca>, val paquete: PaquetePartida?, val ajenas: Set<String>)
+
+    private var limpio = false
+
+    /** Copias de trabajo que dejó un cierre a mitad. */
+    private fun trabajo(nombre: String): File {
+        val t = Consola.carpetaTrabajo(contexto)
+        if (!limpio) { limpio = true; t.deleteRecursively() }
+        return File(t, "$nombre-${System.nanoTime()}")
+    }
 
     /** Copia la partida actual a un sitio propio y la empaqueta. Lo que haga después el emulador ya no le afecta. */
-    private fun leer(raiz: String, regla: ReglaPartidas, emulador: String, codigo: String, carpeta: String?): Local = synchronized(cerrojo) {
+    private fun leer(raiz: String, i: Instalado, j: Juego, a: Ajustes, codigo: String): Local = synchronized(cerrojo) {
+        val regla = i.emulador.partidas!!
         val marcas = acceso(raiz).listar(raiz)
-        var us = Partidas.unidades(marcas.keys, regla, codigo)
-        if (regla.modo == ReglaPartidas.Modo.ARCHIVO && us.map { it.perfil }.distinct().size > 1) {
-            us = us.filter { it.perfil == carpeta }.toSet().ifEmpty { throw IOException("Hay varias partidas con ese nombre (${us.map { it.perfil }.distinct().joinToString(", ")}). Juega una vez desde Bisel para saber cuál es.") }
-        }
-        us = Partidas.elegir(us, marcas, regla)
-        if (us.isEmpty()) return Local(us, marcas, null)
-        val copia = File(Consola.carpetaTrabajo(contexto), "leer-${System.nanoTime()}")
+        val todas = Partidas.unidades(marcas.keys, regla, codigo)
+        val mias = propias(i, j, a, todas)
+        var us = Partidas.elegir(mias, marcas, regla)
+        val copia = trabajo("leer")
         try {
+            if (regla.cola == "PSP/SAVEDATA") {
+                // Los datos instalados de un juego ocupan mucho y no son la partida.
+                val fichas = us.map { it.entera + "/PARAM.SFO" }.filter { it in marcas }
+                if (fichas.isNotEmpty()) acceso(raiz).traer(raiz, fichas, copia)
+                us = us.filterNot { u -> File(copia, u.entera + "/PARAM.SFO").let { it.isFile && Partidas.esInstalacion(it.readBytes()) } }.toSet()
+                copia.deleteRecursively()
+            }
+            if (Partidas.ocupan(us, marcas) > PaquetePartida.MAXIMO) throw IOException("La partida ocupa demasiado para sincronizarla")
+            val ajenas = (todas - mias).map { it.perfil }.toSet()
+            if (us.isEmpty()) return Local(us, marcas, null, ajenas)
             acceso(raiz).traer(raiz, us.map { it.entera }, copia)
-            Local(us, marcas, Partidas.empaquetar(copia, us, regla, emulador, codigo).takeIf { it.archivos.isNotEmpty() })
+            Local(us, marcas, Partidas.empaquetar(copia, us, regla, i.emulador.id, codigo).takeIf { it.archivos.isNotEmpty() }, ajenas)
         } finally {
             copia.deleteRecursively()
         }
     }
 
-    /** Pone el paquete en su sitio. Lo que hubiera queda guardado antes en Bisel/partidas; sin copia no se escribe. */
-    private fun poner(raiz: String, regla: ReglaPartidas, j: Juego, emulador: String, carpeta: String?, p: PaquetePartida): String? = synchronized(cerrojo) {
-        val local = leer(raiz, regla, emulador, p.codigo, carpeta)
+    /** Pone el paquete en su sitio. Lo que hubiera queda guardado antes en Bisel/partidas; sin copia no se escribe. Devuelve los ajustes con la carpeta usada. */
+    private fun poner(raiz: String, i: Instalado, j: Juego, a: Ajustes, p: PaquetePartida): String? = synchronized(cerrojo) {
+        val regla = i.emulador.partidas!!
+        val local = leer(raiz, i, j, a, p.codigo)
         if (local.unidades.isNotEmpty() && local.paquete == null) throw IOException("No se ha podido leer la partida actual para guardar una copia")
-        local.paquete?.let { if (it.huella != p.huella) Partidas.copiar(it, copias(j, emulador)) }
+        local.paquete?.let { if (it.huella != p.huella) Partidas.copiar(it, copias(j, i.emulador.id)) }
         val destinos = Partidas.colocar(p, regla, local.marcas, local.unidades)
-        val nuevo = File(Consola.carpetaTrabajo(contexto), "poner-${System.nanoTime()}")
+        val donde = destinos.keys.first().substringBeforeLast('/', "").takeIf { regla.modo == ReglaPartidas.Modo.ARCHIVO }
+        if (donde in local.ajenas) throw IOException("En $donde hay otra partida con ese nombre y puede ser de otra consola. Juega una vez desde Bisel para saber cuál es.")
+        val nuevo = trabajo("poner")
         try {
             destinos.forEach { (ruta, b) -> File(nuevo, ruta).apply { parentFile?.mkdirs(); writeBytes(b) } }
             acceso(raiz).sustituir(raiz, local.unidades.map { it.entera }, nuevo)
         } finally {
             nuevo.deleteRecursively()
         }
-        val donde = destinos.keys.first().substringBeforeLast('/', "").takeIf { regla.modo == ReglaPartidas.Modo.ARCHIVO }
-        if (leer(raiz, regla, emulador, p.codigo, donde).paquete?.huella != p.huella) throw IOException("La partida no ha quedado bien escrita. Tienes la anterior en Copias en la consola.")
+        val despues = if (donde == null) a else a.copy(partidas = a.partidas + (j.id to Partida(i.emulador.id, p.codigo, donde)))
+        if (leer(raiz, i, j, despues, p.codigo).paquete?.huella != p.huella) throw IOException("La partida no ha quedado bien escrita. Tienes la anterior en Copias en la consola.")
         donde
     }
 
@@ -152,37 +206,39 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
         impedimento(i, j, a)?.let { throw IOException(it) }
         val servidor = biblioteca.cuentas.romm!!
         val rom = biblioteca.deRomm(j)!!
-        val regla = i.emulador.partidas!!
-        val raiz = raiz(i, j, a)!!
+        val raiz = raiz(i, j, a) ?: throw IOException("No encuentro la carpeta de partidas")
         val emulador = i.emulador.id
         val ranura = "bisel-$emulador"
         val remota = servidor.partidas(rom.id).firstOrNull { it.ranura == ranura }
         val traida = if (orden == Orden.BAJAR) PaquetePartida.leer(servidor.bajarPartida((remota ?: throw IOException("RomM no tiene partida de este juego guardada con ${i.emulador.nombre}")).id)) else null
         val codigo = codigo(i, j, a) ?: traida?.codigo ?: throw IOException("Bisel aún no sabe cuál es la partida de este juego. Juega una vez desde aquí, guarda dentro del juego y vuelve.")
         val vieja = a.partidas[j.id]?.takeIf { it.emulador == emulador && it.codigo == codigo } ?: Partida(emulador, codigo)
-        val local = leer(raiz, regla, emulador, codigo, vieja.carpeta).paquete
+        val local = leer(raiz, i, j, a, codigo)
 
         fun bajar(p: PaquetePartida): Resultado {
             if (p.emulador != emulador) throw IOException("Esa partida es de otro emulador")
             if (p.codigo != codigo) throw IOException("Esa partida es de otro juego (${p.codigo})")
-            val donde = poner(raiz, regla, j, emulador, vieja.carpeta, p)
+            val donde = poner(raiz, i, j, a, p)
             return Resultado("Partida traída de RomM", vieja.copy(carpeta = donde ?: vieja.carpeta, subida = p.huella, vista = remota!!.fecha, conflicto = false))
         }
         fun subir(): Resultado {
-            val p = local ?: throw IOException("Todavía no hay partida de este juego en esta consola")
+            val p = local.paquete ?: throw IOException(
+                if (local.ajenas.isEmpty()) "Todavía no hay partida de este juego en esta consola"
+                else "Hay una partida con ese nombre en ${local.ajenas.joinToString(", ")}, pero puede ser de otra consola. Juega una vez desde Bisel para saber cuál es."
+            )
             val nueva = servidor.subirPartida(rom.id, "${j.nombreArchivo}.zip", p.zip(), emulador, ranura)
             return Resultado("Partida guardada en RomM", vieja.copy(subida = p.huella, vista = nueva.fecha, conflicto = false))
         }
         return when (orden) {
             Orden.SUBIR -> subir()
             Orden.BAJAR -> bajar(traida!!)
-            Orden.AUTOMATICO -> when (Partidas.decidir(local?.huella, vieja.subida, remota?.fecha, vieja.vista)) {
+            Orden.AUTOMATICO -> when (Partidas.decidir(local.paquete?.huella, vieja.subida, remota?.fecha, vieja.vista)) {
                 Partidas.Accion.NADA -> Resultado("La partida ya está al día", vieja.copy(conflicto = false))
                 Partidas.Accion.SUBIR -> subir()
                 // Sin orden expresa nunca se escribe en la consola: se avisa y se elige en la ficha.
                 Partidas.Accion.BAJAR, Partidas.Accion.PREGUNTAR -> {
-                    val igual = runCatching { PaquetePartida.leer(servidor.bajarPartida(remota!!.id)).huella == local?.huella }.getOrDefault(false)
-                    if (igual) Resultado("La partida ya está al día", vieja.copy(subida = local?.huella, vista = remota!!.fecha, conflicto = false))
+                    val igual = runCatching { PaquetePartida.leer(servidor.bajarPartida(remota!!.id)).huella == local.paquete?.huella }.getOrDefault(false)
+                    if (igual) Resultado("La partida ya está al día", vieja.copy(subida = local.paquete?.huella, vista = remota!!.fecha, conflicto = false))
                     else Resultado("En RomM hay otra partida más nueva. Elige cuál quieres en la ficha del juego, en Partida.", vieja.copy(conflicto = true))
                 }
             }
@@ -202,9 +258,8 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
     fun fecha(t: Long): String = SimpleDateFormat("d MMM yyyy, H:mm", Locale("es", "ES")).format(Date(t))
 
     fun recuperar(i: Instalado, j: Juego, a: Ajustes, copia: File) {
-        val regla = i.emulador.partidas ?: throw IOException("Este emulador no admite copias")
         val raiz = raiz(i, j, a) ?: throw IOException("No encuentro la carpeta de partidas")
-        poner(raiz, regla, j, i.emulador.id, a.partidas[j.id]?.carpeta, PaquetePartida.leer(copia.readBytes()))
+        poner(raiz, i, j, a, PaquetePartida.leer(copia.readBytes()))
     }
 
     /** Comprueba la carpeta que ha elegido el usuario y devuelve la buena, aunque haya elegido una de más arriba. */
@@ -215,21 +270,22 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
     private val archivoBase = File(contexto.filesDir, "compartido.json")
 
     /** Mezcla lo de aquí con lo del servidor y lo guarda allí. Hay que llamar a [acordado] cuando ya se haya aplicado aquí. */
-    fun compartir(aqui: Compartidos, cuenta: String): Compartidos {
+    fun compartir(aqui: Compartidos): Compartidos {
         val servidor = biblioteca.cuentas.romm ?: throw FalloRed("RomM no está conectado")
-        val base = runCatching { Ajustes.json.decodeFromString<BaseCompartida>(archivoBase.readText()) }.getOrNull()?.takeIf { it.cuenta == cuenta }?.datos ?: Compartidos()
+        val guardada = runCatching { Ajustes.json.decodeFromString<Compartidos>(archivoBase.readText()) }.getOrNull()
         repeat(3) {
             val remoto = servidor.leerDatos("biblioteca")
             val suyo = remoto?.let { r -> runCatching { Ajustes.json.decodeFromString<Compartidos>(r.first) }.getOrElse { throw IOException("Lo guardado en RomM no se entiende. No se ha cambiado nada.") } }
             // Sin documento en el servidor no hay nada que nadie haya borrado: se empieza de cero con lo de aquí.
-            val nuevo = if (suyo == null) aqui else Compartidos.mezclar(base, aqui, suyo)
+            // La base solo vale para ese mismo documento: con otro, lo que falte no es que se haya borrado.
+            val nuevo = if (suyo == null) aqui.copy(id = UUID.randomUUID().toString()) else Compartidos.mezclar(guardada?.takeIf { it.id == suyo.id && it.id.isNotEmpty() } ?: Compartidos(), aqui, suyo)
             if (nuevo == suyo || servidor.guardarDatos("biblioteca", Ajustes.json.encodeToString(nuevo), remoto?.second)) return nuevo
         }
         throw IOException("Otra consola está guardando a la vez. Se intentará más tarde.")
     }
 
-    fun acordado(c: Compartidos, cuenta: String) = runCatching { archivoBase.writeText(Ajustes.json.encodeToString(BaseCompartida(cuenta, c))) }
-}
+    fun acordado(c: Compartidos) = runCatching { archivoBase.writeText(Ajustes.json.encodeToString(c)) }
 
-@Serializable
-private data class BaseCompartida(val cuenta: String, val datos: Compartidos)
+    /** Los ajustes han cambiado por otra vía: la próxima vez se suma lo de los dos lados, sin borrar nada. */
+    fun olvidarAcuerdo() { archivoBase.delete() }
+}

@@ -76,7 +76,7 @@ fun duracion(minutos: Int): String = when {
     else -> "${minutos / 60} h ${minutos % 60} min"
 }
 
-fun tiempo(estado: Estado, juego: Juego): String = estado.ajustes.historial[juego.id]?.let { duracion(it.minutos) } ?: ""
+fun tiempo(estado: Estado, juego: Juego): String = estado.ajustes.historial[juego.id]?.let { duracion(it.total) } ?: ""
 
 private fun jugado(estado: Estado, juego: Juego): String {
     if (juego.remoto != null) return "En RomM, sin descargar"
@@ -89,7 +89,7 @@ private fun jugado(estado: Estado, juego: Juego): String {
         in 7..59 -> "hace " + (dias / 7).let { if (it == 1L) "1 semana" else "$it semanas" }
         else -> "en " + dia.month.getDisplayName(TextStyle.FULL, espanol) + if (dia.year == LocalDate.now().year) "" else " de ${dia.year}"
     }
-    return "Jugado $cuando, ${duracion(r.minutos)}"
+    return "Jugado $cuando, ${duracion(r.total)}"
 }
 
 /** "2004, Rockstar North, Acción" con lo que se sepa. */
