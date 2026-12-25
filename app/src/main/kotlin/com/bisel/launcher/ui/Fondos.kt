@@ -167,13 +167,13 @@ half4 main(float2 xy) { float2 p = xy / tam.y; float k = 0.0;
     Animado.NIEBLA -> """
 half4 main(float2 xy) { float2 p = xy / tam.y * 1.5; float2 q = float2(nube(p + t * 0.035), nube(p + 5.2 - t * 0.028));
   float k = nube(p + 1.9 * q + t * 0.02); return mezcla(smoothstep(0.38, 0.86, k)); }"""
+    // Una luz por casilla de una cuadrícula que sube: cada punto solo mira la suya, en vez de recorrerlas todas.
     Animado.LUCES -> """
-half4 main(float2 xy) { float2 p = xy / tam.y; float ancho = tam.x / tam.y; float k = 0.0;
-  for (int i = 0; i < 16; i++) { float n = float(i); float r = 0.035 + 0.075 * azar(float2(n, 3.0));
-    float v = 0.012 + 0.022 * azar(float2(n, 7.0));
-    float2 c = float2(azar(float2(n, 1.0)) * ancho + 0.05 * sin(t * 0.25 + n), fract(azar(float2(n, 2.0)) - t * v) * 1.3 - 0.15);
-    float d = length(p - c); k += (smoothstep(r, r * 0.86, d) * 0.22 + smoothstep(r * 1.02, r, d) * smoothstep(r * 0.9, r, d) * 0.2) * (0.5 + 0.5 * sin(t * 0.4 + n * 2.4)); }
-  return mezcla(k); }"""
+float luces(float2 p, float capa) { float2 q = p * (2.6 + capa * 1.1) + float2(capa * 7.3, t * (0.035 + capa * 0.02)); float2 i = floor(q); float2 f = fract(q) - 0.5;
+  float a = azar(i + capa * 13.0); float b = azar(i + 41.0 + capa); float r = 0.1 + 0.2 * a;
+  float d = length(f - (float2(b, azar(i + 77.0)) - 0.5) * (0.9 - 2.0 * r));
+  return (smoothstep(r, r * 0.84, d) * 0.2 + smoothstep(0.03, 0.0, abs(d - r * 0.92)) * 0.12) * (0.45 + 0.55 * sin(t * 0.4 + b * 40.0)) * step(0.35, a + b * 0.5); }
+half4 main(float2 xy) { float2 p = xy / tam.y; return mezcla(max(luces(p, 0.0), 0.0) + max(luces(p, 1.0), 0.0)); }"""
     Animado.TRAMA -> """
 half4 main(float2 xy) { float2 p = xy / tam.y * 26.0; float2 i = floor(p); float2 f = fract(p) - 0.5;
   float o = 0.5 + 0.5 * sin(i.x * 0.33 + i.y * 0.21 + t * 0.7) * cos(i.y * 0.29 - t * 0.43 + i.x * 0.08);
