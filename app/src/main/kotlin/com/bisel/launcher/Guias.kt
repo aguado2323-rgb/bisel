@@ -121,8 +121,8 @@ class Leyendo(val juego: Juego, val documento: Documento, desde: Lectura) {
     }
 
     companion object {
-        /** Tanto por ciento del ancho de la pantalla. */
-        val TAMANOS = listOf(40, 55, 75, 100, 130, 170, 220)
+        /** Tanto por ciento del ancho de la pantalla. Cero: la página entera. */
+        val TAMANOS = listOf(0, 55, 75, 100, 130, 170, 220)
         private const val PASO = .38f
     }
 }

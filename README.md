@@ -1,42 +1,74 @@
-# Bisel
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/logo-oscuro.svg"><img src="docs/logo.svg" alt="Bisel" height="72"></picture>
 
-Launcher para consolas portátiles Android, pensado para la AYN Thor (dos pantallas) y la AYN Odin 3 Portal (una). Se maneja entero con el mando.
+Launcher para consolas portátiles Android, pensado para la AYN Thor (dos pantallas) y la AYN Odin 3 Portal (una). Se maneja entero con el mando: no hace falta tocar la pantalla para nada.
 
-![Inicio con el tema Escaparate](docs/inicio.webp)
+![Inicio de Bisel: lo último que has jugado y tus consolas](docs/inicio.webp)
 
 ## Instalar
 
 1. Descarga el APK de la [última versión](../../releases/latest), o añade este repositorio a Obtainium.
 2. Ábrelo y sigue la configuración inicial: permiso de archivos, carpeta de ROMs, RomM, emuladores, estilo y cuentas. Todo se puede saltar y cambiar después.
-3. En el último paso, ponlo como inicio. En la Thor hace falta para que las dos pantallas arranquen a la vez.
+3. En el penúltimo paso, ponlo como inicio. En la Thor hace falta para que las dos pantallas arranquen a la vez.
 
 De momento se publica la edición de pruebas. Va firmada con una clave pública (`app/pruebas.jks`) y con su propio nombre de paquete, `com.bisel.launcher.pruebas`, así que no se mezclará con la definitiva.
 
+## Botones
+
+| Botón | Qué hace |
+|---|---|
+| A, B | Abrir y volver. En Seguir jugando, A juega directamente |
+| Start | Jugar, o seguir con lo último de esa consola |
+| Y | Opciones del juego, la consola o la app |
+| X | Favorito. Sobre una consola, te sugiere un juego |
+| Select | Menú rápido: volumen, brillo, rendimiento, descargas y avisos |
+| L1, R1 | Cambiar de sección o, en una ficha, de juego |
+| L2, R2 | Saltar de letra |
+| Stick derecho | Página arriba y abajo, y salto de letra a los lados |
+
+La línea de abajo dice siempre lo que hace cada uno en ese momento.
+
 ## Qué hace
+
+![Ficha de un juego](docs/ficha.webp)
 
 **Biblioteca.** Una categoría por consola a partir del nombre de cada carpeta (`ps2`, `switch`, `3ds`…). Agrupa los discos y descarta actualizaciones y DLC sueltos. Busca por título o por iniciales. Copia ROMs desde carpetas de red (Samba).
 
-**RomM.** Muestra también los juegos de tu servidor que no están en la consola y los descarga al elegirlos. Usa sus carátulas y fichas. Se conecta con un código de emparejamiento o con usuario y contraseña.
+**Android como una consola más.** Los juegos instalados tienen su categoría, con carátula, favoritos y tiempo jugado. Lo que no es un juego va a la sección Apps, y cualquiera se puede pasar de un sitio al otro.
+
+**RomM.** Muestra también los juegos de tu servidor que no están en la consola y los descarga al elegirlos. Usa sus carátulas, fichas y manuales. Se conecta con un código de emparejamiento o con usuario y contraseña.
 
 **Partidas.** Al terminar de jugar puede subir a RomM la partida de ese juego, y traerla en otra consola. Si en el servidor hay una más nueva, avisa y eliges tú. Antes de sustituir una guarda copia de la actual en `Bisel/partidas`.
 
-**Carátulas y datos.** RomM, SteamGridDB, ScreenScraper, IGDB, Libretro y Steam, en el orden que elijas, y también las que ya tengas de ES-DE. La carátula de cada juego se puede cambiar a mano.
+**Imágenes.** Carátula, fondo, logo e icono de cada juego, y foto, dibujo, logo o fondo de cada consola. Salen de RomM, SteamGridDB, ScreenScraper, IGDB, Libretro, Steam, RetroAchievements y Wikimedia Commons, o de un archivo tuyo. También usa las que ya tengas de ES-DE.
 
-**RetroAchievements.** Progreso y logros pendientes de cada juego. En la Thor se ven en la pantalla libre mientras juegas.
+**Manuales y guías.** Lee PDF y texto con el mando y recuerda por qué página ibas. En la Thor, en la pantalla de abajo mientras juegas. Los busca en RomM y ScreenScraper, y puedes añadir los tuyos.
+
+**Mientras juegas.** Imágenes por segundo, temperatura, consumo y batería sobre el juego. En la Thor, la otra pantalla enseña un panel con esos datos, el volumen, los controles de la consola, los logros, el manual y tus notas.
+
+**Sugerir juego.** Dile cuánto rato tienes y si te apetece empezar algo, seguirlo o retomar algo olvidado, y elige por ti.
+
+**Tu tiempo.** Cuánto has jugado cada día y a qué.
+
+**RetroAchievements.** Progreso y logros pendientes de cada juego.
 
 **PC y PS5.** Abre juegos concretos en GameNative, DroidDeck, GameHub y Nightjar. Comprueba si el PC o la PS5 están encendidos y despierta el PC por red. Moonlight y PXPlay se abren como app.
 
 **Emuladores al día.** Instala y actualiza los emuladores desde donde los publica cada proyecto. Se puede fijar una versión, esperar unos días antes de actualizar e importar la lista de Obtainium.
 
-**Dos pantallas.** Arriba, el arte del juego; abajo, las listas. Select las intercambia y cada juego puede abrirse en la que quieras.
+**Dos pantallas.** Arriba, el arte del juego; abajo, las listas. Se pueden intercambiar y cada juego puede abrirse en la que quieras.
+
+![Las dos pantallas de la Thor](docs/dos-pantallas.webp)
 
 ## Personalizar
 
 ![Ajustes de aspecto con muestra en directo](docs/aspecto.webp)
 
-- Cinco temas: Escaparate, Vitrina, Cartel, Panorámico y Tipográfico, en negro OLED o en claro.
-- Color de acento, fondo liso o con el arte difuminado, esquinas, tamaño de letra y animaciones.
-- Forma de las carátulas, con título o sin él.
+- Cinco temas: Escaparate, Vitrina, Cartel, Panorámico y Tipográfico, en negro OLED o en claro, y con cuatro tonos de fondo.
+- Color de acento y color de lo seleccionado, de la paleta o el que tú mezcles, y cinco formas de señalarlo.
+- Tamaño de la letra y de los títulos, cinco tipos y tres grosores.
+- Seis transiciones entre pantallas, cuatro cambios de arte y su velocidad.
+- Fondo de pantalla fijo o animado: una imagen, un GIF o un vídeo tuyos, cinco animaciones propias, el arte del juego o el fondo de Android. Distinto en cada pantalla si quieres.
+- Qué se ve de cada juego y de cada consola, y la forma de las carátulas.
 - Filas, columnas y desplazamiento, para todas las consolas o para una sola.
 - Qué categorías y secciones se ven y en qué orden.
 - Vídeo de bienvenida al encender. Para usar el tuyo, guárdalo como `Bisel/bienvenida.mp4`.
@@ -44,6 +76,7 @@ De momento se publica la edición de pruebas. Va firmada con una clave pública 
 
 ## Límites conocidos
 
+- **Funciones de las consolas AYN.** Imágenes por segundo, gráfica, ventilador, rendimiento, captura de las dos pantallas y pausar el juego usan un servicio que solo traen esas consolas. En cualquier otro aparato no aparecen.
 - **Android/data.** Eden, Peanuts, ARMSX3 y otros guardan sus partidas en una carpeta que Android no deja leer. En consolas AYN hay una opción en pruebas que lo resuelve con el servicio del fabricante.
 - **DS y RetroArch** pueden guardar en varios sitios. En cada consola hay que jugar una vez desde Bisel y guardar dentro del juego para que sepa cuál es.
 - **Tarjetas de memoria comunes.** ARMSX1 y ARMSX2 guardan todos los juegos en la misma tarjeta. Bisel no la sincroniza, porque pisaría las partidas de otros juegos.
@@ -61,8 +94,12 @@ Bisel no incluye juegos, BIOS ni emuladores.
 
 GitHub compila y publica una versión con cada cambio en `main`. En local: `./gradlew :nucleo:test :samba:test :app:assemblePruebas`.
 
-El flujo [Capturas](.github/workflows/capturas.yml) prueba la app en un Android virtual, con una y dos pantallas, contra un RomM y un Samba de verdad y con emuladores de mentira que comprueban lo que reciben.
+El flujo [Capturas](.github/workflows/capturas.yml) prueba la app en un Android virtual, con una y dos pantallas y con un mando virtual, contra un RomM y un Samba de verdad y con emuladores de mentira que comprueban lo que reciben.
 
-## Licencia
+## Licencia y créditos
 
 [GPL-3.0](LICENSE). Los datos de lanzamiento de los emuladores se han contrastado con [Argosy](https://github.com/rommapp/argosy-launcher), también GPL-3.0. La fuente Archivo tiene licencia [OFL](licencias/Archivo-OFL.txt).
+
+Los dibujos de consolas son los [iconos de RetroArch](https://github.com/libretro/retroarch-assets), CC BY 4.0. Las fotos y los logos vienen de [Wikimedia Commons](https://commons.wikimedia.org); el autor y la licencia de cada uno se ven al elegirlos. Bisel los descarga cuando hacen falta: no van dentro de la app.
+
+El panel de juego y los controles de la consola cubren lo mismo que [Better Dual-Screen Assistant](https://github.com/stormpanda/better-dual-screen-assistant), cuya documentación explica qué ajustes usa cada consola AYN. Bisel no lleva código suyo, porque su licencia no lo permite. Si prefieres el original, se puede instalar desde Ajustes, Emuladores y apps.

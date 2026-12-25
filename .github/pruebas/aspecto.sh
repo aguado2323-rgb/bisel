@@ -15,7 +15,7 @@ palanca() { ev "3,$1,$2,0,0,0" "${3:-.15}"; ev "3,$1,0,0,0,0" .4; }  # 0/1 izqui
 
 # La configuración inicial entera sin tocar la pantalla, permiso de Android incluido
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE deny 2>/dev/null
-abrir; foto a01-hola 5
+abrir; sleep 4; tecla $B; foto a01-hola 2
 anota "Mando: $(adb shell dumpsys input | grep -c 'Mando de prueba') apariciones; $(head -c 300 $S/mando.txt | tr '\n' ' ')"
 boton 304; foto a02-permiso; boton 304; foto a03-permiso-android 4
 cruz abajo; foto a04-permiso-foco 1; boton 304; foto a05-permiso-dado 2

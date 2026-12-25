@@ -1,7 +1,7 @@
 # Uso diario: configuración, RomM, jugar, partidas, descargas, emuladores, dos pantallas y encendido.
 
 # Configuración inicial
-abrir; foto 01-hola 4
+abrir; sleep 3; tecla $B; foto 01-hola 2
 tecla $START; foto 02-permiso
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
 adb shell input keyevent 3; sleep 1; abrir; sleep 4

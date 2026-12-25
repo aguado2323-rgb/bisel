@@ -55,7 +55,7 @@ fallos() { adb logcat -b crash -d | head -120 > "$S/fallos-$PARTE-$1.txt"; }
 # Salta la configuración inicial con el permiso ya dado
 sin_asistente() {
   adb shell am force-stop $P; adb shell pm clear $P >/dev/null; adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
-  abrir; sleep 4; tecla $ABAJO $A; sleep 6
+  abrir; sleep 4; tecla $B; tecla $ABAJO $A; sleep 6
 }
 # El mismo guion de sensores que lleva la app
 python3 - <<'PY'

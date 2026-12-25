@@ -91,8 +91,9 @@ fun Lector(estado: Estado, modifier: Modifier = Modifier) {
                 )
             }
         } else {
-            val an = (w * l.tamano / 100f).toInt()
             val hojas = remember(l) { mutableStateMapOf<Pair<Int, Int>, Bitmap>() }
+            val forma = hojas.entries.firstOrNull { it.key.first == l.pagina }?.value?.let { it.width.toFloat() / it.height } ?: .7f
+            val an = (if (l.tamano == 0) minOf(w, h * forma) else w * l.tamano / 100f).toInt()
             LaunchedEffect(l.pagina, an) {
                 hojas.pedir(estado, l.pagina, an)
                 // La siguiente se deja lista para que pasar sea inmediato.

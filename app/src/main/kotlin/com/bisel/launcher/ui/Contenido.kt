@@ -379,7 +379,7 @@ private fun Casilla(k: Categoria, elegida: Boolean, modifier: Modifier, alTocar:
     val como = Caratulas.modo(k.id, LocalAjustes.current)
     val suya = Consolas.porId(k.id)
     BoxWithConstraints(modifier.marco(elegida, 14).redondo(10).background(c.s1).toque(k.nombre, elegida, alTocar)) {
-        val estrecha = maxWidth < 100.dp
+        val estrecha = maxWidth < 84.dp
         // Esperando en pequeño: solo la imagen.
         if (maxHeight < 110.dp && maxWidth > maxHeight) return@BoxWithConstraints Box(Modifier.fillMaxSize(), Alignment.Center) {
             if (suya != null && como != ImagenConsola.NOMBRE) DibujoConsola(suya, if (como == ImagenConsola.LOGO) Arte.LOGO else Arte.PORTADA, Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp))
