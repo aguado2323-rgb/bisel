@@ -27,7 +27,7 @@ arte ps2 'Marea baja (Spain)' marea; arte ps2 'Kilometro Cero (Europe)' km0; art
 arte ps2 Contraluz contraluz; arte ps2 'Fiebre blanca' fiebre; arte ps2 'Plaza Mayor' plaza; arte ps2 Nudo nudo
 arte psx 'Hojalata (Disc 1)' hojalata; arte psp Orbita orbita; arte psp 'Vertigo solar' vertigo; arte n3ds Kites nortada; arte nds Invernadero invernadero
 
-adb install -r app/build/outputs/apk/pruebas/*.apk
+adb install -r app/build/outputs/apk/pruebas/*.apk || { echo 'No se instala' > capturas/registro.txt; exit 1; }
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c
 adb logcat -G 16M
@@ -71,6 +71,6 @@ tecla $SEL $L1 $DER $DER $R1; foto 25-doble-cartel 3
 adb shell dumpsys activity activities | grep -E "bisel|Display #" | head -30 > capturas/actividades.txt
 adb shell dumpsys display | grep -E "mDisplayId|DisplayInfo\{" | head -12 >> capturas/actividades.txt
 adb logcat -b crash -d | head -120 > capturas/fallos.txt
-adb logcat -d | grep -E "AndroidRuntime|FATAL|bisel" | head -80 > capturas/registro.txt
+adb logcat -d | grep -E "FATAL|bisel" | head -80 > capturas/registro.txt
 curl -sI 'https://thumbnails.libretro.com/Sony%20-%20PlayStation%202/Named_Boxarts/' | head -1 >> capturas/registro.txt
 exit 0

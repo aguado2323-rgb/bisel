@@ -18,7 +18,11 @@ android {
         val compilacion = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
         versionCode = (compilacion ?: 0) + 1
         versionName = if (compilacion != null) "0.1.$compilacion" else "0.1.0-local"
-        ndk { abiFilters += "arm64-v8a" }
+        ndk {
+            abiFilters += "arm64-v8a"
+            // El Android virtual de las capturas es x86.
+            if (System.getenv("BISEL_CAPTURAS") != null) abiFilters += "x86_64"
+        }
     }
 
     signingConfigs {
