@@ -519,9 +519,21 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         }, alLlegar)
     }
 
-    suspend fun imagenesConsola(id: String, arte: Arte, a: Ajustes, alLlegar: (List<Hallazgo>) -> Unit): List<String> {
+    /** Para una consola, con las palabras que ponga el usuario: vale el nombre de un juego o de un personaje. */
+    suspend fun imagenesPorTexto(id: String, arte: Arte, texto: String, a: Ajustes, alLlegar: (List<Hallazgo>) -> Unit): List<String> {
         val c = Consolas.porId(id) ?: return emptyList()
         return reunir(buildList {
+            fuentes(a, id).filter { !it.soloDatos && it.id != Steam.id }.forEach { f -> add(f.nombre to { f.imagenes(Consulta(texto, c, artes = setOf(arte)), arte) }) }
+            if (arte == Arte.FONDO || arte == Arte.LOGO || arte == Arte.PORTADA) add("Steam" to { Steam.buscar(texto).take(6).map { Hallazgo(if (arte == Arte.FONDO) Steam.fondo(it.app) else if (arte == Arte.LOGO) Steam.logo(it.app) else Steam.portada(it.app), "Steam", it.titulo) }.filter { h -> runCatching { Red.pedir(h.url, "HEAD").correcta }.getOrDefault(false) } })
+            add("Wikimedia" to { Commons.libre(texto, arte) })
+        }, alLlegar)
+    }
+
+    suspend fun imagenesConsola(id: String, arte: Arte, a: Ajustes, juegos: List<Juego>, alLlegar: (List<Hallazgo>) -> Unit): List<String> {
+        val c = Consolas.porId(id) ?: return emptyList()
+        return reunir(buildList {
+            // Los heros de tus propios juegos de esa consola suelen ser mejor fondo que una foto.
+            if (arte == Arte.FONDO) add("Tus juegos" to { juegos.filter { it.consola == id }.mapNotNull { j -> datos(j)?.fondo?.let { Hallazgo(if (it.startsWith("/")) "file://$it" else it, "Tus juegos", j.titulo) } }.take(60) })
             add("Libretro" to { libretro.imagenesConsola(c, arte) })
             add("Wikimedia" to { Commons.consola(c, arte) })
             cuentas.romm?.let { s -> add("RomM" to { s.imagenesConsola(c, arte) }) }

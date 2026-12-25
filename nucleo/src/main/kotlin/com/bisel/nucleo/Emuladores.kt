@@ -85,6 +85,12 @@ object Emuladores {
                 e.extraTienda?.let { extras[it] = JuegosPc.tienda(ruta) }
                 Orden(instalado.paquete, e.actividad, e.accion, extras, null, null)
             }
+            Entrega.PREPARADO -> {
+                val actividad = e.actividad?.replace("{paquete}", instalado.paquete)
+                val numero = if (JuegoSwitch.preparado(ruta)) null else JuegoSwitch.numero(ruta)
+                if (numero == null && ruta.substringAfterLast('.').lowercase() in listOf("nsz", "xcz")) error("${e.nombre} abre los juegos que ha preparado él, y por el nombre de este no se sabe cuál es. Ponle su número entre corchetes, o en ${e.nombre} ve a Settings, Library, Add folder, Frontend y elige tu carpeta de Switch")
+                Orden(instalado.paquete, actividad, e.accion, if (numero != null) mapOf("title_id" to numero) else mapOf("game" to ruta), null, null)
+            }
             Entrega.ENTRADA -> {
                 val x = EntradaStreaming.leer(leer(ruta)) ?: error("${juego.nombreArchivo} no dice en qué PC está el juego")
                 Orden(instalado.paquete, e.actividad, e.accion, e.fijos + x.extras, null, null)

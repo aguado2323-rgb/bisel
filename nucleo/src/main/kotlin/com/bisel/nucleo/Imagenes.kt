@@ -42,7 +42,7 @@ object DibujosLibretro {
             else -> d
         }
         val nombre = when (c.id) {
-            "switch" -> "Nintendo - Switch"
+            "switch", "switch2" -> "Nintendo - Switch"
             "arcade" -> "MAME"
             "pc" -> "DOS"
             // Aún no la han dibujado. La foto es la suya.
@@ -62,6 +62,7 @@ object Commons {
 
     /** Fotos escogidas de cada consola, casi todas recortadas sobre transparente. La primera es la que se pone sola. */
     internal val fotos = mapOf(
+        "switch2" to "Nintendo Switch 2.png|Nintendo Switch 2 console.png|Nintendo Switch 2 with Joy-Con 2.png",
         "switch" to "Nintendo-Switch-wJoyCons-BlRd-Standing-FL.png|Nintendo-Switch-Console-Docked-wJoyConRB.png|Nintendo-Switch-wJoyCons-Gray-Standing-FL.png",
         "ps3" to "PS3-slim-console.png|Ps3-fat-console.png|PS3-Fat-Console-Vert.png|PS3-Slim-Console-Vert.png|PS3 controller.png",
         "ps2" to "PS2-Fat-Console-Set.png|PS2-Versions.png|PS2-Slim-Console-Set.png|PS2-slim-console.png",
@@ -91,6 +92,7 @@ object Commons {
     ).mapValues { it.value.split('|') }
 
     internal val logos = mapOf(
+        "switch2" to "Nintendo Switch 2 logo.svg|Nintendo Switch 2 Logo.svg",
         "switch" to "Nintendo Switch logo.svg|Nintendo Switch Logo (without text).svg|Nintendo Switch Logo.svg",
         "ps3" to "PlayStation 3 logo on white (2009).svg|PlayStation 3 Logo.svg|Logo of the PlayStation 3 (2006–2009).svg",
         "ps2" to "PlayStation 2 logo.svg", "psx" to "PlayStation wordmark (1994-2009).svg|PlayStation logo and wordmark.svg|Playstation logo colour.svg",
@@ -141,6 +143,9 @@ object Commons {
 
     /** Solo las escogidas, sin pasar por el buscador. */
     fun elegidas(c: Consola, arte: Arte): List<Hallazgo> = (if (arte == Arte.LOGO) logos else fotos)[c.id]?.let { archivos(it, 960) }.orEmpty()
+
+    /** Lo que escriba el usuario, tal cual. */
+    fun libre(texto: String, arte: Arte): List<Hallazgo> = buscar(texto + if (arte == Arte.LOGO) " logo filetype:drawing" else " filetype:bitmap", if (arte == Arte.FONDO) 1600 else 960)
 
     fun consola(c: Consola, arte: Arte): List<Hallazgo> {
         val ancho = if (arte == Arte.FONDO) 1600 else 960

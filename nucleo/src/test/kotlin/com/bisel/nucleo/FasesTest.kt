@@ -766,7 +766,7 @@ class FasesTest {
         fun img(r: String) = PaqueteImagenes.Imagen(r, 1) { "".byteInputStream() }
         val puestas = PaqueteImagenes.repartir(nombres.map { img("Black iisu Icons/platforms/$it.png") }).filter { it.consola != null }.associate { it.consola!!.id to it.imagen.nombre }
         listOf("snes", "wii", "switch", "megadrive", "nes", "ps3", "ps2", "gba", "n64").forEach { assertEquals(it, puestas[it]) }
-        assertEquals(null, PaqueteImagenes.consola("switch 2"))
+        assertEquals("switch2", PaqueteImagenes.consola("switch 2")?.id)
         val d = carpeta(); escribir(d, "sony/ps2.png", "x"); escribir(d, "leeme.txt", "x")
         assertEquals("sony/ps2.png", PaqueteImagenes.leer(d, setOf("png")) { it.single().ruta.substringAfter("/") })
     }
@@ -788,5 +788,23 @@ class FasesTest {
         PaqueteImagenes.conTema(d) { t ->
             assertEquals("Noche|Ana|OLED|${0x336699}|main|top|[navigate]", "${t!!.nombre}|${t.autor}|${t.modo}|${t.acento}|${t.principal?.nombre}|${t.externo?.nombre}|${t.sonidos.keys}")
         }
+    }
+
+    @Test
+    fun switchPreparado() {
+        val emus = Emuladores.leer(File("../app/src/main/assets/emuladores.json").let { if (it.isFile) it else File("app/src/main/assets/emuladores.json") }.readText())
+        fun pedir(id: String, paquete: String, consola: String, ruta: String) = Emuladores.orden(Instalado(emus.first { it.id == id }, paquete), Juego(ruta, "x", consola, ruta)).let { it.actividad + " " + it.extras }
+        val pea = "dev.nxnative.android.peanuts"
+        assertEquals("$pea.Launch {title_id=0100F43008C44000}", pedir("peanuts", pea, "switch", "/r/Leyendas [0100F43008C44000].nsz"))
+        assertEquals("$pea.Launch {game=/r/Leyendas [0100F43008C44000].nutshell}", pedir("peanuts", pea, "switch", "/r/Leyendas [0100F43008C44000].nutshell"))
+        assertEquals("$pea.Launch {game=/r/Leyendas.xci}", pedir("peanuts", pea, "switch", "/r/Leyendas.xci"))
+        assertEquals("dev.asterwake.android.Launch {title_id=040074A01BF12000}", pedir("asterwake", "dev.asterwake.android", "switch2", "/r/x [040074a01bf12000][v0].nsp"))
+        assertTrue(runCatching { pedir("peanuts", pea, "switch", "/r/Leyendas.nsz") }.isFailure)
+        // Sin número en el nombre: lo dice la licencia que lleva dentro.
+        val d = carpeta(); val f = File(d, "Sin numero.nsp")
+        val nombres = ("a.nca\u0000" + "0100f43008c440000000000000000005.tik\u0000").toByteArray()
+        fun n(v: Int) = byteArrayOf(v.toByte(), (v shr 8).toByte(), (v shr 16).toByte(), (v shr 24).toByte())
+        f.writeBytes("PFS0".toByteArray() + n(2) + n(nombres.size) + n(0) + ByteArray(48) + nombres)
+        assertEquals("0100F43008C44000", JuegoSwitch.numero(f.path))
     }
 }

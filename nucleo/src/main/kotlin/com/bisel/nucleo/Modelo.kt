@@ -45,6 +45,9 @@ enum class Entrega {
     /** Juegos de PC: el archivo contiene el número del juego en su tienda. */
     TIENDA,
 
+    /** Juego que la app ya tiene preparado: se le pide por su número o por el archivo que ella escribió. */
+    PREPARADO,
+
     /** Juego en otro PC: el archivo dice en cuál y qué juego es. */
     ENTRADA,
 

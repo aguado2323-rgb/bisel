@@ -18,6 +18,13 @@ object Escaner {
     private val espacios = Regex("""\s{2,}""")
     private val articuloFinal = Regex("""^(.+?), (The|A|An|El|La|Los|Las|Le|Les|Der|Die|Das)(?=$| - )(.*)$""")
     private val versionSwitch = Regex("""\[v(\d+)]""", RegexOption.IGNORE_CASE)
+    /** Lo que Peanuts Native escribe junto al volcado del mismo juego: con el volcado basta. */
+    private fun repetido(f: File, todos: Collection<File>): Boolean {
+        if (!JuegoSwitch.preparado(f.name)) return false
+        val n = idSwitch.find(f.name)?.groupValues?.get(1) ?: return false
+        return todos.any { !JuegoSwitch.preparado(it.name) && it.name.contains(n, true) }
+    }
+
     private val idSwitch = Regex("""\[([0-9A-F]{16})]""", RegexOption.IGNORE_CASE)
     private val etiquetaExtra = Regex("""[(\[](?:upd|update|dlc|patch|demo save)\b[^)\]]*[)\]]""", RegexOption.IGNORE_CASE)
 
@@ -88,7 +95,7 @@ object Escaner {
             vistos.removeAll { it != indice && it.parentFile == indice.parentFile && (it.name.lowercase() in pistas || (it.nameWithoutExtension == indice.nameWithoutExtension && it.extension.lowercase() in setOf("bin", "img", "iso", "mdf", "raw"))) }
         }
 
-        vistos.filterNot { consola.id == "switch" && esContenidoExtra(it.name) }
+        vistos.filterNot { f -> consola.id == "switch" && (esContenidoExtra(f.name) || repetido(f, vistos)) }
             .groupBy { (it.parentFile?.path ?: "") + "/" + limpiarDisco(it.nameWithoutExtension).lowercase() + if (numeroDisco(it.nameWithoutExtension) == null) "/" + it.name else "" }
             .values.forEach { grupo ->
                 val orden = grupo.sortedBy { numeroDisco(it.nameWithoutExtension) ?: 0 }

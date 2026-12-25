@@ -48,7 +48,7 @@ internal object Claves {
         "gamegear" to 21, "arcade" to 75, "pc" to 138, "android" to 63
     )
     val igdb = mapOf(
-        "switch" to 130, "ps3" to 9, "ps2" to 8, "psx" to 7, "psp" to 38, "vita" to 46, "3ds" to 37, "nds" to 20, "gba" to 24, "gbc" to 22, "gb" to 33,
+        "switch" to 130, "switch2" to 508, "ps3" to 9, "ps2" to 8, "psx" to 7, "psp" to 38, "vita" to 46, "3ds" to 37, "nds" to 20, "gba" to 24, "gbc" to 22, "gb" to 33,
         "wiiu" to 41, "wii" to 5, "gc" to 21, "n64" to 4, "snes" to 19, "nes" to 18, "dreamcast" to 23, "saturn" to 32, "megadrive" to 29, "mastersystem" to 64,
         "gamegear" to 35, "arcade" to 52, "pc" to 6, "android" to 34
     )
@@ -94,7 +94,8 @@ class SteamGridDb(private val clave: String, private val base: String = "https:/
 
     /** Las consolas también tienen ficha en SteamGridDB, como si fueran un programa. */
     override fun imagenesConsola(consola: Consola, arte: Arte): List<Hallazgo> =
-        buscar(consola.nombre).filter { Buscar.parecido(it.second, consola.nombre) >= .8 }.take(2).flatMap { (juego, titulo) -> lista(arte, juego, titulo).take(18) }
+        listOf(consola.nombre, consola.nombre + " console", consola.corto).distinct().flatMap { t -> buscar(t).filter { (_, n) -> Buscar.parecido(n, consola.nombre) >= .55 || Buscar.clave(n) == Buscar.clave(consola.corto) } }
+            .distinctBy { it.first }.sortedByDescending { Buscar.parecido(it.second, consola.nombre) }.take(5).flatMap { (juego, titulo) -> lista(arte, juego, titulo).take(18) }
 }
 
 /** IGDB: fichas completas. Se entra con una aplicación gratuita de Twitch. */

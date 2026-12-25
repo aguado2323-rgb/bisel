@@ -5,7 +5,7 @@ fichas() { adb shell cat /data/data/$P/files/biblioteca/fichas.json | python3 -c
 import json,sys
 for k,v in json.load(sys.stdin).items():
     if any(x in k for x in ('Psycho','Okami','Advance','Bastion','Portal')): print('$1', k,'| hero:',(v.get('f') or '-')[-60:],'| captura:',(v.get('cp') or '-')[-60:],'| v',v.get('v'))" | while read -r l; do anota "$l"; done; }
-buscar() { inicio; tecla $R1 $R1 $R1; veces 6 $ABAJO; veces 24 $X; escribir "$1"; tecla $START; tecla $A; sleep 1.5; }
+buscar() { inicio; tecla $R1 $R1 $R1 $R1 $R1; veces 6 $ABAJO; veces 24 $X; escribir "$1"; tecla $START; tecla $A; sleep 1.5; }
 for _ in $(seq 1 50); do adb logcat -d -s Bisel:I | grep -q "datos nuevos\|con datos" && break; sleep 3; done; sleep 10
 fichas nueva; buscar psychonauts; foto r01-psychonauts 3; buscar okami; foto r02-okami-sin-hero 3; buscar 'advance wars'; foto r03-aw-sin-hero 2
 buscar 'portal 2'; sleep 8; foto r04-portal-solo-en-romm 2; fichas remoto

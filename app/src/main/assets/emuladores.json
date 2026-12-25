@@ -8,7 +8,9 @@
         "dev.igawa6.edenduo": { "url": "https://github.com/igawa6/eden-duo" }
       },
       "partidas": { "rutas": ["Android/data/{paquete}/files/nand/user/save"], "cola": "nand/user/save", "perfil": 2, "carpetas": ["{codigo}"], "codigo": "switch", "comun": true } },
-    { "id": "peanuts", "nombre": "Peanuts Native", "consolas": ["switch"], "paquetes": ["dev.nxnative.android.peanuts"], "actividad": "dev.peanuts.launch.LaunchActivity", "accion": "android.intent.action.MAIN", "entrega": "ruta", "extra": "game", "dosPantallas": true,
+    { "id": "asterwake", "nombre": "Asterwake", "consolas": ["switch2", "switch"], "paquetes": ["dev.asterwake.android"], "actividad": "{paquete}.Launch", "accion": "android.intent.action.MAIN", "entrega": "preparado", "dosPantallas": true,
+      "origenes": { "dev.asterwake.android": { "url": "https://github.com/Link-248/asterwake", "apk": "asterwake-[\\d.]+\\.apk" } } },
+    { "id": "peanuts", "nombre": "Peanuts Native", "consolas": ["switch"], "paquetes": ["dev.nxnative.android.peanuts"], "actividad": "{paquete}.Launch", "accion": "android.intent.action.MAIN", "entrega": "preparado", "dosPantallas": true,
       "origenes": { "dev.nxnative.android.peanuts": { "url": "https://github.com/igawa6/peanuts-native" } },
       "partidas": { "rutas": ["Android/data/{paquete}/files/saves"], "carpetas": ["{codigo}", "{codigo}_device"], "codigo": "switch" } },
     { "id": "citron", "nombre": "Citron", "consolas": ["switch"], "paquetes": ["org.citron.emu", "org.citron.*"], "actividad": "org.citron.citron_emu.activities.EmulationActivity", "entrega": "uri",

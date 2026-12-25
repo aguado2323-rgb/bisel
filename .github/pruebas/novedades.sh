@@ -17,7 +17,7 @@ abre_ajuste 3; foto n04-datos 1.5; tecla $ABAJO; tecla $A; foto n05-regiones 1.5
 tecla $ABAJO $ABAJO; tecla $A; foto n06-ficha-datos 1.5; tecla $B
 for _ in $(seq 1 40); do adb logcat -d -s Bisel:I | grep -q "datos nuevos\|con datos" && break; sleep 3; done
 anota "Búsqueda: $(adb logcat -d -s Bisel:I | grep -E 'datos nuevos' | tail -1 | cut -d: -f4-)"
-buscar() { inicio; tecla $R1 $R1 $R1; veces 6 $ABAJO; veces 24 $X; escribir "$1"; tecla $START; tecla $A; sleep 1.5; }
+buscar() { inicio; tecla $R1 $R1 $R1 $R1 $R1; veces 6 $ABAJO; veces 24 $X; escribir "$1"; tecla $START; tecla $A; sleep 1.5; }
 buscar 'gran turismo'; foto n10-ficha-gt4 3; tecla $DER $DER; tecla $A; foto n11-info-gt4 3; veces 3 $ABAJO; foto n12-info-abajo 1.5
 buscar 'golden sun'; foto n13-ficha-golden 3; buscar 'advance wars'; foto n14-ficha-aw 2; buscar 'metal gear'; foto n15-ficha-mgs 2; buscar 'animal well'; foto n16-ficha-aw 2
 adb shell cat /data/data/$P/files/biblioteca/fichas.json | python3 -c "

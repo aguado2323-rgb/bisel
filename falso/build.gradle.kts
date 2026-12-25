@@ -32,6 +32,7 @@ android {
         falso("nightjar", "com.butterpollo.client", "com.limelight.PcView", "Nightjar")
         falso("droiddeck", "com.droiddeck.launcher", "com.droiddeck.launcher.FrontEndActivity", "DroidDeck")
         falso("pxplay", "psplay.grill.com", "psplay.grill.com.Inicio", "PXPlay")
+        falso("peanuts", "dev.nxnative.android.peanuts", "dev.nxnative.android.peanuts.Launch", "Peanuts Native")
         falso("remontada", "com.ejemplo.remontada", "com.ejemplo.remontada.Inicio", "Remontada", "game")
         falso("tablero", "com.ejemplo.tablero", "com.ejemplo.tablero.Inicio", "Tablero")
     }

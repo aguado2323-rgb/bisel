@@ -92,7 +92,10 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
             return@Row
         }
         // Con letra grande o con todas las secciones no caben los nombres: entonces solo se lee el de la que está abierta.
-        val conNombres = !estado.doble && estado.pestanas.let { l -> l.sumOf { it.nombre.length } * 8.7f * LocalAjustes.current.letra / 100f + l.size * 57 + 76 } < 745f
+        val letras = estado.pestanas.sumOf { it.nombre.length } * 8.7f * LocalAjustes.current.letra / 100f + 76
+        fun caben(hueco: Int) = letras + estado.pestanas.size * (31 + hueco * 2) < 750f
+        val hueco = if (estado.doble) (if (estado.pestanas.size > 6) 8 else 11) else if (caben(13)) 13 else 8
+        val conNombres = !estado.doble && caben(hueco)
         Lateral("L1") { estado.pestana(-1) }
         Spacer(Modifier.width(4.dp))
         estado.pestanas.forEach { p ->
@@ -100,7 +103,7 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
             // La sección en la que se está lleva su placa, su nombre y el color de acento. Las demás, solo el dibujo si no caben.
             Row(
                 Modifier.padding(horizontal = 2.dp).height(38.dp).background(if (esta) c.ac.copy(alpha = if (LocalAjustes.current.oscuro) .2f else .16f) else Color.Transparent, CircleShape)
-                    .toque(p.nombre, esta) { estado.abrir(p) }.padding(horizontal = if (estado.doble) 11.dp else 13.dp),
+                    .toque(p.nombre, esta) { estado.abrir(p) }.padding(horizontal = hueco.dp),
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically
             ) {
                 Signo(simbolo(p), 19.dp, if (esta) c.ac else c.mu)
@@ -728,7 +731,7 @@ private fun ColumnScope.Imagenes(estado: Estado, v: Vista.Imagenes) {
     }
     val pie = estado.seleccion(Estado.Z_PIE, v)
     Row(Modifier.fillMaxWidth().height(54.dp).padding(top = 4.dp)) {
-        listOf(if (v.deConsola) "Buscar otra vez" else "Buscar otro título", "Elegir un archivo", "Volver a la automática").forEachIndexed { i, t -> Pulsador(t, i == pie, false, Modifier.weight(1f)) { estado.tocar(Estado.Z_PIE, i) } }
+        listOf(if (v.deConsola) "Buscar otra cosa" else "Buscar otro título", "Elegir un archivo", "Volver a la automática").forEachIndexed { i, t -> Pulsador(t, i == pie, false, Modifier.weight(1f)) { estado.tocar(Estado.Z_PIE, i) } }
     }
 }
 

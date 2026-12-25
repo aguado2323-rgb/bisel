@@ -44,7 +44,7 @@ paquetes; foto k01f-cerca 1; tecla $ABAJO; tecla $A; foto k01g-iisu 4; inicio; f
 paquetes; tecla $ABAJO $ABAJO; tecla $A; foto k01j-cocoon 2; tecla $DER; tecla $A; foto k01k-tema 4; inicio; foto k01l-noche 3; anota "Tema: $(adb shell find /sdcard/Bisel/temas /sdcard/Bisel/sonidos -type f | tr '\n' ' ')"; inicio
 tecla $DER $DER; foto k02-ps2 8; foto k03-ps2-girada 5; anota "3D: $(adb logcat -d -s Bisel | grep -iE '3D|studio|estudio' | cut -c1-200 | tail -3)"
 tecla $Y; foto k04-opciones 1.5; tecla $ABAJO; tecla $A; foto k05-modelo 1.5; tecla $B; tecla $ARRIBA; tecla $A; foto k06-imagenes-consola 6; tecla $R2; foto k07-un-sitio 2
-inicio; tecla $DER; tecla $A; sleep 1; tecla $B; inicio; tecla $R1 $R1; sleep 1; tecla $DER; foto k08-apps 1; tecla $Y; tecla $ABAJO; tecla $A; foto k09-imagenes-app 5
+inicio; tecla $DER; tecla $A; sleep 1; tecla $B; inicio; tecla $R1 $R1 $R1 $R1; sleep 1; tecla $DER; foto k08-apps 1; tecla $Y; tecla $ABAJO; tecla $A; foto k09-imagenes-app 5
 abre_ajuste 0; tecla $B; inicio; foto k10-inicio 3
 adb shell settings put global overlay_display_devices "1240x1080/320"; sleep 4; abrir; sleep 3; inicio; tecla $DER $DER; foto k11-doble 9
 adb shell settings put global overlay_display_devices none; fallos 1

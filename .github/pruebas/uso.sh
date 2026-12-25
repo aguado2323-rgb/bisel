@@ -42,7 +42,7 @@ api -o /tmp/partida.zip "http://localhost:8080/api/saves/$SID/content"
 anota "Partida subida tras cerrarse Bisel: $(python3 -c "import zipfile; z=zipfile.ZipFile('/tmp/partida.zip'); print({n: z.read(n).decode() for n in z.namelist() if n.endswith('DATA.BIN')})") (77 o 78 y la ranura 5)"
 inicio
 # Un juego de varios discos, desde la búsqueda
-tecla $R1 $R1 $R1; sleep 1; escribir 'dos discos'; tecla 66; tecla $A; foto 28d-varios 2; tecla $START; sleep 8; foto 28e-varios-descargado 1
+tecla $R1 $R1 $R1 $R1 $R1; sleep 1; escribir 'dos discos'; tecla 66; tecla $A; foto 28d-varios 2; tecla $START; sleep 8; foto 28e-varios-descargado 1
 anota "Dos discos: $(adb shell "ls '$R/ps2/Dos discos'" | tr '\n' ' ')"
 inicio; tecla $ABAJO; tecla $PAG; veces 7 $DER
 # Descarga desde RomM
@@ -52,10 +52,10 @@ anota "Cometa descargado: $(adb shell sha1sum $R/gba/Cometa.gba | cut -d' ' -f1)
 inicio
 # Buscar, PC, apps
 tecla $L1 $L1; veces 12 $X; escribir 'con'; foto 35-buscar 2
-tecla $L1 $L1; foto 36-pc 3
+tecla $L1 $L1 $L1 $L1; foto 36-pc 3
 tecla $A; foto 37-ficha-pc 2; adb logcat -c; tecla $START; sleep 3; adb logcat -d -s FALSO:I | sed 's/.*FALSO *: //' > $S/lanzado-pc.txt; tecla 4; sleep 2
 anota "GameNative: $(grep -c 'app_id=.*Integer' $S/lanzado-pc.txt) entero, $(grep 'game_source' $S/lanzado-pc.txt)"
-tecla $B; tecla $R1; foto 38-apps 2
+tecla $B; tecla $R1 $R1 $R1; foto 38-apps 2
 # Ajustes, uno a uno
 n=40; for i in 0 1 2 3 4 5 6 8 9 10 11 12 13; do abre_ajuste $i; foto "$n-ajuste-$i" 2; n=$((n+1)); done
 abre_ajuste 1; veces 7 $ABAJO; tecla $A; foto 51-categorias 2; tecla $ABAJO $ABAJO $DER; foto 52-categoria-movida 1
@@ -76,7 +76,7 @@ for _ in $(seq 1 30); do adb shell pm path org.ppsspp.ppsspp | grep -q package &
 foto 52d-instalado 3
 anota "PPSSPP instalado desde Bisel: $(adb shell dumpsys package org.ppsspp.ppsspp | grep -E 'versionName|installerPackageName' | tr -s ' \n' ' ')"
 adb shell appops set --uid org.ppsspp.ppsspp MANAGE_EXTERNAL_STORAGE allow
-inicio; tecla $R1 $R1 $R1; sleep 1; veces 12 $X; escribir 'orbita'; tecla 66; tecla $A; foto 52e-ficha 2; tecla $START; foto 52f-ppsspp-real 12
+inicio; tecla $R1 $R1 $R1 $R1 $R1; sleep 1; veces 12 $X; escribir 'orbita'; tecla 66; tecla $A; foto 52e-ficha 2; tecla $START; foto 52f-ppsspp-real 12
 anota "Delante: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | tr -s ' ')"
 adb shell am force-stop org.ppsspp.ppsspp; abrir; sleep 4; inicio
 fallos 1
@@ -95,7 +95,7 @@ abre_ajuste 0; foto 66-doble-ajustes 3
 inicio; tecla $PAG; veces 8 $DER; tecla $A $A; adb logcat -c; tecla $START; foto 67-doble-jugando 4
 adb logcat -d -s FALSO:I | sed 's/.*FALSO *: //' > $S/lanzado-doble.txt
 adb shell input -d 0 keyevent 4; sleep 5; foto 68-doble-vuelta 1
-inicio; tecla $R1 $R1 $R1; escribir 'orb'; foto 69-doble-buscar 2
+inicio; tecla $R1 $R1 $R1 $R1 $R1; escribir 'orb'; foto 69-doble-buscar 2
 adb shell settings put global overlay_display_devices none; sleep 2; foto 69b-sin-segunda 3
 fallos 2
 

@@ -390,7 +390,7 @@ class Estado(
         val titulo = compareBy<Juego> { Escaner.claveOrden(it.titulo) }
         val c = when (ajustes.ordenJuegos) {
             OrdenJuegos.TITULO -> titulo
-            OrdenJuegos.RECIENTE -> compareByDescending<Juego> { ajustes.historial[it.id]?.ultima ?: 0 }.then(titulo)
+            OrdenJuegos.RECIENTE -> compareByDescending<Juego> { ajustes.historial[it.id]?.ultima ?: 0L }.then(titulo)
             OrdenJuegos.TIEMPO -> compareByDescending<Juego> { ajustes.historial[it.id]?.total ?: 0 }.then(titulo)
             OrdenJuegos.ANO -> compareBy<Juego> { biblioteca.datos(it)?.ano ?: 9999 }.then(titulo)
         }
@@ -460,7 +460,7 @@ class Estado(
     val appsStreaming by derivedStateOf { appsDe(Sistema.streaming) }
     val appsPs5 by derivedStateOf { appsDe(Sistema.ps5) }
 
-    private fun porUso(js: List<Juego>) = js.sortedWith(compareByDescending<Juego> { ajustes.historial[it.id]?.ultima ?: 0 }.thenBy { Escaner.claveOrden(it.titulo) })
+    private fun porUso(js: List<Juego>) = js.sortedWith(compareByDescending<Juego> { ajustes.historial[it.id]?.ultima ?: 0L }.thenBy { Escaner.claveOrden(it.titulo) })
 
     val juegosPc by derivedStateOf { porUso(visibles.filter { it.consola == "pc" && !JuegosPc.esStreaming(it.ruta) }) }
     val juegosStreaming by derivedStateOf { porUso(visibles.filter { it.consola == "pc" && JuegosPc.esStreaming(it.ruta) }) }
@@ -2076,7 +2076,7 @@ class Estado(
             delay(if (nueva) 0 else 250)
             val sumar: (List<Hallazgo>) -> Unit = { l -> todosHallazgos = (todosHallazgos + l).distinctBy { it.url }.sortedBy { it.fuente.endsWith(CAPTURA) } }
             try {
-                val fallos = if (v.deConsola) biblioteca.imagenesConsola(v.id, v.arte, ajustes, sumar) else juegoDe(v)?.let { biblioteca.imagenes(it, v.arte, consulta, ajustes, sumar) } ?: emptyList()
+                val fallos = if (v.deConsola) (if (consulta.isBlank()) biblioteca.imagenesConsola(v.id, v.arte, ajustes, visibles, sumar) else biblioteca.imagenesPorTexto(v.id, v.arte, consulta, ajustes, sumar)) else juegoDe(v)?.let { biblioteca.imagenes(it, v.arte, consulta, ajustes, sumar) } ?: emptyList()
                 fallos.firstOrNull()?.let(::avisar)
             } finally {
                 if (vista == v) buscandoImagenes = false
@@ -2100,7 +2100,7 @@ class Estado(
 
     /** Los tres botones de abajo del selector de imágenes. */
     private fun pieImagenes(v: Vista.Imagenes, i: Int) = when (i) {
-        0 -> if (v.deConsola) verImagenes(v) else escribir("Buscar imágenes", "Escribe el título como aparece en la caja.", consulta) { t -> consulta = t.ifEmpty { juegoDe(v)?.titulo ?: "" }; verImagenes(v) }
+        0 -> if (v.deConsola) escribir("Buscar imágenes", "Lo que quieras: el nombre de la consola en inglés, un juego, un personaje. Vacío, vuelve a las de la consola.", consulta) { t -> consulta = t; verImagenes(v) } else escribir("Buscar imágenes", "Escribe el título como aparece en la caja.", consulta) { t -> consulta = t.ifEmpty { juegoDe(v)?.titulo ?: "" }; verImagenes(v) }
         1 -> explorar(Exploracion("Una imagen tuya", "Bisel guarda una copia en su carpeta.", IMAGENES) { f -> cambiarImagen(v, "Puesta") { j -> if (j == null) biblioteca.propiaConsola(v.id, v.arte, f) else biblioteca.propia(j, v.arte, f) } })
         else -> cambiarImagen(v, "Vuelve la automática") { j -> if (j == null) biblioteca.quitarConsola(v.id, v.arte) else biblioteca.quitar(j, v.arte) }
     }

@@ -25,8 +25,8 @@ tecla $Y; foto r24-opciones 2; veces 7 $ABAJO; foto r24b-mas 1; tecla $B
 inicio; foto r25-inicio-reciente 2; tecla $ABAJO; foto r26-consolas 2; tecla $DER $DER $DER; foto r26b-consolas 1.5; tecla $ARRIBA; foto r26c-arriba 1.5; tecla $Y; foto r27-opciones-reciente 2; tecla $B
 tecla $ABAJO; veces 12 $DER; foto r28-android 1.5; tecla $A $A; foto r28b-ficha-android 2; inicio
 # Manual
-tecla $R1 $R1 $R1; sleep .5; escribir orbita; foto r29-buscar 1.5; tecla $START $A; sleep 1; tecla $DER $DER; foto r30-botones 1; tecla $A; foto r31-guias 2; tecla $A; foto r32-manual 3; tecla $ABAJO; foto r33-manual-baja 1; tecla $R1; foto r34-manual-pagina 2; tecla $X; foto r35-manual-entera 2; tecla $B $ABAJO; foto r36-guias 1; tecla $A; foto r37-texto 2; tecla $ABAJO $ABAJO $R2; foto r38-texto-grande 2; tecla $B
-inicio; tecla $R1; foto r40-pc 3; tecla $R1; foto r41-apps 2; tecla $Y; foto r42-app 2; tecla $B
+tecla $R1 $R1 $R1 $R1 $R1; sleep .5; escribir orbita; foto r29-buscar 1.5; tecla $START $A; sleep 1; tecla $DER $DER; foto r30-botones 1; tecla $A; foto r31-guias 2; tecla $A; foto r32-manual 3; tecla $ABAJO; foto r33-manual-baja 1; tecla $R1; foto r34-manual-pagina 2; tecla $X; foto r35-manual-entera 2; tecla $B $ABAJO; foto r36-guias 1; tecla $A; foto r37-texto 2; tecla $ABAJO $ABAJO $R2; foto r38-texto-grande 2; tecla $B
+inicio; tecla $R1; foto r40-pc 3; tecla $R1 $R1 $R1; foto r41-apps 2; tecla $Y; foto r42-app 2; tecla $B
 abre_ajuste 11; foto r43-tiempo 3
 for t in vitrina cartel panoramico tipografico; do abre_ajuste 0; tecla $DER; inicio; foto "r5-$t" 3; tecla $DER $ABAJO $DER $A; foto "r5-$t-dentro" 3; done
 abre_ajuste 0; tecla $DER; tecla $ABAJO $DER; foto r60-claro-aspecto 3; inicio; foto r61-claro 3; tecla $ABAJO $DER $DER; foto r62-claro-consolas 2; tecla $A; foto r63-claro-carpeta 3; tecla $A; foto r64-claro-ficha 3
