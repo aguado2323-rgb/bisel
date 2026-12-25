@@ -84,6 +84,19 @@ anota "Partida tras traerla: $(adb shell cat /sdcard/PSP/SAVEDATA/ULES00001DATA/
 anota "Copias locales: $(adb shell 'ls /sdcard/Bisel/partidas/psp/Orbita/ppsspp/' | tr '\n' ' ')"
 tecla $B; tecla $DER $DER; foto 27-ficha-opciones; tecla $A; foto 28-menu-juego
 tecla $B $B $B $B
+# Android cierra Bisel mientras se juega: al volver tiene que guardar la partida igual
+tecla $A $A; foto 28b-seguir 2; tecla $START; sleep 5
+adb shell "printf 77 > /sdcard/PSP/SAVEDATA/ULES00001DATA/DATA.BIN; mkdir -p /sdcard/PSP/SAVEDATA/ULES00001SLOT1; printf 5 > /sdcard/PSP/SAVEDATA/ULES00001SLOT1/DATA.BIN"
+adb root >/dev/null; adb shell "kill -9 \$(pidof $P)"; sleep 2; anota "Bisel cerrado: [$(adb shell pidof $P)] (vacío es correcto)"
+tecla 4; sleep 1; abrir; sleep 10; foto 28c-vuelta-en-frio 1
+SID=$(api "http://localhost:8080/api/saves?rom_id=$RID" | python3 -c "import json,sys; print(max((s['id'] for s in json.load(sys.stdin) if (s['slot'] or '').startswith('bisel')), default=0))")
+api -o /tmp/partida.zip "http://localhost:8080/api/saves/$SID/content"
+anota "Partida subida tras cerrarse Bisel: $(python3 -c "import zipfile; z=zipfile.ZipFile('/tmp/partida.zip'); print({n: z.read(n).decode() for n in z.namelist() if n.endswith('DATA.BIN')})") (77 o 78 y la ranura 5)"
+veces 6 $B
+# Un juego de varios discos, desde la búsqueda
+tecla $R1 $R1 $R1; sleep 1; escribir 'dos discos'; tecla 66; tecla $A; foto 28d-varios 2; tecla $START; sleep 8; foto 28e-varios-descargado 1
+anota "Dos discos: $(adb shell "ls '$R/ps2/Dos discos'" | tr '\n' ' ')"
+veces 6 $B; tecla $ABAJO; veces 4 $DER
 # Descarga desde RomM
 tecla $DER $DER $DER $DER $DER $DER $DER $DER; foto 29-inicio-gba; tecla $A; foto 30-carpeta-gba 2
 tecla $DER $DER $DER; foto 31-remoto; tecla $A; foto 32-ficha-remota 2; tecla $START; foto 33-descargando 1; sleep 8; foto 34-descargado 1
