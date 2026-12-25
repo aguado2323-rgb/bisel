@@ -1002,9 +1002,11 @@ class Estado(
     }
 
     fun avisar(texto: String) {
+        Log.i("Bisel", texto)
         aviso = texto
         avisoPendiente?.cancel()
-        avisoPendiente = ambito.launch { delay(4_000); aviso = null }
+        // Tiempo para leerlo entero.
+        avisoPendiente = ambito.launch { delay((texto.length * 70L).coerceIn(4_000, 10_000)); aviso = null }
     }
 
     companion object {

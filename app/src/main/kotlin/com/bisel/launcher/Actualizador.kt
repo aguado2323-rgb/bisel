@@ -105,6 +105,7 @@ class Actualizador(private val contexto: Context, private val ambito: CoroutineS
     /** Descarga el APK y se lo entrega a Android, que pide confirmación la primera vez. */
     fun instalar(g: Gestionada, espera: Int, avisar: (String) -> Unit, alInstalar: (String, String) -> Unit) {
         if (progreso != null) return avisar("Espera a que termine la instalación anterior")
+        fallo(g.paquete, null)
         progreso = g.paquete to 0
         ambito.launch {
             val f = File(contexto.cacheDir, "apk/${g.paquete}.apk")
@@ -121,17 +122,22 @@ class Actualizador(private val contexto: Context, private val ambito: CoroutineS
                     if (info.packageName != g.paquete) throw java.io.IOException("El archivo es de otra app (${info.packageName})")
                 }
                 // Antes de entregarlo: Android puede contestar al momento.
-                ReceptorInstalacion.alTerminar[g.paquete] = { fallo -> if (fallo == null) { alInstalar(g.paquete, p.marca); avisar("${g.nombre} instalado") } else avisar("${g.nombre}: $fallo") }
+                ReceptorInstalacion.alTerminar[g.paquete] = { fallo -> if (fallo == null) { alInstalar(g.paquete, p.marca); avisar("${g.nombre} instalado") } else { avisar("${g.nombre}: $fallo"); fallo(g.paquete, fallo) } }
                 withContext(Dispatchers.IO) { entregar(f, g.paquete) }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                avisar("${g.nombre}: ${e.message ?: "no se ha podido descargar"}")
+                val motivo = e.message ?: "no se ha podido descargar"
+                avisar("${g.nombre}: $motivo")
+                fallo(g.paquete, motivo)
             } finally {
                 progreso = null
                 f.delete()
             }
         }
     }
+
+    /** Queda escrito en la página de la app: el aviso dura poco. */
+    private fun fallo(paquete: String, motivo: String?) { apps = apps.map { if (it.paquete == paquete) it.copy(fallo = motivo) else it } }
 
     private fun entregar(f: File, paquete: String) {
         val instalador = contexto.packageManager.packageInstaller

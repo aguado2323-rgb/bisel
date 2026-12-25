@@ -112,26 +112,32 @@ tecla $B; tecla $R1; foto 38-apps 2
 abre_ajuste() { veces 7 $B; sleep .4; tecla $L1; veces "$1" $ABAJO; tecla $A; }
 n=40; for i in 0 1 2 3 4 5 6 8 9 10 11; do abre_ajuste $i; foto "$n-ajuste-$i" 2; n=$((n+1)); done
 abre_ajuste 1; veces 5 $ABAJO; tecla $A; foto 51-categorias 2; tecla $ABAJO $ABAJO $DER; foto 52-categoria-movida 1
-# Instalar un emulador de verdad, con la confirmación de Android
+# Instalar un emulador de verdad, con la confirmación de Android, y abrir un juego con él
+toca() { # texto, filtro de la app
+  adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1
+  local L; L=$(adb shell cat /sdcard/v.xml | tr '>' '\n' | grep "$2" | grep -iE "text=\"($1)\"" | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1)
+  [ -n "$L" ] || return 1
+  set -- $(echo "$L" | tr -c '0-9\n' ' '); adb shell input tap $((($1+$3)/2)) $((($2+$4)/2))
+}
 adb shell appops set --uid $P REQUEST_INSTALL_PACKAGES allow
-abre_ajuste 6; veces 6 $ABAJO; tecla $A; foto 52b-app 1; tecla $A
-for _ in $(seq 1 30); do
-  sleep 4; adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1
-  L=$(adb shell cat /sdcard/v.xml | tr '>' '\n' | grep 'android.packageinstaller"' | grep -iE 'text="(install|instalar)"' | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1); [ -n "$L" ] && break
-done
-foto 52c-confirmar 0
-if [ -n "$L" ]; then set -- $(echo "$L" | tr -c '0-9\n' ' '); adb logcat -c; adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); foto 52c2-instalando 2; fi
-for _ in $(seq 1 20); do adb shell pm path com.nanodata.armsx | grep -q package && break; sleep 2; done
-foto 52d-instalado 3; adb logcat -d | grep -iE "INSTALL_|PackageInstaller|armsx" | cut -c1-250 | tail -25 > $S/instalar.txt
-anota "El Android virtual admite: $(adb shell getprop ro.product.cpu.abilist)"
-anota "ARMSX1 instalado desde Bisel: $(adb shell dumpsys package com.nanodata.armsx | grep -E 'versionName|installerPackageName' | tr -s ' \n' ' ')"
-adb uninstall com.nanodata.armsx >/dev/null 2>&1
+adb uninstall org.ppsspp.ppsspp >/dev/null; adb shell input keyevent 3; sleep 1; abrir; sleep 3
+abre_ajuste 6; for _ in $(seq 1 15); do toca PPSSPP "$P" && break; veces 3 $ABAJO; done
+foto 52b-app 2; tecla $A
+for _ in $(seq 1 30); do sleep 4; toca 'install|instalar' 'android.packageinstaller"' && break; done
+foto 52c-instalando 2
+for _ in $(seq 1 30); do adb shell pm path org.ppsspp.ppsspp | grep -q package && break; sleep 2; done
+foto 52d-instalado 3
+anota "PPSSPP instalado desde Bisel: $(adb shell dumpsys package org.ppsspp.ppsspp | grep -E 'versionName|installerPackageName' | tr -s ' \n' ' ')"
+adb shell appops set --uid org.ppsspp.ppsspp MANAGE_EXTERNAL_STORAGE allow
+veces 7 $B; tecla $R1 $R1 $R1; sleep 1; escribir 'orbita'; tecla 66; tecla $A; foto 52e-ficha 2; tecla $START; foto 52f-ppsspp-real 12
+anota "Delante: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | tr -s ' ')"
+adb shell am force-stop org.ppsspp.ppsspp; abrir; sleep 4; veces 7 $B
 # Temas, colores y formas
 abre_ajuste 0
 for t in vitrina cartel panoramico tipografico; do tecla $DER; foto "53-$t-muestra" 2; tecla $R1 $DER $DER; foto "54-$t" 3; tecla $A; foto "55-$t-dentro" 3; tecla $B $B $L1 $A; done
 tecla $DER $ABAJO $DER $ABAJO $DER $DER $DER $DER $ABAJO $DER $ABAJO $DER $ABAJO $DER $ABAJO $DER; foto 56-claro-muestra 3
 tecla $R1; foto 57-claro 3; tecla $DER $DER $A; foto 58-claro-carpeta 4; tecla $DER $A; foto 59-claro-ficha 3
-adb logcat -b crash -d | head -120 > $S/fallos-1.txt
+adb logcat -b crash -d | head -120 > $S/fallos-1.txt; adb logcat -d -s Bisel:I | cut -c1-250 > $S/mensajes.txt
 
 # Dos pantallas: Android dibuja la segunda como una ventana sobre la primera.
 adb shell am force-stop $P; adb shell pm clear $P >/dev/null; adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow

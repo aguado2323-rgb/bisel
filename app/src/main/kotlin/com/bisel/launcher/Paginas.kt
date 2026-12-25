@@ -358,7 +358,7 @@ object Paginas {
         return buildList {
             val bajando = e.actualizador.progreso?.takeIf { it.first == paquete }
             add(Renglon(if (g.version == null) "Instalar" else if (g.nueva) "Actualizar" else "Volver a instalar", bajando?.let { "${it.second} %" } ?: g.ultima?.etiqueta?.take(20) ?: "",
-                "Android pide confirmación la primera vez. Si la versión instalada viene de otro sitio con otra firma, no se puede sustituir.", abrir = {
+                g.fallo?.replaceFirstChar { it.uppercase() } ?: "Android pide confirmación la primera vez. Si la versión instalada viene de otro sitio con otra firma, no se puede sustituir.", abrir = {
                     if (!e.actualizador.puedeInstalar()) { e.avisar("Permite a Bisel instalar apps y vuelve a pulsar"); e.actualizador.pedirPermiso() }
                     else e.actualizador.instalar(g, a.espera, e::avisar) { p, etiqueta -> e.cambiar { copy(instaladas = instaladas + (p to etiqueta)) }; e.actualizarSistema() }
                 }))
