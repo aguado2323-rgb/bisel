@@ -126,6 +126,13 @@ class Sistema(private val contexto: Context) {
     /** Con el servicio de la consola no hace falta pasar por los ajustes de Android. */
     fun permitirEncima(): Boolean = Consola.permitirEncima(contexto.packageName) && puedeEncima()
 
+    /** El servicio de las consolas AYN puede dar el permiso de archivos sin salir de Bisel. */
+    fun permitirArchivos(): Boolean = Consola.permitir(contexto.packageName, "MANAGE_EXTERNAL_STORAGE") && accesoArchivos()
+
+    fun permitirInstalar(): Boolean = Consola.permitir(contexto.packageName, "REQUEST_INSTALL_PACKAGES") && pm.canRequestPackageInstalls()
+
+    fun dormir() = Consola.dormir()
+
     fun pedirEncima(): Result<Unit> = runCatching { contexto.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.fromParts("package", contexto.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 
     /** Enseña o quita los datos sobre el juego. */
@@ -161,6 +168,10 @@ class Sistema(private val contexto: Context) {
     fun informacion(paquete: String): Result<Unit> = runCatching { contexto.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", paquete, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 
     fun desinstalar(paquete: String): Result<Unit> = runCatching { contexto.startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", paquete, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+
+    val yo: String get() = contexto.packageName
+
+    fun version(paquete: String): String = runCatching { "Versión " + pm.getPackageInfo(paquete, 0).versionName }.getOrDefault("")
 
     /** El usuario ha pedido a Android que ahorre batería. */
     fun ahorro(): Boolean = contexto.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode

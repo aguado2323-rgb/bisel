@@ -81,6 +81,27 @@ class Descargas(private val contexto: Context, private val ambito: CoroutineScop
         if (cola.firstOrNull { it.fallo == null }?.id == id) cancelada = id else cola = cola.filterNot { it.id == id }
     }
 
+    /** Bytes por segundo de lo que se está bajando, suavizado. */
+    private var velocidad by mutableStateOf(0L)
+    private var marca = Triple("", 0L, 0L)
+
+    private fun medir(id: String, hecho: Long) {
+        val ahora = System.currentTimeMillis()
+        val (otro, antes, cuando) = marca
+        if (otro != id || hecho < antes) { marca = Triple(id, hecho, ahora); velocidad = 0; return }
+        if (ahora - cuando < 1_000) return
+        val v = (hecho - antes) * 1000 / (ahora - cuando)
+        velocidad = if (velocidad == 0L) v else (velocidad * 2 + v) / 3
+        marca = Triple(id, hecho, ahora)
+    }
+
+    /** A qué velocidad va y cuánto le queda. */
+    fun ritmo(d: Descarga): String {
+        if (marca.first != d.id || velocidad <= 0) return ""
+        val s = (d.total - d.hecho) / velocidad
+        return "${tamano(velocidad)} por segundo, " + if (s < 60) "menos de un minuto" else if (s < 3600) "${s / 60} min" else "${s / 3600} h ${s % 3600 / 60} min"
+    }
+
     /** Hay algo descargándose o en espera. */
     val trabajando: Boolean get() = cola.any { it.fallo == null }
 
@@ -126,7 +147,7 @@ class Descargas(private val contexto: Context, private val ambito: CoroutineScop
                 val ahora = System.currentTimeMillis()
                 if (ahora - ultimo > 250) {
                     ultimo = ahora
-                    ambito.launch { cambiar(d.id) { copy(hecho = hecho, total = if (total > 0) total else this.total) } }
+                    ambito.launch { medir(d.id, hecho); cambiar(d.id) { copy(hecho = hecho, total = if (total > 0) total else this.total) } }
                 }
             }
         } catch (e: Exception) {

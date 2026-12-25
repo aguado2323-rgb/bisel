@@ -65,7 +65,12 @@ object Consola {
     fun ponerVolumenAbajo(tanto: Int) { ejecutar("settings put system $VOLUMEN_ABAJO ${(tanto.coerceIn(0, 100) * 15 + 50) / 100}") }
 
     /** Deja que Bisel dibuje encima de los juegos sin pasar por los ajustes de Android. */
-    fun permitirEncima(paquete: String): Boolean = disponible && Regex("[A-Za-z0-9_.]+").matches(paquete) && ejecutar("appops set --uid $paquete SYSTEM_ALERT_WINDOW allow && echo si") == "si"
+    fun permitirEncima(paquete: String): Boolean = permitir(paquete, "SYSTEM_ALERT_WINDOW")
+
+    fun permitir(paquete: String, permiso: String): Boolean = disponible && Regex("[A-Za-z0-9_.]+").matches(paquete) && ejecutar("appops set --uid $paquete $permiso allow && echo si") == "si"
+
+    /** Como pulsar el botón de encendido. */
+    fun dormir(): Boolean = disponible && ejecutar("input keyevent 26 && echo si") == "si"
 
     /** Sensores y fotogramas. El guion se deja escrito una vez, porque se repite cada segundo. */
     fun medir(contexto: Context, paquete: String?): String? {

@@ -198,9 +198,9 @@ data class Ajustes(
     val seleccionPaleta: Acento = Acento.AZUL,
     val seleccionPropia: Int = 0x62A8FF,
     val marca: Marca = Marca.AUTOMATICA,
-    val grosor: Int = 2,
+    val grosor: Int = 3,
     /** Cuánto más pequeño se ve lo que no está seleccionado, y cuánto más apagado. En tanto por ciento. */
-    val aumento: Int = 0,
+    val aumento: Int = 6,
     val atenuar: Int = 0,
     // Letra
     val letra: Int = 100,
@@ -218,7 +218,7 @@ data class Ajustes(
     val fondoLugar: Lugar = Lugar.TODAS,
     // Imágenes
     val imagenJuegos: Arte = Arte.PORTADA,
-    val imagenConsolas: ImagenConsola = ImagenConsola.JUEGOS,
+    val imagenConsolas: ImagenConsola = ImagenConsola.FOTO,
     val dibujo: Dibujo = Dibujo.PLANO,
     val logos: Boolean = true,
     // Lo que se ve
@@ -243,8 +243,11 @@ data class Ajustes(
     val intercambiar: Boolean = false,
     val botonesCambiados: Boolean = false,
     val escribirMovil: Boolean = true,
-    val sonidos: Boolean = false,
+    /** Volumen de los sonidos de la interfaz. Cero: sin sonidos. */
+    val volumenInterfaz: Int = 50,
     val vibracion: Boolean = false,
+    /** A sobre un juego lo abre directamente, sin pasar por su ficha. */
+    val jugarDirecto: Boolean = false,
     // Fondos elegidos, uno por pantalla. Son rutas de esta consola.
     val fondoArriba: String = "",
     val fondoAbajo: String = "",

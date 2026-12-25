@@ -2,6 +2,8 @@ package com.bisel.launcher.ui
 
 import android.content.Context
 import android.os.BatteryManager
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -37,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
@@ -170,18 +173,19 @@ private fun muestra(e: Estado, v: Vista): Vista? = when (v) {
 
 /**
  * Una pantalla entera. El diseño se dibuja siempre sobre un lienzo de ancho fijo (960 puntos la grande,
- * 620 la pequeña), así que se ve igual sea cual sea la densidad que declare la consola.
+ * 560 la pequeña, para que la letra mida lo mismo en las dos), así que se ve igual sea cual sea la densidad que declare la consola.
  */
 @Composable
 fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int) {
     val ajustes = estado.ajustes
-    val c = colores(ajustes)
+    // Sobre una imagen, el gris de siempre no se leería.
+    val c = colores(ajustes).let { if (ajustes.fondo != Fondo.LISO && ajustes.fondo != Fondo.VELADO && hayFondo(estado, principal)) it.copy(mu = it.fg.copy(alpha = .86f)) else it }
     // Con el fondo de Android, la ventana deja ver lo que hay detrás.
     val transparente = ajustes.fondo == Fondo.ANDROID && hayFondo(estado, principal) && !estado.video
     BoxWithConstraints(Modifier.fillMaxSize().background(if (transparente) Color.Transparent else c.bg)) {
         val ancha = constraints.maxWidth.toFloat() / constraints.maxHeight.coerceAtLeast(1) > 1.45f
         CompositionLocalProvider(
-            LocalDensity provides Density(constraints.maxWidth / if (ancha) 960f else 620f, ajustes.letra / 100f),
+            LocalDensity provides Density(constraints.maxWidth / if (ancha) 960f else 560f, ajustes.letra / 100f),
             LocalColores provides c, LocalAjustes provides ajustes, LocalDatos provides estado::datos,
             LocalIcono provides { p -> estado.app(p)?.let(sistema::icono) }, LocalSentido provides (estado.sentido to estado.lateral)
         ) {
@@ -197,7 +201,9 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
             }
             // Con dos pantallas, el aviso sale donde están las listas; si se está jugando, en la que queda libre.
             val aqui = if (!estado.doble) principal else if (sesion != null) sesion.pantalla != pantalla else principal == ajustes.intercambiar
-            if (!estado.video && aqui) { estado.letra?.let { Letrero(it) }; Aviso(estado) }
+            if (!estado.video && aqui) { estado.letra?.let { Letrero(it) }; Avisar(estado); MenuRapido(estado); Pregunta(estado) }
+            // El arte crece en la pantalla en la que se va a jugar.
+            estado.abriendo?.let { j -> if (!estado.video && (if (estado.doble) pantalla == estado.pantallaDeJuego(j) else principal)) Abriendo(j) }
         }
     }
 }
@@ -209,31 +215,28 @@ private fun BoxScope.Letrero(letra: String) {
     Box(Modifier.align(Alignment.Center).size(132.dp).background(c.se, esquina(22)), Alignment.Center) { Texto(letra, 84f, color = c.so, peso = 750, alto = 1f) }
 }
 
+/** Hora, batería y lo que haya que saber: que no hay red o cómo van las descargas. */
 @Composable
-private fun BoxScope.Aviso(estado: Estado) {
-    val c = LocalColores.current
-    estado.aviso?.let {
-        Box(Modifier.align(if (estado.doble) Alignment.BottomCenter else Alignment.TopCenter).padding(vertical = if (estado.doble) 50.dp else 14.dp).widthIn(max = 600.dp).background(c.fg, esquina(12)).padding(horizontal = 18.dp, vertical = 11.dp)) {
-            Texto(it, 16f, color = c.on, peso = 600, lineas = 3)
-        }
-    }
-}
-
-@Composable
-private fun Hora(modifier: Modifier = Modifier) {
+fun Hora(estado: Estado, modifier: Modifier = Modifier) {
     val a = LocalAjustes.current
-    if (!a.reloj && !a.bateria) return
     val contexto = LocalContext.current
-    val datos by produceState("" to "") {
+    val datos by produceState(Triple("", 100, false)) {
         val bateria = contexto.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         while (true) {
-            value = LocalTime.now().format(DateTimeFormatter.ofPattern("H:mm")) to "${bateria.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)} %"
-            delay(10_000)
+            value = Triple(LocalTime.now().format(DateTimeFormatter.ofPattern("H:mm")), bateria.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY), bateria.isCharging)
+            delay(5_000)
         }
     }
-    Row(modifier, Arrangement.spacedBy(12.dp)) {
-        if (a.reloj) Texto(datos.first, 15f, peso = 600)
-        if (a.bateria) Texto(datos.second, 15f, color = LocalColores.current.mu, peso = 500)
+    val bajando = estado.descargas.cola.filter { it.fallo == null }
+    if (!a.reloj && !a.bateria && bajando.isEmpty() && estado.conRed) return
+    Row(modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        if (bajando.isNotEmpty()) AnilloDescargas(bajando.first().porcentaje / 100f, bajando.size)
+        if (!estado.conRed) SinRed()
+        if (a.reloj) Texto(datos.first, 16f, peso = 600)
+        if (a.bateria) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Texto("${datos.second} %", 15f, color = LocalColores.current.mu, peso = 500)
+            Bateria(datos.second, datos.third)
+        }
     }
 }
 
@@ -249,6 +252,7 @@ private fun Velo(d: Destacado) {
 private fun Abajo(estado: Estado, sistema: Sistema, ancha: Boolean, v: Vista) {
     Box(Modifier.fillMaxSize()) {
         Velo(destacado(estado, v))
+        if (hayFondo(estado, false)) Orillas()
         Column(Modifier.fillMaxSize().padding(horizontal = if (ancha) 40.dp else 14.dp)) {
             if (v is Vista.Leer) CabeceraLector(estado, Modifier.fillMaxWidth().height(42.dp).padding(horizontal = 4.dp)) else Secciones(estado, Modifier.fillMaxWidth().height(56.dp), v)
             Cambio(v, Modifier.weight(1f).fillMaxWidth(), clave = ::claveVista) { Contenido(estado, sistema, Modifier.fillMaxSize(), it) }
@@ -260,6 +264,17 @@ private fun Abajo(estado: Estado, sistema: Sistema, ancha: Boolean, v: Vista) {
 /** Dentro del selector de imágenes no se cambia de pantalla al pasar de una clase a otra. */
 private fun claveVista(v: Vista): Any = if (v is Vista.Imagenes) "imagenes" + v.id else v
 
+/** Oscurece arriba y abajo, donde van las secciones y la ayuda, para que se lean sobre cualquier fondo. */
+@Composable
+private fun Orillas() {
+    val c = LocalColores.current
+    if (LocalAjustes.current.fondo.let { it == Fondo.LISO || it == Fondo.VELADO }) return
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxWidth().height(100.dp).background(Brush.verticalGradient(listOf(c.bg.copy(alpha = .8f), Color.Transparent))))
+        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(150.dp).background(Brush.verticalGradient(listOf(Color.Transparent, c.bg.copy(alpha = .88f)))))
+    }
+}
+
 @Composable
 private fun ArteGrande(d: Destacado, modifier: Modifier = Modifier.fillMaxSize()) {
     if (d.juego != null || d.cuadro.consola != null) ArteVivo(d.cuadro, modifier) else Box(modifier)
@@ -270,17 +285,23 @@ private fun ArteGrande(d: Destacado, modifier: Modifier = Modifier.fillMaxSize()
 private fun Titulo(d: Destacado, tam: Float, lineas: Int = 3, ancho: Dp = 430.dp, alto: Dp = 128.dp, modifier: Modifier = Modifier) {
     val quien = d.delLogo?.takeIf { LocalAjustes.current.logos }
     val logo = quien?.let { logoDe(it) }
-    if (logo == null) {
-        // Un instante de margen: si hay logo, no se llega a ver el título escrito.
-        var espera by remember(quien?.clave) { mutableStateOf(quien != null) }
-        LaunchedEffect(quien?.clave) { delay(220); espera = false }
-        return Titular(d.titulo, tam, modifier.alpha(if (espera) 0f else 1f), lineas = lineas)
+    val desde = remember(quien?.clave) { android.os.SystemClock.uptimeMillis() }
+    // Un parpadeo de margen por si el logo ya estaba cargado; después se lee el título y el logo espera a que uno se pare.
+    var escrito by remember(quien?.clave) { mutableStateOf(quien == null) }
+    var dibujado by remember(quien?.clave) { mutableStateOf(false) }
+    LaunchedEffect(quien?.clave) { delay(50); if (!dibujado) escrito = true }
+    LaunchedEffect(quien?.clave, logo != null) { if (logo != null) { if (escrito) delay((250 - (android.os.SystemClock.uptimeMillis() - desde)).coerceAtLeast(0)); dibujado = true } }
+    val paso by animateFloatAsState(if (dibujado && logo != null) 1f else 0f, tween(if (escrito) 120 else 0), label = "logo")
+    Box(modifier) {
+        if (paso < 1f) Titular(d.titulo, tam, Modifier.alpha(if (!escrito) 0f else 1f - paso), lineas = lineas)
+        if (logo != null && dibujado) {
+            val s = logo.intrinsicSize
+            val forma = if (s.width > 0 && s.height > 0) s.width / s.height else 2f
+            val escala = LocalAjustes.current.titulares / 100f
+            val w = minOf(ancho.value, alto.value * escala * forma).coerceAtMost(ancho.value * escala.coerceAtMost(1f))
+            Image(logo, d.titulo, Modifier.width(w.dp).height((w / forma).dp).alpha(paso), Alignment.BottomStart, ContentScale.Fit)
+        }
     }
-    val s = logo.intrinsicSize
-    val forma = if (s.width > 0 && s.height > 0) s.width / s.height else 2f
-    val escala = LocalAjustes.current.titulares / 100f
-    val w = minOf(ancho.value, alto.value * escala * forma).coerceAtMost(ancho.value * escala.coerceAtMost(1f))
-    Image(logo, d.titulo, modifier.width(w.dp).height((w / forma).dp), Alignment.BottomStart, ContentScale.Fit)
 }
 
 /** La imagen señalada en el selector, en grande. */
@@ -336,7 +357,7 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
                 else if (v == Vista.Escribir) DesdeElMovil(estado, 230.dp)
                 else if (esTiempo(v)) Barras(estado, Modifier.width(430.dp).height(300.dp))
             }
-            Hora(Modifier.padding(start = 40.dp, top = 30.dp))
+            Hora(estado, Modifier.padding(start = 40.dp, top = 30.dp))
             return@Box
         }
         val tema = if (v is Vista.Ficha || v is Vista.Logros || v is Vista.Lista || v is Vista.Leer) Tema.ESCAPARATE else estado.ajustes.tema
@@ -347,11 +368,12 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
                 Column(Modifier.align(Alignment.BottomStart).padding(40.dp).width(470.dp), Arrangement.spacedBy(12.dp)) {
                     if (d.sobre.isNotEmpty()) Texto(d.sobre, 16f, color = c.mu, peso = 600, lineas = 1)
                     Titulo(d, if (d.titulo.length > 26) 46f else 60f)
-                    if (d.detalle.isNotEmpty()) Texto(d.detalle, 17f, lineas = 3)
+                    if (d.detalle.isNotEmpty() && v !is Vista.Ficha) Texto(d.detalle, 17f, lineas = 3)
                     if (d.pie.isNotEmpty()) Texto(d.pie, 16f, color = c.mu, lineas = 2)
-                    if (v is Vista.Ficha && d.resumen.isNotEmpty()) Texto(d.resumen, 16f, Modifier.padding(top = 6.dp), alto = 1.45f, lineas = 5)
+                    if (v is Vista.Ficha && d.resumen.isNotEmpty()) Texto(d.resumen, 16f, Modifier.padding(top = 6.dp), alto = 1.45f, lineas = 4)
+                    if (v is Vista.Ficha) DatosFicha(estado, d.juego, Modifier.padding(top = 10.dp))
                 }
-                Hora(Modifier.padding(start = 40.dp, top = 30.dp))
+                Hora(estado, Modifier.padding(start = 40.dp, top = 30.dp))
             }
             Tema.VITRINA -> {
                 Row(Modifier.align(Alignment.BottomStart).padding(40.dp), Arrangement.spacedBy(44.dp), Alignment.Bottom) {
@@ -364,7 +386,7 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
                         if (d.pie.isNotEmpty()) Texto(d.pie, 16f, color = c.mu, lineas = 2)
                     }
                 }
-                Hora(Modifier.padding(start = 40.dp, top = 30.dp))
+                Hora(estado, Modifier.padding(start = 40.dp, top = 30.dp))
             }
             Tema.CARTEL -> {
                 ArteGrande(d)
@@ -375,7 +397,7 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
                         if (d.pie.isNotEmpty()) Texto(d.pie, 17f, color = c.mu, lineas = 1)
                     }
                 }
-                Hora(Modifier.background(c.bg, RoundedCornerShape(bottomEnd = 16.dp)).padding(start = 40.dp, end = 24.dp, top = 18.dp, bottom = 12.dp))
+                Hora(estado, Modifier.background(c.bg, RoundedCornerShape(bottomEnd = 16.dp)).padding(start = 40.dp, end = 24.dp, top = 18.dp, bottom = 12.dp))
             }
             Tema.PANORAMICO -> Column(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxWidth()) { ArteGrande(d) }
@@ -385,7 +407,7 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
                         Titulo(d, if (d.titulo.length > 24) 34f else 48f, 2, alto = 84.dp)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Hora()
+                        Hora(estado)
                         Texto(d.detalle, 15f, lineas = 2, alinear = TextAlign.End)
                         if (d.pie.isNotEmpty()) Texto(d.pie, 15f, Modifier.widthIn(max = 320.dp), c.mu, lineas = 1)
                     }
@@ -402,7 +424,7 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
                         Texto(d.pie, 21f, Modifier.widthIn(max = 380.dp), c.mu, lineas = 1)
                     }
                 }
-                Hora(Modifier.padding(start = 40.dp, top = 30.dp))
+                Hora(estado, Modifier.padding(start = 40.dp, top = 30.dp))
             }
         }
     }
@@ -438,7 +460,7 @@ private fun Muestra(estado: Estado, sistema: Sistema, v: Vista, modifier: Modifi
         Column(modifier.clearAndSetSemantics { }.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } } }, Arrangement.spacedBy(8.dp)) {
             if (!estado.doble) Miniatura(estado, true, 960f) { Una(estado, sistema, esta) } else {
                 Miniatura(estado, true, 960f) { Arriba(estado, sistema, esta) }
-                Miniatura(estado, false, 620f) { Abajo(estado, sistema, false, esta) }
+                Miniatura(estado, false, 560f) { Abajo(estado, sistema, false, esta) }
             }
         }
     }
@@ -447,7 +469,7 @@ private fun Muestra(estado: Estado, sistema: Sistema, v: Vista, modifier: Modifi
 @Composable
 private fun Miniatura(estado: Estado, arriba: Boolean, lienzo: Float, contenido: @Composable () -> Unit) {
     val c = LocalColores.current
-    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(lienzo / 540f).redondo(8).background(c.bg).border(1.dp, c.ln, esquina(8))) {
+    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(lienzo / (if (arriba) 540f else 488f)).redondo(8).background(c.bg).border(1.dp, c.ln, esquina(8))) {
         CompositionLocalProvider(LocalDensity provides Density(constraints.maxWidth / lienzo, LocalDensity.current.fontScale)) { FondoPantalla(estado, arriba, true); contenido() }
     }
 }
@@ -463,33 +485,127 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
     val conFondo = hayFondo(estado, true)
     Box(Modifier.fillMaxSize()) {
         // El arte va aparte del contenido: cambia con un fundido aunque las listas entren de otra forma.
-        Cambio(v, Modifier.fillMaxSize(), true, { x -> if (enJuegos(x)) tema else if (conArte(x)) "ficha" else if (ficha(x)) "velo" else "" }) { x ->
+        Cambio(v, Modifier.fillMaxSize(), true, { x -> if (enJuegos(x) && tema == Tema.ESCAPARATE || conArte(x)) "arte" else if (enJuegos(x)) tema else if (ficha(x)) "velo" else "" }) { x ->
             Box(Modifier.fillMaxSize()) {
                 val d = destacado(estado, x)
-                if (enJuegos(x) && tema != Tema.ESCAPARATE || ficha(x)) Velo(d)
-                if (enJuegos(x) && tema == Tema.ESCAPARATE) {
-                    ArteGrande(d, Modifier.align(Alignment.TopEnd).width(700.dp).height(330.dp).fundido(.55f to Color.Black, 1f to Color.Transparent, vertical = true).fundido((if (estado.ajustes.oscuro) .05f else .3f) to Color.Transparent, (if (estado.ajustes.oscuro) .6f else .72f) to Color.Black))
-                }
-                if (conArte(x)) {
-                    ArteGrande(d, Modifier.width(560.dp).height(430.dp).fundido(.35f to Color.Black, .85f to Color.Transparent, vertical = true).fundido(.5f to Color.Black, .9f to Color.Transparent))
+                if (enJuegos(x) && tema != Tema.ESCAPARATE || ficha(x) && !conArte(x)) Velo(d)
+                if (enJuegos(x) && tema == Tema.ESCAPARATE || conArte(x)) {
+                    // A sangre. El arte se retira por la izquierda, donde está el título, y por abajo, donde están los botones.
+                    val fuerza = if (estado.ajustes.oscuro) 1f else .8f
+                    ArteGrande(d, Modifier.fillMaxSize().fundido(0f to Color.Black.copy(alpha = 1f - fuerza), .16f to Color.Black.copy(alpha = .16f), .66f to Color.Black).fundido(0f to Color.Black, (if (conArte(x)) .5f else .4f) to Color.Black, (if (conArte(x)) .9f else .76f) to Color.Transparent, vertical = true))
+                    // Las secciones y la hora se leen sobre cualquier imagen.
+                    Box(Modifier.fillMaxWidth().height(92.dp).background(Brush.verticalGradient(listOf(c.bg.copy(alpha = .72f), Color.Transparent))))
                 }
             }
         }
+        if (conFondo) Orillas()
         Column(Modifier.fillMaxSize().padding(horizontal = 40.dp)) {
-            // Sobre el arte, la hora y el botón de volver necesitan su propio fondo.
-            val fondoBarra = if (conFondo && !(enJuegos(v) && tema == Tema.ESCAPARATE) && v !is Vista.Ficha) Color.Transparent else c.bg
             Row(Modifier.fillMaxWidth().height(if (v is Vista.Leer) 46.dp else 60.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (v is Vista.Leer) CabeceraLector(estado, Modifier.weight(1f)) else if (ficha(v)) {
-                    Box(Modifier.height(44.dp).background(fondoBarra, RoundedCornerShape(22.dp)).toque("Volver") { estado.volver() }.padding(horizontal = 18.dp), Alignment.Center) { Texto("‹  Volver", 15f, peso = 600) }
-                } else {
-                    Secciones(estado, v = v)
-                }
+                if (v is Vista.Leer) CabeceraLector(estado, Modifier.weight(1f))
+                else if (v is Vista.Ficha) Puesto(estado)
+                else if (ficha(v)) Texto(estado.juegoDe(v)?.titulo ?: "", 16f, color = c.mu, peso = 600, lineas = 1)
+                else Secciones(estado, v = v)
                 if (v !is Vista.Leer) Spacer(Modifier.weight(1f))
-                Hora(Modifier.background(fondoBarra, RoundedCornerShape(16.dp)).padding(horizontal = 13.dp, vertical = 6.dp))
+                Hora(estado, Modifier.padding(start = 16.dp))
             }
-            Cambio(v, Modifier.weight(1f).fillMaxWidth(), clave = ::claveVista) { Centro(estado, sistema, it, conFondo) }
-            Pistas(estado, Modifier.height(46.dp), v)
+            Cambio(v, Modifier.weight(1f).fillMaxWidth(), clave = { x -> if (estado.enDosPaneles(x)) "ajustes" else claveVista(x) }) { Centro(estado, sistema, it, conFondo) }
+            Pistas(estado, Modifier.fillMaxWidth().height(46.dp), v)
         }
+    }
+}
+
+/** Qué lugar ocupa el juego de la ficha en la lista de la que viene. */
+@Composable
+private fun Puesto(estado: Estado) {
+    val lista = estado.vecinos()
+    val i = lista.indexOfFirst { it.id == estado.juegoFicha?.id }
+    if (lista.size > 1 && i >= 0) Texto("${i + 1} de ${lista.size}", 16f, color = LocalColores.current.mu, peso = 600, lineas = 1)
+}
+
+/** Lo que se sabe del juego y de cómo lo llevas, en fila. */
+@Composable
+private fun DatosFicha(estado: Estado, j: Juego, modifier: Modifier = Modifier) {
+    val c = LocalColores.current
+    val r = estado.ajustes.historial[j.id]
+    val d = estado.datos(j)
+    val logros = estado.biblioteca.progreso[j.id]?.takeIf { it.logros.isNotEmpty() }
+    val datos = buildList {
+        if (j.remoto != null) add(Triple("Está", "En RomM", null)) else if (r == null) add(Triple("Jugado", "Sin empezar", null)) else {
+            add(Triple("Jugado", duracion(r.total), d?.dura?.takeIf { it > 0 }?.let { (r.total.toFloat() / it).coerceAtMost(1f) }))
+            add(Triple("Última vez", com.bisel.nucleo.Elegir.ultimaVez(r.ultima, System.currentTimeMillis()), null))
+        }
+        d?.dura?.let { add(Triple("Dura", if (it < 60) "$it min" else "${(it + 30) / 60} h", null)) }
+        logros?.let { add(Triple("Logros", "${it.conseguidos} de ${it.logros.size}", it.conseguidos.toFloat() / it.logros.size)) }
+        if (estado.biblioteca.cuentas.romm != null && estado.ajustes.partidas[j.id] != null) add(Triple("Partida", if (estado.hayOtraPartida(j)) "Hay otra" else "Al día", null))
+    }
+    Row(modifier, Arrangement.spacedBy(34.dp)) {
+        datos.forEach { (nombre, valor, parte) ->
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Texto(nombre, 14f, color = c.mu, peso = 600, alto = 1.2f, lineas = 1)
+                Texto(valor, 17f, peso = 650, alto = 1.25f, lineas = 1)
+                if (parte != null) Box(Modifier.padding(top = 3.dp).width(74.dp).height(3.dp).background(c.ln, esquina(2))) { Box(Modifier.fillMaxWidth(parte).fillMaxHeight().background(c.ac, esquina(2))) }
+            }
+        }
+    }
+}
+
+/** La ficha en una pantalla: el arte entero, qué juego es, cómo lo llevas y los botones en fila. */
+@Composable
+private fun FichaUna(estado: Estado, v: Vista.Ficha, d: Destacado) {
+    val c = LocalColores.current
+    val j = d.juego ?: return
+    val lista = estado.accionesFicha(j)
+    val sel = estado.seleccion(Estado.Z_ACCIONES, v)
+    Column(Modifier.fillMaxSize(), Arrangement.Bottom) {
+        Texto(listOf(d.sobre, d.pie.takeIf { !it.startsWith("Nota: ") } ?: "").filter { it.isNotEmpty() }.joinToString("  ·  "), 16f, color = c.mu, peso = 600, lineas = 1)
+        Titulo(d, if (d.titulo.length > 26) 38f else 50f, 2, 400.dp, 112.dp, Modifier.padding(top = 6.dp))
+        val nota = estado.ajustes.notas[j.id]
+        val fallo = j.remoto?.let { estado.descargas.de(it)?.fallo }
+        if (fallo != null || nota != null || d.resumen.isNotEmpty()) Texto(fallo ?: nota?.let { "Nota: $it" } ?: d.resumen, 16f, Modifier.width(600.dp).padding(top = 10.dp), if (fallo != null) c.ac else c.fg.copy(alpha = .9f), if (nota != null || fallo != null) 600 else 400, alto = 1.4f, lineas = 2)
+        DatosFicha(estado, j, Modifier.padding(top = 16.dp).heightIn(min = 46.dp))
+        Row(Modifier.padding(top = 18.dp, bottom = 10.dp).fillMaxWidth().height(70.dp), Arrangement.spacedBy(2.dp)) {
+            lista.forEachIndexed { i, a -> BotonFicha(a, i == sel, i == 0, Modifier.width(if (i == 0) 300.dp else 140.dp).weight(if (i == 0) 300f else 140f, false)) { estado.tocar(Estado.Z_ACCIONES, i) } }
+        }
+    }
+}
+
+/** Ajustes con una pantalla: secciones a la izquierda, su contenido a la derecha y la explicación siempre en el mismo sitio. */
+@Composable
+private fun DosPaneles(estado: Estado, sistema: Sistema, v: Vista) {
+    val c = LocalColores.current
+    val dentro = v != Estado.AJUSTES
+    val secciones = estado.renglones(Estado.AJUSTES)
+    val elegida = if (dentro) secciones.indexOfFirst { it.pagina == Paginas.seccionDe(v) } else estado.seleccion(Estado.Z_RENGLONES, v)
+    val zona = estado.zonas(v).firstOrNull() ?: return
+    // Antes de entrar se ve lo que hay dentro de la sección señalada.
+    val pagina = if (dentro) v else secciones.getOrNull(elegida)?.pagina?.let { Vista.Lista(it) } ?: v
+    val lista = estado.renglones(pagina)
+    val sel = if (dentro) estado.seleccion(Estado.Z_RENGLONES, v) else -1
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(34.dp)) {
+            Rejilla(com.bisel.nucleo.Zona("secciones", secciones.size, 1, 9), elegida, 2.dp, Modifier.width(262.dp).fillMaxHeight(), 10.dp) { i, m ->
+                secciones.getOrNull(i)?.let { r ->
+                    if (dentro) Box(m.background(if (i == elegida) c.s2 else Color.Transparent, esquina(9)).toque(r.titulo, i == elegida) { estado.irASeccion(i) }.padding(horizontal = 14.dp), Alignment.CenterStart) { Texto(r.titulo, 17f, color = if (i == elegida) c.fg else c.mu, peso = 600, lineas = 1) }
+                    else Opcion(r, i == elegida, m, false) { estado.tocar(Estado.Z_RENGLONES, i) }
+                }
+            }
+            Column(Modifier.weight(1f).fillMaxHeight().alpha(if (dentro) 1f else .55f)) {
+                val muestra = Paginas.conMuestra(pagina) && estado.todas.isNotEmpty()
+                val tiempo = esTiempo(pagina)
+                Row(Modifier.fillMaxWidth().height(if (muestra || tiempo) 144.dp else 46.dp).padding(start = 14.dp, bottom = 10.dp), Arrangement.spacedBy(20.dp), Alignment.Bottom) {
+                    Column(Modifier.weight(1f)) { Titular(Paginas.rotulo(estado, pagina).first, 27f, lineas = 2) }
+                    if (muestra) Muestra(estado, sistema, Vista.Inicio, Modifier.width(232.dp), (pagina as? Vista.Lista)?.id == "movimiento")
+                    if (tiempo) Barras(estado, Modifier.width(300.dp).fillMaxHeight())
+                }
+                (pagina as? Vista.Lista)?.takeIf { it.id == "color" }?.let { Paleta(estado, it.dato) }
+                if (lista.isNotEmpty()) Rejilla(if (dentro) zona else com.bisel.nucleo.Zona("dentro", lista.size, 1, if (muestra || tiempo) 5 else 7), sel, 2.dp, Modifier.weight(1f).fillMaxWidth().let { if (v == estado.vista) it.cede(estado) else it }, 12.dp) { i, m ->
+                    lista.getOrNull(i)?.let { r -> Opcion(r, i == sel, m) { if (dentro) estado.tocar(Estado.Z_RENGLONES, i) } }
+                }
+            }
+        }
+        val (_, texto) = Paginas.rotulo(estado, pagina)
+        val r = if (dentro) lista.getOrNull(sel) else secciones.getOrNull(elegida)
+        Box(Modifier.fillMaxWidth().height(50.dp).padding(start = 310.dp), Alignment.CenterStart) { Texto(r?.explicacion.orEmpty().ifEmpty { if (dentro) texto else "" }, 15f, color = c.mu, alto = 1.35f, lineas = 2) }
     }
 }
 
@@ -501,6 +617,8 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
     val tema = estado.ajustes.tema
     when {
         v is Vista.Leer -> Contenido(estado, sistema, Modifier.fillMaxSize(), v)
+        v is Vista.Ficha -> Box(if (v == estado.vista) Modifier.fillMaxSize().cede(estado) else Modifier.fillMaxSize()) { FichaUna(estado, v, d) }
+        estado.enDosPaneles(v) -> DosPaneles(estado, sistema, v)
         v is Vista.Imagenes -> Row(Modifier.fillMaxSize(), Arrangement.spacedBy(40.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(14.dp)) {
                 Prevista(estado, v, Modifier.weight(1f).fillMaxWidth())
@@ -508,9 +626,9 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
             }
             Contenido(estado, sistema, Modifier.width(560.dp).fillMaxHeight(), v)
         }
-        v is Vista.Ficha || v is Vista.Logros -> Row(Modifier.fillMaxSize(), Arrangement.spacedBy(50.dp)) {
-            Rotulo(d, Modifier.weight(1f).fillMaxHeight(), if (v is Vista.Ficha) 46f else 38f, if (v is Vista.Ficha) d.resumen else "")
-            Contenido(estado, sistema, Modifier.width(if (v is Vista.Ficha) 410.dp else 540.dp).fillMaxHeight(), v)
+        v is Vista.Logros -> Row(Modifier.fillMaxSize(), Arrangement.spacedBy(50.dp)) {
+            Rotulo(d, Modifier.weight(1f).fillMaxHeight(), 38f)
+            Contenido(estado, sistema, Modifier.width(540.dp).fillMaxHeight(), v)
         }
         v != Vista.Inicio && v !is Vista.Carpeta -> {
             val muestra = muestra(estado, v)
@@ -520,7 +638,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
                     if (muestra != null) Muestra(estado, sistema, muestra, Modifier.fillMaxWidth().padding(top = 4.dp), (v as? Vista.Lista)?.id == "movimiento")
                     else if (v is Vista.Asistente) Simbolo(Modifier.padding(top = 8.dp).size(120.dp))
                     else if (v == Vista.Escribir) DesdeElMovil(estado, 164.dp)
-                    else if (esTiempo(v)) Barras(estado, Modifier.fillMaxWidth().height(210.dp))
+                    else if (v is Vista.Lista && v != Estado.PONME) DeQuien(estado, sistema, v, Modifier.padding(top = 4.dp).height(214.dp).fillMaxWidth())
                     Rotulo(d, Modifier.weight(1f).fillMaxWidth(), if (muestra != null) 34f else if (v is Vista.Asistente) 46f else if (v == Vista.Escribir) 32f else 40f)
                 }
                 Contenido(estado, sistema, Modifier.weight(1f).fillMaxHeight(), v)
@@ -528,9 +646,8 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
         }
         estado.zonas(v).none { it.total > 0 } -> Contenido(estado, sistema, Modifier.fillMaxSize(), v)
         tema == Tema.ESCAPARATE -> Column(Modifier.fillMaxSize()) {
-            // Con más de una fila, las listas necesitan más sitio que el rótulo.
-            val filas = estado.zonas(v).filter { it.total > 0 }.sumOf { it.filas }
-            Rotulo(d, Modifier.weight(if (filas > 1) .5f else .8f).width(520.dp).padding(bottom = 14.dp), if (filas > 1) 34f else 44f, altoLogo = if (filas > 1) 54.dp else 92.dp)
+            // El rótulo tiene un sitio fijo: al pasar de un juego a otro no sube ni baja nada.
+            Rotulo(d, Modifier.height(if (estado.enCintas && v == Vista.Inicio) 138.dp else 122.dp).width(540.dp), 40f, altoLogo = 66.dp, fijo = true)
             Contenido(estado, sistema, Modifier.weight(1f).fillMaxWidth(), v)
         }
         tema == Tema.PANORAMICO -> Column(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp)) {
@@ -563,9 +680,27 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
     }
 }
 
+/** De quién son las opciones: la carátula del juego, la foto de la consola o el icono de la app. */
 @Composable
-private fun Rotulo(d: Destacado, modifier: Modifier, tam: Float, resumen: String = "", altoLogo: Dp = 110.dp) {
+private fun DeQuien(estado: Estado, sistema: Sistema, v: Vista.Lista, modifier: Modifier) {
+    val j = estado.juegoDe(v)
+    val app = if (v.id == "laapp") estado.app(v.dato) else null
+    Box(modifier, Alignment.TopStart) {
+        if (j != null) ImagenJuego(j, Arte.PORTADA, Modifier.fillMaxHeight().aspectRatio(Caratulas.proporcion(estado.ajustes.copy(imagenJuegos = Arte.PORTADA), j.consola).coerceAtMost(1.35f), true).redondo(10)) { PortadaEscrita(j, corto(j)) }
+        else if (v.id == "consola") Consolas.porId(v.dato)?.let { DibujoConsola(it, Arte.PORTADA, Modifier.fillMaxHeight().width(280.dp), foto = true) }
+        else if (app != null) IconoApp(sistema, app, Modifier.size(112.dp))
+    }
+}
+
+/** [fijo]: cada línea tiene su hueco aunque falte, para que el título no cambie de altura al moverse. */
+@Composable
+private fun Rotulo(d: Destacado, modifier: Modifier, tam: Float, resumen: String = "", altoLogo: Dp = 110.dp, fijo: Boolean = false) {
     val c = LocalColores.current
+    if (fijo) return Column(modifier) {
+        Texto(if (d.esCategoria) " " else d.sobre, 16f, Modifier.height(24.dp), c.mu, peso = 600, lineas = 1)
+        Box(Modifier.height(altoLogo).fillMaxWidth(), Alignment.CenterStart) { Titulo(d, if (d.titulo.length > 24) tam * .72f else tam, 2, 340.dp, altoLogo) }
+        Texto(listOf(d.detalle, d.pie).filter { it.isNotEmpty() }.joinToString("  ·  "), 16f, Modifier.padding(top = 5.dp).height(24.dp), c.fg.copy(alpha = .86f), lineas = 1)
+    }
     BoxWithConstraints(modifier) {
         val ancho = if (constraints.hasBoundedWidth) minOf(maxWidth, 430.dp) else 430.dp
         Column(if (constraints.hasFixedHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.Bottom)) {
@@ -573,7 +708,7 @@ private fun Rotulo(d: Destacado, modifier: Modifier, tam: Float, resumen: String
             Titulo(d, if (d.titulo.length > 24) tam * .75f else tam, ancho = ancho, alto = altoLogo)
             if (d.detalle.isNotEmpty()) Texto(d.detalle, 16f, Modifier.heightIn(min = 0.dp), alto = 1.4f, lineas = 7)
             if (d.pie.isNotEmpty()) Texto(d.pie, 15f, color = c.mu, alto = 1.4f, lineas = 4)
-            if (resumen.isNotEmpty()) Texto(resumen, 14.5f, Modifier.padding(top = 4.dp), alto = 1.45f, lineas = 5)
+            if (resumen.isNotEmpty()) Texto(resumen, 15f, Modifier.padding(top = 4.dp), alto = 1.45f, lineas = 5)
         }
     }
 }

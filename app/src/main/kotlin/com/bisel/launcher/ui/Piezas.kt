@@ -25,8 +25,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +37,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -91,6 +90,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -137,6 +137,9 @@ import com.bisel.nucleo.Desplazamiento
 import com.bisel.nucleo.Juego
 import com.bisel.nucleo.Rgb
 import com.bisel.nucleo.Zona
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.sign
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -369,15 +372,19 @@ fun DibujoConsola(consola: Consola, arte: Arte, modifier: Modifier = Modifier, c
 private fun Imagenes(modelos: List<Any>?, modifier: Modifier, contentScale: ContentScale, logo: Boolean, oscuros: Float, alEstar: (Boolean) -> Unit, sustituta: @Composable BoxScope.() -> Unit) {
     var intento by remember(modelos, Caratulas.vuelta) { mutableIntStateOf(0) }
     var lista by remember(modelos) { mutableStateOf(false) }
+    // El título escrito solo sale si no hay imagen o si tarda: si no, al encender se vería todo en letra un momento.
+    var tarda by remember(modelos) { mutableStateOf(false) }
+    LaunchedEffect(modelos) { delay(300); tarda = true }
     val modelo = modelos?.getOrNull(intento)
+    val visto by animateFloatAsState(if (lista) 1f else 0f, tween(if (tarda) 120 else 0), label = "llega")
     Box(modifier) {
-        if (!lista) sustituta()
+        if (!lista && (tarda || modelos != null && modelo == null)) sustituta()
         if (modelo != null) {
             val contexto = LocalContext.current
             val oscuro = LocalAjustes.current.oscuro
             val pedido = remember(modelo, logo, oscuro) { if (logo) ImageRequest.Builder(contexto).data(modelo).transformations(LogoLegible(oscuro, oscuros)).build() else modelo }
             AsyncImage(
-                model = pedido, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = contentScale,
+                model = pedido, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = visto }, contentScale = contentScale,
                 alignment = if (logo && contentScale == ContentScale.Inside) Alignment.BottomStart else Alignment.Center,
                 onSuccess = { lista = true; alEstar(true) }, onError = { Caratulas.fallo(modelo); intento++ }
             )
@@ -419,7 +426,19 @@ private fun ArteDe(q: Cuadro, modifier: Modifier, contentScale: ContentScale, al
     if (q.consola != null) {
         val lista = Caratulas.candidatas(q.consola, Arte.FONDO, LocalAjustes.current)
         Imagenes(lista, modifier, contentScale, false, 1f, alEstar) { }
-    } else if (q.juego != null) ImagenJuego(q.juego, Arte.FONDO, modifier, q.otros, contentScale, alEstar)
+    } else if (q.juego != null) ImagenJuego(q.juego, Arte.FONDO, modifier, q.otros, contentScale, alEstar) { SinArte(q.juego) }
+}
+
+/** Un juego sin ninguna imagen enseña la foto de su consola o, si es de Android, su icono. Mejor que un hueco negro. */
+@Composable
+private fun BoxScope.SinArte(juego: Juego) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val lado = minOf(maxHeight * .52f, 300.dp)
+    val donde = Modifier.align(if (maxWidth > 700.dp) Alignment.CenterEnd else Alignment.Center).padding(end = if (maxWidth > 700.dp) 96.dp else 0.dp, bottom = maxHeight * .14f).size(lado)
+    if (juego.consola == Consolas.ANDROID) {
+        val pedir = LocalIcono.current
+        val dibujo by produceState<Drawable?>(null, juego.ruta) { value = withContext(Dispatchers.IO) { pedir(juego.ruta) } }
+        remember(dibujo) { dibujo?.toBitmap(384, 384)?.asImageBitmap() }?.let { Image(it, null, donde) }
+    } else Consolas.porId(juego.consola)?.let { DibujoConsola(it, Arte.PORTADA, donde, foto = true) }
 }
 
 /** El logo de un juego o de una consola, ya cargado. Nulo si no hay o aún no se sabe. */
@@ -540,7 +559,7 @@ fun BoxScope.PortadaEscrita(juego: Juego, corto: String) {
         val dibujo by produceState<Drawable?>(null, juego.ruta) { value = withContext(Dispatchers.IO) { pedir(juego.ruta) } }
         val mapa = remember(dibujo) { dibujo?.toBitmap(192, 192)?.asImageBitmap() }
         val lado = minOf(maxWidth, maxHeight) * .58f
-        val tam = (maxWidth.value / 9f).coerceIn(9f, 20f)
+        val tam = (maxWidth.value / 9f).coerceIn(11f, 20f)
         val conTitulo = maxHeight > maxWidth
         Column(Modifier.fillMaxSize().padding((tam * .7f).dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
             if (mapa != null) Image(mapa, null, Modifier.size(lado))
@@ -548,10 +567,10 @@ fun BoxScope.PortadaEscrita(juego: Juego, corto: String) {
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(c.s2)) {
-        val tam = (maxWidth.value / 7.2f).coerceIn(9f, 24f)
+        val tam = (maxWidth.value / 7.2f).coerceIn(11f, 24f)
         Column(Modifier.fillMaxSize().padding((tam * .7f).dp), verticalArrangement = Arrangement.SpaceBetween) {
             Texto(juego.titulo, tam, peso = 700, alto = 1.1f, juntar = -.01f, lineas = 6)
-            Texto(corto, tam * .75f, color = c.mu, peso = 600, lineas = 1)
+            Texto(corto, (tam * .75f).coerceAtLeast(11f), color = c.mu, peso = 600, lineas = 1)
         }
     }
 }
@@ -568,28 +587,31 @@ fun IconoApp(sistema: Sistema, app: AppInstalada, modifier: Modifier) {
  * el resto de elementos se alcanza en vertical, en horizontal o por páginas.
  */
 @Composable
-fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier, celda: @Composable (Int, Modifier) -> Unit) {
+fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier, /** Cuánto se ve de la fila siguiente, para que se note que hay más. */ asoma: Dp = 0.dp, celda: @Composable (Int, Modifier) -> Unit) {
     if (zona.total == 0) return
     val columnas = zona.columnas.coerceAtLeast(1)
     val filas = zona.filas.coerceAtLeast(1)
     val milis = LocalAjustes.current.ritmo.milis
     BoxWithConstraints(modifier) {
         val puntos = zona.flujo == Desplazamiento.PAGINAS && zona.total > zona.porPagina
+        val sobran = zona.flujo == Desplazamiento.VERTICAL && zona.total > zona.porPagina
         val altoUtil = maxHeight - if (puntos) 16.dp else 0.dp
-        val alto = ((altoUtil - espacio * (filas - 1)) / filas).coerceAtLeast(20.dp)
+        val alto = ((altoUtil - (if (sobran && asoma > 0.dp) asoma + espacio else 0.dp) - espacio * (filas - 1)) / filas).coerceAtLeast(20.dp)
         val ancho = ((maxWidth - espacio * (columnas - 1)) / columnas).coerceAtLeast(20.dp)
         val separar = Arrangement.spacedBy(espacio)
+        val densidad = LocalDensity.current
         when (zona.flujo) {
             Desplazamiento.VERTICAL -> {
-                val s = rememberLazyGridState(primero(zona, elegido))
-                LaunchedEffect(elegido, zona) { s.mostrar(elegido, milis) }
+                val s = rememberLazyGridState(primeraLinea(0, elegido, columnas, filas, zona.total) * columnas)
+                Seguir(s, elegido, columnas, filas, zona.total, with(densidad) { (alto + espacio).toPx() }, milis)
                 LazyVerticalGrid(GridCells.Fixed(columnas), Modifier.fillMaxSize(), s, horizontalArrangement = separar, verticalArrangement = separar) {
                     items(zona.total) { i -> celda(i, Modifier.fillMaxWidth().height(alto)) }
                 }
+                if (sobran) Barra(s, columnas, filas, zona.total, with(densidad) { (alto + espacio).toPx() })
             }
             Desplazamiento.HORIZONTAL -> {
-                val s = rememberLazyGridState(primero(zona, elegido))
-                LaunchedEffect(elegido, zona) { s.mostrar(elegido, milis) }
+                val s = rememberLazyGridState(primeraLinea(0, elegido, filas, columnas, zona.total) * filas)
+                Seguir(s, elegido, filas, columnas, zona.total, with(densidad) { (ancho + espacio).toPx() }, milis)
                 LazyHorizontalGrid(GridCells.Fixed(filas), Modifier.fillMaxSize(), s, horizontalArrangement = separar, verticalArrangement = separar) {
                     items(zona.total) { i -> celda(i, Modifier.width(ancho).fillMaxHeight()) }
                 }
@@ -621,28 +643,55 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
     }
 }
 
-/** Por dónde empieza la rejilla al aparecer, para que al volver a ella ya esté donde se dejó. */
-private fun primero(zona: Zona, elegido: Int): Int = if (elegido < zona.porPagina) 0 else elegido
+/** Primera línea a la vista para que la elegida se vea moviendo lo mínimo. Con cuatro o más, se deja otra de margen. */
+private fun primeraLinea(ahora: Int, elegido: Int, porLinea: Int, visibles: Int, total: Int): Int {
+    val lineas = (total + porLinea - 1) / porLinea
+    val linea = elegido.coerceAtLeast(0) / porLinea
+    val margen = if (visibles >= 4) 1 else 0
+    return ahora.coerceAtMost(linea - margen).coerceAtLeast(linea + margen - visibles + 1).coerceIn(0, (lineas - visibles).coerceAtLeast(0))
+}
 
-/** Desplaza lo justo para que el elemento elegido se vea entero. */
-private suspend fun LazyGridState.mostrar(i: Int, milis: Int) {
-    if (i < 0) return
-    if (layoutInfo.visibleItemsInfo.isEmpty()) withFrameNanos { }
-    val info = layoutInfo
-    val visible = info.visibleItemsInfo.firstOrNull { it.index == i }
-    if (visible == null) {
-        if (info.visibleItemsInfo.isEmpty() || milis == 0) scrollToItem(i) else animateScrollToItem(i)
-        return
+/** Lleva la rejilla hasta lo elegido. Se acerca un poco en cada fotograma, así que cambiar de destino a mitad no la frena ni la hace saltar. */
+@Composable
+private fun Seguir(s: LazyGridState, elegido: Int, porLinea: Int, visibles: Int, total: Int, paso: Float, milis: Int) {
+    val primera = remember { intArrayOf(s.firstVisibleItemIndex / porLinea) }
+    LaunchedEffect(elegido, porLinea, visibles, total, paso) {
+        if (elegido < 0 || paso <= 0f) return@LaunchedEffect
+        primera[0] = primeraLinea(primera[0], elegido, porLinea, visibles, total)
+        fun falta() = primera[0] * paso - (s.firstVisibleItemIndex / porLinea * paso + s.firstVisibleItemScrollOffset)
+        // Muy lejos: se llega hasta una pantalla de distancia y desde ahí se desliza.
+        if (abs(falta()) > paso * visibles * 3) s.scrollToItem(((primera[0] - visibles * sign(falta()).toInt()) * porLinea).coerceIn(0, total - 1))
+        deslizar(milis, ::falta) { s.scrollBy(it) }
     }
-    val vertical = info.orientation == Orientation.Vertical
-    val inicio = if (vertical) visible.offset.y else visible.offset.x
-    val fin = inicio + if (vertical) visible.size.height else visible.size.width
-    val falta = when {
-        inicio < info.viewportStartOffset -> inicio - info.viewportStartOffset
-        fin > info.viewportEndOffset -> fin - info.viewportEndOffset
-        else -> return
+}
+
+/** Recorre lo que falta, deprisa al principio y suave al llegar. */
+suspend fun deslizar(milis: Int, falta: () -> Float, mover: suspend (Float) -> Float) {
+    if (milis == 0) { mover(falta()); return }
+    val viveza = (3_400f / milis).coerceIn(8f, 40f)
+    var antes = withFrameNanos { it }
+    while (true) {
+        val f = falta()
+        if (abs(f) < .6f) { if (f != 0f) mover(f); return }
+        val ahora = withFrameNanos { it }
+        val t = ((ahora - antes) / 1e9f).coerceIn(.004f, .05f)
+        antes = ahora
+        val tramo = f * (1f - exp(-viveza * t))
+        // No se mueve más: es el final de la lista.
+        if (abs(mover(if (abs(tramo) < .6f) .6f * sign(tramo) else tramo)) < .05f) return
     }
-    if (milis == 0) scrollBy(falta.toFloat()) else animateScrollBy(falta.toFloat(), tween(milis))
+}
+
+/** Dónde se está dentro de una lista que no cabe entera. */
+@Composable
+private fun BoxScope.Barra(s: LazyGridState, porLinea: Int, visibles: Int, total: Int, paso: Float) {
+    val c = LocalColores.current
+    val lineas = (total + porLinea - 1) / porLinea
+    Box(Modifier.align(Alignment.CenterEnd).offset(x = 11.dp).fillMaxHeight().width(3.dp).drawBehind {
+        val largo = (size.height * visibles / lineas).coerceAtLeast(24.dp.toPx())
+        val donde = (s.firstVisibleItemIndex / porLinea + s.firstVisibleItemScrollOffset / paso) / (lineas - visibles).coerceAtLeast(1)
+        drawRoundRect(c.mu.copy(alpha = .55f), Offset(0f, (size.height - largo) * donde.coerceIn(0f, 1f)), Size(size.width, largo), CornerRadius(size.width / 2))
+    })
 }
 
 @Composable
