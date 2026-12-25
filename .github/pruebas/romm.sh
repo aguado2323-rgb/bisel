@@ -21,6 +21,6 @@ curl -s -o /dev/null -w 'usuario %{http_code}\n' -b /tmp/galletas -H "x-csrftoke
 curl -s -u admin:Bisel-1234 -X POST -H 'Content-Type: application/json' -d '{}' -w '\nbusqueda %{http_code}\n' $U/api/tasks/scan | tail -2 | cut -c1-200
 for n in $(seq 1 40); do T=$(curl -s -u admin:Bisel-1234 "$U/api/roms?limit=10" | python3 -c "import json,sys; print(json.load(sys.stdin).get('total',0))" 2>/dev/null || echo 0); [ "$T" = 5 ] && break; sleep 3; done
 echo "juegos en RomM: $T"
-[ "$T" = 4 ] || { docker logs romm 2>&1 | tail -40; exit 1; }
+[ "$T" = 5 ] || { docker logs romm 2>&1 | tail -40; exit 1; }
 # Y una carpeta compartida con los mismos juegos
 docker run -d --name samba -p 445:445 -v $B/library/roms:/juegos:ro dperson/samba -u 'aldo;clave-1' -s 'juegos;/juegos;yes;yes;no;aldo' >/dev/null && sleep 3 && docker ps --format '{{.Names}} {{.Status}}'
