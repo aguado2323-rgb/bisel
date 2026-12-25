@@ -1,0 +1,6 @@
+Bisel se actualiza solo desde dentro: Ajustes, Sistema, Actualizar Bisel. También avisa cuando sale una versión.
+Descripción y datos de cada juego sin necesidad de cuentas, en tu idioma y con tu orden de regiones. Tú eliges qué se ve.
+La mosca: un aviso pequeño con lo que Bisel tiene en marcha y su barra de progreso.
+Más datos sobre el juego: mínimo del 1 %, memoria, uso de procesador y gráfica, batería y gráfica de fotogramas.
+Listas de apps en JSON, desde un archivo o una dirección.
+Juegos de PC explicados paso a paso.

@@ -421,6 +421,17 @@ class Almacen(contexto: Context) {
         get() = prefs.getInt("arranque", -1)
         set(v) = prefs.edit().putInt("arranque", v).apply()
 
+    /** Última vez que se miró si hay un Bisel nuevo, la versión que ya se ha ofrecido y la que se abrió la vez anterior. */
+    var biselRevisado: Long
+        get() = prefs.getLong("biselRevisado", 0)
+        set(v) = prefs.edit().putLong("biselRevisado", v).apply()
+    var ofrecida: String
+        get() = prefs.getString("ofrecida", "") ?: ""
+        set(v) = prefs.edit().putString("ofrecida", v).apply()
+    var version: String
+        get() = aparte.getString("version", "") ?: ""
+        set(v) = aparte.edit().putString("version", v).apply()
+
     var revisado: Long
         get() = prefs.getLong("revisado", 0)
         set(v) = prefs.edit().putLong("revisado", v).apply()

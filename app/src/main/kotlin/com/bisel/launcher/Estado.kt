@@ -1796,16 +1796,71 @@ class Estado(
 
     /** Catálogo de RomM dos veces al día y novedades de las apps una. Si no responden, se vuelve a probar a los diez minutos. */
     private fun ponerAlDia() {
+        contarNovedades()
         val ahora = System.currentTimeMillis()
         if (!ajustes.asistenteHecho || sesion != null || ahora - ultimoIntento < 600_000L) return
         ultimoIntento = ahora
         if (ahora - catalogoLeido > 12 * 3_600_000L && biblioteca.actividad == null) traerRomm(callado = true)
         if (ajustes.avisarNovedades && actualizador.apps.isNotEmpty() && ahora - almacen.revisado > 10 * 3_600_000L) buscarNovedades { respondidas, _ ->
             if (respondidas > 0) almacen.revisado = System.currentTimeMillis()
-            val n = actualizador.apps.filter { it.nueva }.map { it.nombre }
+            ofrecerBisel()
+            val n = actualizador.apps.filter { it.nueva && it.paquete != sistema.yo }.map { it.nombre }
             if (n.isNotEmpty()) avisar("Hay versión nueva de " + if (n.size <= 2) n.joinToString(" y ") else "${n.take(2).joinToString(", ")} y ${n.size - 2} más")
         }
+        else if (ajustes.avisarNovedades && actualizador.apps.isNotEmpty() && ahora - almacen.biselRevisado > 3 * 3_600_000L) buscarBisel(false)
     }
+
+    // Bisel, al día
+
+    val bisel: Gestionada? get() = actualizador.apps.firstOrNull { it.paquete == sistema.yo }
+
+    /** Bisel mira sus propias versiones más a menudo que las demás apps: es una sola consulta. */
+    fun buscarBisel(aMano: Boolean) {
+        if (aMano) avisar("Buscando una versión nueva de Bisel")
+        actualizador.buscar(ajustes, sistema.yo) { respondidas, _ ->
+            if (respondidas > 0) almacen.biselRevisado = System.currentTimeMillis()
+            val b = bisel
+            if (!aMano) ofrecerBisel()
+            else if (b?.nueva == true) { almacen.ofrecida = ""; ofrecerBisel() }
+            else avisar(if (respondidas == 0) "GitHub no responde. Prueba más tarde" else "Tienes la última versión de Bisel", respondidas == 0)
+        }
+    }
+
+    /** Una vez por versión, y nunca en medio de otra cosa. Después sigue estando en la mosca y en Ajustes. */
+    private fun ofrecerBisel() {
+        val b = bisel?.takeIf { it.nueva } ?: return
+        val p = b.ultima ?: return
+        if (p.etiqueta == almacen.ofrecida || sesion != null || dialogo != null || enAsistente || video || vista == Vista.Escribir) return
+        almacen.ofrecida = p.etiqueta
+        Log.i("Bisel", "Ofrecida ${p.etiqueta}")
+        preguntar(Dialogo("Bisel ${p.version.removePrefix("v")} ya se puede instalar", resumir(p.notas).ifEmpty { "Tienes la ${b.version}." }, listOf("Ahora no" to {}, "Actualizar" to { actualizarBisel() })))
+    }
+
+    fun actualizarBisel() {
+        val b = bisel ?: return
+        if (!actualizador.puedeInstalar() && !sistema.permitirInstalar()) { avisar("Permite a Bisel instalar apps y vuelve a pulsar Actualizar"); return actualizador.pedirPermiso() }
+        if (vista != BISEL) ir(BISEL)
+        instalar(b)
+    }
+
+    /** Las notas de una versión, sin marcas y en lo que cabe en un cuadro. */
+    fun resumir(notas: String): String = notas.lines().map { it.trim().trimStart('#', '*', '-', ' ').replace("**", "").replace("`", "") }.filter { it.isNotEmpty() }.let { l ->
+        val salida = ArrayList<String>()
+        for (x in l) { if (salida.sumOf { it.length } + x.length > 620) break; salida += x }
+        salida.joinToString("\n")
+    }
+
+    /** La primera vez que se abre una versión, qué trae. */
+    private fun contarNovedades() {
+        val antes = almacen.version
+        if (antes == sistema.version || dialogo != null || video || sesion != null) return
+        almacen.version = sistema.version
+        // Recién instalado no hay nada que contar: para eso está el asistente.
+        if (!ajustes.asistenteHecho) return
+        preguntar(Dialogo("Bisel ${sistema.version}", resumir(sistema.novedades()), listOf("Entendido" to {})))
+    }
+
+    fun verNovedades() = preguntar(Dialogo("Bisel ${sistema.version}", resumir(sistema.novedades()), listOf("Entendido" to {})))
 
     /** Pregunta por versiones nuevas. Si la lista de apps viene de una dirección, antes la vuelve a leer por si ha cambiado. */
     fun buscarNovedades(alTerminar: (Int, Int) -> Unit) {
@@ -1965,6 +2020,7 @@ class Estado(
         val PONME: Vista = Vista.Lista("ponme")
         /** Se espera a que alguien apruebe Bisel en RomM desde el móvil. */
         val APROBAR: Vista = Vista.Lista("aprobar")
+        val BISEL: Vista = Vista.Lista("bisel")
         const val RECIENTES = "recientes"
         const val FAVORITOS = "favoritos"
         const val Z_RECIENTES = "recientes"

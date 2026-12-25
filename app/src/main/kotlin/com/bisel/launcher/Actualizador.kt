@@ -89,7 +89,7 @@ class Actualizador(private val contexto: Context, private val ambito: CoroutineS
                 val turno = Semaphore(4)
                 // GitHub deja 60 consultas por hora sin cuenta: solo se pregunta por lo instalado.
                 val hechas = apps.filter { if (solo != null) it.paquete == solo else it.version != null }.map { g ->
-                    async(Dispatchers.IO) { turno.withPermit { runCatching { Actualizar.ultima(g.origen, a.espera) }.fold({ g.copy(ultima = it, fallo = if (it == null) "No hay ninguna versión para esta consola" else null) }, { g.copy(fallo = it.message ?: "Sin respuesta") }) } }
+                    async(Dispatchers.IO) { turno.withPermit { runCatching { Actualizar.ultima(g.origen, if (g.paquete == contexto.packageName) 0 else a.espera) }.fold({ g.copy(ultima = it, fallo = if (it == null) "No hay ninguna versión para esta consola" else null) }, { g.copy(fallo = it.message ?: "Sin respuesta") }) } }
                 }.awaitAll().associateBy { it.paquete }
                 preguntadas = hechas.size
                 respondidas = hechas.values.count { it.fallo == null }

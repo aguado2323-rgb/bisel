@@ -20,7 +20,7 @@ De momento se publica la edición de pruebas. Va firmada con una clave pública 
 | Start | Jugar, o seguir con lo último de esa consola |
 | Y | Opciones del juego, la consola o la app |
 | X | Favorito. Sobre una consola, te sugiere un juego |
-| Select | Menú rápido: volumen, brillo, rendimiento, descargas y avisos |
+| Select | Menú rápido: volumen, brillo, rendimiento y actividad |
 | L1, R1 | Cambiar de sección o, en una ficha, de juego |
 | L2, R2 | Saltar de letra |
 | Stick derecho | Página arriba y abajo, y salto de letra a los lados |
@@ -29,20 +29,21 @@ La línea de abajo dice siempre lo que hace cada uno en ese momento.
 
 ## Qué hace
 
-
 **Biblioteca.** Una categoría por consola a partir del nombre de cada carpeta (`ps2`, `switch`, `3ds`…). Agrupa los discos y descarta actualizaciones y DLC sueltos. Busca por título o por iniciales. Copia ROMs desde carpetas de red (Samba).
 
 **Android como una consola más.** Los juegos instalados tienen su categoría, con carátula, favoritos y tiempo jugado. Lo que no es un juego va a la sección Apps, y cualquiera se puede pasar de un sitio al otro.
 
-**RomM.** Muestra también los juegos de tu servidor que no están en la consola y los descarga al elegirlos. Usa sus carátulas, fichas y manuales. Se conecta con un código de emparejamiento o con usuario y contraseña.
+**RomM.** Muestra también los juegos de tu servidor que no están en la consola y los descarga al elegirlos. Usa sus carátulas, fichas y manuales. Se conecta aprobándolo desde el móvil con un QR, pegando una clave (`rmm_…`) o un código, o con usuario y contraseña.
 
 **Partidas.** Al terminar de jugar puede subir a RomM la partida de ese juego, y traerla en otra consola. Si en el servidor hay una más nueva, avisa y eliges tú. Antes de sustituir una guarda copia de la actual en `Bisel/partidas`.
 
-**Imágenes.** Carátula, fondo, logo e icono de cada juego, y foto, dibujo, logo o fondo de cada consola. Salen de RomM, SteamGridDB, ScreenScraper, IGDB, Libretro, Steam, RetroAchievements y Wikimedia Commons, o de un archivo tuyo. También usa las que ya tengas de ES-DE.
+**Imágenes y datos.** De cada juego, su descripción, estudio, género, jugadores, fecha, valoración, edad, saga y duración. Sin ninguna cuenta salen de Wikipedia, Wikidata y Libretro. Eliges el idioma, el orden de las regiones (España, Europa, mundo, Estados Unidos, Japón…) y qué datos se ven en la ficha.
+
+Carátula, fondo, logo e icono de cada juego, y foto, dibujo, logo o fondo de cada consola. Salen de RomM, SteamGridDB, ScreenScraper, IGDB, Libretro, Steam, RetroAchievements y Wikimedia Commons, o de un archivo tuyo. También usa las que ya tengas de ES-DE.
 
 **Manuales y guías.** Lee PDF y texto con el mando y recuerda por qué página ibas. En la Thor, en la pantalla de abajo mientras juegas. Los busca en RomM y ScreenScraper, y puedes añadir los tuyos.
 
-**Mientras juegas.** Imágenes por segundo, temperatura, consumo y batería sobre el juego. En la Thor, la otra pantalla enseña un panel con esos datos, el volumen, los controles de la consola, los logros, el manual y tus notas.
+**Mientras juegas.** Sobre el juego, los datos que elijas: imágenes por segundo, mínimo del 1 %, tiempo y gráfica de fotogramas, uso y temperatura de procesador y gráfica, memoria, batería, consumo, lo que queda, ventilador y red. En la Thor, la otra pantalla enseña un panel con esos datos, el volumen, los controles de la consola, los logros, el manual y tus notas.
 
 **Sugerir juego.** Dile cuánto rato tienes y si te apetece empezar algo, seguirlo o retomar algo olvidado, y elige por ti.
 
@@ -50,9 +51,11 @@ La línea de abajo dice siempre lo que hace cada uno en ese momento.
 
 **RetroAchievements.** Progreso y logros pendientes de cada juego.
 
-**PC y PS5.** Abre juegos concretos en GameNative, DroidDeck, GameHub y Nightjar. Comprueba si el PC o la PS5 están encendidos y despierta el PC por red. Moonlight y PXPlay se abren como app.
+**PC y PS5.** Los juegos de PC los ejecuta GameNative, DroidDeck o GameHub. Bisel los busca en Steam por su nombre, guarda su número en `ROMs/steam` y se lo pasa a esa app al pulsar Jugar. Para el streaming, comprueba si el PC o la PS5 están encendidos, despierta el PC por red y abre Moonlight, Nightjar o PXPlay.
 
-**Emuladores al día.** Instala y actualiza los emuladores desde donde los publica cada proyecto. Se puede fijar una versión, esperar unos días antes de actualizar e importar la lista de Obtainium.
+**Emuladores al día.** Instala y actualiza los emuladores desde donde los publica cada proyecto. Se puede fijar una versión y esperar unos días antes de actualizar. Las apps que quieras seguir se cargan de una lista en JSON, desde un archivo o una dirección; el formato es el de Obtainium. Lee GitHub, GitLab, Codeberg, F-Droid, IzzyOnDroid, webs y APK directos.
+
+**La mosca.** Un aviso pequeño en una esquina con lo que Bisel tiene en marcha y su barra: imágenes y datos, descargas de RomM, instalaciones y versiones nuevas. Pulsa Select, Actividad, para verlo todo.
 
 **Dos pantallas.** Arriba, el arte del juego; abajo, las listas. Se pueden intercambiar y cada juego puede abrirse en la que quieras.
 
@@ -80,6 +83,7 @@ La línea de abajo dice siempre lo que hace cada uno en ese momento.
 - **Tarjetas de memoria comunes.** ARMSX1 y ARMSX2 guardan todos los juegos en la misma tarjeta. Bisel no la sincroniza, porque pisaría las partidas de otros juegos.
 - **WatermelonDS y melonDS** solo abren ROMs de carpetas que ya hayan añadido ellos.
 - **ScreenScraper** exige una clave de desarrollador además de tu cuenta.
+- **Carátulas de Switch.** Ningún sitio las da sin cuenta: hace falta RomM o una clave gratuita de SteamGridDB.
 - **PXPlay** no permite abrir un juego concreto de la PS5.
 
 ## Emuladores
@@ -97,6 +101,8 @@ El flujo [Capturas](.github/workflows/capturas.yml) prueba la app en un Android 
 ## Licencia y créditos
 
 [GPL-3.0](LICENSE). Los datos de lanzamiento de los emuladores se han contrastado con [Argosy](https://github.com/rommapp/argosy-launcher), también GPL-3.0. La fuente Archivo tiene licencia [OFL](licencias/Archivo-OFL.txt).
+
+Las descripciones de Wikipedia son CC BY-SA 4.0 y se enseñan con su fuente. Los géneros, estudios y años de Libretro salen de [libretro-database](https://github.com/libretro/libretro-database).
 
 Los dibujos de consolas son los [iconos de RetroArch](https://github.com/libretro/retroarch-assets), CC BY 4.0. Las fotos y los logos vienen de [Wikimedia Commons](https://commons.wikimedia.org); el autor y la licencia de cada uno se ven al elegirlos. Bisel los descarga cuando hacen falta: no van dentro de la app.
 

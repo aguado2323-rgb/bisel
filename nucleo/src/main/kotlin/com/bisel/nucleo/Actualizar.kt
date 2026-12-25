@@ -25,7 +25,7 @@ data class Origen(
 
 data class Paquete(val nombre: String, val url: String, val tamano: Long, val fecha: Long = 0)
 
-data class Publicacion(val etiqueta: String, val titulo: String, val fecha: Long, val preliminar: Boolean, val paquete: Paquete, val version: String = etiqueta) {
+data class Publicacion(val etiqueta: String, val titulo: String, val fecha: Long, val preliminar: Boolean, val paquete: Paquete, val version: String = etiqueta, /** Lo que cuenta el proyecto de esa versión. */ val notas: String = "") {
     /** Hay proyectos que publican siempre con la misma etiqueta ("nightly"): la fecha distingue una de otra. */
     val marca: String get() = "$etiqueta@$fecha"
 }
@@ -77,7 +77,7 @@ object Actualizar {
                     Paquete(a.texto("name") ?: url.substringAfterLast('/'), url, a.largo("size") ?: 0, Romm.fecha(a.texto("updated_at") ?: a.texto("created_at")))
                 }, o.filtroApk) ?: return@mapNotNull null
                 val etiqueta = r.texto("tag_name") ?: return@mapNotNull null
-                Publicacion(etiqueta, r.texto("name") ?: etiqueta, maxOf(Romm.fecha(r.texto("published_at") ?: r.texto("created_at")), apk.fecha), r.si("prerelease"), apk, o.version?.let { Regex(it).find(etiqueta)?.groupValues?.getOrNull(1) } ?: etiqueta)
+                Publicacion(etiqueta, r.texto("name") ?: etiqueta, maxOf(Romm.fecha(r.texto("published_at") ?: r.texto("created_at")), apk.fecha), r.si("prerelease"), apk, o.version?.let { Regex(it).find(etiqueta)?.groupValues?.getOrNull(1) } ?: etiqueta, (r.texto("body") ?: "").trim().take(2_000))
             }
             .firstOrNull { minimoDias == 0 || it.fecha == 0L || ahora - it.fecha >= minimoDias * 86_400_000L }
     }

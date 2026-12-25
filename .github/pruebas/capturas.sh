@@ -15,6 +15,8 @@ api() { curl -s -u admin:Bisel-1234 -H 'Content-Type: application/json' "$@"; }
 L2=104; R2=105; ARRIBA=19; ABAJO=20; IZQ=21; DER=22; A=96; B=97; X=99; Y=100; L1=102; R1=103; SEL=109; START=108; PAG=92
 
 adb root; sleep 3; adb wait-for-device
+# Si el Android virtual se atasca, se sigue con lo demás y queda escrito.
+adb() { timeout 60 command adb "$@"; local r=$?; [ $r = 124 ] && echo "ATASCADO: adb $*" | cut -c1-160 >> "$S/comprobaciones-$PARTE.txt"; return $r; }
 adb shell wm size 1920x1080; adb shell wm density 320
 adb shell settings put system accelerometer_rotation 0
 # Al Android virtual le cuesta arrancar: que sus propios avisos no se coman pulsaciones.

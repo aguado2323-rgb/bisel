@@ -55,5 +55,5 @@ jobs:
           tag_name: v0.3.${{ github.run_number }}
           name: Bisel 0.3.${{ github.run_number }}
           files: salida/*.apk
-          body: Edición de pruebas, lista para instalar. Android pedirá permiso para instalar apps de este origen.
+          body_path: app/src/main/assets/novedades.txt
           fail_on_unmatched_files: true

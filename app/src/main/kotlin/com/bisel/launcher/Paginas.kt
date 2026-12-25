@@ -35,7 +35,7 @@ object Paginas {
         "aspecto" to listOf("aspecto", "colores", "color", "letra", "movimiento", "fondos", "imagenes", "enpantalla", "mosca"), "rejillas" to listOf("rejillas", "categorias", "pestanas"),
         "biblioteca" to listOf("biblioteca", "red", "ocultos"), "fuentes" to listOf("fuentes", "regiones", "datosFicha"), "romm" to listOf("romm"), "cuentas" to listOf("cuentas"), "apps" to listOf("apps", "app", "listaApps"),
         "partidas" to listOf("partidas", "conocidas"), "equipos" to listOf("equipos", "equipo", "steam", "pcLocal", "pcRemoto", "ps5"), "pantallas" to listOf("pantallas"),
-        "alJugar" to listOf("alJugar", "datosJuego", "consolaAyn"), "tiempo" to listOf("tiempo"), "arranque" to listOf("arranque"), "sistema" to listOf("sistema")
+        "alJugar" to listOf("alJugar", "datosJuego", "consolaAyn"), "tiempo" to listOf("tiempo"), "arranque" to listOf("arranque"), "sistema" to listOf("sistema", "bisel")
     ).flatMap { (s, l) -> l.map { it to s } }.toMap()
 
     fun seccionDe(v: Vista): String? = (v as? Vista.Lista)?.let { secciones[it.id] }
@@ -83,6 +83,7 @@ object Paginas {
             "regiones" -> "Regiones preferidas" to "Con varias ediciones, se usan la carátula, el nombre y la fecha de la primera que exista. Izquierda y derecha cambian el orden."
             "datosFicha" -> "Qué se ve de cada juego" to "Lo que elijas sale en su ficha, si se sabe. En Datos está siempre todo."
             "mosca" -> "La mosca" to "Un aviso pequeño en una esquina mientras Bisel hace algo."
+            "bisel" -> "Actualizar Bisel" to "Tus ajustes, favoritos y partidas se conservan."
             "listaApps" -> "Lista de apps en JSON" to "Las apps que quieres que Bisel instale y tenga al día."
             "actividad" -> "Actividad" to "Lo que Bisel está haciendo ahora. Sigue mientras juegas."
             "equipo" -> (e.ajustes.equipos.getOrNull(v.dato.toIntOrNull() ?: -1)?.nombre ?: "Equipo") to ""
@@ -303,13 +304,15 @@ object Paginas {
                 Renglon("Repetir la configuración inicial", abrir = { e.raiz(Vista.Asistente(0)) })
             )
             "sistema" -> listOf(
+                Renglon("Actualizar Bisel", e.bisel?.let { b -> if (b.nueva) "Hay ${b.ultima?.version?.removePrefix("v")}" else if (b.ultima != null) "Al día" else BuildConfig.VERSION_NAME } ?: "", "Se descarga e instala desde aquí, sin salir de la consola.", principal = e.bisel?.nueva == true, abrir = ir(e, "bisel")),
                 Renglon("Ajustes de Android", abrir = { e.sistema.abrir(Settings.ACTION_SETTINGS) }),
                 Renglon("Guardar copia de los ajustes", "", "Todo menos las claves de tus cuentas, en la carpeta Bisel.", abrir = {
                     e.probar("Guardando", { File(Biblioteca.publica, "ajustes.json").apply { parentFile?.mkdirs(); writeText(e.copiaAjustes()) }; "Copia guardada en Bisel/ajustes.json" })
                 }),
                 Renglon("Recuperar copia de los ajustes", "", "Elige el archivo ajustes.json. Los actuales se guardan antes en la carpeta Bisel.", abrir = { e.elegirArchivo("ajustes") }),
-                Renglon("Versión", BuildConfig.VERSION_NAME, "Código abierto, GPL-3.0. github.com/aguado2323-rgb/bisel")
+                Renglon("Qué trae esta versión", BuildConfig.VERSION_NAME, "Código abierto, GPL-3.0. github.com/aguado2323-rgb/bisel", verbo = "Leer", abrir = { e.verNovedades() })
             )
+            "bisel" -> bisel(e)
             "juego" -> juego(e, v.dato)
             "partida" -> partida(e, v.dato)
             "ponme" -> ponme(e)
@@ -780,6 +783,19 @@ object Paginas {
         val a = e.biblioteca.avance?.takeIf { it.que != "RomM" }
         return if (a != null) Renglon("Parar la búsqueda", "${a.hecho} de ${a.total}", listOf("Ahora, ${a.detalle}.", a.quedan.let { if (it.isEmpty()) "" else "Quedan $it." }).joinToString(" ").trim(), id = "buscar", parte = a.parte, verbo = "Parar", abrir = { e.biblioteca.parar() })
         else Renglon("Buscar lo que falta", e.biblioteca.actividad ?: "", "Imágenes, descripción y datos de los juegos que no los tengan. Se guardan en la consola.", id = "buscar", verbo = "Buscar", abrir = { if (e.biblioteca.actividad == null) e.completarImagenes(Busqueda.FALTAN) })
+    }
+
+    private fun bisel(e: Estado): List<Renglon> = buildList {
+        val b = e.bisel ?: return@buildList
+        val p = b.ultima
+        val bajando = e.actualizador.progreso?.takeIf { it.first == b.paquete }?.second
+        if (b.nueva && p != null) {
+            add(Renglon(if (bajando == null) "Actualizar a la ${p.version.removePrefix("v")}" else if (bajando >= 100) "Instalando" else "Descargando", bajando?.let { if (it < 100) "$it %" else "" } ?: Descargas.tamano(p.paquete.tamano), b.fallo?.replaceFirstChar { it.uppercase() } ?: "Bisel se cierra un momento y vuelve a abrirse. La primera vez, Android pide confirmación.", id = "actualizar", principal = true, parte = bajando?.let { it / 100f }, verbo = "Actualizar", abrir = { if (bajando == null) e.actualizarBisel() }))
+            if (p.notas.isNotBlank()) add(Renglon("Qué trae", "", "", verbo = "Leer", abrir = { e.preguntar(Dialogo("Bisel ${p.version.removePrefix("v")}", e.resumir(p.notas), listOf("Cerrar" to {}, "Actualizar" to { e.actualizarBisel() }))) }))
+        }
+        add(Renglon("Buscar versión nueva", if (e.actualizador.buscando) "Buscando" else if (p != null && !b.nueva) "Al día" else "", b.fallo ?: "Bisel también mira solo cada pocas horas.", verbo = "Buscar", abrir = { e.buscarBisel(true) }))
+        add(Renglon("Avisar de versiones nuevas", siNo(e.ajustes.avisarNovedades), "De Bisel y de las demás apps.", cambiar = { e.cambiar { copy(avisarNovedades = !avisarNovedades) } }))
+        add(Renglon("Tienes la", BuildConfig.VERSION_NAME, "Qué trajo esta versión.", verbo = "Leer", abrir = { e.verNovedades() }))
     }
 
     // PC

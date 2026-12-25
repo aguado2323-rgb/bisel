@@ -300,6 +300,15 @@ abstract class Base : ComponentActivity() {
     }
 }
 
+/** Después de actualizarse, Bisel vuelve a abrirse. Si es el inicio de la consola, Android lo hace solo; si no, hace falta poder mostrarse encima o tocar el aviso. */
+class ReceptorActualizado : BroadcastReceiver() {
+    override fun onReceive(contexto: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        val abrir = Intent(contexto, PrincipalActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { contexto.startActivity(abrir) }
+    }
+}
+
 class PrincipalActivity : Base() {
     private val pantallas by lazy { getSystemService(DisplayManager::class.java) }
     private val alCambiar = object : DisplayManager.DisplayListener {

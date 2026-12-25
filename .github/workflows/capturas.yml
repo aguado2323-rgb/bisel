@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [uso, aspecto, temas]
+        parte: [uso, aspecto, temas, novedades]
     env:
       BISEL_CAPTURAS: "1"
     steps:
@@ -33,6 +33,8 @@ jobs:
       - name: Compilar
         run: |
           mkdir -p capturas; chmod +x gradlew; set -o pipefail
+          # Con el número más bajo, la versión publicada es más nueva y se puede probar que Bisel se actualiza.
+          [ "${{ matrix.parte }}" = actualiza ] && export GITHUB_RUN_NUMBER=0
           ./gradlew --no-daemon --continue :nucleo:test :samba:test :app:testPruebasUnitTest :app:assemblePruebas :falso:assembleDebug 2>&1 | tee build.log || { grep -E "^e: |^w: .*rror|FAILED|AssertionError|went wrong|R8" build.log | head -150 > capturas/compilar.txt; exit 1; }
           grep -E "^w: " build.log | head -40 > capturas/avisos.txt || true
       - name: RomM de prueba
