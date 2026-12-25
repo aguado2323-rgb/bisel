@@ -9,7 +9,7 @@ foto() { sleep "${2:-1.5}"; adb exec-out screencap -p > "$S/$1.png"; }
 tecla() { adb shell input keyevent "$@"; sleep 0.35; }
 veces() { adb shell input keyevent $(yes "$2" | head -n "$1" | tr '\n' ' '); sleep 0.35; }
 escribir() { adb shell input text "'$1'"; sleep 0.6; }
-abrir() { adb shell am start -W -n $P/com.bisel.launcher.PrincipalActivity >/dev/null; }
+abrir() { adb shell am start -W --display 0 -n $P/com.bisel.launcher.PrincipalActivity >/dev/null; }
 anota() { echo "$*" | tee -a $S/comprobaciones-$PARTE.txt; }
 api() { curl -s -u admin:Bisel-1234 -H 'Content-Type: application/json' "$@"; }
 L2=104; R2=105; ARRIBA=19; ABAJO=20; IZQ=21; DER=22; A=96; B=97; X=99; Y=100; L1=102; R1=103; SEL=109; START=108

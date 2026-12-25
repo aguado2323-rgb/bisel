@@ -751,7 +751,7 @@ object Paginas {
         val hoy = java.time.LocalDate.now()
         val lista = if (e.periodo == 0) e.ajustes.historial.entries.map { it.key to it.value.total }.filter { it.second > 0 }.sortedByDescending { it.second } else e.diario.porJuego(e.periodo, hoy)
         val nombres = mapOf(7 to "Últimos 7 días", 30 to "Últimos 30 días", 0 to "Desde siempre")
-        return listOf(Renglon("Periodo", nombres.getValue(e.periodo), com.bisel.launcher.ui.duracion(lista.sumOf { it.second }).let { "En total, $it." }, cambiar = { p -> e.periodo = e.periodo.gira(p, listOf(7, 30, 0)) })) +
+        return listOf(Renglon("Periodo", nombres.getValue(e.periodo), lista.sumOf { it.second }.let { if (it == 0) "" else "En total, ${com.bisel.launcher.ui.duracion(it)}." }, cambiar = { p -> e.periodo = e.periodo.gira(p, listOf(7, 30, 0)) })) +
             lista.mapNotNull { (id, m) -> e.porId[id]?.let { j -> Renglon(j.titulo, com.bisel.launcher.ui.duracion(m), Consolas.porId(j.consola)?.nombre ?: "", juego = j, abrir = { e.abrirFicha(j) }) } }
                 .ifEmpty { listOf(Renglon("Nada todavía", "", "Se apunta solo al volver de cada juego.")) }
     }
@@ -830,7 +830,7 @@ object Paginas {
         val p = pasos(e).getOrNull(paso) ?: return emptyList()
         fun seguir(texto: String = "Siguiente") = Renglon(texto, principal = true, abrir = { siguiente(e, paso) })
         return when (p.id) {
-            "hola" -> listOf(seguir("Empezar"), Renglon("Saltar todo", "", abrir = { e.cambiar { copy(asistenteHecho = true) }; e.raiz(Vista.Inicio) }))
+            "hola" -> listOf(seguir("Empezar"), Renglon("Saltar todo", "", abrir = { e.cambiar { copy(asistenteHecho = true) }; e.raiz(Vista.Inicio); if (e.ajustes.caratulasSolas) e.completarImagenes() }))
             "permiso" -> if (e.acceso) listOf(seguir(), Renglon("Acceso a los archivos", "Concedido")) else listOf(Renglon("Dar permiso", "", if (Consola.disponible) "" else "En la pantalla de Android baja hasta el interruptor, púlsalo con A y vuelve con B.", principal = true, abrir = { e.darAcceso() }), seguir("Ahora no"))
             "carpetas" -> listOf(seguir()) + a.raices.map { r -> Renglon(lugar(r), "", verbo = "Quitar", abrir = { quitarCarpeta(e, r) }) } +
                 listOf(Renglon(if (a.raices.isEmpty()) "Elegir carpeta" else "Añadir otra", if (e.buscando) "Buscando" else "${e.cuantosLocales} juegos", abrir = { e.elegirCarpetaDeRoms() }))

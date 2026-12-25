@@ -33,6 +33,6 @@ abre_ajuste 0; tecla $DER; tecla $ABAJO $DER; foto r60-claro-aspecto 3; veces 7 
 abre_ajuste 0; tecla $ABAJO $DER; veces 7 $B
 adb shell settings put global overlay_display_devices "1240x1080/320"; sleep 4
 abrir; foto r70-doble 4; tecla $ABAJO $DER $DER; foto r71-doble-consolas 2; tecla $A; foto r72-doble-carpeta 3; tecla $A; foto r73-doble-ficha 3; tecla $SEL; foto r74-doble-rapido 2; tecla $B; abre_ajuste 0; foto r75-doble-aspecto 3
-veces 7 $B; tecla $A; foto r76-doble-jugando 5; tecla 4; sleep 5; tecla $R1 $R1 $R1; escribir orbita; tecla $START $A; sleep 1; tecla $ABAJO $DER $DER; foto r77-doble-ficha-psp 2; tecla $A $A; foto r78-doble-manual 4
+veces 7 $B; tecla $A; foto r76-doble-jugando 5; tecla $ABAJO $ABAJO $A; foto r76b-doble-guias 2; tecla $A; foto r76c-doble-manual-jugando 3; tecla $B $B; adb shell input -d 0 keyevent 4; sleep 5; tecla $R1 $R1 $R1; escribir orbita; tecla $START $A; sleep 1; tecla $ABAJO $DER $DER; foto r77-doble-ficha-psp 2; tecla $A $A; foto r78-doble-manual 4
 adb shell settings put global overlay_display_devices none; sleep 2
 fallos 1

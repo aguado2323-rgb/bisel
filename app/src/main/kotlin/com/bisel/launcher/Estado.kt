@@ -458,12 +458,13 @@ class Estado(
             val (c, f) = when (v.arte) { Arte.PORTADA -> (if (doble) 4 else 5) to 2; Arte.FONDO -> 3 to (if (doble) 4 else 3); Arte.LOGO -> 4 to 4; Arte.ICONO -> 6 to 4 }
             listOf(Zona(Z_ARTES, Arte.entries.size, Arte.entries.size), Zona(Z_OPCIONES, hallazgos.size, c, f), Zona(Z_PIE, 3, 3))
         }
-        Vista.Pc -> listOf(fila(Z_PC, juegosPc.size), rejillaApps(appsPc.size, 2))
-        Vista.Apps -> listOf(rejillaApps(soloApps.size, 4))
+        Vista.Pc -> listOf(fila(Z_PC, juegosPc.size), if (enCintas) fila(Z_APPS, appsPc.size) else rejillaApps(appsPc.size, 2))
+        Vista.Apps -> listOf(rejillaApps(soloApps.size, if (doble) 4 else 3))
         Vista.Buscar -> listOf(fila(Z_ENCONTRADOS, encontrados.size), Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
         Vista.Escribir -> listOf(Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
         is Vista.Lista -> listOf(Zona(Z_RENGLONES, renglones(v).size, 1, when {
             v == VISTA_JUEGO -> 5
+            v == PONME -> if (doble) 7 else 6
             // En Ajustes, con una pantalla, encima va la muestra y debajo la explicación.
             enDosPaneles(v) -> if (v == AJUSTES) 9 else if (Paginas.conMuestra(v) || v.id == "tiempo") 5 else 7
             else -> if (ajustes.letra > 115) 7 else 8
@@ -474,7 +475,7 @@ class Estado(
 
     private fun fila(nombre: String, total: Int) = Zona(nombre, total, total.coerceAtLeast(1), 1, Desplazamiento.HORIZONTAL)
 
-    private fun rejillaApps(total: Int, filas: Int) = Zona(Z_APPS, total, if (doble) 5 else 6, filas, ajustes.desplazamiento)
+    private fun rejillaApps(total: Int, filas: Int) = Zona(Z_APPS, total, if (doble) 5 else 8, filas, ajustes.desplazamiento)
 
     /** El inicio de Escaparate son dos filas que se deslizan, salvo que se hayan fijado filas o columnas. */
     val enCintas: Boolean get() = ajustes.tema == Tema.ESCAPARATE && ajustes.columnasConsolas == 0 && ajustes.filasConsolas == 0
@@ -818,7 +819,7 @@ class Estado(
             j.remoto != null -> AccionFicha(if (bajando != null) "Reintentar" else "Descargar", if (bajando != null) "Se cortó" else Descargas.tamano(j.remoto!!.tamano)) { jugar(j) }
             j.consola == Consolas.ANDROID -> AccionFicha(if (seguir(j)) "Seguir" else "Jugar", "App instalada") { jugar(j) }
             i != null -> AccionFicha(if (seguir(j)) "Seguir" else "Jugar", nombre(i)) { jugar(j) }
-            falta != null -> AccionFicha("Instalar ${falta.nombre}", "Para jugar a ${Consolas.porId(j.consola)?.corto}") { ir(Vista.Lista("app", falta.paquete)) }
+            falta != null -> AccionFicha("Instalar ${falta.nombre}", Consolas.porId(j.consola)?.corto ?: "") { ir(Vista.Lista("app", falta.paquete)) }
             else -> AccionFicha("Falta un emulador", "") { ir(Vista.Lista("apps")) }
         })
         if (bajando != null) add(AccionFicha(if (bajando.fallo == null) "Cancelar" else "Quitar") { cancelarDescarga(bajando) })

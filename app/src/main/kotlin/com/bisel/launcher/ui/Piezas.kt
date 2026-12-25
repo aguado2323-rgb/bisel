@@ -435,9 +435,7 @@ private fun BoxScope.SinArte(juego: Juego) = BoxWithConstraints(Modifier.fillMax
     val lado = minOf(maxHeight * .52f, 300.dp)
     val donde = Modifier.align(if (maxWidth > 700.dp) Alignment.CenterEnd else Alignment.Center).padding(end = if (maxWidth > 700.dp) 96.dp else 0.dp, bottom = maxHeight * .14f).size(lado)
     if (juego.consola == Consolas.ANDROID) {
-        val pedir = LocalIcono.current
-        val dibujo by produceState<Drawable?>(null, juego.ruta) { value = withContext(Dispatchers.IO) { pedir(juego.ruta) } }
-        remember(dibujo) { dibujo?.toBitmap(384, 384)?.asImageBitmap() }?.let { Image(it, null, donde) }
+        IconoPaquete(juego.ruta, donde)
     } else Consolas.porId(juego.consola)?.let { DibujoConsola(it, Arte.PORTADA, donde, foto = true) }
 }
 
@@ -573,6 +571,15 @@ fun BoxScope.PortadaEscrita(juego: Juego, corto: String) {
             Texto(corto, (tam * .75f).coerceAtLeast(11f), color = c.mu, peso = 600, lineas = 1)
         }
     }
+}
+
+/** Icono de una app por su paquete. */
+@Composable
+fun IconoPaquete(paquete: String, modifier: Modifier) {
+    val pedir = LocalIcono.current
+    val dibujo by produceState<Drawable?>(null, paquete) { value = withContext(Dispatchers.IO) { pedir(paquete) } }
+    val mapa = remember(dibujo) { dibujo?.toBitmap(256, 256)?.asImageBitmap() }
+    if (mapa != null) Image(mapa, null, modifier) else Box(modifier)
 }
 
 @Composable

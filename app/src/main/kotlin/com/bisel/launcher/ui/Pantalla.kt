@@ -479,7 +479,7 @@ private fun Miniatura(estado: Estado, arriba: Boolean, lienzo: Float, contenido:
 private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
     val c = LocalColores.current
     val tema = estado.ajustes.tema
-    fun enJuegos(x: Vista) = x == Vista.Inicio || x is Vista.Carpeta
+    fun enJuegos(x: Vista) = x == Vista.Inicio || x is Vista.Carpeta || x == Vista.Pc && estado.enCintas
     fun conArte(x: Vista) = x is Vista.Ficha || x == Estado.PONME
     fun ficha(x: Vista) = conArte(x) || x is Vista.Leer || x is Vista.Logros || x is Vista.Imagenes
     val conFondo = hayFondo(estado, true)
@@ -491,10 +491,11 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
                 if (enJuegos(x) && tema != Tema.ESCAPARATE || ficha(x) && !conArte(x)) Velo(d)
                 if (enJuegos(x) && tema == Tema.ESCAPARATE || conArte(x)) {
                     // A sangre. El arte se retira por la izquierda, donde está el título, y por abajo, donde están los botones.
-                    val fuerza = if (estado.ajustes.oscuro) 1f else .8f
-                    ArteGrande(d, Modifier.fillMaxSize().fundido(0f to Color.Black.copy(alpha = 1f - fuerza), .16f to Color.Black.copy(alpha = .16f), .66f to Color.Black).fundido(0f to Color.Black, (if (conArte(x)) .5f else .4f) to Color.Black, (if (conArte(x)) .9f else .76f) to Color.Transparent, vertical = true))
+                    // En claro, un arte oscuro a medio borrar ensucia el blanco: empieza más a la derecha y de golpe.
+                    val lado = if (estado.ajustes.oscuro) arrayOf(0f to Color.Transparent, .16f to Color.Black.copy(alpha = .16f), .66f to Color.Black) else arrayOf(.34f to Color.Transparent, .62f to Color.Black)
+                    ArteGrande(d, Modifier.fillMaxSize().fundido(*lado).fundido(0f to Color.Black, (if (conArte(x)) .5f else .4f) to Color.Black, (if (conArte(x)) .9f else .76f) to Color.Transparent, vertical = true))
                     // Las secciones y la hora se leen sobre cualquier imagen.
-                    Box(Modifier.fillMaxWidth().height(92.dp).background(Brush.verticalGradient(listOf(c.bg.copy(alpha = .72f), Color.Transparent))))
+                    if (estado.ajustes.oscuro) Box(Modifier.fillMaxWidth().height(92.dp).background(Brush.verticalGradient(listOf(c.bg.copy(alpha = .72f), Color.Transparent))))
                 }
             }
         }
@@ -503,10 +504,11 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
             Row(Modifier.fillMaxWidth().height(if (v is Vista.Leer) 46.dp else 60.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (v is Vista.Leer) CabeceraLector(estado, Modifier.weight(1f))
                 else if (v is Vista.Ficha) Puesto(estado)
-                else if (ficha(v)) Texto(estado.juegoDe(v)?.titulo ?: "", 16f, color = c.mu, peso = 600, lineas = 1)
+                else if (ficha(v)) Texto(if (v == Estado.PONME) "Sugerir juego" else estado.juegoDe(v)?.titulo ?: Consolas.porId((v as? Vista.Imagenes)?.id ?: "")?.nombre ?: "", 16f, color = c.mu, peso = 600, lineas = 1)
                 else Secciones(estado, v = v)
                 if (v !is Vista.Leer) Spacer(Modifier.weight(1f))
-                Hora(estado, Modifier.padding(start = 16.dp))
+                val tapada = !estado.ajustes.oscuro && (enJuegos(v) && tema == Tema.ESCAPARATE || conArte(v))
+                Hora(estado, if (tapada) Modifier.background(c.bg.copy(alpha = .88f), RoundedCornerShape(16.dp)).padding(horizontal = 13.dp, vertical = 6.dp) else Modifier.padding(start = 16.dp))
             }
             Cambio(v, Modifier.weight(1f).fillMaxWidth(), clave = { x -> if (estado.enDosPaneles(x)) "ajustes" else claveVista(x) }) { Centro(estado, sistema, it, conFondo) }
             Pistas(estado, Modifier.fillMaxWidth().height(46.dp), v)
@@ -619,6 +621,12 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
         v is Vista.Leer -> Contenido(estado, sistema, Modifier.fillMaxSize(), v)
         v is Vista.Ficha -> Box(if (v == estado.vista) Modifier.fillMaxSize().cede(estado) else Modifier.fillMaxSize()) { FichaUna(estado, v, d) }
         estado.enDosPaneles(v) -> DosPaneles(estado, sistema, v)
+        // Sobre el arte del juego propuesto, la lista lleva su propia placa.
+        v == Estado.PONME -> Row(Modifier.fillMaxSize().padding(bottom = 8.dp), Arrangement.spacedBy(44.dp)) {
+            Rotulo(d, Modifier.weight(1f).fillMaxHeight(), 46f, d.resumen)
+            Contenido(estado, sistema, Modifier.width(400.dp).height(330.dp).align(Alignment.Bottom).background(c.bg.copy(alpha = .82f), esquina(16)).padding(10.dp), v)
+        }
+        v == Vista.Apps -> Contenido(estado, sistema, Modifier.fillMaxSize().padding(top = 4.dp), v)
         v is Vista.Imagenes -> Row(Modifier.fillMaxSize(), Arrangement.spacedBy(40.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(14.dp)) {
                 Prevista(estado, v, Modifier.weight(1f).fillMaxWidth())
@@ -630,7 +638,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
             Rotulo(d, Modifier.weight(1f).fillMaxHeight(), 38f)
             Contenido(estado, sistema, Modifier.width(540.dp).fillMaxHeight(), v)
         }
-        v != Vista.Inicio && v !is Vista.Carpeta -> {
+        v != Vista.Inicio && v !is Vista.Carpeta && !(v == Vista.Pc && estado.enCintas) -> {
             val muestra = muestra(estado, v)
             val lado = if (muestra != null) 380.dp else if (v == Vista.Buscar || v == Vista.Escribir) 270.dp else 300.dp
             Row(Modifier.fillMaxSize(), Arrangement.spacedBy(44.dp)) {
@@ -647,7 +655,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
         estado.zonas(v).none { it.total > 0 } -> Contenido(estado, sistema, Modifier.fillMaxSize(), v)
         tema == Tema.ESCAPARATE -> Column(Modifier.fillMaxSize()) {
             // El rótulo tiene un sitio fijo: al pasar de un juego a otro no sube ni baja nada.
-            Rotulo(d, Modifier.height(if (estado.enCintas && v == Vista.Inicio) 138.dp else 122.dp).width(540.dp), 40f, altoLogo = 66.dp, fijo = true)
+            Rotulo(d, Modifier.height(if (estado.enCintas && v !is Vista.Carpeta) 138.dp else 122.dp).width(540.dp), 40f, altoLogo = 66.dp, fijo = true)
             Contenido(estado, sistema, Modifier.weight(1f).fillMaxWidth(), v)
         }
         tema == Tema.PANORAMICO -> Column(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp)) {

@@ -176,6 +176,8 @@ class Sistema(private val contexto: Context) {
     /** El usuario ha pedido a Android que ahorre batería. */
     fun ahorro(): Boolean = contexto.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode
 
+    fun abrirPrincipal(): Result<Unit> = runCatching { contexto.startActivity(Intent(contexto, PrincipalActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION), en(0)) }
+
     fun abrirSecundaria(pantalla: Int): Result<Unit> = runCatching {
         contexto.startActivity(
             Intent(contexto, SecundariaActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION),

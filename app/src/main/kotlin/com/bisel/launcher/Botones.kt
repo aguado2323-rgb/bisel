@@ -99,7 +99,7 @@ object Botones {
                 if (r != null && (r.abrir != null || r.cambiar != null)) pon(Boton.A, r.verbo ?: if (r.abrir != null) "Elegir" else "Cambiar", e::aceptar)
                 if (v == Z.PONME) {
                     pon(Boton.X, "Otro") { e.otra() }
-                    e.juegoDe(v)?.let { j -> pon(Boton.START, e.verboJugar(j)) { e.jugar(j) } }
+                    e.juegoDe(v)?.let { j -> pon(Boton.START, if (r?.verbo == e.verboJugar(j)) "" else e.verboJugar(j)) { e.jugar(j) } }
                 }
                 if (v == Z.VISTA_JUEGO) { if (Consola.disponible) pon(Boton.B, "Volver al juego", e::volverAlJuego) } else volver()
             }

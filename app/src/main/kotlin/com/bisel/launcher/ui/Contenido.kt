@@ -132,7 +132,7 @@ fun Contenido(estado: Estado, sistema: Sistema, modifier: Modifier = Modifier, v
         when (v) {
             Vista.Inicio, is Vista.Carpeta -> if (estado.zonas(v).none { it.total > 0 }) Vacio(estado) else Juegos(estado, v)
             is Vista.Ficha -> Ficha(estado, v)
-            Vista.Pc -> Pc(estado, sistema, v)
+            Vista.Pc -> if (estado.enCintas && estado.juegosPc.size + estado.appsPc.size > 0) Cintas(estado, v) else Pc(estado, sistema, v)
             Vista.Apps -> Apps(estado, sistema, estado.soloApps, Modifier.weight(1f), v)
             Vista.Buscar -> Buscar(estado)
             Vista.Escribir -> Escribir(estado)
@@ -238,21 +238,38 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
 @Composable
 private fun ColumnScope.Cintas(estado: Estado, v: Vista) {
     val zonas = estado.zonas(v)
-    val rec = zonas.de(Estado.Z_RECIENTES)
-    val con = zonas.de(Estado.Z_CONSOLAS)
-    val enRec = rec != null && (con == null || estado.seleccion(Estado.Z_RECIENTES, v) >= 0)
+    // PC y PS5 usa las mismas dos filas, con sus juegos y sus apps.
+    val pc = v == Vista.Pc
+    val zRec = if (pc) Estado.Z_PC else Estado.Z_RECIENTES
+    val zCon = if (pc) Estado.Z_APPS else Estado.Z_CONSOLAS
+    val juegos = if (pc) estado.juegosPc else estado.filaReciente
+    val rec = zonas.de(zRec)
+    val con = zonas.de(zCon)
+    val enRec = rec != null && (con == null || estado.seleccion(zRec, v) >= 0)
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val dos = rec != null && con != null
-        val chica = if (!dos) 0.dp else if (estado.doble) 92.dp else 66.dp
+        val chica = if (!dos) 0.dp else if (estado.doble) 92.dp else 74.dp
         val rotulo = 23.dp
         val grande = (maxHeight - chica - rotulo * (if (dos) 2 else 1) - (if (dos) 8.dp else 0.dp)).coerceIn(90.dp, if (estado.doble) 250.dp else 236.dp)
         Column(Modifier.fillMaxSize(), Arrangement.spacedBy(8.dp)) {
-            if (rec != null) Cinta(estado, "Seguir jugando", estado.filaReciente.size, estado.seleccion(Estado.Z_RECIENTES, v), estado.lugarEn(Estado.Z_RECIENTES, v), enRec, if (enRec) grande else chica, rotulo,
-                { i, h -> (h - MARCO) * (estado.filaReciente.getOrNull(i)?.let { Caratulas.proporcion(estado.ajustes, it.consola) } ?: .7f) + MARCO }
-            ) { i, sel, m -> estado.filaReciente.getOrNull(i)?.let { j -> Portada(j, sel, m, conTitulo = false) { estado.tocar(Estado.Z_RECIENTES, i) } } }
-            if (con != null) Cinta(estado, "Consolas", estado.carpetas.size, estado.seleccion(Estado.Z_CONSOLAS, v), estado.lugarEn(Estado.Z_CONSOLAS, v), !enRec, if (!enRec) grande else chica, rotulo,
+            if (rec != null) Cinta(estado, if (pc) "Juegos de PC" else "Seguir jugando", juegos.size, estado.seleccion(zRec, v), estado.lugarEn(zRec, v), enRec, if (enRec) grande else chica, rotulo,
+                { i, h -> (h - MARCO) * (juegos.getOrNull(i)?.let { Caratulas.proporcion(estado.ajustes, it.consola) } ?: .7f) + MARCO }
+            ) { i, sel, m -> juegos.getOrNull(i)?.let { j -> Portada(j, sel, m, conTitulo = false) { estado.tocar(zRec, i) } } }
+            if (con != null) Cinta(estado, if (pc) "Apps" else "Consolas", con.total, estado.seleccion(zCon, v), estado.lugarEn(zCon, v), !enRec, if (!enRec) grande else chica, rotulo,
                 { _, h -> if (h > 110.dp) h * .76f else h * 1.45f }
-            ) { i, sel, m -> estado.carpetas.getOrNull(i)?.let { k -> Casilla(k, sel, m) { estado.tocar(Estado.Z_CONSOLAS, i) } } }
+            ) { i, sel, m -> if (pc) estado.appsPc.getOrNull(i)?.let { app -> CasillaApp(app, sel, m) { estado.tocar(zCon, i) } } else estado.carpetas.getOrNull(i)?.let { k -> Casilla(k, sel, m) { estado.tocar(Estado.Z_CONSOLAS, i) } } }
+        }
+    }
+}
+
+@Composable
+private fun CasillaApp(app: com.bisel.launcher.AppInstalada, elegida: Boolean, modifier: Modifier, alTocar: () -> Unit) {
+    BoxWithConstraints(modifier.marco(elegida, 14).redondo(10).background(LocalColores.current.s1).toque(app.nombre, elegida, alTocar), Alignment.Center) {
+        val baja = maxHeight < 110.dp
+        val lado = if (baja) maxHeight * .66f else maxWidth * .52f
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconoPaquete(app.paquete, Modifier.size(lado))
+            if (!baja) Texto(app.nombre, 16f, Modifier.padding(horizontal = 6.dp), peso = 650, alto = 1.15f, lineas = 2, alinear = TextAlign.Center)
         }
     }
 }
@@ -507,7 +524,7 @@ private fun Apps(estado: Estado, sistema: Sistema, lista: List<com.bisel.launche
     Rejilla(zona, sel, 4.dp, modifier.fillMaxWidth()) { i, m ->
         lista.getOrNull(i)?.let { app ->
             Column(m.marco(i == sel).toque(app.nombre, i == sel) { estado.tocar(Estado.Z_APPS, i) }, Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-                IconoApp(sistema, app, Modifier.size(50.dp))
+                IconoApp(sistema, app, Modifier.size(if (estado.doble) 52.dp else 66.dp))
                 Texto(app.nombre, 15f, lineas = 1, alinear = TextAlign.Center)
             }
         }

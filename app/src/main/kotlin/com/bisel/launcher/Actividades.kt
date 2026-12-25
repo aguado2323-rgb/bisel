@@ -26,11 +26,14 @@ import android.view.Display
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.bisel.launcher.ui.Pantalla
 import com.bisel.nucleo.Direccion
@@ -244,7 +247,17 @@ abstract class Base : ComponentActivity() {
         if (suyo) window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) else window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
     }
 
-    protected fun pintar(principal: Boolean) = setContent {
+    protected fun pintar(principal: Boolean) {
+        setContent { Todo(principal) }
+        // Tras tocar la pantalla, Android se queda con la primera pulsación de la cruceta para buscar a quién dar el foco. Si ya lo tiene alguien, la deja pasar.
+        val ancla = View(this).apply { isFocusable = true; isFocusableInTouchMode = true; defaultFocusHighlightEnabled = false }
+        addContentView(ancla, ViewGroup.LayoutParams(1, 1))
+        ancla.requestFocus()
+        ancla.setOnFocusChangeListener { v, tiene -> if (!tiene) v.post { v.requestFocus() } }
+    }
+
+    @Composable
+    private fun Todo(principal: Boolean) {
         val fondo = estado.ajustes.fondo
         LaunchedEffect(fondo) { aplicarFondo() }
         val video = estado.video
@@ -309,6 +322,8 @@ class PrincipalActivity : Base() {
 
     override fun onResume() {
         super.onResume()
+        // Abierta desde la otra pantalla, Android la lleva allí: su sitio es la principal.
+        if (miPantalla != Display.DEFAULT_DISPLAY) app.sistema.abrirPrincipal()
         asegurarSecundaria()
     }
 
