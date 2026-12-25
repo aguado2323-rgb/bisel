@@ -14,9 +14,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  capturas:
+  android:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [uso, aspecto]
     env:
       BISEL_CAPTURAS: "1"
     steps:
@@ -32,8 +36,9 @@ jobs:
           ./gradlew --no-daemon --continue :nucleo:test :samba:test :app:testPruebasUnitTest :app:assemblePruebas :falso:assembleDebug 2>&1 | tee build.log || { grep -E "^e: |^w: .*rror|FAILED|AssertionError|went wrong|R8" build.log | head -150 > capturas/compilar.txt; exit 1; }
           grep -E "^w: " build.log | head -40 > capturas/avisos.txt || true
       - name: RomM de prueba
-        run: bash .github/pruebas/romm.sh 2>&1 | tee capturas/romm.txt; test ${PIPESTATUS[0]} = 0
+        run: pip install -q --break-system-packages opencv-python-headless; bash .github/pruebas/romm.sh 2>&1 | tee capturas/romm.txt; test ${PIPESTATUS[0]} = 0
       - name: Pruebas contra servicios de verdad
+        if: matrix.parte == 'uso'
         run: |
           export GITHUB_TOKEN=${{ github.token }} BISEL_SAMBA=localhost BISEL_ROMM=http://localhost:8080 BISEL_RED=1 BISEL_COMETA=$(sha1sum /tmp/romm/library/roms/gba/Cometa.gba | cut -d' ' -f1)
           ./gradlew --no-daemon --continue :samba:test :nucleo:test --rerun -i 2>&1 | grep -E "BIEN|MAL|RomM|psp/|Datos de|Samba|FAILED|AssertionError|Exception:" | cut -c1-300 | tee capturas/integracion.txt || true
@@ -50,10 +55,25 @@ jobs:
           profile: pixel_tablet
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash .github/pruebas/capturas.sh
+          script: bash .github/pruebas/capturas.sh ${{ matrix.parte }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-${{ matrix.parte }}
+          path: capturas
+          retention-days: 3
+
+  guardar:
+    needs: android
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: capturas
+          merge-multiple: true
       # Rama suelta que se reescribe en cada prueba.
       - name: Guardar en la rama temporal
-        if: always()
         run: |
           mkdir -p capturas && cd capturas && git init -q -b capturas-salida
           git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"

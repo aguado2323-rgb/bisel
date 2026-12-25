@@ -18,16 +18,19 @@ android {
     }
     flavorDimensions += "emulador"
     productFlavors {
-        fun falso(nombre: String, paquete: String, actividad: String, titulo: String) = create(nombre) {
+        fun falso(nombre: String, paquete: String, actividad: String, titulo: String, categoria: String = "productivity") = create(nombre) {
             dimension = "emulador"
             applicationId = paquete
             manifestPlaceholders["actividad"] = actividad
             manifestPlaceholders["titulo"] = titulo
+            manifestPlaceholders["categoria"] = categoria
         }
         falso("ppsspp", "org.ppsspp.ppsspp", "org.ppsspp.ppsspp.PpssppActivity", "PPSSPP")
         falso("azahar", "io.github.rfandango.azahar", "org.citra.citra_emu.activities.EmulationActivity", "Azahar RF")
         falso("gamenative", "app.gamenative", "app.gamenative.MainActivity", "GameNative")
         falso("moonlight", "com.limelight", "com.limelight.PcView", "Moonlight")
+        falso("remontada", "com.ejemplo.remontada", "com.ejemplo.remontada.Inicio", "Remontada", "game")
+        falso("tablero", "com.ejemplo.tablero", "com.ejemplo.tablero.Inicio", "Tablero")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
