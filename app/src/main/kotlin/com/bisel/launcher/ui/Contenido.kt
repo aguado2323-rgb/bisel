@@ -139,6 +139,7 @@ fun Contenido(estado: Estado, sistema: Sistema, modifier: Modifier = Modifier, v
             is Vista.Logros -> Logros(estado, v)
             is Vista.Imagenes -> Imagenes(estado, v)
             is Vista.Leer -> Lector(estado, Modifier.weight(1f).fillMaxWidth())
+            is Vista.Info -> Info(estado, v, Modifier.weight(1f).fillMaxWidth())
             is Vista.Lista, is Vista.Asistente -> Renglones(estado, v)
         }
     }
@@ -563,6 +564,9 @@ fun Opcion(r: Renglon, elegido: Boolean, modifier: Modifier, conValor: Boolean =
                 if (flechas) Texto("›", 18f, color = color.copy(alpha = if (elegido) .9f else 0f), peso = 600)
             }
         }
+        if (r.parte != null) Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 14.dp).padding(bottom = 5.dp).fillMaxWidth().height(3.dp).background(color.copy(alpha = .18f), CircleShape)) {
+            Box(Modifier.fillMaxWidth(r.parte.coerceIn(.01f, 1f)).fillMaxHeight().background(c.ac, CircleShape))
+        }
     }
 }
 
@@ -701,17 +705,39 @@ private fun PanelJuego(estado: Estado) {
                 Texto("FPS", 14f, Modifier.padding(bottom = 7.dp), c.mu, peso = 700)
             }
         }
-        val fichas = listOf(Dato.GRADOS, Dato.CPU, Dato.GPU, Dato.VATIOS, Dato.MEMORIA, Dato.VENTILADOR, Dato.RESTA, Dato.BATERIA).filter { m.texto(it) != null }.take(4)
-        Row(Modifier.fillMaxWidth().height(72.dp), Arrangement.spacedBy(8.dp)) {
-            fichas.forEach { d ->
+        // Los que se hayan elegido en Ajustes y, si son pocos, los que más se miran. En dos filas caben ocho.
+        val elegidos = Dato.entries.filter { it in estado.ajustes.encimaDatos && it != Dato.FPS && it != Dato.HORA && it != Dato.SESION }
+        val fichas = (elegidos + listOf(Dato.GRADOS, Dato.CPU, Dato.GPU, Dato.VATIOS, Dato.MEMORIA, Dato.BATERIA)).distinct().filter { m.texto(it) != null }.take(if (elegidos.size > 4) 8 else 4)
+        if (estado.ajustes.encimaGrafica && m.trazo.size > 1) TrazoFotogramas(m.trazo, Modifier.fillMaxWidth().height(34.dp))
+        fichas.chunked(4).forEach { fila -> Row(Modifier.fillMaxWidth().height(if (fichas.size > 4) 60.dp else 72.dp), Arrangement.spacedBy(8.dp)) {
+            fila.forEach { d ->
                 Column(Modifier.weight(1f).fillMaxHeight().background(c.s1, esquina(10)).padding(horizontal = 11.dp, vertical = 8.dp), Arrangement.SpaceBetween) {
-                    Texto(d.nombre, 14f, color = c.mu, peso = 600, lineas = 1)
-                    Texto(m.texto(d) ?: "", 18f, peso = 700, alto = 1.1f, lineas = 1)
+                    Texto(breve(d), 14f, color = c.mu, peso = 600, lineas = 1)
+                    Texto(m.conUnidad(d) ?: "", 18f, peso = 700, alto = 1.1f, lineas = 1)
                     val parte = m.parte(d)
                     Box(Modifier.fillMaxWidth().height(3.dp).background(if (parte != null) c.ln else Color.Transparent, CircleShape)) { if (parte != null) Box(Modifier.fillMaxWidth(parte).fillMaxHeight().background(c.ac, CircleShape)) }
                 }
             }
-        }
+            repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
+        } }
+    }
+}
+
+/** El nombre de cada dato cuando solo hay sitio para una palabra o dos. */
+private fun breve(d: Dato) = when (d) {
+    Dato.BAJO -> "Mínimo 1 %"; Dato.MILIS -> "Fotograma"; Dato.CPU -> "CPU"; Dato.RELOJ -> "CPU, reloj"; Dato.GRADOS -> "CPU, grados"; Dato.GPU -> "GPU"; Dato.RELOJ_GPU -> "GPU, reloj"; Dato.GRADOS_GPU -> "GPU, grados"
+    Dato.MEMORIA -> "Memoria"; Dato.MEMORIA_JUEGO -> "Del juego"; Dato.GASTO -> "Batería"; Dato.RESTA -> "Queda"; Dato.GRADOS_BATERIA -> "Bat., grados"; Dato.DESCARGA -> "Descarga"; else -> d.nombre
+}
+
+/** Lo que ha tardado cada fotograma. La raya fina marca 60 por segundo. */
+@Composable
+private fun TrazoFotogramas(trazo: List<Float>, modifier: Modifier) {
+    val c = LocalColores.current
+    Canvas(modifier) {
+        val techo = maxOf(40f, trazo.max())
+        fun y(ms: Float) = size.height * (1f - (ms / techo).coerceIn(0f, 1f))
+        drawLine(c.ln, Offset(0f, y(16.7f)), Offset(size.width, y(16.7f)), 1.dp.toPx())
+        for (i in 1 until trazo.size) drawLine(c.ac, Offset(size.width * (i - 1) / (trazo.size - 1), y(trazo[i - 1])), Offset(size.width * i / (trazo.size - 1), y(trazo[i])), 1.8.dp.toPx())
     }
 }
 

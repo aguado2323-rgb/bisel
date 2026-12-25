@@ -60,7 +60,7 @@ class BiselApp : Application() {
             Sincronia(this, biblioteca) { sistema.volumenes() }, Actualizador(this, ambito), ambito
         )
         estado.descargas = Descargas(this, ambito, cuentas) { d, ultima -> estado.avisar("${d.titulo} ya está en la consola"); if (ultima) estado.escanear() }
-        estado.medidor = Medidor(this, ambito)
+        estado.medidor = Medidor(this, ambito).apply { descarga = { estado.descargas.cola.firstOrNull { it.fallo == null }?.porcentaje }; desde = { estado.sesion?.inicio } }
         Sonidos.preparar(this, estado)
         // Las consolas AYN anuncian así las pulsaciones de su botón propio.
         if (Consola.disponible) registerReceiver(object : BroadcastReceiver() {

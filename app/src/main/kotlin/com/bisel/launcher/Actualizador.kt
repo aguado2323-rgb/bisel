@@ -51,6 +51,10 @@ class Actualizador(private val contexto: Context, private val ambito: CoroutineS
         private set
     private var trabajo: Job? = null
 
+    /** Las que esperan a que termine la que se está instalando. */
+    var enCola by mutableStateOf<List<Pair<String, () -> Unit>>>(emptyList())
+        private set
+
     val novedades: Int get() = apps.count { it.nueva }
 
     /** Reconstruye la lista con lo instalado, conservando lo que ya se había averiguado. */
@@ -105,7 +109,11 @@ class Actualizador(private val contexto: Context, private val ambito: CoroutineS
 
     /** Descarga el APK y se lo entrega a Android, que pide confirmación la primera vez. */
     fun instalar(g: Gestionada, espera: Int, avisar: (String) -> Unit, alInstalar: (String, String) -> Unit) {
-        if (progreso != null) return avisar("Espera a que termine la instalación anterior")
+        if (progreso != null) {
+            // De una en una: las demás esperan su turno.
+            if (progreso?.first != g.paquete && enCola.none { it.first == g.paquete }) enCola = enCola + (g.paquete to { instalar(g, espera, avisar, alInstalar) })
+            return
+        }
         fallo(g.paquete, null)
         progreso = g.paquete to 0
         ambito.launch {
@@ -133,6 +141,7 @@ class Actualizador(private val contexto: Context, private val ambito: CoroutineS
             } finally {
                 progreso = null
                 f.delete()
+                enCola.firstOrNull()?.let { (_, otra) -> enCola = enCola.drop(1); otra() }
             }
         }
     }

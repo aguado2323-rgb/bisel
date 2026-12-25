@@ -233,3 +233,53 @@ fun Teclitas(pistas: List<Pair<String, String>>, modifier: Modifier = Modifier, 
         }
     }
 }
+
+/**
+ * La mosca: qué está haciendo Bisel y cuánto le falta. Una sola, en su sitio, aunque haya varias cosas en
+ * marcha; las demás se cuentan. Cuando no hay nada, solo queda el número de apps con versión nueva.
+ */
+@Composable
+fun Mosca(estado: Estado, modifier: Modifier = Modifier) {
+    val c = LocalColores.current
+    val lista = estado.enMosca
+    val nuevas = estado.porActualizar
+    // Con varias a la vez se van turnando.
+    var turno by remember { mutableStateOf(0) }
+    LaunchedEffect(lista.size) { turno = 0; while (lista.size > 1) { delay(4_000); turno++ } }
+    val a = lista.getOrNull(turno.mod(lista.size.coerceAtLeast(1)))
+    AnimatedVisibility((a != null || nuevas > 0) && !estado.enAsistente, modifier, enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
+        Row(Modifier.height(36.dp).background(c.s1.copy(alpha = .92f), esquina(10)).toque("Actividad") { estado.ir(Vista.Lista("actividad")) }.padding(horizontal = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            if (a != null) Column(Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).widthIn(max = 300.dp), Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Texto(a.titulo, 14f, Modifier.widthIn(max = 170.dp), peso = 650, alto = 1.15f, lineas = 1)
+                    if (a.detalle.isNotEmpty()) Texto(a.detalle.substringBefore(','), 14f, color = c.mu, peso = 600, alto = 1.15f, lineas = 1)
+                }
+                Barra(a.parte)
+            }
+            if (lista.size > 1) Texto("+${lista.size - 1}", 14f, color = c.mu, peso = 700, lineas = 1)
+            if (nuevas > 0) Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Canvas(Modifier.size(12.dp)) {
+                    val g = 2.dp.toPx(); val x = size.width / 2
+                    drawLine(c.ac, Offset(x, size.height), Offset(x, g / 2), g, StrokeCap.Round)
+                    drawLine(c.ac, Offset(x, g / 2), Offset(size.width * .12f, size.height * .42f), g, StrokeCap.Round)
+                    drawLine(c.ac, Offset(x, g / 2), Offset(size.width * .88f, size.height * .42f), g, StrokeCap.Round)
+                }
+                Texto(if (a != null) "$nuevas" else if (nuevas == 1) "1 app por actualizar" else "$nuevas apps por actualizar", 14f, peso = 650, lineas = 1)
+            }
+        }
+    }
+}
+
+/** Barra fina. Sin saber cuánto falta, un tramo que va y viene. */
+@Composable
+private fun Barra(parte: Float?) {
+    val c = LocalColores.current
+    val vaiven = remember { Animatable(0f) }
+    LaunchedEffect(parte == null) { while (parte == null) { vaiven.animateTo(1f, tween(1_100, easing = FastOutSlowInEasing)); vaiven.animateTo(0f, tween(1_100, easing = FastOutSlowInEasing)); delay(50) } }
+    Canvas(Modifier.fillMaxWidth().height(3.dp)) {
+        val r = CornerRadius(size.height / 2)
+        drawRoundRect(c.ln, size = size, cornerRadius = r)
+        val w = if (parte == null) size.width * .3f else size.width * parte.coerceIn(.02f, 1f)
+        drawRoundRect(c.ac, Offset(if (parte == null) (size.width - w) * vaiven.value else 0f, 0f), Size(w, size.height), r)
+    }
+}

@@ -21,6 +21,7 @@ import com.bisel.nucleo.Candidato
 import com.bisel.nucleo.Elegir
 import com.bisel.nucleo.FalloRed
 import com.bisel.nucleo.Ganas
+import com.bisel.nucleo.Gustos
 import com.bisel.nucleo.Propuesta
 import com.bisel.nucleo.Rato
 import com.bisel.nucleo.Romm
@@ -65,6 +66,8 @@ sealed interface Vista {
     data class Imagenes(val id: String, val deConsola: Boolean, val arte: Arte) : Vista
     /** El lector de manuales y guías. Lo que se lee está en [Estado.leyendo]. */
     data class Leer(val juego: String) : Vista
+    /** Todo lo que se sabe de un juego, con su descripción entera. */
+    data class Info(val juego: String) : Vista
     data object Pc : Vista
     data object Apps : Vista
     data object Buscar : Vista
@@ -91,8 +94,13 @@ class Renglon(
     /** La página que abre, para enseñarla antes de entrar. */
     val pagina: String? = null,
     /** Lo identifica aunque cambie de sitio. */
-    val id: String = titulo
+    val id: String = titulo,
+    /** De 0 a 1: cuánto lleva lo que está en marcha. Se dibuja como una barra. */
+    val parte: Float? = null
 )
+
+/** Algo que Bisel está haciendo por detrás. [parte] nula: no se sabe cuánto falta. */
+class Actividad(val cosa: Cosa, val titulo: String, val detalle: String, val parte: Float?)
 
 /** Pregunta que hay que responder antes de seguir. Empieza elegida la opción que no estropea nada. */
 class Dialogo(val titulo: String, val texto: String, val opciones: List<Pair<String, () -> Unit>>)
@@ -157,6 +165,8 @@ class Estado(
     var video by mutableStateOf(false)
 
     /** Android ha arrancado con Bisel como inicio: el vídeo se ve una vez por encendido. */
+    init { gustos() }
+
     fun alEncender() {
         val n = sistema.encendidos()
         if (almacen.arranque == n || SystemClock.elapsedRealtime() > 5 * 60_000L) return
@@ -343,7 +353,7 @@ class Estado(
             Vista.Apps -> Pestana.APPS
             Vista.Buscar -> Pestana.BUSCAR
             VISTA_JUEGO -> Pestana.JUGANDO
-            is Vista.Lista, Vista.Escribir, is Vista.Imagenes, is Vista.Leer, is Vista.Logros -> when (pila.firstOrNull()) { VISTA_JUEGO -> Pestana.JUGANDO; null, is Vista.Lista -> Pestana.AJUSTES; Vista.Apps -> Pestana.APPS; Vista.Pc -> Pestana.PC; else -> Pestana.JUEGOS }
+            is Vista.Lista, Vista.Escribir, is Vista.Imagenes, is Vista.Leer, is Vista.Info, is Vista.Logros -> when (pila.firstOrNull()) { VISTA_JUEGO -> Pestana.JUGANDO; null, is Vista.Lista -> Pestana.AJUSTES; Vista.Apps -> Pestana.APPS; Vista.Pc -> Pestana.PC; else -> Pestana.JUEGOS }
             else -> Pestana.JUEGOS
         }
 
@@ -472,6 +482,7 @@ class Estado(
         is Vista.Logros -> porId[v.juego]
         is Vista.Imagenes -> if (v.deConsola) null else porId[v.id]
         is Vista.Leer -> porId[v.juego]
+        is Vista.Info -> porId[v.juego]
         is Vista.Lista -> if (v == PONME) propuesta?.let { porId[it.id] } else porId[v.dato]
         else -> null
     }
@@ -520,7 +531,7 @@ class Estado(
             else -> if (ajustes.letra > 115) 7 else 8
         }))
         is Vista.Asistente -> listOf(Zona(Z_RENGLONES, renglones(v).size, 1, 7))
-        is Vista.Leer -> emptyList()
+        is Vista.Leer, is Vista.Info -> emptyList()
     }
 
     private fun fila(nombre: String, total: Int) = Zona(nombre, total, total.coerceAtLeast(1), 1, Desplazamiento.HORIZONTAL)
@@ -619,6 +630,7 @@ class Estado(
         }
         if (rapido) return moverRapido(d, repetida)
         if (vista is Vista.Leer) { if (leyendo?.mover(d) == true) sonar(Toque.MOVER) else tope(d, repetida); return }
+        if (vista is Vista.Info) { if (texto(d, .3f)) sonar(Toque.MOVER) else tope(d, repetida); return }
         val z = zonas()
         val antes = cursor.ajustar(z)
         if (z.getOrNull(antes.zona)?.nombre == Z_RENGLONES && (d == Direccion.IZQUIERDA || d == Direccion.DERECHA)) {
@@ -640,6 +652,28 @@ class Estado(
         sonar(Toque.MOVER)
         alSeleccionar()
     }
+
+    /** Por dónde va el texto de la página de datos. Lo que mide lo dice quien lo dibuja. */
+    var altoInfo by mutableStateOf(0)
+        private set
+    var topeInfo = 0
+    var hojaInfo = 0
+
+    private fun texto(d: Direccion, cuanto: Float): Boolean {
+        if (d == Direccion.IZQUIERDA || d == Direccion.DERECHA) return false
+        val n = (altoInfo + (hojaInfo * cuanto).toInt() * if (d == Direccion.ABAJO) 1 else -1).coerceIn(0, topeInfo)
+        return (n != altoInfo).also { altoInfo = n }
+    }
+
+    fun verInfo(j: Juego) {
+        altoInfo = 0
+        ir(Vista.Info(j.id))
+        // Si no se sabía nada de él, se busca en este momento.
+        if (biblioteca.datos(j)?.resumen == null && j.remoto == null && ajustes.buscarTexto) biblioteca.completarUno(j, ajustes, false) {}
+    }
+
+    /** Busca otra vez todo lo de un juego. */
+    fun buscarDatos(j: Juego) { avisar("Buscando ${j.titulo}"); biblioteca.completarUno(j, ajustes, true) { algo -> avisar(if (algo) "${j.titulo}: datos al día" else "Ningún sitio conoce ${j.titulo}. Prueba a cambiarle el título") } }
 
     private fun tope(d: Direccion, repetida: Boolean) { if (!repetida) { golpe = Golpe(d); sonar(Toque.TOPE) } }
 
@@ -669,6 +703,7 @@ class Estado(
         if (dialogo != null || rapido) return
         val hacia = if (paso > 0) Direccion.ABAJO else Direccion.ARRIBA
         if (vista is Vista.Leer) { if (leyendo?.pasar(paso) == true) sonar(Toque.MOVER) else tope(hacia, repetida); return }
+        if (vista is Vista.Info) { if (texto(hacia, .85f)) sonar(Toque.MOVER) else tope(hacia, repetida); return }
         val z = zonas()
         val antes = cursor.ajustar(z)
         val aqui = z.getOrNull(antes.zona)?.takeIf { it.total > 0 } ?: return
@@ -780,7 +815,7 @@ class Estado(
     }
 
     fun aceptar() {
-        if (vista is Vista.Leer) return mover(Direccion.ABAJO)
+        if (vista is Vista.Leer || vista is Vista.Info) return mover(Direccion.ABAJO)
         val actual = zonaActual()
         if (actual == null) {
             // Sin juegos todavía: el botón resuelve lo que falta.
@@ -875,9 +910,10 @@ class Estado(
         if (bajando != null) add(AccionFicha(if (bajando.fallo == null) "Cancelar" else "Quitar") { cancelarDescarga(bajando) })
         val favorito = j.id in ajustes.favoritos
         add(AccionFicha("Favorito", activa = favorito) { marcarFavorito(j) })
+        if (j.consola != Consolas.ANDROID) add(AccionFicha("Datos") { verInfo(j) })
         if (biblioteca.admiteLogros(j)) add(AccionFicha("Logros", biblioteca.progreso[j.id]?.let { "${it.conseguidos} de ${it.logros.size}" } ?: "") { ir(Vista.Logros(j.id)); biblioteca.pedirLogros(j, true, ::avisar) })
         if (j.remoto == null && j.consola != Consolas.ANDROID && biblioteca.cuentas.romm != null) add(AccionFicha("Partida", if (hayOtraPartida(j)) "Hay que elegir" else "", activa = hayOtraPartida(j)) { ir(Vista.Lista("partida", j.id)); mirarPartida(j) })
-        if (guiasDe(j).isNotEmpty() && size < 5) add(AccionFicha("Manual") { abrirGuias(j) })
+        if (guiasDe(j).isNotEmpty() && size < 6) add(AccionFicha("Manual") { abrirGuias(j) })
         add(AccionFicha("Opciones") { ir(Vista.Lista("juego", j.id)) })
     }
 
@@ -902,6 +938,7 @@ class Estado(
     /** Algo de lo que trataba esa vista puede haber desaparecido mientras tanto. */
     private fun existe(v: Vista): Boolean = when (v) {
         is Vista.Ficha -> v.juego in porId
+        is Vista.Info -> v.juego in porId
         is Vista.Logros -> v.juego in porId
         is Vista.Carpeta -> todas.any { it.id == v.categoria }
         is Vista.Lista -> when (v.id) { "juego", "partida", "guias", "copias", "perfil" -> v.dato in porId; "laapp" -> apps.isEmpty() || app(v.dato) != null; else -> true }
@@ -971,6 +1008,7 @@ class Estado(
 
     /** Botón Y: lo que se puede hacer con lo que está elegido. */
     fun opciones() {
+        (vista as? Vista.Info)?.let { sonar(Toque.ACEPTAR); return ir(Vista.Lista("juego", it.juego)) }
         val (zona, i) = zonaActual() ?: return
         val v = when (zona) {
             Z_CONSOLAS, Z_FICHAS -> carpetas.getOrNull(i)?.let { Vista.Lista("consola", it.id) }
@@ -1009,7 +1047,7 @@ class Estado(
     /** [seguro]: ya se ha preguntado si se puede cerrar lo que hubiera abierto. */
     fun jugar(juego: Juego, deNuevo: Boolean = false, seguro: Boolean = false) {
         // Desde una lista, lo que no está en la consola se enseña antes de descargarlo.
-        if (juego.remoto != null && vista !is Vista.Ficha) return verFicha(juego)
+        if (juego.remoto != null && vista !is Vista.Ficha && vista !is Vista.Info) return verFicha(juego)
         if (juego.remoto != null) { if (descargando(juego)) sonar(Toque.TOPE) else descargar(juego); return }
         val suApp = if (juego.consola == Consolas.ANDROID) app(juego.ruta) ?: return avisar("${juego.titulo} ya no está instalado") else null
         val i = emulador(juego)
@@ -1550,10 +1588,87 @@ class Estado(
         else -> cambiarImagen(v, "Vuelve la automática") { j -> if (j == null) biblioteca.quitarConsola(v.id, v.arte) else biblioteca.quitar(j, v.arte) }
     }
 
-    fun completarImagenes(aMano: Boolean = false) {
+    fun completarImagenes(modo: Busqueda = Busqueda.NUEVOS) {
         if (!acceso) return
-        biblioteca.completar(locales + deAndroid, { ajustes }, aMano, ::avisar) { if (aMano) avisar("Búsqueda de imágenes terminada") }
+        biblioteca.completar(locales + deAndroid, { ajustes }, modo, ::avisar) { if (modo != Busqueda.NUEVOS) avisar("Búsqueda de imágenes y datos terminada") }
     }
+
+    private val pesos = androidx.compose.runtime.mutableStateMapOf<String, Long>()
+
+    /** Lo que ocupa un juego en la consola. Se mira aparte, porque lee el disco. */
+    fun tamano(j: Juego): Long {
+        pesos[j.id]?.let { return it }
+        ambito.launch { val n = withContext(Dispatchers.IO) { (listOf(j.ruta) + j.discos).distinct().map(::File).sumOf { f -> if (f.isDirectory) f.walkTopDown().filter { it.isFile }.sumOf { it.length() } else f.length() } }; pesos[j.id] = n }
+        return 0
+    }
+
+    // Lo que está haciendo Bisel
+
+    /** Lo que hay en marcha, primero lo que más se espera. */
+    val actividades by derivedStateOf {
+        buildList {
+            val bajando = descargas.cola.filter { it.fallo == null }
+            bajando.firstOrNull()?.let { d -> add(Actividad(Cosa.DESCARGAS, d.titulo + if (bajando.size > 1) " y ${bajando.size - 1} más" else "", listOf("${d.porcentaje} %", descargas.ritmo(d)).filter { it.isNotEmpty() }.joinToString(", "), d.porcentaje / 100f)) }
+            actualizador.progreso?.let { (p, n) -> add(Actividad(Cosa.APPS, actualizador.apps.firstOrNull { it.paquete == p }?.nombre ?: p, if (n >= 100) "Instalando" else "$n %", n / 100f)) }
+            if (actualizador.buscando) add(Actividad(Cosa.APPS, "Buscando versiones nuevas", "", null))
+            val a = biblioteca.avance
+            if (a != null) add(Actividad(if (a.que == "RomM") Cosa.CATALOGO else Cosa.DATOS, a.que, listOf("${a.hecho} de ${a.total}", a.quedan).filter { it.isNotEmpty() }.joinToString(", "), a.parte))
+            else biblioteca.actividad?.let { add(Actividad(if ("RomM" in it) Cosa.CATALOGO else Cosa.DATOS, it, "", null)) }
+        }
+    }
+
+    /** Lo que enseña la mosca, según lo elegido. */
+    val enMosca by derivedStateOf { if (!ajustes.mosca) emptyList() else actividades.filter { it.cosa in ajustes.moscaCosas } }
+    val porActualizar: Int get() = if (ajustes.mosca && Cosa.APPS in ajustes.moscaCosas) actualizador.novedades else 0
+
+    /** Lee una lista de apps en JSON y la suma a lo que ya sigue Bisel. */
+    private fun importarApps(texto: String): Triple<Int, Int, Int> {
+        val l = com.bisel.nucleo.Actualizar.leerLista(texto)
+        if (l.isEmpty()) throw FalloRed("Ese archivo no tiene ninguna app. Tiene que ser una lista en JSON con la dirección de cada una.")
+        val nuevas = l.associate { it.paquete to OrigenGuardado(it.nombre, it.origen.url, it.origen.tipo, it.origen.filtroApk, it.origen.filtroTitulo, it.origen.preliminares, it.origen.version) }
+        cambiar { copy(importadas = importadas + nuevas) }
+        actualizarSistema()
+        return Triple(l.size, l.count { app(it.paquete) != null }, l.count { it.origen.tipo == Origen.Tipo.OBTAINIUM })
+    }
+
+    private fun contarImportadas(n: Triple<Int, Int, Int>) {
+        val (todas, puestas, raras) = n
+        preguntar(Dialogo(
+            if (todas == 1) "1 app en la lista" else "$todas apps en la lista",
+            listOfNotNull(
+                "$puestas ya las tienes instaladas: Bisel mira ahora si hay versiones nuevas y te avisará cuando salgan.",
+                (todas - puestas - raras).takeIf { it > 0 }?.let { "$it sin instalar, listas para instalarlas desde aquí." }, raras.takeIf { it > 0 }?.let { "$it vienen de tiendas que no dejan bajar desde fuera, como APKMirror: esas no se pueden seguir." }
+            ).joinToString(" "), listOf("Entendido" to {})
+        ))
+        actualizador.buscar(ajustes)
+    }
+
+    fun importarDeUrl() = escribir("Dirección de la lista", "Donde tengas el JSON: GitHub, un gist o tu servidor. Bisel la vuelve a leer cada vez que busque novedades.", ajustes.listaUrl) { u ->
+        if (u.isEmpty()) return@escribir cambiar { copy(listaUrl = "") }
+        val url = if (u.startsWith("http")) u else "https://$u"
+        var texto = ""
+        probar("Leyendo la lista", { texto = com.bisel.nucleo.Red.exigir(enCrudo(url)).texto; com.bisel.nucleo.Actualizar.leerLista(texto).let { if (it.isEmpty()) throw FalloRed("Ahí no hay ninguna lista de apps en JSON.") }; "Lista leída" }, "No se ha podido leer la lista") { cambiar { copy(listaUrl = url) }; contarImportadas(importarApps(texto)) }
+    }
+
+    /** De la página de un archivo en GitHub, el archivo. */
+    private fun enCrudo(url: String) = Regex("^https://github\\.com/([^/]+/[^/]+)/blob/(.+)$").matchEntire(url)?.let { "https://raw.githubusercontent.com/${it.groupValues[1]}/${it.groupValues[2]}" } ?: url
+
+    /** Todas las apps que sigue Bisel, en un archivo que también entiende Obtainium. */
+    fun exportarApps() = probar("Guardando la lista", {
+        val f = File(Biblioteca.publica, "apps.json")
+        f.parentFile?.mkdirs()
+        val l = actualizador.apps.map { com.bisel.nucleo.Actualizar.DeLista(it.paquete, it.nombre, it.origen) } + ajustes.importadas.filter { (p, _) -> actualizador.apps.none { it.paquete == p } }.map { (p, o) -> com.bisel.nucleo.Actualizar.DeLista(p, o.nombre, o.origen) }
+        f.writeText(com.bisel.nucleo.Actualizar.escribirLista(l))
+        "${l.size} apps guardadas en Bisel/apps.json"
+    })
+
+    fun actualizarTodas() {
+        if (!actualizador.puedeInstalar() && !sistema.permitirInstalar()) { avisar("Permite a Bisel instalar apps y vuelve a pulsar"); return actualizador.pedirPermiso() }
+        // Bisel, la última: al actualizarse se cierra.
+        actualizador.apps.filter { it.nueva }.sortedBy { it.paquete == sistema.yo }.forEach(::instalar)
+    }
+
+    fun instalar(g: Gestionada) = actualizador.instalar(g, ajustes.espera, ::avisar) { p, etiqueta -> cambiar { copy(instaladas = instaladas + (p to etiqueta)) }; actualizarSistema() }
 
     /** Pone de fondo de pantalla la imagen ancha de un juego. */
     fun usarDeFondo(j: Juego) {
@@ -1618,9 +1733,9 @@ class Estado(
         when (tipo) {
             "estilo" -> Exploracion("Cargar un estilo", "Los que guardas están en Bisel, estilos.", setOf("json")) { abrirArchivo(tipo, it) }
             "ajustes" -> Exploracion("Recuperar los ajustes", "Elige el archivo ajustes.json.", setOf("json")) { abrirArchivo(tipo, it) }
-            else -> Exploracion("Lista de Obtainium", "El archivo que crea Obtainium al exportar. Suele estar en Descargas.", setOf("json", "txt")) { abrirArchivo(tipo, it) }
+            else -> Exploracion("Lista de apps", "Un archivo JSON con tus apps. Vale el que exporta Bisel y también el de Obtainium.", setOf("json", "txt")) { abrirArchivo(tipo, it) }
         },
-        File(Biblioteca.publica, if (tipo == "estilo") "estilos" else "").takeIf { tipo != "obtainium" && it.isDirectory }?.absolutePath?.trimEnd('/') ?: ""
+        File(Biblioteca.publica, if (tipo == "estilo") "estilos" else "").takeIf { tipo != "apps" && it.isDirectory }?.absolutePath?.trimEnd('/') ?: ""
     )
 
     private fun abrirArchivo(tipo: String, f: File) {
@@ -1630,13 +1745,9 @@ class Estado(
                 when (tipo) {
                     "estilo" -> (ArchivoBisel.leer(texto, ArchivoBisel.ESTILO) ?: ArchivoBisel.leer(texto, ArchivoBisel.AJUSTES)).let { x -> if (x != null) cambiar { conAspecto(x.ajustes) }; avisar(if (x != null) "Estilo cargado" else "Ese archivo no es un estilo de Bisel") }
                     "ajustes" -> avisar(recuperarAjustes(texto))
-                    else -> com.bisel.nucleo.Actualizar.leerObtainium(texto).let { l ->
-                        cambiar { copy(importadas = l.associate { it.paquete to OrigenGuardado(it.nombre, it.origen.url, it.origen.tipo, it.origen.filtroApk, it.origen.filtroTitulo, it.origen.preliminares) }) }
-                        actualizarSistema()
-                        avisar(if (l.isEmpty()) "Ese archivo no tiene apps" else "${l.size} apps importadas")
-                    }
+                    else -> contarImportadas(importarApps(texto))
                 }
-            }.onFailure { avisar("No se entiende ese archivo") }
+            }.onFailure { avisar((it as? FalloRed)?.message ?: "No se entiende ese archivo", true) }
         }
     }
 
@@ -1689,9 +1800,20 @@ class Estado(
         if (!ajustes.asistenteHecho || sesion != null || ahora - ultimoIntento < 600_000L) return
         ultimoIntento = ahora
         if (ahora - catalogoLeido > 12 * 3_600_000L && biblioteca.actividad == null) traerRomm(callado = true)
-        if (ajustes.avisarNovedades && actualizador.apps.isNotEmpty() && ahora - almacen.revisado > 20 * 3_600_000L) actualizador.buscar(ajustes) { respondidas, _ ->
+        if (ajustes.avisarNovedades && actualizador.apps.isNotEmpty() && ahora - almacen.revisado > 10 * 3_600_000L) buscarNovedades { respondidas, _ ->
             if (respondidas > 0) almacen.revisado = System.currentTimeMillis()
-            if (actualizador.novedades > 0) avisar(if (actualizador.novedades == 1) "Hay 1 app por actualizar" else "Hay ${actualizador.novedades} apps por actualizar")
+            val n = actualizador.apps.filter { it.nueva }.map { it.nombre }
+            if (n.isNotEmpty()) avisar("Hay versión nueva de " + if (n.size <= 2) n.joinToString(" y ") else "${n.take(2).joinToString(", ")} y ${n.size - 2} más")
+        }
+    }
+
+    /** Pregunta por versiones nuevas. Si la lista de apps viene de una dirección, antes la vuelve a leer por si ha cambiado. */
+    fun buscarNovedades(alTerminar: (Int, Int) -> Unit) {
+        val url = ajustes.listaUrl
+        if (url.isEmpty()) return actualizador.buscar(ajustes, alTerminar = alTerminar)
+        ambito.launch {
+            withContext(Dispatchers.IO) { runCatching { com.bisel.nucleo.Red.exigir(enCrudo(url)).texto } }.onSuccess { t -> runCatching { importarApps(t) } }
+            actualizador.buscar(ajustes, alTerminar = alTerminar)
         }
     }
 
@@ -1809,10 +1931,14 @@ class Estado(
     var verVideo: (() -> Unit)? = null
     var revisarPantallas: (() -> Unit)? = null
 
+    /** Las fuentes de datos preguntan por estas dos cosas desde cualquier hilo. */
+    private fun gustos() { Gustos.regiones = ajustes.regiones; Gustos.idioma = ajustes.idioma }
+
     fun cambiar(f: Ajustes.() -> Ajustes) {
         val antes = ajustes
         ajustes = ajustes.f()
         almacen.guardar(ajustes)
+        gustos()
         recolocar()
         if (antes.dosPantallas != ajustes.dosPantallas) revisarPantallas?.invoke()
         if (antes.imagenConsolas != ajustes.imagenConsolas || (!antes.logos && ajustes.logos)) biblioteca.completarConsolas(juegos, ajustes)

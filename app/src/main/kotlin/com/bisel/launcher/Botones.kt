@@ -80,6 +80,16 @@ object Botones {
                 pon(Boton.R2, "Tamaño") { e.ampliarLectura(1) }
                 volver()
             }
+            is Vista.Info -> {
+                pon(Boton.A, "") { e.mover(com.bisel.nucleo.Direccion.ABAJO) }
+                e.juegoDe(v)?.let { j ->
+                    if (!e.descargando(j)) pon(Boton.START, e.verboJugar(j)) { e.jugar(j) }
+                    pon(Boton.X, "Buscar datos") { e.buscarDatos(j) }
+                    pon(Boton.Y, "Opciones", e::opciones)
+                }
+                remove(Boton.L1); remove(Boton.R1)
+                volver()
+            }
             Vista.Escribir -> {
                 pon(Boton.A, "Escribir", e::aceptar)
                 pon(Boton.X, "Borrar", e::borrar)

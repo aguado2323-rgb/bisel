@@ -147,7 +147,7 @@ class Descargas(private val contexto: Context, private val ambito: CoroutineScop
                 val ahora = System.currentTimeMillis()
                 if (ahora - ultimo > 250) {
                     ultimo = ahora
-                    ambito.launch { medir(d.id, hecho); cambiar(d.id) { copy(hecho = hecho, total = if (total > 0) total else this.total) } }
+                    ambito.launch { ServicioDescargas.actual?.decir(d.titulo, if (total > 0) (hecho * 100 / total).toInt() else 0, cola.count { it.fallo == null }); medir(d.id, hecho); cambiar(d.id) { copy(hecho = hecho, total = if (total > 0) total else this.total) } }
                 }
             }
         } catch (e: Exception) {
@@ -174,11 +174,23 @@ class ServicioDescargas : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val gestor = getSystemService(NotificationManager::class.java)
         gestor.createNotificationChannel(NotificationChannel("descargas", "Descargas", NotificationManager.IMPORTANCE_LOW))
-        val aviso = Notification.Builder(this, "descargas").setSmallIcon(R.drawable.icono).setContentTitle("Descargando de RomM").setOngoing(true).build()
-        runCatching { startForeground(1, aviso, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) }.onFailure { stopSelf() }
+        runCatching { startForeground(1, aviso("Descargando", null), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) }.onFailure { stopSelf() }
         // La descarga puede haber terminado antes de que Android arranque el servicio.
         if (!(application as BiselApp).estado.descargas.trabajando) stopSelf()
         return START_NOT_STICKY
+    }
+
+    private fun aviso(texto: String, tanto: Int?): Notification = Notification.Builder(this, "descargas").setSmallIcon(R.drawable.icono_mono).setContentTitle(texto).setOngoing(true).setOnlyAlertOnce(true)
+        .setProgress(100, tanto ?: 0, tanto == null).apply { if (tanto != null) setContentText("$tanto %") }.build()
+
+    private var dicho = 0L
+
+    /** La barra de la notificación de Android. Una vez por segundo basta. */
+    fun decir(titulo: String, tanto: Int, cuantas: Int) {
+        val ahora = android.os.SystemClock.uptimeMillis()
+        if (ahora - dicho < 1_000) return
+        dicho = ahora
+        runCatching { getSystemService(NotificationManager::class.java).notify(1, aviso(titulo + if (cuantas > 1) " y ${cuantas - 1} más" else "", tanto)) }
     }
 
     override fun onCreate() { super.onCreate(); actual = this }

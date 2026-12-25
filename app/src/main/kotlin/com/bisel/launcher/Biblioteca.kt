@@ -312,6 +312,14 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         }
     }
 
+    /** Todo lo de un solo juego, aunque haya otra búsqueda en marcha. [otraVez]: también lo que ya tenía. */
+    fun completarUno(j: Juego, a: Ajustes, otraVez: Boolean, alTerminar: (Boolean) -> Unit) {
+        ambito.launch {
+            val p = withContext(Dispatchers.IO) { pendientes(listOf(j), a, if (otraVez) Busqueda.TODO else Busqueda.FALTAN) }.firstOrNull() ?: return@launch alTerminar(false)
+            alTerminar(uno(p, a, if (otraVez) Busqueda.TODO else Busqueda.FALTAN, HashMap(), HashMap()))
+        }
+    }
+
     /** Lo que falta de un juego, preguntando por orden hasta tenerlo todo. Dice si ha encontrado algo. */
     private suspend fun uno(p: Pendiente, a: Ajustes, modo: Busqueda, rotas: MutableMap<String, String>, seguidos: MutableMap<String, Int>): Boolean {
         val j = p.juego
