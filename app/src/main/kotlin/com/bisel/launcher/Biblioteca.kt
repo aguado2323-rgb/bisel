@@ -248,6 +248,30 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         guardarFichas()
     }
 
+    /** Cómo va cada juego de PC en GameNative. Se renueva cada semana. */
+    var compatibles by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+
+    suspend fun leerCompatibles() {
+        val f = File(carpeta, "gamenative.txt")
+        withContext(Dispatchers.IO) {
+            if (!f.isFile || System.currentTimeMillis() - f.lastModified() > 7 * 86_400_000L) runCatching {
+                val m = com.bisel.nucleo.Compatibilidad.leer(Red.exigir(com.bisel.nucleo.Compatibilidad.DIRECCION, espera = 40_000).json)
+                if (m.isNotEmpty()) escribir(f, m.entries.joinToString("\n") { "${it.key} ${it.value}" })
+            }.onFailure { Log.i("Bisel", "Compatibilidad: ${it.message}") }
+            if (f.isFile) f.readLines().mapNotNull { l -> l.split(' ').takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap() else emptyMap()
+        }.let { compatibles = it }
+    }
+
+    private val claves = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** Lo que dicen de él quienes lo juegan en GameNative. */
+    fun compatible(j: Juego): String? {
+        if (compatibles.isEmpty() || j.consola != "pc" || com.bisel.nucleo.JuegosPc.esStreaming(j.ruta)) return null
+        val k = claves.getOrPut(j.ruta) { runCatching { com.bisel.nucleo.JuegosPc.tienda(j.ruta) + ":" + com.bisel.nucleo.JuegosPc.numero(File(j.ruta).readText()) }.getOrDefault("") }
+        return compatibles[k]?.let(com.bisel.nucleo.Compatibilidad::texto)
+    }
+
     /** Fuentes que se pueden usar, en el orden elegido. RomM no aparece aquí: ya viene con el catálogo. */
     fun fuentes(a: Ajustes, consola: String): List<Fuente> =
         (if (consola == "pc") listOf<Fuente>(Steam) else emptyList()) + a.fuentes.filter { it !in a.fuentesApagadas }.mapNotNull { when (it) { "libretro" -> libretro; "wikipedia" -> wikipedia; "libretrodb" -> fichasLibretro; else -> cuentas.fuente(it) } }
@@ -261,7 +285,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
 
     private fun consulta(j: Juego, titulo: String, artes: Set<Arte>): Consulta {
         val archivo = if (j.consola == Consolas.ANDROID) "" else j.ruta.substringAfterLast('/').let { if (j.remoto == null && File(j.ruta).isFile) it.substringBeforeLast('.') else it }
-        return Consulta(titulo, Consolas.porId(j.consola)!!, archivo, if (archivo.isEmpty()) 0 else File(j.ruta).length(), artes)
+        return Consulta(titulo, Consolas.porId(j.consola)!!, archivo, if (archivo.isEmpty()) 0 else File(j.ruta).length(), artes, if (j.consola == "pc") runCatching { com.bisel.nucleo.JuegosPc.deSteam(j.ruta, File(j.ruta).readText()) }.getOrNull() else null)
     }
 
     private class Pendiente(val juego: Juego, val artes: Set<Arte>, val texto: Boolean)

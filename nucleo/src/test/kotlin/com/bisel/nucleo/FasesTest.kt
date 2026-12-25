@@ -437,6 +437,49 @@ class FasesTest {
     }
 
     @Test
+    fun juegosEnOtroPc() {
+        val info = Anfitrion.leerInfo("<?xml version=\"1.0\"?><root status_code=\"200\"><hostname>PC &amp; tele</hostname><uniqueid>AB-1</uniqueid><mac>00:00:00:00:00:00</mac><state>SUNSHINE_SERVER_BUSY</state></root>")!!
+        assertEquals(InfoAnfitrion("PC & tele", "AB-1", "", true), info)
+        assertNull(Anfitrion.leerInfo("<html></html>"))
+        val apps = Anfitrion.leerApps(Json.parseToJsonElement("""{"apps":[{"name":"Desktop"},{"name":"Hades","id":"123","uuid":"u-1"},{"name":"Apagar","cmd":"shutdown /s /t 0"},{"name":"Sleep PC"},{"name":"Raro","id":"x"}]}"""))
+        assertEquals(listOf("Desktop", "Hades", "Raro"), apps.filter { !it.auxiliar }.map { it.nombre })
+        assertEquals(listOf(null, "123", null), apps.filter { !it.auxiliar }.map { it.id })
+        // Lo que se escribe se vuelve a leer igual, y también se entiende lo que exporta Nightjar.
+        val e = EntradaStreaming("AB-1", "PC", "Hades", "123", "u-1", true)
+        assertEquals(e, EntradaStreaming.leer(e.texto()))
+        val deNightjar = EntradaStreaming.leer("\uFEFF# Nightjar game entry\n[host_uuid] ab-1\n[host_name] PC\n[app_name] Hades\n[app_id] 9\n[nightjar_export] 1\n")!!
+        assertTrue(deNightjar.mismaApp(e) && !deNightjar.deBisel)
+        assertNull(EntradaStreaming.leer("620"))
+        val f = java.io.File.createTempFile("hades", ".art").apply { writeText(e.texto()) }
+        val juego = Juego("pc:h", "Hades", "pc", f.path)
+        val cliente = Emulador("nightjar", "Nightjar", listOf("pc"), listOf("com.butterpollo.client"), "com.limelight.ShortcutTrampoline", entrega = Entrega.ENTRADA, extensiones = setOf("art"))
+        assertTrue(cliente.abre(juego))
+        assertEquals(mapOf<String, Any>("UUID" to "AB-1", "Name" to "PC", "AppUuid" to "u-1", "AppId" to "123", "AppName" to "Hades"), Emuladores.orden(Instalado(cliente, "com.butterpollo.client"), juego).extras)
+        f.delete()
+    }
+
+    @Test
+    fun juegosDePcExportados() {
+        assertEquals("620", JuegosPc.numero("620\n"))
+        assertEquals("400", JuegosPc.numero("# Daijishou Player Template 2\n[steamappid] 400"))
+        assertEquals(620, JuegosPc.deSteam("/x/Portal 2.steam", "620"))
+        assertNull(JuegosPc.deSteam("/x/Mio.steam", "18446744073709551615"))
+        assertNull(JuegosPc.deSteam("/x/Otro.gog", "12"))
+        assertEquals("XBOX", JuegosPc.tienda("/x/Halo.xbox"))
+        val c = Compatibilidad.leer(Json.parseToJsonElement("""{"games":[{"store":"STEAM","app_id":"STEAM_620","verdict":"WORKS"},{"store":"GOG","app_id":"GOG_7","verdict":"BROKEN"},{"store":"STEAM","app_id":"STEAM_1","verdict":"??"}]}"""))
+        assertEquals(mapOf("STEAM:620" to "WORKS", "GOG:7" to "BROKEN"), c)
+        assertEquals("Funciona", Compatibilidad.texto("WORKS"))
+    }
+
+    @Test
+    fun laPs5DiceQueEstaJugando() {
+        val on = "HTTP/1.1 200 Ok\nhost-id:AABB\nhost-type:PS5\nhost-name:Salon\nhost-request-port:997\nrunning-app-name:ASTRO BOT\nrunning-app-titleid:PPSA21564\n"
+        assertEquals(Ps5("Salon", "10.0.0.5", EstadoEquipo.ENCENDIDO, "ASTRO BOT"), Equipos.leerFichaPs5(on, "10.0.0.5"))
+        assertEquals(EstadoEquipo.REPOSO, Equipos.leerFichaPs5("HTTP/1.1 620 Server Standby\nhost-type:PS5\nhost-name:Salon\n", "x")!!.estado)
+        assertNull(Equipos.leerFichaPs5("HTTP/1.1 404 No\n", "x"))
+    }
+
+    @Test
     fun elEncuadreSigueALoImportante() {
         // Todo negro y algo brillante a un lado, como un hero con el personaje a la derecha.
         fun negroCon(desde: Int, hasta: Int) = IntArray(96 * 30) { val x = it % 96; val y = it / 96; if (x in desde until hasta && y in 5..25) (if ((x + y) % 3 == 0) 0xFFFFFF else 0x90D070) else 0x050505 }
@@ -708,7 +751,7 @@ class FasesTest {
 
     @Test
     fun paquetesDeImagenes() {
-        val casos = mapOf("snes pal" to "snes", "ps3" to "ps3", "wiiware" to "wii", "mame" to "arcade", "Nintendo_3DS-hero" to "3ds", "PlayStation 2 (white)" to "ps2", "Game Boy Advance" to "gba", "favorites" to null, "ps5" to null, "PS1" to "psx")
+        val casos = mapOf("snes pal" to "snes", "ps3" to "ps3", "wiiware" to "wii", "mame" to "arcade", "Nintendo_3DS-hero" to "3ds", "PlayStation 2 (white)" to "ps2", "Game Boy Advance" to "gba", "favorites" to null, "ps4" to null, "ps5" to "ps5", "PS1" to "psx")
         casos.forEach { (n, c) -> assertEquals(c, PaqueteImagenes.consola(n)?.id, n) }
         val nombres = "switch 2,wiiware,n64 alt,nes alt,gb alt,snes alt,snes,n3ds,nes alt 2,wiiu,gba,gc,nes,wii alt 2,nds,n64,gbc,wii alt,wii,switch,gb,ps4,ps5,psvita,psp,ps1,ps3,ps2,genesis alt,megadrive,dreamcast,gamegear,segacd,sega32x,genesis,saturn".split(",")
         fun img(r: String) = PaqueteImagenes.Imagen(r, 1) { "".byteInputStream() }

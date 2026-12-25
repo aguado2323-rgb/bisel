@@ -26,7 +26,7 @@ object Botones {
         }
         val (zona, i) = e.zonaDe(v) ?: ("" to 0)
         when (v) {
-            Vista.Inicio, is Vista.Carpeta, Vista.Pc, Vista.Apps, Vista.Buscar -> {
+            Vista.Inicio, is Vista.Carpeta, Vista.Pc, Vista.Streaming, Vista.Ps5, Vista.Apps, Vista.Buscar -> {
                 when (zona) {
                     "" -> if (v == Vista.Inicio && !e.buscando && e.todas.isEmpty()) pon(Boton.A, if (e.acceso) "Elegir carpeta" else "Dar permiso", e::aceptar)
                     Z.Z_CONSOLAS, Z.Z_FICHAS -> e.carpetas.getOrNull(i)?.let { k ->
@@ -35,6 +35,7 @@ object Botones {
                         pon(Boton.X, "Sugerir juego") { e.ponme(k.id) }
                         pon(Boton.Y, "Opciones", e::opciones)
                     }
+                    Z.Z_EQUIPOS -> e.fichasDe(v).getOrNull(i)?.let { f -> pon(Boton.A, f.verbo, e::aceptar); if (f.pagina != null) pon(Boton.Y, "Opciones", e::opciones) }
                     Z.Z_APPS -> { pon(Boton.A, "Abrir", e::aceptar); pon(Boton.Y, "Opciones", e::opciones) }
                     Z.Z_TECLAS -> {
                         pon(Boton.A, "Escribir", e::aceptar)

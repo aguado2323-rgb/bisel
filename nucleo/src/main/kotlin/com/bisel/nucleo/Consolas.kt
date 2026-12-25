@@ -50,8 +50,10 @@ object Consolas {
         c("gamegear", "Game Gear", "GG", "gg segagamegear", "gg", "gg", libretro = "Sega - Game Gear"),
         c("arcade", "Arcade", "Arcade", "mame fbneo fba neogeo cps1 cps2 cps3", "chd"),
         // Sin comprimidos: aquí solo cuentan las entradas que exportan las apps de PC.
-        c("pc", "PC", "PC", "windows win steam gog epic amazon gamenative gamehub droiddeck butterpollo nightjar moonlight pcgames", "steam gog epic amazon pcgame art", "steam gog epic amazon pcgame art")
+        c("pc", "PC", "PC", "windows win steam gog epic amazon gamenative gamehub droiddeck butterpollo nightjar moonlight artemis streaming pcgames", "steam", "steam gog epic amazon pcgame art droiddeck steamappid xbox ubisoft battlenet itch gamejolt")
             .copy(extensiones = JuegosPc.extensiones),
+        // Se juega a distancia: sus juegos los pone el usuario desde PXPlay.
+        c("ps5", "PlayStation 5", "PS5", "playstation5 sonyplaystation5", "").copy(extensiones = emptySet()),
         // Los juegos instalados en Android. No tiene carpeta: /sdcard/Android no es de ROMs.
         c(ANDROID, "Android", "Android", "", "").copy(carpetas = emptySet(), extensiones = emptySet())
     )

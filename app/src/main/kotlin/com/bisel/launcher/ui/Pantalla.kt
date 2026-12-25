@@ -69,6 +69,7 @@ import com.bisel.launcher.Sistema
 import com.bisel.launcher.Sitio
 import com.bisel.launcher.Tema
 import com.bisel.launcher.Vista
+import com.bisel.launcher.deAparatos
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Consola
 import com.bisel.nucleo.Consolas
@@ -156,9 +157,11 @@ private fun destacado(e: Estado, v: Vista): Destacado {
     e.juegoDestacado(v)?.let { return de(it) }
     return when (v) {
         // Una app con imágenes propias se ve como un juego.
-        Vista.Pc, Vista.Apps -> (if (v == Vista.Pc) e.appsPc else e.soloApps).getOrNull(e.seleccion(Estado.Z_APPS, v)).let { x ->
+        Vista.Pc, Vista.Streaming, Vista.Ps5, Vista.Apps -> e.appsDe(v).getOrNull(e.seleccion(Estado.Z_APPS, v)).let { x ->
+            val f = e.fichasDe(v).getOrNull(e.seleccion(Estado.Z_EQUIPOS, v))
+            if (f != null) return Destacado(f.titulo, "", "", f.detalle, esCategoria = true, consola = Consolas.porId(if (v == Vista.Ps5) "ps5" else "pc"), propia = true)
             val j = x?.let(e::comoJuego)?.takeIf { e.biblioteca.fichas[it.id]?.let { d -> d.fondo != null || d.logo != null } == true }
-            Destacado(x?.nombre ?: if (v == Vista.Pc) "PC y PS5" else "Apps", if (j != null) "App" else "", juego = j)
+            Destacado(x?.nombre ?: e.pestana.nombre, if (j != null) "App" else "", juego = j)
         }
         // Arriba nunca se queda vacío: mientras se escribe, el arte del primer resultado.
         Vista.Buscar -> e.encontrados.firstOrNull()?.takeIf { e.doble && e.texto.isNotBlank() }?.let(::de) ?: Destacado("Buscar", detalle = if (e.texto.isBlank()) "En todos tus juegos, también los de RomM." else cuantos(e.encontrados.size, "resultado"))
@@ -261,6 +264,7 @@ private fun Velo(d: Destacado) {
 
 @Composable
 private fun Abajo(estado: Estado, sistema: Sistema, ancha: Boolean, v: Vista) {
+    if (v.deAparatos && v == estado.vista) LaunchedEffect(v) { while (true) { estado.mirarEquipos(v); delay(12_000) } }
     Box(Modifier.fillMaxSize()) {
         Velo(destacado(estado, v))
         if (hayFondo(estado, false)) Orillas()
@@ -404,7 +408,7 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
     val d = destacado(estado, v)
     val muestra = muestra(estado, v)
     Box(Modifier.fillMaxSize()) {
-        if (d.juego == null) {
+        if (d.juego == null && d.cuadro.consola == null) {
             Row(Modifier.fillMaxSize().padding(40.dp), Arrangement.spacedBy(44.dp), Alignment.Bottom) {
                 Column(Modifier.weight(1f), Arrangement.spacedBy(12.dp)) {
                     if (d.sobre.isNotEmpty()) Texto(d.sobre, 16f, color = c.mu, peso = 600)
@@ -422,7 +426,7 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
             Hora(estado, Modifier.padding(start = 40.dp, top = 30.dp))
             return@Box
         }
-        val tema = if (v is Vista.Ficha || v is Vista.Logros || v is Vista.Lista || v is Vista.Leer || v is Vista.Info) Tema.ESCAPARATE else estado.ajustes.tema
+        val tema = if (v is Vista.Ficha || v is Vista.Logros || v is Vista.Lista || v is Vista.Leer || v is Vista.Info || v.deAparatos) Tema.ESCAPARATE else estado.ajustes.tema
         val propio = v !is Vista.Ficha && v !is Vista.Logros && v !is Vista.Lista && v !is Vista.Leer && v !is Vista.Info
         val sitio = if (propio && tema != Tema.VITRINA && tema != Tema.TIPOGRAFICO) sitioDe(estado.ajustes, d) else null
         if (sitio != null) {
@@ -447,9 +451,9 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
             }
             Tema.VITRINA -> {
                 Row(Modifier.align(Alignment.BottomStart).padding(40.dp), Arrangement.spacedBy(44.dp), Alignment.Bottom) {
-                    val p = Caratulas.proporcion(estado.ajustes.copy(imagenJuegos = Arte.PORTADA), d.juego.consola)
+                    val p = Caratulas.proporcion(estado.ajustes.copy(imagenJuegos = Arte.PORTADA), d.juego?.consola)
                     if (d.cuadro.consola != null) Box(Modifier.size(400.dp)) { ConsolaGrande(d.cuadro.consola!!, Modifier.fillMaxSize()) }
-                    else ImagenJuego(d.juego, Arte.PORTADA, (if (p > .9f) Modifier.width(380.dp) else Modifier.height(400.dp)).aspectRatio(p, matchHeightConstraintsFirst = p <= .9f).redondo(14), d.otros) { PortadaEscrita(d.juego, corto(d.juego)) }
+                    else if (d.juego != null) ImagenJuego(d.juego, Arte.PORTADA, (if (p > .9f) Modifier.width(380.dp) else Modifier.height(400.dp)).aspectRatio(p, matchHeightConstraintsFirst = p <= .9f).redondo(14), d.otros) { PortadaEscrita(d.juego, corto(d.juego)) }
                     Column(Modifier.weight(1f), Arrangement.spacedBy(12.dp)) {
                         if (d.sobre.isNotEmpty()) Texto(d.sobre, 16f, color = c.mu, peso = 600, lineas = 1)
                         Titulo(d, if (d.titulo.length > 26) 42f else 56f, 4)
@@ -538,8 +542,9 @@ private fun Miniatura(estado: Estado, arriba: Boolean, lienzo: Float, contenido:
 @Composable
 private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
     val c = LocalColores.current
-    val tema = estado.ajustes.tema
-    fun enJuegos(x: Vista) = x == Vista.Inicio || x is Vista.Carpeta || x == Vista.Pc && estado.enCintas
+    val tema = if (v.deAparatos) Tema.ESCAPARATE else estado.ajustes.tema
+    if (v.deAparatos) LaunchedEffect(v) { while (true) { estado.mirarEquipos(v); delay(12_000) } }
+    fun enJuegos(x: Vista) = x == Vista.Inicio || x is Vista.Carpeta || x.deAparatos
     fun conArte(x: Vista) = x is Vista.Ficha || x == Estado.PONME
     fun ficha(x: Vista) = conArte(x) || x is Vista.Info || x is Vista.Leer || x is Vista.Logros || x is Vista.Imagenes
     val conFondo = hayFondo(estado, true)
@@ -602,6 +607,7 @@ private fun datosDe(estado: Estado, j: Juego, cuales: Set<DatoFicha>): List<Dato
             pon(DatoFicha.JUGADO, duracion(r.total), d?.dura?.takeIf { it > 0 }?.let { (r.total.toFloat() / it).coerceAtMost(1f) })
             pon(DatoFicha.ULTIMA, com.bisel.nucleo.Elegir.ultimaVez(r.ultima, System.currentTimeMillis()))
         }
+        estado.biblioteca.compatible(j)?.let { add(DatoSuelto("En GameNative", it)) }
         pon(DatoFicha.DURA, d?.dura?.let { if (it < 60) "$it min" else "${(it + 30) / 60} h" })
         logros?.let { pon(DatoFicha.LOGROS, "${it.conseguidos} de ${it.logros.size}", it.conseguidos.toFloat() / it.logros.size) }
         if (estado.biblioteca.cuentas.romm != null && estado.ajustes.partidas[j.id] != null) pon(DatoFicha.PARTIDA, if (estado.hayOtraPartida(j)) "Hay otra" else "Al día")
@@ -621,6 +627,8 @@ private fun datosDe(estado: Estado, j: Juego, cuales: Set<DatoFicha>): List<Dato
 
 /** Lo que se dice de un juego o de una consola sin entrar en ellos. */
 private fun resumen(estado: Estado, d: Destacado): List<DatoSuelto> {
+    // Un PC o una PS5: lo que se sabe de él ya está escrito.
+    if (d.esCategoria && d.otros.isEmpty()) return emptyList()
     if (!d.esCategoria) return d.juego?.let { datosDe(estado, it, setOf(DatoFicha.JUGADO, DatoFicha.ULTIMA, DatoFicha.LOGROS, DatoFicha.ANO, DatoFicha.GENERO)) }.orEmpty()
     val h = estado.ajustes.historial
     val minutos = d.otros.sumOf { h[it.id]?.total ?: 0 }
@@ -761,7 +769,7 @@ private fun DosPaneles(estado: Estado, sistema: Sistema, v: Vista) {
 private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean) {
     val c = LocalColores.current
     val d = destacado(estado, v)
-    val tema = estado.ajustes.tema
+    val tema = if (v.deAparatos) Tema.ESCAPARATE else estado.ajustes.tema
     when {
         v is Vista.Leer || v is Vista.Info -> Contenido(estado, sistema, Modifier.fillMaxSize(), v)
         v is Vista.Ficha -> Box(if (v == estado.vista) Modifier.fillMaxSize().cede(estado) else Modifier.fillMaxSize()) { FichaUna(estado, v, d) }
@@ -783,7 +791,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
             Rotulo(d, Modifier.weight(1f).fillMaxHeight(), 38f)
             Contenido(estado, sistema, Modifier.width(540.dp).fillMaxHeight(), v)
         }
-        v != Vista.Inicio && v !is Vista.Carpeta && !(v == Vista.Pc && estado.enCintas) -> {
+        v != Vista.Inicio && v !is Vista.Carpeta && !v.deAparatos -> {
             val muestra = muestra(estado, v)
             val lado = if (muestra != null) 380.dp else if (v == Vista.Buscar || v == Vista.Escribir) 270.dp else 300.dp
             Row(Modifier.fillMaxSize(), Arrangement.spacedBy(44.dp)) {

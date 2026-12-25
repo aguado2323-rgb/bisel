@@ -28,6 +28,7 @@ data class AppInstalada(val paquete: String, val actividad: String, val nombre: 
 /** Lo que el launcher le pide a Android: apps, pantallas, almacenamiento y arranque de juegos. */
 class Sistema(val contexto: Context) {
     private val pm = contexto.packageManager
+    val brillo = Brillo(contexto)
 
     /** Cómo se llama la consola, para que se reconozca en la lista de aparatos de RomM. */
     val modelo: String = listOf(Build.MANUFACTURER, Build.MODEL).filter { it.isNotBlank() }.let { (if (it.size == 2 && it[1].startsWith(it[0], true)) it[1] else it.joinToString(" ")) }.ifEmpty { "Android" }
@@ -102,6 +103,13 @@ class Sistema(val contexto: Context) {
         }
     }
 
+    /** Abre el cliente de streaming en un PC concreto, o en un juego suyo. */
+    fun abrirCliente(paquete: String, e: com.bisel.nucleo.EntradaStreaming, pantalla: Int): Result<Unit> = runCatching {
+        val intent = Intent(Intent.ACTION_VIEW).setComponent(ComponentName(paquete, "com.limelight.ShortcutTrampoline")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        e.extras.forEach { (k, v) -> intent.putExtra(k, v.toString()) }
+        contexto.startActivity(intent, en(pantalla))
+    }
+
     fun abrir(app: AppInstalada, pantalla: Int): Result<Unit> = runCatching {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(ComponentName(app.paquete, app.actividad))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
@@ -127,6 +135,9 @@ class Sistema(val contexto: Context) {
         if (conPaquete) intent.data = Uri.fromParts("package", contexto.packageName, null)
         contexto.startActivity(intent)
     }
+
+    /** La página de Android donde se le deja cambiar el brillo. */
+    fun pedirAjustes() = abrir(Settings.ACTION_MANAGE_WRITE_SETTINGS, true)
 
     fun puedeEncima(): Boolean = Settings.canDrawOverlays(contexto)
 
@@ -196,10 +207,9 @@ class Sistema(val contexto: Context) {
 
     companion object {
         /** Apps de PC y de streaming que van a su propia pestaña. */
-        val paquetesPc = listOf(
-            "com.droiddeck.*", "app.gamenative*", "com.xiaoji.egggame*", "gamehub.lite*", "com.butterpollo.client*", "com.limelight*",
-            "com.moonlight*", "psplay.grill.com", "com.playstation.remoteplay", "com.valvesoftware.*", "com.winlator*", "com.micewine*",
-            "com.butterpollo*", "com.microsoft.xcloud*", "com.gamepass*", "com.nvidia.geforcenow*", "com.mobox*"
-        )
+        val locales = listOf("com.droiddeck.*", "app.gamenative*", "com.xiaoji.egggame*", "gamehub.lite*", "com.winlator*", "com.micewine*", "com.mobox*")
+        val streaming = listOf("com.butterpollo*", "com.limelight*", "com.moonlight*", "com.valvesoftware.*", "com.microsoft.xcloud*", "com.gamepass*", "com.nvidia.geforcenow*")
+        val ps5 = listOf("psplay.grill.com", "com.playstation.remoteplay", "com.metallic.chiaki*", "io.github.yazanj082.momiji")
+        val paquetesPc = locales + streaming + ps5
     }
 }

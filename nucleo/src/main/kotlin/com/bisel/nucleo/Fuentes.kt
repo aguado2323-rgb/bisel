@@ -6,7 +6,9 @@ import kotlinx.serialization.json.JsonElement
 data class Consulta(
     val titulo: String, val consola: Consola, val archivo: String = "", val tamano: Long = 0,
     /** Imágenes que interesan. Las demás no se piden si cuestan otra consulta. */
-    val artes: Set<Arte> = setOf(Arte.PORTADA, Arte.FONDO)
+    val artes: Set<Arte> = setOf(Arte.PORTADA, Arte.FONDO),
+    /** Su número en Steam, cuando se sabe: entonces no hay que adivinar nada por el título. */
+    val steam: Int? = null
 )
 
 /** Un sitio del que sacar carátulas y datos. Las llamadas son de red: nunca desde el hilo principal. */
@@ -349,7 +351,7 @@ object Steam : Fuente {
 
     private fun sinHtml(t: String) = t.replace(Regex("<[^>]+>"), "").replace("&quot;", "\"").replace("&amp;", "&").replace("&#39;", "'").replace("&nbsp;", " ").trim()
 
-    override fun datos(consulta: Consulta): Datos? = if (consulta.consola.id != "pc") null else Buscar.mejor(consulta.titulo, buscar(consulta.titulo)) { it.titulo }?.let { ficha(it.app) }
+    override fun datos(consulta: Consulta): Datos? = if (consulta.steam != null) ficha(consulta.steam) else if (consulta.consola.id != "pc") null else Buscar.mejor(consulta.titulo, buscar(consulta.titulo)) { it.titulo }?.let { ficha(it.app) }
 
     override fun opciones(consulta: Consulta): List<Datos> = if (consulta.consola.id != "pc") emptyList() else buscar(consulta.titulo).take(8).map { Datos(titulo = it.titulo, portada = portada(it.app), fondo = fondo(it.app), fuente = id, logo = logo(it.app)) }
 }

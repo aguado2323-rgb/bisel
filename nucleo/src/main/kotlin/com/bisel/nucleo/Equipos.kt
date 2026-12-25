@@ -12,6 +12,9 @@ data class Equipo(val nombre: String, val tipo: Tipo, val direccion: String, val
 
 enum class EstadoEquipo(val nombre: String) { ENCENDIDO("Encendido"), REPOSO("En reposo"), APAGADO("Apagado o sin conexión") }
 
+/** Una PlayStation que ha contestado en la red y, si está encendida, el juego que tiene puesto. */
+data class Ps5(val nombre: String, val direccion: String, val estado: EstadoEquipo, val juego: String?, val tipo: String = "PS5")
+
 /** Saber si el PC o la PS5 están encendidos y despertar el PC. */
 object Equipos {
     fun mac(texto: String): ByteArray? {
@@ -40,16 +43,47 @@ object Equipos {
 
     private fun abierto(direccion: String, puerto: Int) = runCatching { Socket().use { it.connect(InetSocketAddress(direccion, puerto), 900) }; true }.getOrDefault(false)
 
-    private fun preguntarPs5(direccion: String): EstadoEquipo = runCatching {
+    private val PREGUNTA = "SRCH * HTTP/1.1\ndevice-discovery-protocol-version:00030010\n".toByteArray()
+
+    /** Las PS5 que contesten en la red, estén encendidas o en reposo. */
+    fun buscarPs5(espera: Int = 2_500, difusion: List<String> = emptyList()): List<Ps5> {
+        val halladas = LinkedHashMap<String, Ps5>()
+        runCatching {
+            DatagramSocket().use { s ->
+                s.broadcast = true
+                s.soTimeout = 400
+                val fin = System.currentTimeMillis() + espera
+                var vuelta = 0
+                while (System.currentTimeMillis() < fin) {
+                    // Por wifi se pierden paquetes: se pregunta varias veces.
+                    if (vuelta++ % 2 == 0) (listOf("255.255.255.255") + difusion).forEach { d -> runCatching { s.send(DatagramPacket(PREGUNTA, PREGUNTA.size, InetAddress.getByName(d), 9302)) } }
+                    val r = DatagramPacket(ByteArray(1024), 1024)
+                    runCatching { s.receive(r) }.onSuccess { leerFichaPs5(String(r.data, 0, r.length), r.address.hostAddress ?: "")?.let { halladas[it.direccion] = it } }
+                }
+            }
+        }
+        return halladas.values.toList()
+    }
+
+    /** Lo que cuenta de sí misma. Nulo si no contesta. */
+    fun verPs5(direccion: String): Ps5? = runCatching {
         DatagramSocket().use { s ->
             s.soTimeout = 1_200
-            val pregunta = "SRCH * HTTP/1.1\ndevice-discovery-protocol-version:00030010\n".toByteArray()
-            s.send(DatagramPacket(pregunta, pregunta.size, InetAddress.getByName(direccion), 9302))
+            s.send(DatagramPacket(PREGUNTA, PREGUNTA.size, InetAddress.getByName(direccion), 9302))
             val r = DatagramPacket(ByteArray(1024), 1024)
             s.receive(r)
-            leerPs5(String(r.data, 0, r.length))
+            leerFichaPs5(String(r.data, 0, r.length), direccion)
         }
-    }.getOrDefault(EstadoEquipo.APAGADO)
+    }.getOrNull()
+
+    internal fun leerFichaPs5(respuesta: String, direccion: String): Ps5? {
+        val estado = leerPs5(respuesta).takeIf { it != EstadoEquipo.APAGADO } ?: return null
+        val v = respuesta.lines().drop(1).mapNotNull { l -> l.split(':', limit = 2).takeIf { it.size == 2 }?.let { it[0].trim().lowercase() to it[1].trim() } }.toMap()
+        if (v["host-type"]?.contains("PS", true) == false) return null
+        return Ps5(v["host-name"] ?: v["host-type"] ?: "PS5", direccion, estado, v["running-app-name"]?.ifEmpty { null }, v["host-type"] ?: "PS5")
+    }
+
+    private fun preguntarPs5(direccion: String): EstadoEquipo = verPs5(direccion)?.estado ?: EstadoEquipo.APAGADO
 
     internal fun leerPs5(respuesta: String): EstadoEquipo = when (respuesta.lineSequence().first().split(' ').getOrNull(1)) {
         "200" -> EstadoEquipo.ENCENDIDO

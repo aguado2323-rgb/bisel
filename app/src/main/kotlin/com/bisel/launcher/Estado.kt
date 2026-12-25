@@ -29,6 +29,9 @@ import com.bisel.nucleo.Emulador
 import com.bisel.nucleo.Emuladores
 import com.bisel.nucleo.Escaner
 import com.bisel.nucleo.CAPTURA
+import com.bisel.nucleo.EstadoEquipo
+import com.bisel.nucleo.Equipos
+import com.bisel.nucleo.JuegosPc
 import com.bisel.nucleo.Hallazgo
 import com.bisel.nucleo.Instalado
 import com.bisel.nucleo.Juego
@@ -52,7 +55,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-enum class Pestana(val nombre: String) { JUGANDO("Jugando"), JUEGOS("Juegos"), PC("PC y PS5"), APPS("Apps"), BUSCAR("Buscar"), AJUSTES("Ajustes") }
+enum class Pestana(val nombre: String) { JUGANDO("Jugando"), JUEGOS("Juegos"), PC("PC"), STREAMING("Streaming"), PS5("PS5"), APPS("Apps"), BUSCAR("Buscar"), AJUSTES("Ajustes") }
 
 /** Elegir un archivo o una carpeta con el explorador de Bisel. */
 class Exploracion(val titulo: String, val explicacion: String, /** Vacío: se elige una carpeta. */ val extensiones: Set<String>, val alElegir: (File) -> Unit)
@@ -70,6 +73,9 @@ sealed interface Vista {
     /** Todo lo que se sabe de un juego, con su descripción entera. */
     data class Info(val juego: String) : Vista
     data object Pc : Vista
+    /** Juegos que corren en otro PC. */
+    data object Streaming : Vista
+    data object Ps5 : Vista
     data object Apps : Vista
     data object Buscar : Vista
     data object Escribir : Vista
@@ -78,6 +84,9 @@ sealed interface Vista {
     data class Lista(val id: String, val dato: String = "") : Vista
     data class Asistente(val paso: Int) : Vista
 }
+
+/** PC, Streaming y PS5 se ven igual: sus juegos, sus aparatos y sus apps. */
+val Vista.deAparatos: Boolean get() = this == Vista.Pc || this == Vista.Streaming || this == Vista.Ps5
 
 /** Una consola con juegos, o una agrupación como Favoritos. */
 data class Categoria(val id: String, val nombre: String, val corto: String, val juegos: List<Juego>)
@@ -255,10 +264,11 @@ class Estado(
         Z_EMPEZAR -> filaEmpezar.getOrNull(i)?.id
         Z_MAS_JUGADOS -> filaMas.getOrNull(i)?.id
         Z_JUEGOS -> listaJuegos(v).getOrNull(i)?.id
-        Z_PC -> juegosPc.getOrNull(i)?.id
+        Z_PC -> juegosDe(v).getOrNull(i)?.id
+        Z_EQUIPOS -> fichasDe(v).getOrNull(i)?.id
         Z_ENCONTRADOS -> encontrados.getOrNull(i)?.id
         Z_CONSOLAS, Z_FICHAS -> carpetas.getOrNull(i)?.id
-        Z_APPS -> (if (v == Vista.Pc) appsPc else soloApps).getOrNull(i)?.paquete
+        Z_APPS -> appsDe(v).getOrNull(i)?.paquete
         Z_RENGLONES -> renglones(v).getOrNull(i)?.id
         else -> null
     } ?: i.toString()
@@ -331,7 +341,7 @@ class Estado(
 
     /** Todo: lo que hay en la consola y, si se quiere, lo de RomM que no está. */
     val juegos by derivedStateOf {
-        val base = (if (ajustes.rommSinDescargar) locales + biblioteca.remotos(locales) else locales) + deAndroid
+        val base = (if (ajustes.rommSinDescargar) locales + biblioteca.remotos(locales) else locales) + deAndroid + dePs5
         base.map { j -> ajustes.titulos[j.id]?.let { j.copy(titulo = it) } ?: j }
     }
 
@@ -343,6 +353,8 @@ class Estado(
     }
 
     fun esJuego(a: AppInstalada): Boolean = ajustes.juegosAndroid[a.paquete] ?: (a.juego && a.paquete !in noSonJuegos)
+
+    private val dePs5 by derivedStateOf { ajustes.juegosPs5.map { Juego("ps5:${it.widget}", it.nombre, "ps5", "widget-${it.widget}") } }
 
     /** Los juegos instalados en Android, como los de una consola más. */
     private val deAndroid by derivedStateOf { apps.filter(::esJuego).map { Juego("${Consolas.ANDROID}:${it.paquete}", it.nombre, Consolas.ANDROID, it.paquete) } }
@@ -442,19 +454,33 @@ class Estado(
         poner(Cursor())
     }
 
-    val appsPc by derivedStateOf { apps.filter { a -> Sistema.paquetesPc.any { Emuladores.coincide(it, a.paquete) } } }
+    private fun appsDe(paquetes: List<String>) = apps.filter { a -> paquetes.any { Emuladores.coincide(it, a.paquete) } }.sortedBy { a -> paquetes.indexOfFirst { Emuladores.coincide(it, a.paquete) } }
 
-    val juegosPc by derivedStateOf { visibles.filter { it.consola == "pc" }.let { js -> js.sortedByDescending { ajustes.historial[it.id]?.ultima ?: 0 } } }
+    val appsPc by derivedStateOf { appsDe(Sistema.locales) }
+    val appsStreaming by derivedStateOf { appsDe(Sistema.streaming) }
+    val appsPs5 by derivedStateOf { appsDe(Sistema.ps5) }
+
+    private fun porUso(js: List<Juego>) = js.sortedWith(compareByDescending<Juego> { ajustes.historial[it.id]?.ultima ?: 0 }.thenBy { Escaner.claveOrden(it.titulo) })
+
+    val juegosPc by derivedStateOf { porUso(visibles.filter { it.consola == "pc" && !JuegosPc.esStreaming(it.ruta) }) }
+    val juegosStreaming by derivedStateOf { porUso(visibles.filter { it.consola == "pc" && JuegosPc.esStreaming(it.ruta) }) }
+    val juegosPs5 by derivedStateOf { porUso(visibles.filter { it.consola == "ps5" }) }
+
+    fun juegosDe(v: Vista) = when (v) { Vista.Streaming -> juegosStreaming; Vista.Ps5 -> juegosPs5; else -> juegosPc }
+
+    fun appsDe(v: Vista) = when (v) { Vista.Pc -> appsPc; Vista.Streaming -> appsStreaming; Vista.Ps5 -> appsPs5; else -> soloApps }
 
     val pestanas by derivedStateOf { Pestana.entries.filter { if (it == Pestana.JUGANDO) acompana && ajustes.panelJuego else it == Pestana.JUEGOS || it == Pestana.AJUSTES || it !in ajustes.pestanasOcultas } }
 
     val pestana: Pestana
         get() = if (vista != VISTA_JUEGO && Paginas.seccionDe(vista) != null) Pestana.AJUSTES else when (vista) {
             Vista.Pc -> Pestana.PC
+            Vista.Streaming -> Pestana.STREAMING
+            Vista.Ps5 -> Pestana.PS5
             Vista.Apps -> Pestana.APPS
             Vista.Buscar -> Pestana.BUSCAR
             VISTA_JUEGO -> Pestana.JUGANDO
-            is Vista.Lista, Vista.Escribir, is Vista.Imagenes, is Vista.Leer, is Vista.Info, is Vista.Logros -> when (pila.firstOrNull()) { VISTA_JUEGO -> Pestana.JUGANDO; null, is Vista.Lista -> Pestana.AJUSTES; Vista.Apps -> Pestana.APPS; Vista.Pc -> Pestana.PC; else -> Pestana.JUEGOS }
+            is Vista.Lista, Vista.Escribir, is Vista.Imagenes, is Vista.Leer, is Vista.Info, is Vista.Logros -> when (pila.firstOrNull()) { VISTA_JUEGO -> Pestana.JUGANDO; null, is Vista.Lista -> Pestana.AJUSTES; Vista.Apps -> Pestana.APPS; Vista.Pc -> Pestana.PC; Vista.Streaming -> Pestana.STREAMING; Vista.Ps5 -> Pestana.PS5; else -> Pestana.JUEGOS }
             else -> Pestana.JUEGOS
         }
 
@@ -620,7 +646,7 @@ class Estado(
             val (c, f) = when (v.arte) { Arte.PORTADA -> (if (doble) 4 else 5) to 2; Arte.FONDO -> 3 to (if (doble) 4 else 3); Arte.LOGO -> 4 to 4; Arte.ICONO -> 6 to 4 }
             listOf(Zona(Z_ARTES, Arte.entries.size, Arte.entries.size), Zona(Z_OPCIONES, hallazgos.size, c, f), Zona(Z_PIE, 3, 3))
         }
-        Vista.Pc -> listOf(fila(Z_PC, juegosPc.size), if (enCintas) fila(Z_APPS, appsPc.size) else rejillaApps(appsPc.size, 2))
+        Vista.Pc, Vista.Streaming, Vista.Ps5 -> listOf(fila(Z_PC, juegosDe(v).size), fila(Z_EQUIPOS, fichasDe(v).size), fila(Z_APPS, appsDe(v).size))
         Vista.Apps -> listOf(rejillaApps(soloApps.size, if (doble) 4 else 3))
         Vista.Buscar -> listOf(fila(Z_ENCONTRADOS, encontrados.size), Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
         Vista.Escribir -> listOf(Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
@@ -712,7 +738,7 @@ class Estado(
             Z_MAS_JUGADOS -> filaMas.getOrNull(i)
             Z_JUEGOS -> listaJuegos(v).getOrNull(i)
             Z_FICHAS -> listaJuegos(v).firstOrNull()
-            Z_PC -> juegosPc.getOrNull(i)
+            Z_PC -> juegosDe(v).getOrNull(i)
             Z_ENCONTRADOS -> encontrados.getOrNull(i)
             Z_CONSOLAS -> carpetas.getOrNull(i)?.juegos?.let { js -> js.maxByOrNull { ajustes.historial[it.id]?.ultima ?: 0 } }
             else -> null
@@ -727,7 +753,10 @@ class Estado(
 
     fun emulador(juego: Juego): Instalado? {
         val lista = emuladores(juego)
-        return lista.firstOrNull { it.paquete == ajustes.emuladorJuego[juego.id] } ?: lista.firstOrNull { it.paquete == ajustes.emuladorConsola[juego.consola] } ?: lista.firstOrNull()
+        val clave = if (JuegosPc.esStreaming(juego.ruta)) STREAMING else juego.consola
+        // Lo que exporta DroidDeck lleva sus propios números: se abre con quien lo escribió, salvo que se diga otra cosa.
+        val dueno = if (juego.consola != "pc") null else juego.ruta.lowercase().split('/').let { r -> lista.firstOrNull { it.emulador.id in r } }
+        return lista.firstOrNull { it.paquete == ajustes.emuladorJuego[juego.id] } ?: dueno ?: lista.firstOrNull { it.paquete == ajustes.emuladorConsola[clave] } ?: lista.firstOrNull()
     }
 
     fun nombre(i: Instalado): String = apps.firstOrNull { it.paquete == i.paquete }?.nombre ?: i.emulador.nombre
@@ -905,6 +934,221 @@ class Estado(
 
     fun preguntar(d: Dialogo) { dialogo = d; eleccion = 0 }
 
+    // PC, streaming y PS5
+
+    /** Cómo está cada aparato, por su dirección. */
+    var vivos by mutableStateOf<Map<String, Vivo>>(emptyMap())
+        private set
+    /** Lo que se está buscando en la red. */
+    var buscandoRed by mutableStateOf(false)
+        private set
+
+    /** Las casillas de cada sección que no son juegos ni apps. */
+    fun fichasDe(v: Vista): List<FichaAparato> = when (v) {
+        Vista.Pc -> listOf(
+            FichaAparato("exportados", if (buscandoRed) "Buscando" else "Buscar mis juegos", "Los que exportan GameNative y DroidDeck", Icono.LUPA, verbo = "Buscar", pagina = Vista.Lista("pcLocal")) { buscarExportados() },
+            FichaAparato("nombre", "Añadir por nombre", "Un juego de Steam que ya tengas instalado", Icono.LAPIZ, verbo = "Añadir", pagina = Vista.Lista("pcLocal")) { Paginas.anadirDePc(this) }
+        )
+        Vista.Streaming -> ajustes.equipos.withIndex().filter { !it.value.ps5 }.map { (i, q) ->
+            val e = vivos[q.direccion]?.estado
+            FichaAparato("pc$i", q.nombre, if (e == null) q.direccion else e.nombre, Icono.MONITOR, e ?: EstadoEquipo.APAGADO, if (e == EstadoEquipo.APAGADO && q.mac.isNotEmpty()) "Encender" else "Abrir", Vista.Lista("equipo", i.toString())) { abrirEquipo(i) }
+        } + FichaAparato("buscar", if (buscandoRed) "Buscando" else if (ajustes.equipos.none { !it.ps5 }) "Buscar mi PC" else "Buscar otro PC", "En tu red, con Sunshine o Apollo", Icono.LUPA, verbo = "Buscar", pagina = Vista.Lista("pcRemoto")) { buscarPc() }
+        Vista.Ps5 -> ajustes.equipos.withIndex().filter { it.value.ps5 }.map { (i, q) ->
+            val x = vivos[q.direccion]
+            FichaAparato("ps$i", q.nombre, x?.juego?.let { "Jugando a $it" } ?: x?.estado?.nombre?.replace("Encendido", "Encendida")?.replace("Apagado", "Apagada") ?: q.direccion, Icono.TORRE, x?.estado ?: EstadoEquipo.APAGADO, "Jugar", Vista.Lista("equipo", i.toString())) { abrirEquipo(i) }
+        } + listOfNotNull(
+            FichaAparato("juego", "Añadir un juego", "Con los widgets de PXPlay", Icono.JUGAR, verbo = "Añadir", pagina = Vista.Lista("ps5")) { ir(Vista.Lista("widgetsPs5")) }.takeIf { appsPs5.any { it.paquete == PXPLAY } },
+            FichaAparato("buscar", if (buscandoRed) "Buscando" else if (ajustes.equipos.none { it.ps5 }) "Buscar mi PS5" else "Buscar otra", "En tu red, encendida o en reposo", Icono.LUPA, verbo = "Buscar", pagina = Vista.Lista("ps5")) { buscarPs5() }
+        )
+        else -> emptyList()
+    }
+
+    /** Pregunta a los aparatos de la sección que se está viendo. */
+    suspend fun mirarEquipos(v: Vista) {
+        ajustes.equipos.filter { it.ps5 == (v == Vista.Ps5) }.forEach { q ->
+            val x = withContext(Dispatchers.IO) { if (q.ps5) Equipos.verPs5(q.direccion).let { Vivo(it?.estado ?: EstadoEquipo.APAGADO, it?.juego) } else Vivo(Equipos.estado(q.equipo)) }
+            if (vivos[q.direccion] != x) vivos = vivos + (q.direccion to x)
+            // Con el PC encendido, su lista se pone al día sola.
+            if (!q.ps5 && x.estado == EstadoEquipo.ENCENDIDO && q.usuario.isNotEmpty() && System.currentTimeMillis() - q.traidos > 6 * 3_600_000L) traerDePc(ajustes.equipos.indexOf(q), true)
+        }
+    }
+
+    private fun enRed(que: String, tarea: suspend () -> Unit) {
+        if (buscandoRed) return
+        buscandoRed = true
+        avisar(que)
+        ambito.launch { try { tarea() } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; avisar(explicar(e), true) } finally { buscandoRed = false } }
+    }
+
+    fun buscarPc() = enRed("Buscando PC en tu red") {
+        val hay = Busca.pcs(sistema.contexto)
+        val nuevos = hay.filter { (_, i) -> ajustes.equipos.none { it.uuid.equals(i.uuid, true) } }
+        cambiar {
+            // Uno que ya estaba puede haber cambiado de dirección, o haberse añadido a mano sin saber quién era.
+            val conocidos = equipos.map { q -> hay.firstOrNull { (d, i) -> !q.ps5 && (q.uuid.equals(i.uuid, true) || q.uuid.isEmpty() && q.direccion == d) }?.let { (d, i) -> q.copy(direccion = d, uuid = i.uuid, mac = q.mac.ifEmpty { i.mac }) } ?: q }
+            copy(equipos = conocidos + nuevos.filter { (_, i) -> conocidos.none { it.uuid.equals(i.uuid, true) } }.map { (d, i) -> EquipoGuardado(i.nombre, false, d, i.mac, i.uuid) })
+        }
+        when {
+            hay.isEmpty() -> preguntar(Dialogo("No ha contestado ningún PC", "Tiene que estar encendido, en la misma red y con Sunshine, Apollo o Vibepollo en marcha.", listOf("Cerrar" to {}, "Escribir su dirección" to { Paginas.equipoAMano(this, false) })))
+            nuevos.isEmpty() -> avisar("Ya tenías ${hay.joinToString(", ") { it.second.nombre }}")
+            else -> { val i = ajustes.equipos.indexOfFirst { it.uuid == nuevos.first().second.uuid }; preguntar(Dialogo("${ajustes.equipos[i].nombre} añadido", "Si quieres, Bisel trae ahora su lista de juegos y los enseña uno a uno. Hacen falta el usuario y la contraseña de la página de Sunshine o Apollo de ese PC.", listOf("Ahora no" to {}, "Traer sus juegos" to { traerDePc(i) }))) }
+        }
+        mirarEquipos(Vista.Streaming)
+    }
+
+    fun buscarPs5() = enRed("Buscando PS5 en tu red") {
+        val hay = withContext(Dispatchers.IO) { Equipos.buscarPs5(difusion = Busca.difusion()) }
+        val nuevas = hay.filter { x -> ajustes.equipos.none { it.ps5 && it.direccion == x.direccion } }
+        if (nuevas.isNotEmpty()) cambiar { copy(equipos = equipos + nuevas.map { EquipoGuardado(it.nombre, true, it.direccion) }) }
+        vivos = vivos + hay.associate { it.direccion to Vivo(it.estado, it.juego) }
+        if (hay.isEmpty()) preguntar(Dialogo("No ha contestado ninguna PS5", "Tiene que estar encendida o en reposo y en la misma red. En la PS5, Ajustes, Sistema, Uso a distancia tiene que estar activado.", listOf("Cerrar" to {}, "Escribir su dirección" to { Paginas.equipoAMano(this, true) })))
+        else avisar(if (nuevas.isEmpty()) "Ya tenías ${hay.joinToString(", ") { it.nombre }}" else "${nuevas.joinToString(", ") { it.nombre }}: añadida")
+    }
+
+    fun buscarExportados() = enRed("Buscando juegos exportados") {
+        val hay = withContext(Dispatchers.IO) { Exportados.buscar(sistema.volumenes()) }
+        val nuevas = hay.map { it.absolutePath }.filter { c -> ajustes.raices.none { c == it || c.startsWith("$it/") } }
+        if (nuevas.isNotEmpty()) cambiar { copy(raices = raices + nuevas) }
+        if (hay.isEmpty()) Paginas.comoExportar(this) else { escanear(); avisar(if (nuevas.isEmpty()) "Leyendo tus juegos" else "Encontrados en ${nuevas.joinToString(", ") { it.substringAfterLast('/') }}") }
+    }
+
+    /** El cliente con el que se abren los juegos de otro PC. */
+    val cliente: Instalado? get() = Emuladores.disponibles(catalogo, "pc", apps.map { it.paquete }).filter { it.emulador.entrega == com.bisel.nucleo.Entrega.ENTRADA }.let { l -> l.firstOrNull { it.paquete == ajustes.emuladorConsola[STREAMING] } ?: l.firstOrNull() }
+
+    fun abrirEquipo(i: Int) {
+        val q = ajustes.equipos.getOrNull(i) ?: return
+        val pantalla = pantallaDe(Destino.AUTOMATICO)
+        if (q.ps5) {
+            val a = appsPs5.firstOrNull() ?: return ir(Vista.Lista("ps5"))
+            sistema.abrir(a, pantalla).onFailure { avisar("No se ha podido abrir ${a.nombre}", true) }
+            return
+        }
+        if (vivos[q.direccion]?.estado == EstadoEquipo.APAGADO && q.mac.isNotEmpty()) {
+            return enRed("Encendiendo ${q.nombre}") {
+                withContext(Dispatchers.IO) { Equipos.despertar(q.equipo) }
+                repeat(30) { if (vivos[q.direccion]?.estado != EstadoEquipo.ENCENDIDO) { delay(2_000); mirarEquipos(Vista.Streaming) } }
+                avisar(if (vivos[q.direccion]?.estado == EstadoEquipo.ENCENDIDO) "${q.nombre} está encendido" else "${q.nombre} no ha contestado. Mira que tenga activado el encendido por red")
+            }
+        }
+        val c = cliente ?: return ir(Vista.Lista("pcRemoto"))
+        (if (q.uuid.isEmpty()) app(c.paquete)?.let { sistema.abrir(it, pantalla) } ?: return else sistema.abrirCliente(c.paquete, com.bisel.nucleo.EntradaStreaming(q.uuid, q.nombre, ""), pantalla)).onFailure { avisar("${nombre(c)} no ha querido abrirse", true) }
+    }
+
+    /** Trae la lista de juegos de un PC. La primera vez pide el usuario y la contraseña de su página. */
+    fun traerDePc(i: Int, solo: Boolean = false) {
+        val q = ajustes.equipos.getOrNull(i) ?: return
+        val clave = secretos["anfitrion." + q.uuid.ifEmpty { q.direccion }]
+        if (q.usuario.isEmpty() || clave.isEmpty()) {
+            if (solo) return
+            return escribir("Usuario de ${q.nombre}", "El de la página de Sunshine o Apollo de ese PC, la que se abre en https://${q.direccion}:47990.", q.usuario) { u ->
+                if (u.isNotEmpty()) escribir("Contraseña", "Se guarda cifrada en esta consola y solo se envía a tu PC.", "", true) { c ->
+                    if (c.isNotEmpty()) { secretos["anfitrion." + q.uuid.ifEmpty { q.direccion }] = c; cambiar { copy(equipos = equipos.mapIndexed { n, x -> if (n == i) x.copy(usuario = u) else x }) }; traerDePc(i) }
+                }
+            }
+        }
+        if (!solo) avisar("Trayendo los juegos de ${q.nombre}")
+        ambito.launch {
+            try {
+                val (n, huella, uuid) = withContext(Dispatchers.IO) {
+                    val quien = q.uuid.ifEmpty { com.bisel.nucleo.Anfitrion.info(q.direccion)?.uuid ?: throw FalloRed("${q.nombre} no contesta") }
+                    val a = com.bisel.nucleo.Anfitrion(q.direccion, q.usuario, clave, q.huella.ifEmpty { null })
+                    val lista = a.apps()
+                    val suyo = q.copy(uuid = quien)
+                    runCatching { Exportados.caratulas(sistema.contexto, suyo, lista, appsStreaming.map { it.paquete }) }
+                    Triple(Exportados.escribir(Exportados.raiz(ajustes), suyo, lista, locales.filter { JuegosPc.esStreaming(it.ruta) }.map { File(it.ruta) }), a.huella ?: "", quien)
+                }
+                val raiz = Exportados.raiz(ajustes).absolutePath
+                cambiar { copy(raices = if (raices.isEmpty()) listOf(raiz) else raices, equipos = equipos.mapIndexed { m, x -> if (m == i) x.copy(uuid = uuid, huella = huella, traidos = System.currentTimeMillis()) else x }) }
+                escanear()
+                if (!solo) avisar("${q.nombre}: ${if (n == 1) "1 juego" else "$n juegos"}")
+            } catch (e: com.bisel.nucleo.CertificadoCambiado) {
+                if (!solo) preguntar("¿Volver a confiar en ${q.nombre}?", "Su certificado no es el de la última vez. Es normal si has reinstalado Sunshine o Apollo. Si no lo has hecho, puede que no sea tu PC.", "Confiar") { cambiar { copy(equipos = equipos.mapIndexed { m, x -> if (m == i) x.copy(huella = "") else x }) }; traerDePc(i) }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                if ((e as? FalloRed)?.codigo == 401) secretos["anfitrion." + q.uuid.ifEmpty { q.direccion }] = ""
+                if (!solo) avisar(explicar(e), true)
+            }
+        }
+    }
+
+    // Juegos de PS5, con los widgets de PXPlay
+
+    lateinit var widgets: Widgets
+    /** Android tiene que preguntar antes de usar un widget, y eso lo hace la actividad. */
+    var pedirWidget: (android.appwidget.AppWidgetProviderInfo) -> Unit = {}
+
+    fun widgetListo(id: Int) {
+        escribir("¿Qué juego es?", "El nombre con el que lo verás en Bisel. También sirve para buscar su carátula. Si es el de la consola, por ejemplo, Mi PS5.") { t ->
+            if (t.isEmpty()) return@escribir widgets.quitar(id)
+            cambiar { copy(juegosPs5 = juegosPs5 + JuegoPs5(id, t)) }
+            raiz(Vista.Ps5)
+            avisar("$t añadido")
+            if (ajustes.caratulasSolas) completarImagenes()
+        }
+    }
+
+    fun quitarPs5(j: Juego) {
+        val id = j.ruta.substringAfter("widget-").toIntOrNull() ?: return
+        volver()
+        cambiar { copy(juegosPs5 = juegosPs5.filter { it.widget != id }) }
+        widgets.quitar(id)
+        avisar("${j.titulo} quitado")
+    }
+
+    private fun jugarPs5(j: Juego) {
+        val id = j.ruta.substringAfter("widget-").toIntOrNull() ?: return
+        if (lanzando) return
+        lanzando = true
+        abriendo = j
+        ambito.launch {
+            delay(450)
+            val hecho = runCatching { widgets.pulsar(id) }.onFailure { android.util.Log.w("Bisel", "widget", it) }.getOrDefault(false)
+            lanzando = false
+            if (hecho) {
+                cambiar { copy(historial = historial + (j.id to (historial[j.id] ?: Registro(0, 0)).copy(ultima = System.currentTimeMillis()))) }
+                delay(2_500)
+                if (abriendo?.id == j.id) abriendo = null
+            } else {
+                abriendo = null
+                sonar(Toque.ERROR)
+                preguntar(Dialogo("No se ha podido abrir", "El widget de ${j.titulo} ya no responde. Suele pasar al reinstalar PXPlay. Quítalo y vuelve a añadirlo.", listOf("Cerrar" to {})))
+            }
+        }
+    }
+
+    /** Un acceso directo de Moonlight, Artemis o Nightjar, que Android entrega a la pantalla de inicio. */
+    fun guardarAcceso(paquete: String, id: String, nombre: String): Boolean {
+        if (Sistema.streaming.none { Emuladores.coincide(it, paquete) } || id.length <= 36) return false
+        val uuid = id.take(36)
+        val num = id.drop(36).takeIf { x -> x.all(Char::isDigit) } ?: return false
+        val pc = nombre.substringAfterLast(" (", "").removeSuffix(")")
+        val e = com.bisel.nucleo.EntradaStreaming(uuid, pc, nombre.substringBeforeLast(" ("), num)
+        ambito.launch {
+            withContext(Dispatchers.IO) { File(Exportados.raiz(ajustes), "streaming").apply { mkdirs() }.let { File(it, com.bisel.nucleo.Romm.nombreSeguro(e.app) + ".art").writeText(e.texto()) } }
+            escanear()
+            avisar("${e.app} está ahora en Streaming")
+        }
+        return true
+    }
+
+    // Pantallas y brillo
+
+    var brillo by mutableStateOf(0)
+        private set
+
+    fun ponerBrillo(v: Int) { sistema.brillo.poner(v); brillo = sistema.brillo.leer() }
+
+    /** Lo de arriba pasa abajo y lo de abajo, arriba. Con un juego en marcha, cambia de sitio el juego. */
+    fun cambiarPantallas() {
+        when {
+            segunda == null -> { sonar(Toque.TOPE); avisar("Esta consola tiene una sola pantalla") }
+            sesion != null && Consola.disponible -> { sonar(Toque.SECCION); pasarDePantalla() }
+            sesion != null -> { sonar(Toque.TOPE); avisar("Aquí no se puede mover un juego en marcha") }
+            !ajustes.dosPantallas -> { sonar(Toque.TOPE); avisar("Activa antes las dos pantallas en Ajustes, Pantallas y controles") }
+            else -> { sonar(Toque.SECCION); intercambiar() }
+        }
+    }
+
     // Menú rápido
 
     var rapido by mutableStateOf(false)
@@ -950,7 +1194,8 @@ class Estado(
             Z_CONSOLAS -> carpetas.getOrNull(i)?.let { filtro = Filtro.TODOS; ir(Vista.Carpeta(it.id)) }
             Z_FICHAS -> mover(Direccion.ABAJO)
             Z_TECLAS -> pulsar(i)
-            Z_APPS -> (if (vista == Vista.Pc) appsPc else soloApps).getOrNull(i)?.let(::abrirApp)
+            Z_APPS -> appsDe(vista).getOrNull(i)?.let(::abrirApp)
+            Z_EQUIPOS -> fichasDe(vista).getOrNull(i)?.orden?.invoke()
             Z_ACCIONES, Z_MAS -> juegoFicha?.let { j -> accionesFicha(j).getOrNull(if (zona == Z_MAS) i + 1 else i)?.orden?.invoke() }
             Z_EMULADORES -> juegoFicha?.let { j -> emuladores(j).getOrNull(i)?.let { elegirEmulador(j, it) } }
             Z_PANTALLA -> juegoFicha?.let { j -> cambiar { copy(destinoJuego = destinoJuego + (j.id to Destino.entries[i])) } }
@@ -1013,7 +1258,7 @@ class Estado(
     fun vecinos(): List<Juego> {
         if (vista !is Vista.Ficha) return emptyList()
         val v = pila.lastOrNull() ?: return emptyList()
-        return when (recuerdos[clave(v)]?.zona) { Z_RECIENTES -> filaReciente; Z_FAVORITOS -> filaFavoritos; Z_EMPEZAR -> filaEmpezar; Z_MAS_JUGADOS -> filaMas; Z_JUEGOS -> listaJuegos(v); Z_PC -> juegosPc; Z_ENCONTRADOS -> encontrados; else -> emptyList() }
+        return when (recuerdos[clave(v)]?.zona) { Z_RECIENTES -> filaReciente; Z_FAVORITOS -> filaFavoritos; Z_EMPEZAR -> filaEmpezar; Z_MAS_JUGADOS -> filaMas; Z_JUEGOS -> listaJuegos(v); Z_PC -> juegosDe(v); Z_ENCONTRADOS -> encontrados; else -> emptyList() }
     }
 
     /** L1 y R1 en una ficha: el juego de al lado, sin volver a la lista. */
@@ -1130,7 +1375,7 @@ class Estado(
         if (enAsistente || vista == Vista.Escribir) return
         val direccion = if (pestanas.indexOf(p) >= pestanas.indexOf(pestana)) 1 else -1
         sonar(Toque.SECCION)
-        val v = when (p) { Pestana.JUGANDO -> VISTA_JUEGO; Pestana.JUEGOS -> Vista.Inicio; Pestana.PC -> Vista.Pc; Pestana.APPS -> Vista.Apps; Pestana.BUSCAR -> Vista.Buscar; Pestana.AJUSTES -> AJUSTES }
+        val v = when (p) { Pestana.JUGANDO -> VISTA_JUEGO; Pestana.JUEGOS -> Vista.Inicio; Pestana.PC -> Vista.Pc; Pestana.STREAMING -> Vista.Streaming; Pestana.PS5 -> Vista.Ps5; Pestana.APPS -> Vista.Apps; Pestana.BUSCAR -> Vista.Buscar; Pestana.AJUSTES -> AJUSTES }
         if (p == Pestana.BUSCAR && recuerdos[Vista.Buscar] == null) return raiz(v, direccion, Cursor(1, Teclado.INICIO))
         raiz(v, direccion)
     }
@@ -1162,7 +1407,8 @@ class Estado(
         val (zona, i) = zonaActual() ?: return
         val v = when (zona) {
             Z_CONSOLAS, Z_FICHAS -> carpetas.getOrNull(i)?.let { Vista.Lista("consola", it.id) }
-            Z_APPS -> (if (vista == Vista.Pc) appsPc else soloApps).getOrNull(i)?.let { Vista.Lista("laapp", it.paquete) }
+            Z_APPS -> appsDe(vista).getOrNull(i)?.let { Vista.Lista("laapp", it.paquete) }
+            Z_EQUIPOS -> fichasDe(vista).getOrNull(i)?.pagina
             else -> (juegoDestacado() ?: juegoFicha)?.let { mirarGuias(it); Vista.Lista("juego", it.id) }
         } ?: return sonar(Toque.TOPE)
         sonar(Toque.ACEPTAR)
@@ -1199,6 +1445,7 @@ class Estado(
         // Desde una lista, lo que no está en la consola se enseña antes de descargarlo.
         if (juego.remoto != null && vista !is Vista.Ficha && vista !is Vista.Info) return verFicha(juego)
         if (juego.remoto != null) { if (descargando(juego)) sonar(Toque.TOPE) else descargar(juego); return }
+        if (juego.consola == "ps5") return jugarPs5(juego)
         val suApp = if (juego.consola == Consolas.ANDROID) app(juego.ruta) ?: return avisar("${juego.titulo} ya no está instalado") else null
         val i = emulador(juego)
         if (i == null && suApp == null) {
@@ -1500,7 +1747,7 @@ class Estado(
     var controles by mutableStateOf<Map<String, String>>(emptyMap())
         private set
 
-    fun leerControles() { volumen = sistema.volumen; if (Consola.disponible) ambito.launch { controles = withContext(Dispatchers.IO) { Consola.estado() } } }
+    fun leerControles() { volumen = sistema.volumen; brillo = sistema.brillo.leer(); if (Consola.disponible) ambito.launch { controles = withContext(Dispatchers.IO) { Consola.estado() } } }
 
     /** Cambia algo de la consola y vuelve a leerlo, por si no lo ha aceptado. */
     fun controlar(tarea: () -> Unit) { ambito.launch { withContext(Dispatchers.IO) { runCatching(tarea) }; controles = withContext(Dispatchers.IO) { Consola.estado() } } }
@@ -1850,7 +2097,7 @@ class Estado(
 
     fun completarImagenes(modo: Busqueda = Busqueda.NUEVOS) {
         if (!acceso) return
-        biblioteca.completar(locales + deAndroid, { ajustes }, modo, ::avisar) { if (modo != Busqueda.NUEVOS) avisar("Búsqueda de imágenes y datos terminada") }
+        biblioteca.completar(locales + deAndroid + dePs5, { ajustes }, modo, ::avisar) { if (modo != Busqueda.NUEVOS) avisar("Búsqueda de imágenes y datos terminada") }
     }
 
     private val pesos = androidx.compose.runtime.mutableStateMapOf<String, Long>()
@@ -2295,6 +2542,10 @@ class Estado(
         const val Z_EMPEZAR = "empezar"
         const val Z_MAS_JUGADOS = "masjugados"
         const val Z_FICHAS = "fichas"
+        const val Z_EQUIPOS = "equipos"
+        const val PXPLAY = "psplay.grill.com"
+        /** Con qué se abren los juegos que corren en otro PC. */
+        const val STREAMING = "streaming"
         const val Z_JUEGOS = "juegos"
         const val Z_APPS = "apps"
         const val Z_PC = "pc"

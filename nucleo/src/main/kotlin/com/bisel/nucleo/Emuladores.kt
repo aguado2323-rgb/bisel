@@ -85,6 +85,10 @@ object Emuladores {
                 e.extraTienda?.let { extras[it] = JuegosPc.tienda(ruta) }
                 Orden(instalado.paquete, e.actividad, e.accion, extras, null, null)
             }
+            Entrega.ENTRADA -> {
+                val x = EntradaStreaming.leer(leer(ruta)) ?: error("${juego.nombreArchivo} no dice en qué PC está el juego")
+                Orden(instalado.paquete, e.actividad, e.accion, e.fijos + x.extras, null, null)
+            }
             Entrega.ABRIR -> Orden(instalado.paquete, null, "android.intent.action.MAIN", emptyMap(), null, null)
             Entrega.RETROARCH -> {
                 val nucleo = e.nucleos[juego.consola] ?: error("RetroArch no tiene núcleo para ${juego.consola}")

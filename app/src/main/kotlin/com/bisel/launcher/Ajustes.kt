@@ -99,6 +99,10 @@ enum class Encuadre(val nombre: String, val lema: String, val sesgo: Float = 0f)
     DERECHA("Derecha", "La parte derecha de la imagen.", 1f), ENTERO("Entero", "Se ve todo el ancho, con la misma imagen difuminada detrás.")
 }
 
+/** Un juego de PS5 que se abre con un widget de PXPlay. */
+@Serializable
+data class JuegoPs5(val widget: Int, val nombre: String)
+
 /** Las filas del inicio, además de Seguir jugando y Consolas. */
 enum class FilaInicio(val nombre: String, val lema: String) {
     FAVORITOS("Favoritos", "Los que has marcado con X."), EMPEZAR("Por empezar", "Unos cuantos que aún no has abierto. Cambian cada día."), MAS("Más jugados", "A los que has dedicado más tiempo.")
@@ -173,7 +177,11 @@ data class Partida(
 )
 
 @Serializable
-data class EquipoGuardado(val nombre: String, val ps5: Boolean, val direccion: String, val mac: String = "") {
+data class EquipoGuardado(
+    val nombre: String, val ps5: Boolean, val direccion: String, val mac: String = "",
+    /** El que usan Nightjar, Artemis y Moonlight para reconocer al PC. */ val uuid: String = "", val usuario: String = "", /** Del certificado de su página. */ val huella: String = "",
+    /** Cuándo se trajeron sus juegos. */ val traidos: Long = 0
+) {
     val equipo get() = Equipo(nombre, if (ps5) Equipo.Tipo.PS5 else Equipo.Tipo.PC, direccion, mac)
 }
 
@@ -367,7 +375,10 @@ data class Ajustes(
     val encimaPlaca: Int = 55,
     val panelJuego: Boolean = true,
     val botonAyn: Boolean = false,
-    // PC y PS5
+    // PC, streaming y PS5
+    val juegosPs5: List<JuegoPs5> = emptyList(),
+    /** Brillo de la segunda pantalla cuando la consola no deja cambiar el suyo. Cero, el que tenga. */
+    val brilloSegunda: Int = 0,
     val equipos: List<EquipoGuardado> = emptyList(),
     // Arranque
     val bienvenida: Bienvenida = Bienvenida.SONIDO,

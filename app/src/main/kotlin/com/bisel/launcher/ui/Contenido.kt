@@ -67,6 +67,7 @@ import com.bisel.launcher.Sistema
 import com.bisel.launcher.Teclado
 import com.bisel.launcher.Tema
 import com.bisel.launcher.Vista
+import com.bisel.launcher.deAparatos
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Consola
 import com.bisel.nucleo.Consolas
@@ -90,6 +91,8 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
             Texto("Configuración inicial", 16f, color = c.mu, peso = 600, lineas = 1)
             return@Row
         }
+        // Con letra grande o con todas las secciones no caben los nombres: entonces solo se lee el de la que está abierta.
+        val conNombres = !estado.doble && estado.pestanas.let { l -> l.sumOf { it.nombre.length } * 8.7f * LocalAjustes.current.letra / 100f + l.size * 57 + 76 } < 745f
         Lateral("L1") { estado.pestana(-1) }
         Spacer(Modifier.width(4.dp))
         estado.pestanas.forEach { p ->
@@ -101,7 +104,7 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
                 Arrangement.spacedBy(8.dp), Alignment.CenterVertically
             ) {
                 Signo(simbolo(p), 19.dp, if (esta) c.ac else c.mu)
-                if (esta || !estado.doble) Texto(p.nombre, 16f, color = if (esta) c.fg else c.mu, peso = if (esta) 700 else 600, lineas = 1)
+                if (esta || conNombres) Texto(p.nombre, 16f, color = if (esta) c.fg else c.mu, peso = if (esta) 700 else 600, lineas = 1)
             }
         }
         Spacer(Modifier.width(2.dp))
@@ -110,7 +113,7 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
 }
 
 private fun simbolo(p: com.bisel.launcher.Pestana) = when (p) {
-    com.bisel.launcher.Pestana.JUGANDO -> Icono.JUGAR; com.bisel.launcher.Pestana.JUEGOS -> Icono.MANDO; com.bisel.launcher.Pestana.PC -> Icono.MONITOR
+    com.bisel.launcher.Pestana.JUGANDO -> Icono.JUGAR; com.bisel.launcher.Pestana.JUEGOS -> Icono.MANDO; com.bisel.launcher.Pestana.PC -> Icono.MONITOR; com.bisel.launcher.Pestana.STREAMING -> Icono.ESTELA; com.bisel.launcher.Pestana.PS5 -> Icono.TORRE
     com.bisel.launcher.Pestana.APPS -> Icono.REJILLA; com.bisel.launcher.Pestana.BUSCAR -> Icono.LUPA; com.bisel.launcher.Pestana.AJUSTES -> Icono.AJUSTES
 }
 
@@ -146,7 +149,7 @@ fun Contenido(estado: Estado, sistema: Sistema, modifier: Modifier = Modifier, v
         when (v) {
             Vista.Inicio, is Vista.Carpeta -> if (estado.zonas(v).none { it.total > 0 }) Vacio(estado) else Juegos(estado, v)
             is Vista.Ficha -> Ficha(estado, v)
-            Vista.Pc -> if (estado.enCintas && estado.juegosPc.size + estado.appsPc.size > 0) Cintas(estado, v) else Pc(estado, sistema, v)
+            Vista.Pc, Vista.Streaming, Vista.Ps5 -> Cintas(estado, v)
             Vista.Apps -> Apps(estado, sistema, estado.soloApps, Modifier.weight(1f), v)
             Vista.Buscar -> Buscar(estado)
             Vista.Escribir -> Escribir(estado)
@@ -268,9 +271,12 @@ private class Tira(val zona: String, val nombre: String, val juegos: List<Juego>
 @Composable
 private fun ColumnScope.Cintas(estado: Estado, v: Vista) {
     val zonas = estado.zonas(v)
-    // PC y PS5 usa lo mismo, con sus juegos y sus apps.
-    val pc = v == Vista.Pc
-    val tiras = (if (pc) listOf(Tira(Estado.Z_PC, "Juegos de PC", estado.juegosPc), Tira(Estado.Z_APPS, "Apps", null)) else listOf(
+    // PC, Streaming y PS5 usan lo mismo, con sus juegos, sus aparatos y sus apps.
+    val pc = v.deAparatos
+    val tiras = (if (pc) listOf(
+        Tira(Estado.Z_PC, when (v) { Vista.Pc -> "Juegos en la consola"; Vista.Streaming -> "Juegos en tu PC"; else -> "Juegos de PS5" }, estado.juegosDe(v)),
+        Tira(Estado.Z_EQUIPOS, when (v) { Vista.Pc -> "Añadir juegos"; Vista.Streaming -> "Tus PC"; else -> "Tu PS5" }, null), Tira(Estado.Z_APPS, "Apps", null)
+    ) else listOf(
         Tira(Estado.Z_RECIENTES, "Seguir jugando", estado.filaReciente), Tira(Estado.Z_CONSOLAS, "Consolas", null),
         Tira(Estado.Z_FAVORITOS, "Favoritos", estado.filaFavoritos), Tira(Estado.Z_EMPEZAR, "Por empezar", estado.filaEmpezar), Tira(Estado.Z_MAS_JUGADOS, "Más jugados", estado.filaMas)
     )).filter { t -> zonas.any { it.nombre == t.zona && it.total > 0 } }
@@ -296,11 +302,32 @@ private fun ColumnScope.Cintas(estado: Estado, v: Vista) {
                         if (t.juegos != null) Cinta(estado, t.nombre, total, sel, estado.lugarEn(t.zona, v), esta, h, rotulo, { i, a -> (a - MARCO) * (t.juegos.getOrNull(i)?.let { Caratulas.proporcion(estado.ajustes, it.consola) } ?: .7f) + MARCO }) { i, s, m ->
                             t.juegos.getOrNull(i)?.let { j -> Portada(j, s, m, conTitulo = false) { estado.tocar(t.zona, i) } }
                         }
-                        else Cinta(estado, t.nombre, total, sel, estado.lugarEn(t.zona, v), esta, h, rotulo, { _, a -> if (a > 110.dp) a * .76f else a * 1.45f }) { i, s, m ->
-                            if (pc) estado.appsPc.getOrNull(i)?.let { app -> CasillaApp(app, s, m) { estado.tocar(t.zona, i) } } else estado.carpetas.getOrNull(i)?.let { k -> Casilla(k, s, m) { estado.tocar(t.zona, i) } }
+                        else Cinta(estado, t.nombre, total, sel, estado.lugarEn(t.zona, v), esta, h, rotulo, { _, a -> if (t.zona == Estado.Z_EQUIPOS) (if (a > 110.dp) a * 1.2f else a * 2.5f) else if (a > 110.dp) a * .76f else a * 1.45f }) { i, s, m ->
+                            if (t.zona == Estado.Z_EQUIPOS) estado.fichasDe(v).getOrNull(i)?.let { f -> CasillaAparato(f, s, m) { estado.tocar(t.zona, i) } }
+                            else if (pc) estado.appsDe(v).getOrNull(i)?.let { app -> CasillaApp(app, s, m) { estado.tocar(t.zona, i) } } else estado.carpetas.getOrNull(i)?.let { k -> Casilla(k, s, m) { estado.tocar(t.zona, i) } }
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Un PC, una PS5 o algo que hacer con ellos. El punto dice si está encendido. */
+@Composable
+private fun CasillaAparato(f: com.bisel.launcher.FichaAparato, elegida: Boolean, modifier: Modifier, alTocar: () -> Unit) {
+    val c = LocalColores.current
+    val punto = when (f.estado) { null -> null; com.bisel.nucleo.EstadoEquipo.ENCENDIDO -> Color(0xFF3FBF6A); com.bisel.nucleo.EstadoEquipo.REPOSO -> Color(0xFFE0A030); else -> c.mu.copy(alpha = .5f) }
+    BoxWithConstraints(modifier.marco(elegida, 14).redondo(10).background(c.s1).toque(f.titulo + " " + f.detalle, elegida, alTocar)) {
+        if (maxHeight < 110.dp) Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            Signo(f.icono, 22.dp, if (f.estado != null) c.fg else c.ac)
+            Texto(f.titulo, 15f, Modifier.weight(1f), peso = 650, alto = 1.15f, lineas = 2)
+            if (punto != null) Box(Modifier.size(9.dp).background(punto, CircleShape))
+        } else Column(Modifier.fillMaxSize().padding(18.dp), Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Signo(f.icono, 38.dp, if (f.estado != null) c.fg else c.ac); if (punto != null) Box(Modifier.size(12.dp).background(punto, CircleShape)) }
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Texto(f.titulo, 20f, peso = 700, alto = 1.12f, lineas = 2)
+                Texto(f.detalle, 15f, color = c.mu, alto = 1.25f, lineas = 2)
             }
         }
     }
@@ -550,25 +577,7 @@ private fun Letra(k: Categoria, elegida: Boolean, enLista: Boolean, modifier: Mo
     }
 }
 
-// PC, PS5 y apps
-
-@Composable
-private fun ColumnScope.Pc(estado: Estado, sistema: Sistema, v: Vista) {
-    val c = LocalColores.current
-    if (estado.juegosPc.isEmpty() && estado.appsPc.isEmpty()) {
-        return Mensaje("Nada que abrir aquí", "Al instalar DroidDeck, GameNative, GameHub, Nightjar, Moonlight o PXPlay aparecerán en esta sección. Los juegos se añaden desde Ajustes, PC y PS5.")
-    }
-    estado.zonas(v).de(Estado.Z_PC)?.let { z ->
-        Texto("Juegos de PC", 14f, Modifier.padding(bottom = 4.dp), c.mu, peso = 600)
-        val sel = estado.seleccion(Estado.Z_PC, v)
-        Fila(z, sel, 172.dp) { i, m -> estado.juegosPc.getOrNull(i)?.let { Portada(it, i == sel, m, conTitulo = false) { estado.tocar(Estado.Z_PC, i) } } }
-        Spacer(Modifier.height(12.dp))
-    }
-    if (estado.appsPc.isNotEmpty()) {
-        Texto("Apps", 14f, Modifier.padding(bottom = 4.dp), c.mu, peso = 600)
-        Apps(estado, sistema, estado.appsPc, Modifier.weight(1f).heightIn(max = 220.dp), v)
-    }
-}
+// Apps
 
 @Composable
 private fun Apps(estado: Estado, sistema: Sistema, lista: List<com.bisel.launcher.AppInstalada>, modifier: Modifier, v: Vista) {

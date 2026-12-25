@@ -9,5 +9,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <activity-alias android:name="com.limelight.ShortcutTrampoline" android:targetActivity="com.bisel.falso.FalsaActivity" android:exported="true" />
+        <activity android:name="com.bisel.falso.ElegirActivity" android:exported="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
+        <receiver android:name="com.bisel.falso.FalsoWidget" android:exported="true" android:label="Juego de PS5">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget" />
+        </receiver>
     </application>
 </manifest>

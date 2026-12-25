@@ -29,6 +29,9 @@ android {
         falso("azahar", "io.github.rfandango.azahar", "org.citra.citra_emu.activities.EmulationActivity", "Azahar RF")
         falso("gamenative", "app.gamenative", "app.gamenative.MainActivity", "GameNative")
         falso("moonlight", "com.limelight", "com.limelight.PcView", "Moonlight")
+        falso("nightjar", "com.butterpollo.client", "com.limelight.PcView", "Nightjar")
+        falso("droiddeck", "com.droiddeck.launcher", "com.droiddeck.launcher.FrontEndActivity", "DroidDeck")
+        falso("pxplay", "psplay.grill.com", "psplay.grill.com.Inicio", "PXPlay")
         falso("remontada", "com.ejemplo.remontada", "com.ejemplo.remontada.Inicio", "Remontada", "game")
         falso("tablero", "com.ejemplo.tablero", "com.ejemplo.tablero.Inicio", "Tablero")
     }

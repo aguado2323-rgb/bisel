@@ -75,6 +75,8 @@ class BiselApp : Application(), coil.ImageLoaderFactory {
         registerReceiver(object : BroadcastReceiver() {
             override fun onReceive(contexto: Context, intent: Intent) { estado.actualizarSistema(); estado.escanear() }
         }, IntentFilter().apply { addAction(Intent.ACTION_MEDIA_MOUNTED); addAction(Intent.ACTION_MEDIA_UNMOUNTED); addDataScheme("file") })
+        estado.widgets = Widgets(this)
+        ambito.launch { biblioteca.leerCompatibles() }
         estado.actualizarSistema()
         // Android avisa al registrarse, si ya hay red, y cada vez que vuelve.
         runCatching {
@@ -209,8 +211,22 @@ object Mando {
         KeyEvent.KEYCODE_BUTTON_L1 to Boton.L1, KeyEvent.KEYCODE_BUTTON_R1 to Boton.R1, KeyEvent.KEYCODE_BUTTON_L2 to Boton.L2, KeyEvent.KEYCODE_BUTTON_R2 to Boton.R2
     )
 
+    // Select abre el menú al soltarlo; si se mantiene, cambia las pantallas de sitio.
+    private var selectPendiente: Runnable? = null
+
+    private fun select(estado: Estado, e: KeyEvent): Boolean {
+        if (e.action == KeyEvent.ACTION_DOWN) {
+            if (e.repeatCount == 0) selectPendiente = Runnable { selectPendiente = null; estado.cambiarPantallas() }.also { reloj.postDelayed(it, 550) }
+        } else selectPendiente?.let { reloj.removeCallbacks(it); selectPendiente = null; if (!e.isCanceled) estado.pulsar(Boton.SELECT) }
+        return true
+    }
+
     fun tecla(estado: Estado, e: KeyEvent): Boolean {
         val baja = e.action == KeyEvent.ACTION_DOWN
+        if (!estado.video && estado.segunda != null && !estado.enAsistente) {
+            if (e.keyCode == KeyEvent.KEYCODE_BUTTON_SELECT) return select(estado, e)
+            if (e.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR) { if (baja && e.repeatCount == 0) estado.cambiarPantallas(); return true }
+        }
         if (estado.video) {
             // Cualquier botón salta el vídeo de bienvenida, menos los del volumen.
             if (e.keyCode == KeyEvent.KEYCODE_VOLUME_UP || e.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || e.keyCode == KeyEvent.KEYCODE_VOLUME_MUTE) return false
@@ -283,6 +299,9 @@ abstract class Base : ComponentActivity() {
     private fun Todo(principal: Boolean) {
         val fondo = estado.ajustes.fondo
         LaunchedEffect(fondo) { aplicarFondo() }
+        // Sin el servicio de AYN, el brillo de la segunda pantalla solo se puede pedir para la ventana.
+        val brillo = if (miPantalla == Display.DEFAULT_DISPLAY) 0 else estado.ajustes.brilloSegunda
+        LaunchedEffect(brillo) { window.attributes = window.attributes.apply { screenBrightness = if (brillo == 0) WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE else brillo / 100f } }
         val video = estado.video
         LaunchedEffect(video) { if (!video) ocultarBarras() }
         Pantalla(estado, app.sistema, principal = principal, pantalla = miPantalla)
@@ -326,7 +345,20 @@ class ReceptorActualizado : BroadcastReceiver() {
     }
 }
 
+/** Al ser la pantalla de inicio, Android entrega a Bisel los accesos directos que crean otras apps. Se guardan los de juegos a distancia. */
+class AccesoActivity : android.app.Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val p = getSystemService(android.content.pm.LauncherApps::class.java).getPinItemRequest(intent)
+        val s = p?.takeIf { it.isValid && it.requestType == android.content.pm.LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT }?.shortcutInfo
+        val estado = (application as BiselApp).estado
+        if (s != null && estado.guardarAcceso(s.`package`, s.id, s.shortLabel?.toString().orEmpty())) p.accept() else estado.avisar("Bisel solo guarda accesos de Nightjar, Artemis y Moonlight")
+        finish()
+    }
+}
+
 class PrincipalActivity : Base() {
+    private companion object { const val CONFIGURAR = 77 }
     private val pantallas by lazy { getSystemService(DisplayManager::class.java) }
     private val alCambiar = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(id: Int) = revisar()
@@ -339,7 +371,26 @@ class PrincipalActivity : Base() {
         }
     }
 
-    override fun onStop() { super.onStop(); Arranque.bien(this) }
+    override fun onStart() { super.onStart(); estado.widgets.escuchar(true) }
+
+    override fun onStop() { super.onStop(); estado.widgets.escuchar(false); Arranque.bien(this) }
+
+    private var widgetNuevo = 0
+    private var widgetDe: android.appwidget.AppWidgetProviderInfo? = null
+    private val unirWidget = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r -> if (r.resultCode == RESULT_OK) configurarWidget() else estado.widgets.quitar(widgetNuevo) }
+
+    /** Si el widget tiene su propia pantalla para elegir el juego, se abre; si no, ya está. */
+    private fun configurarWidget() {
+        if (widgetDe?.configure == null) return estado.widgetListo(widgetNuevo)
+        runCatching { estado.widgets.configurar(this, widgetNuevo, CONFIGURAR) }.onFailure { estado.widgets.quitar(widgetNuevo); estado.avisar("PXPlay no ha abierto su lista", true) }
+    }
+
+    @Deprecated("Android solo avisa por aquí de los widgets")
+    override fun onActivityResult(peticion: Int, resultado: Int, datos: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(peticion, resultado, datos)
+        if (peticion == CONFIGURAR) if (resultado == RESULT_OK) estado.widgetListo(widgetNuevo) else estado.widgets.quitar(widgetNuevo)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         Arranque.empieza(this)
@@ -347,6 +398,12 @@ class PrincipalActivity : Base() {
         super.onCreate(savedInstanceState)
         if (Arranque.seguro && savedInstanceState == null) estado.contarCierres()
         estado.verVideo = { estado.video = true }
+        estado.pedirWidget = { i ->
+            widgetDe = i
+            widgetNuevo = estado.widgets.nuevo()
+            if (estado.widgets.unir(widgetNuevo, i)) configurarWidget()
+            else unirWidget.launch(Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_BIND).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, widgetNuevo).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, i.provider))
+        }
         estado.revisarPantallas = ::asegurarSecundaria
         if (savedInstanceState == null && intent.hasCategory(Intent.CATEGORY_HOME)) estado.alEncender()
         estado.pedirAcceso = {
@@ -355,6 +412,7 @@ class PrincipalActivity : Base() {
         }
         pantallas.registerDisplayListener(alCambiar, null)
         pintar(true)
+        estado.widgets.sitio = android.widget.FrameLayout(this).also { addContentView(it, ViewGroup.LayoutParams(1, 1)) }
     }
 
     override fun onResume() {

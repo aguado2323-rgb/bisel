@@ -37,7 +37,7 @@ object DibujosLibretro {
     fun url(c: Consola, d: Dibujo): String? {
         // A algún estilo le falta la PS3 o un teléfono: ahí se usa el plano.
         val estilo = when {
-            c.id == "ps3" && (d == Dibujo.DETALLE || d == Dibujo.LINEAS) -> Dibujo.PLANO
+            (c.id == "ps3" || c.id == "ps5") && (d == Dibujo.DETALLE || d == Dibujo.LINEAS) -> Dibujo.PLANO
             c.id == Consolas.ANDROID && (d == Dibujo.CLASICO || d == Dibujo.LINEAS) -> Dibujo.PLANO
             else -> d
         }
@@ -45,6 +45,8 @@ object DibujosLibretro {
             "switch" -> "Nintendo - Switch"
             "arcade" -> "MAME"
             "pc" -> "DOS"
+            // Aún no la han dibujado. La foto es la suya.
+            "ps5" -> "Sony - PlayStation 3"
             Consolas.ANDROID -> if (estilo == Dibujo.PIXELES || estilo == Dibujo.SILUETA) "Google - Android (Misc)" else "Mobile - J2ME"
             else -> c.libretro ?: return null
         }
@@ -83,6 +85,7 @@ object Commons {
         "mastersystem" to "Sega-Master-System-Set.png|Sega-Master-System-Console-FL.png|Sega-Master-System-MkII-Console-FL.png",
         "gamegear" to "Sega-Game-Gear-WB.png|Game-Gear-Handheld.jpg",
         "arcade" to "Arcade cabinets.png|NAMCO's Pac-Man arcade.png|Donkey Kong arcade.jpg|Arcade game cabinets.jpg",
+        "ps5" to "PlayStation 5 and DualSense with transparent background.png|PlayStation 5 with DualSense.png|Black and white Playstation 5 base edition with controller.png",
         "pc" to "Steam Deck (front).png|Steam Deck front.png|Desktop personal computer.jpg|Gaming PC.png",
         "android" to "Android robot.png|Android Robot POTY 2009.png|Android robot 2014.png"
     ).mapValues { it.value.split('|') }
@@ -99,6 +102,7 @@ object Commons {
         "dreamcast" to "Dreamcast logo PAL.svg|Dreamcast logo Japan.svg|Dreamcast logo.svg", "saturn" to "Sega Saturn USA logo.svg|Sega Saturn Japanese logo with blue planet.svg|Sega Saturn Black Logo.svg",
         "megadrive" to "Sega Mega Drive Logo.svg|Mega Drive logo.svg|Sega Mega Drive logo.svg|Sega genesis logo.svg", "mastersystem" to "Master System Logo.svg|Sega Master System logo.svg",
         "gamegear" to "Game gear us-jp logo.svg|Game gear eu logo.svg",
+        "ps5" to "PlayStation 5 logo and wordmark.svg|PlayStation 5 logo.svg",
         "pc" to "Steam icon logo.svg|Steam 2016 logo black.svg|Windows 11 logo.svg", "android" to "Android 2023 3D logo and wordmark.svg|Android logo 2019.svg|Android logo 2023 (stacked).svg|Android logo (2014-2019).svg"
     ).mapValues { it.value.split('|') }
 
