@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
+import android.graphics.PixelFormat
+import android.graphics.drawable.ColorDrawable
 import android.hardware.display.DisplayManager
 import android.media.AudioAttributes
 import android.media.SoundPool
@@ -14,24 +16,26 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.Uri
 import android.os.Bundle
-import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.VibratorManager
-import android.provider.DocumentsContract
 import android.provider.Settings
 import android.view.Display
 import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import com.bisel.launcher.ui.Pantalla
-import com.bisel.nucleo.Actualizar
 import com.bisel.nucleo.Direccion
 import com.bisel.nucleo.Emuladores
-import java.io.File
+import kotlin.math.abs
 
 class BiselApp : Application() {
     lateinit var sistema: Sistema
@@ -84,6 +88,44 @@ object Sonidos {
 
 /** Traduce los botones de la consola a órdenes. Funciona igual desde cualquiera de las dos pantallas. */
 object Mando {
+    /** Última vez que L2 o R2 llegaron como botón: hay mandos que los mandan además como eje. */
+    private var gatilloPulsado = 0L
+    private var izquierdo = false
+    private var derecho = false
+    private var stick = 0
+    private var desde = 0L
+
+    /** Gatillos analógicos y stick derecho. El izquierdo lo convierte Android en cruceta. */
+    fun eje(estado: Estado, e: MotionEvent) {
+        if (!e.isFromSource(InputDevice.SOURCE_JOYSTICK) || e.action != MotionEvent.ACTION_MOVE || estado.video) return
+        val l = maxOf(e.getAxisValue(MotionEvent.AXIS_LTRIGGER), e.getAxisValue(MotionEvent.AXIS_BRAKE)) > .5f
+        val r = maxOf(e.getAxisValue(MotionEvent.AXIS_RTRIGGER), e.getAxisValue(MotionEvent.AXIS_GAS)) > .5f
+        val porEje = SystemClock.uptimeMillis() - gatilloPulsado > 400
+        if (l && !izquierdo && porEje) estado.densidad(1)
+        if (r && !derecho && porEje) estado.densidad(-1)
+        izquierdo = l
+        derecho = r
+        val x = e.getAxisValue(MotionEvent.AXIS_Z)
+        val y = e.getAxisValue(MotionEvent.AXIS_RZ)
+        val nuevo = when { abs(x) < .6f && abs(y) < .6f -> 0; abs(y) >= abs(x) -> if (y > 0) 1 else 2; x > 0 -> 3; else -> 4 }
+        if (nuevo != stick) { stick = nuevo; desde = SystemClock.uptimeMillis(); if (nuevo != 0) empujar(estado) }
+    }
+
+    /** Con el stick echado se repite, cada vez más deprisa, hasta soltarlo. */
+    private fun empujar(estado: Estado) {
+        val cual = stick
+        val turno = desde
+        fun paso() {
+            if (stick != cual || desde != turno) return
+            when (cual) { 1 -> estado.saltar(1); 2 -> estado.saltar(-1); 3 -> estado.saltarLetra(1); 4 -> estado.saltarLetra(-1) }
+            val lleva = SystemClock.uptimeMillis() - turno
+            reloj.postDelayed(::paso, if (lleva < 100) 420 else if (lleva < 1500) 220 else 120)
+        }
+        paso()
+    }
+
+    private val reloj = Handler(Looper.getMainLooper())
+
     fun tecla(estado: Estado, e: KeyEvent): Boolean {
         if (estado.video) {
             // Cualquier botón salta el vídeo de bienvenida.
@@ -114,9 +156,13 @@ object Mando {
             KeyEvent.KEYCODE_BUTTON_L2 -> ({ estado.densidad(1) })
             KeyEvent.KEYCODE_BUTTON_R2 -> ({ estado.densidad(-1) })
             KeyEvent.KEYCODE_BUTTON_SELECT -> estado::intercambiar
-            KeyEvent.KEYCODE_BUTTON_START -> estado::jugar
+            KeyEvent.KEYCODE_BUTTON_START -> ({ estado.jugar() })
+            // Teclado, por si la consola se usa en un soporte: página arriba y abajo.
+            KeyEvent.KEYCODE_PAGE_DOWN -> ({ estado.saltar(1) })
+            KeyEvent.KEYCODE_PAGE_UP -> ({ estado.saltar(-1) })
             else -> null
         }
+        if (codigo == KeyEvent.KEYCODE_BUTTON_L2 || codigo == KeyEvent.KEYCODE_BUTTON_R2) gatilloPulsado = SystemClock.uptimeMillis()
         if (orden == null) return false
         val repetible = codigo in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT || (escribiendo && codigo == KeyEvent.KEYCODE_BUTTON_X)
         if (e.action == KeyEvent.ACTION_DOWN && (e.repeatCount == 0 || repetible)) orden()
@@ -131,6 +177,25 @@ abstract class Base : ComponentActivity() {
     protected val miPantalla: Int get() = display?.displayId ?: Display.DEFAULT_DISPLAY
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean = Mando.tecla(estado, event) || super.dispatchKeyEvent(event)
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        Mando.eje(estado, event)
+        return super.dispatchGenericMotionEvent(event)
+    }
+
+    /** Con el fondo de Android, la ventana se vuelve transparente y el sistema lo pinta detrás. */
+    protected fun aplicarFondo() {
+        val suyo = estado.ajustes.fondo == Fondo.ANDROID
+        window.setFormat(if (suyo) PixelFormat.TRANSLUCENT else PixelFormat.OPAQUE)
+        window.setBackgroundDrawable(ColorDrawable(if (suyo) 0 else 0xFF000000.toInt()))
+        if (suyo) window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER) else window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+    }
+
+    protected fun pintar(principal: Boolean) = setContent {
+        val fondo = estado.ajustes.fondo
+        LaunchedEffect(fondo) { aplicarFondo() }
+        Pantalla(estado, app.sistema, principal = principal, pantalla = miPantalla)
+    }
 
     override fun onResume() {
         super.onResume()
@@ -170,40 +235,17 @@ class PrincipalActivity : Base() {
         }
     }
 
-    private val carpeta = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        val ruta = uri?.let(::rutaDe)
-        if (ruta != null) estado.anadirCarpeta(ruta) else if (uri != null) estado.avisar("Esa carpeta no está en la consola ni en la tarjeta")
-    }
-
-    private var paraQue = ""
-    private val archivo = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        val texto = uri?.let { u -> runCatching { contentResolver.openInputStream(u)?.use { it.readBytes().take(8_000_000).toByteArray().toString(Charsets.UTF_8) } }.getOrNull() } ?: return@registerForActivityResult
-        runCatching {
-            when (paraQue) {
-                "estilo" -> (ArchivoBisel.leer(texto, ArchivoBisel.ESTILO) ?: ArchivoBisel.leer(texto, ArchivoBisel.AJUSTES)).let { f -> if (f != null) estado.cambiar { conAspecto(f.ajustes) }; estado.avisar(if (f != null) "Estilo cargado" else "Ese archivo no es un estilo de Bisel") }
-                "ajustes" -> estado.avisar(estado.recuperarAjustes(texto))
-                "obtainium" -> Actualizar.leerObtainium(texto).let { l ->
-                    estado.cambiar { copy(importadas = l.associate { it.paquete to OrigenGuardado(it.nombre, it.origen.url, it.origen.tipo, it.origen.filtroApk, it.origen.filtroTitulo, it.origen.preliminares) }) }
-                    estado.actualizarSistema()
-                    estado.avisar(if (l.isEmpty()) "Ese archivo no tiene apps" else "${l.size} apps importadas")
-                }
-            }
-        }.onFailure { estado.avisar("No se entiende ese archivo") }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        estado.pedirArchivo = { tipo -> paraQue = tipo; runCatching { archivo.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }.onFailure { estado.avisar("Android no ha podido abrir el selector de archivos") } }
         estado.verVideo = { estado.video = true }
         estado.revisarPantallas = ::asegurarSecundaria
         if (savedInstanceState == null && intent.hasCategory(Intent.CATEGORY_HOME)) estado.alEncender()
-        estado.pedirCarpeta = { runCatching { carpeta.launch(null) }.onFailure { estado.avisar("Android no ha podido abrir el selector de carpetas") } }
         estado.pedirAcceso = {
             val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.fromParts("package", packageName, null))
             runCatching { startActivity(intent) }.recoverCatching { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
         }
         pantallas.registerDisplayListener(alCambiar, null)
-        setContent { Pantalla(estado, app.sistema, principal = true, pantalla = miPantalla) }
+        pintar(true)
     }
 
     override fun onResume() {
@@ -226,13 +268,6 @@ class PrincipalActivity : Base() {
         // Al quitar una pantalla, Android pasa sus ventanas a la principal: aquí taparía el inicio.
         if (id == null || !estado.doble) SecundariaActivity.actual?.finish() else if (SecundariaActivity.actual == null) app.sistema.abrirSecundaria(id)
     }
-
-    /** Convierte la carpeta elegida en el selector de Android en una ruta normal. */
-    private fun rutaDe(uri: Uri): String? {
-        val (volumen, resto) = DocumentsContract.getTreeDocumentId(uri).split(':', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-        val base = if (volumen == "primary") Environment.getExternalStorageDirectory() else File("/storage/$volumen")
-        return File(base, resto).takeIf { it.isDirectory }?.absolutePath?.trimEnd('/')
-    }
 }
 
 class SecundariaActivity : Base() {
@@ -240,7 +275,7 @@ class SecundariaActivity : Base() {
         super.onCreate(savedInstanceState)
         if (sobra()) return
         actual = this
-        setContent { Pantalla(estado, app.sistema, principal = false, pantalla = miPantalla) }
+        pintar(false)
     }
 
     override fun onResume() {

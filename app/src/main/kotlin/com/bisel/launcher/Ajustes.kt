@@ -73,7 +73,7 @@ enum class Transicion(val nombre: String, val lema: String) {
 enum class CambioArte(val nombre: String) { FUNDIDO("Fundido"), DESLIZAR("Deslizar"), ACERCAR("Acercar despacio"), CORTE("Al instante") }
 
 /** Qué se ve en la casilla de cada consola. */
-enum class ImagenConsola(val nombre: String) { JUEGOS("Carátula de un juego"), CONSOLA("Dibujo o foto"), LOGO("Logo"), ICONO("Icono") }
+enum class ImagenConsola(val nombre: String) { JUEGOS("Carátula de un juego"), DIBUJO("Dibujo"), FOTO("Foto"), LOGO("Logo"), NOMBRE("Solo el nombre") }
 
 /** Fondos animados que dibuja Bisel, sin archivos. */
 enum class Animado(val nombre: String) { ONDAS("Ondas"), AURORA("Aurora"), NIEBLA("Niebla"), LUCES("Luces"), TRAMA("Trama") }
@@ -240,6 +240,7 @@ data class Ajustes(
     val dosPantallas: Boolean = true,
     val intercambiar: Boolean = false,
     val botonesCambiados: Boolean = false,
+    val escribirMovil: Boolean = true,
     val sonidos: Boolean = false,
     val vibracion: Boolean = false,
     // Fondos elegidos, uno por pantalla. Son rutas de esta consola.

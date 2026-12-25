@@ -53,4 +53,22 @@ class AjustesTest {
         assertTrue(a.partidas.isEmpty() && a.raices.isEmpty())
         assertEquals(Registro(5, 0, mapOf("vieja" to 7)), a.historial["j"])
     }
+
+    /** Si se añade un ajuste de aspecto y se olvida en un sitio, los estilos guardados lo perderían. */
+    @Test
+    fun unEstiloVaYVuelveEntero() {
+        val a = Ajustes(
+            tema = Tema.CARTEL, oscuro = false, acento = Acento.PROPIO, acentoPropio = 0x123456, tono = Tono.FRIO, fondo = Fondo.ANIMADO, esquinas = Esquinas.RECTAS, seleccion = Tinte.PROPIO,
+            seleccionPaleta = Acento.VERDE, seleccionPropia = 0xABCDEF, marca = Marca.LINEA, grosor = 5, aumento = 9, atenuar = 40, letra = 120, titulares = 80, tipografia = Tipografia.FIJA, trazo = Trazo.GRUESO,
+            transicion = Transicion.CORTINA, cambioArte = CambioArte.ACERCAR, ritmo = Ritmo.LENTO, fondoAnimado = Animado.TRAMA, fondoVelo = 60, fondoDesenfoque = 20, fondoLugar = Lugar.ABAJO,
+            imagenJuegos = com.bisel.nucleo.Arte.ICONO, imagenConsolas = ImagenConsola.LOGO, dibujo = com.bisel.nucleo.Dibujo.PIXELES, logos = false, pistas = false, reloj = false, bateria = false,
+            columnasJuegos = 7, filasJuegos = 2, columnasConsolas = 3, filasConsolas = 4, desplazamiento = com.bisel.nucleo.Desplazamiento.PAGINAS, forma = Forma.ANCHA, titulosVisibles = true,
+            rejillaConsola = mapOf("ps2" to listOf(5, 3)), ocultas = setOf("nes"), ordenCategorias = listOf("gba"), ordenJuegos = OrdenJuegos.TIEMPO, pestanasOcultas = setOf(Pestana.PC)
+        )
+        assertEquals(a, a.soloAspecto())
+        assertEquals(a, Ajustes().conAspecto(Ajustes.leer(a.texto())))
+        // Lo personal no viaja con un estilo, y la imagen de fondo es de esta consola.
+        assertEquals(Ajustes(), Ajustes(favoritos = setOf("a"), fondo = Fondo.IMAGEN, fondoArriba = "/x.png", raices = listOf("/r")).soloAspecto())
+        assertEquals(130, Ajustes().conAspecto(Ajustes(letra = 900)).letra)
+    }
 }

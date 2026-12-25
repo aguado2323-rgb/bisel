@@ -1,7 +1,27 @@
 package com.bisel.launcher.ui
 
+import android.graphics.Bitmap
+import android.graphics.BlurMaskFilter
 import android.graphics.drawable.Drawable
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,6 +54,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,18 +63,34 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -68,31 +105,76 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import coil.compose.AsyncImage
+import coil.compose.AsyncImagePainter
+import coil.compose.rememberAsyncImagePainter
+import coil.request.ImageRequest
+import coil.transform.Transformation
+import com.bisel.launcher.Acento
 import com.bisel.launcher.Ajustes
 import com.bisel.launcher.AppInstalada
 import com.bisel.launcher.Caratulas
 import com.bisel.launcher.Esquinas
-import com.bisel.launcher.Imagen
+import com.bisel.launcher.CambioArte
+import com.bisel.launcher.ImagenConsola
+import com.bisel.launcher.Marca
 import com.bisel.launcher.R
 import com.bisel.launcher.Sistema
+import com.bisel.launcher.Tinte
+import com.bisel.launcher.Tipografia
+import com.bisel.launcher.Tono
+import com.bisel.launcher.Transicion
+import com.bisel.nucleo.Arte
+import com.bisel.nucleo.Consola
+import com.bisel.nucleo.Consolas
 import com.bisel.nucleo.Datos
 import com.bisel.nucleo.Desplazamiento
 import com.bisel.nucleo.Juego
+import com.bisel.nucleo.Rgb
 import com.bisel.nucleo.Zona
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-data class Colores(val bg: Color, val s1: Color, val s2: Color, val fg: Color, val mu: Color, val ln: Color, val ac: Color, val on: Color)
+/**
+ * Fondo, dos superficies, texto, texto apagado, línea, acento y texto sobre el color del texto. [ao] es lo
+ * que se lee sobre el acento; [se] y [so], la selección y lo que se lee encima.
+ */
+data class Colores(
+    val bg: Color, val s1: Color, val s2: Color, val fg: Color, val mu: Color, val ln: Color, val ac: Color, val on: Color,
+    val ao: Color = on, val se: Color = fg, val so: Color = on
+)
 
 val Oled = Colores(Color.Black, Color(0xFF121214), Color(0xFF1E1E21), Color(0xFFF5F5F2), Color(0xFFA5A5A1), Color(0xFF2B2B2E), Color(0xFFFF7033), Color.Black)
 val Claro = Colores(Color(0xFFF7F7F5), Color.White, Color(0xFFE8E8E4), Color(0xFF131314), Color(0xFF5C5C58), Color(0xFFD8D8D3), Color(0xFFB53C06), Color.White)
 
-fun colores(a: Ajustes): Colores = (if (a.oscuro) Oled else Claro).let { it.copy(ac = Color(if (a.oscuro) a.acento.oscuro else a.acento.claro)) }
+private fun rgb(c: Color) = c.toArgb() and 0xFFFFFF
+private fun color(rgb: Int) = Color(0xFF000000 or rgb.toLong())
+
+fun colores(a: Ajustes): Colores {
+    fun con(bg: Long, s1: Long, s2: Long, ln: Long) = (if (a.oscuro) Oled else Claro).copy(bg = Color(bg), s1 = Color(s1), s2 = Color(s2), ln = Color(ln))
+    val base = when (a.tono) {
+        Tono.PURO -> if (a.oscuro) Oled else Claro
+        Tono.GRIS -> if (a.oscuro) con(0xFF161617, 0xFF212123, 0xFF2C2C2F, 0xFF3A3A3D) else con(0xFFEAEAEB, 0xFFF7F7F8, 0xFFDCDCDE, 0xFFCACACD)
+        Tono.FRIO -> if (a.oscuro) con(0xFF0B1019, 0xFF141B27, 0xFF1F2938, 0xFF2D3A4D) else con(0xFFEDF2F8, 0xFFFBFDFF, 0xFFDBE4EF, 0xFFC6D2E1)
+        Tono.CALIDO -> if (a.oscuro) con(0xFF15100C, 0xFF201A15, 0xFF2D251E, 0xFF3E342B) else con(0xFFF8F1E6, 0xFFFFFCF6, 0xFFECE2D2, 0xFFD9CCB7)
+    }
+    val fondo = rgb(base.bg)
+    // Un color propio puede confundirse con el fondo: se aclara u oscurece lo justo.
+    val ac = when (a.acento) { Acento.PROPIO -> Rgb.visible(a.acentoPropio, fondo, 3.0); else -> rgb(Color(if (a.oscuro) a.acento.oscuro else a.acento.claro)) }
+    val se = when (a.seleccion) {
+        Tinte.TEXTO -> rgb(base.fg)
+        Tinte.ACENTO -> ac
+        Tinte.PALETA -> rgb(Color(if (a.oscuro) a.seleccionPaleta.oscuro else a.seleccionPaleta.claro))
+        Tinte.PROPIO -> Rgb.visible(a.seleccionPropia, fondo)
+    }
+    return base.copy(ac = color(ac), ao = color(Rgb.encima(ac)), se = color(se), so = if (a.seleccion == Tinte.TEXTO) base.on else color(Rgb.encima(se)))
+}
 
 val LocalColores = staticCompositionLocalOf { Oled }
 val LocalAjustes = staticCompositionLocalOf { Ajustes() }
@@ -112,6 +194,14 @@ private fun archivo(peso: Int, ancho: Int): FontFamily = familias.getOrPut(peso 
     FontFamily(Font(R.font.archivo, FontWeight(peso), variationSettings = FontVariation.Settings(FontVariation.weight(peso), FontVariation.width(ancho.toFloat()))))
 }
 
+private fun familia(t: Tipografia, peso: Int, ancho: Int): FontFamily = when (t) {
+    Tipografia.ARCHIVO -> archivo(peso, ancho)
+    Tipografia.ESTRECHA -> archivo(peso, (ancho - 26).coerceAtLeast(62))
+    Tipografia.ANCHA -> archivo(peso, (ancho + 15).coerceAtMost(125))
+    Tipografia.SISTEMA -> FontFamily.SansSerif
+    Tipografia.FIJA -> FontFamily.Monospace
+}
+
 @Composable
 fun Texto(
     texto: String,
@@ -125,12 +215,14 @@ fun Texto(
     lineas: Int = Int.MAX_VALUE,
     alinear: TextAlign = TextAlign.Start
 ) {
+    val a = LocalAjustes.current
+    val trazo = (peso + a.trazo.suma).coerceIn(300, 850)
     BasicText(
         text = texto,
         modifier = modifier,
         style = TextStyle(
-            color = color, fontSize = tam.sp, fontFamily = archivo(peso, ancho), fontWeight = FontWeight(peso), lineHeight = (tam * alto).sp,
-            letterSpacing = juntar.em, fontFeatureSettings = "tnum", textAlign = alinear
+            color = color, fontSize = tam.sp, fontFamily = familia(a.tipografia, trazo, ancho), fontWeight = FontWeight(trazo), lineHeight = (tam * alto).sp,
+            letterSpacing = (if (a.tipografia == Tipografia.FIJA) 0f else juntar).em, fontFeatureSettings = "tnum", textAlign = alinear
         ),
         maxLines = lineas,
         overflow = TextOverflow.Ellipsis
@@ -139,7 +231,7 @@ fun Texto(
 
 @Composable
 fun Titular(texto: String, tam: Float, modifier: Modifier = Modifier, color: Color = LocalColores.current.fg, lineas: Int = 3) =
-    Texto(texto, tam, modifier, color, peso = 700, ancho = 108, alto = 1.02f, juntar = -.02f, lineas = lineas)
+    Texto(texto, tam * LocalAjustes.current.titulares / 100f, modifier, color, peso = 700, ancho = 108, alto = 1.02f, juntar = -.02f, lineas = lineas)
 
 /** Un toque que no roba el foco del mando. */
 fun Modifier.toque(etiqueta: String, elegido: Boolean = false, alTocar: () -> Unit): Modifier = this
@@ -151,10 +243,74 @@ fun Modifier.toque(etiqueta: String, elegido: Boolean = false, alTocar: () -> Un
     }
     .pointerInput(etiqueta, alTocar) { detectTapGestures { alTocar() } }
 
-/** Marco de selección: separado del contenido, para que se vea sobre cualquier imagen. */
+/**
+ * Señala lo seleccionado en carátulas, consolas y botones, con el color, la forma y el grosor que haya
+ * elegido el usuario. Siempre ocupa lo mismo, para que nada se mueva al pasar.
+ */
 @Composable
-fun Modifier.marco(elegido: Boolean, radio: Int = 12): Modifier =
-    this.border(2.dp, if (elegido) LocalColores.current.fg else Color.Transparent, esquina(radio)).padding(5.dp)
+fun Modifier.marco(elegido: Boolean, radio: Int = 12, /** Los botones no encogen ni se apagan. */ fijo: Boolean = false): Modifier {
+    val a = LocalAjustes.current
+    val c = LocalColores.current
+    val forma = esquina(radio)
+    val g = a.grosor.dp
+    val dentro = when {
+        !elegido -> Modifier
+        a.marca == Marca.RELLENO -> Modifier.background(c.se, forma)
+        a.marca == Marca.RESPLANDOR -> Modifier.halo(c.se, forma, (6 + a.grosor * 3).dp)
+        a.marca == Marca.LINEA -> Modifier.drawBehind {
+            val alto = (a.grosor + 1).dp.toPx()
+            drawRoundRect(c.se, Offset(size.width * .12f, size.height - alto), Size(size.width * .76f, alto), CornerRadius(alto / 2))
+        }
+        else -> Modifier.border(g, c.se, forma)
+    }
+    return this.then(if (fijo) Modifier else Modifier.presencia(elegido)).then(dentro).padding(3.dp + g)
+}
+
+/** Lo que no está elegido, más pequeño y más apagado si así se ha pedido. */
+@Composable
+fun Modifier.presencia(elegido: Boolean): Modifier {
+    val a = LocalAjustes.current
+    if (a.aumento == 0 && a.atenuar == 0) return this
+    val v by animateFloatAsState(if (elegido) 1f else 0f, tween(a.ritmo.milis), label = "presencia")
+    return this.graphicsLayer {
+        val escala = 1f - (1f - v) * a.aumento / 100f
+        scaleX = escala
+        scaleY = escala
+        alpha = 1f - (1f - v) * a.atenuar / 100f
+    }
+}
+
+/** Luz del color elegido alrededor de la pieza. */
+private fun Modifier.halo(color: Color, forma: Shape, radio: Dp): Modifier = drawWithCache {
+    val margen = 3.dp.toPx()
+    val dentro = Size(size.width - margen * 2, size.height - margen * 2)
+    val trazo = Path().apply { addOutline(forma.createOutline(dentro, layoutDirection, this@drawWithCache)); translate(Offset(margen, margen)) }
+    val luz = Paint().apply { this.color = color }.also { it.asFrameworkPaint().maskFilter = BlurMaskFilter(radio.toPx(), BlurMaskFilter.Blur.NORMAL) }
+    onDrawBehind { drawIntoCanvas { it.drawPath(trazo, luz); it.drawPath(trazo, luz) } }
+}
+
+/** Fondo de un renglón de una lista. [base] es el que tiene cuando no está elegido. */
+@Composable
+fun Modifier.fila(elegido: Boolean, radio: Int = 9, base: Color = Color.Transparent): Modifier {
+    val a = LocalAjustes.current
+    val c = LocalColores.current
+    val forma = esquina(radio)
+    val m = this.presencia(elegido)
+    if (!elegido) return m.background(base, forma)
+    return when (a.marca) {
+        Marca.AUTOMATICA, Marca.RELLENO -> m.background(c.se, forma)
+        Marca.MARCO -> m.background(base, forma).border(a.grosor.dp, c.se, forma)
+        Marca.RESPLANDOR -> m.background(Brush.horizontalGradient(listOf(c.se.copy(alpha = .34f), Color.Transparent)), forma)
+        Marca.LINEA -> m.background(c.s1, forma).drawBehind { val w = (a.grosor + 2).dp.toPx(); drawRoundRect(c.se, Offset(0f, size.height * .18f), Size(w, size.height * .64f), CornerRadius(w / 2)) }
+    }
+}
+
+/** Color del texto de un renglón. */
+@Composable
+fun tintaFila(elegido: Boolean, normal: Color = LocalColores.current.fg): Color {
+    val c = LocalColores.current
+    return if (!elegido) normal else if (LocalAjustes.current.marca.let { it == Marca.AUTOMATICA || it == Marca.RELLENO }) c.so else c.fg
+}
 
 fun Modifier.fundido(vararg paradas: Pair<Float, Color>, vertical: Boolean = false): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -163,53 +319,233 @@ fun Modifier.fundido(vararg paradas: Pair<Float, Color>, vertical: Boolean = fal
         drawRect(if (vertical) Brush.verticalGradient(*paradas) else Brush.horizontalGradient(*paradas), blendMode = BlendMode.DstIn)
     }
 
+/** Lo que hay que saber para pedir una imagen de un juego. */
+@Composable
+private fun candidatas(juego: Juego, arte: Arte, otros: List<Juego>): State<List<Any>?> {
+    val datos = LocalDatos.current
+    val propios = datos(juego)
+    return key(juego.id, arte, propios, Caratulas.vuelta) {
+        produceState<List<Any>?>(null) {
+            value = withContext(Dispatchers.IO) {
+                (listOf(juego) + otros.filter { it.id != juego.id }.take(5)).flatMap { j ->
+                    val d = if (j.id == juego.id) propios else datos(j)
+                    // Sin fondo, la carátula; sin icono ni logo, también.
+                    Caratulas.candidatas(j, arte, d) + if (arte == Arte.FONDO || arte == Arte.ICONO) Caratulas.candidatas(j, Arte.PORTADA, d) else emptyList()
+                }
+            }
+        }
+    }
+}
+
 /**
  * Prueba cada imagen posible hasta que una carga. Mientras tanto, o si no hay ninguna, muestra
  * [sustituta]. Con [otros] sigue buscando en más juegos: así una consola enseña arte aunque al
- * primero le falte.
+ * primero le falte. [alEstar] avisa cuando ya se ve algo o se sabe que no hay nada.
  */
 @Composable
 fun ImagenJuego(
     juego: Juego,
-    tipo: Imagen,
+    arte: Arte,
     modifier: Modifier = Modifier,
     otros: List<Juego> = emptyList(),
     contentScale: ContentScale = ContentScale.Crop,
+    alEstar: (Boolean) -> Unit = {},
     sustituta: @Composable BoxScope.() -> Unit = {}
 ) {
-    val datos = LocalDatos.current
-    val propios = datos(juego)
-    key(juego.id, tipo, propios, Caratulas.vuelta) {
-        val candidatas by produceState<List<Any>>(emptyList()) {
-            value = withContext(Dispatchers.IO) {
-                (listOf(juego) + otros.filter { it.id != juego.id }.take(5)).flatMap { j ->
-                    val d = if (j.id == juego.id) propios else datos(j)
-                    Caratulas.candidatas(j, tipo, d) + if (tipo == Imagen.FONDO) Caratulas.candidatas(j, Imagen.PORTADA, d) else emptyList()
+    val lista by candidatas(juego, arte, otros)
+    key(juego.id, arte) { Imagenes(lista, modifier, contentScale, arte == Arte.LOGO, .6f, alEstar, sustituta) }
+}
+
+/** Imagen de una consola: la elegida, la descargada o el dibujo. */
+@Composable
+fun DibujoConsola(consola: Consola, arte: Arte, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Fit, foto: Boolean? = null, sustituta: @Composable BoxScope.() -> Unit = {}) {
+    val a = LocalAjustes.current
+    val lista = Caratulas.candidatas(consola, arte, a, foto ?: (a.imagenConsolas == ImagenConsola.FOTO))
+    key(consola.id, arte, lista, Caratulas.vuelta) { Imagenes(lista, modifier, contentScale, arte == Arte.LOGO, .12f, {}, sustituta) }
+}
+
+/** Recorre [modelos] hasta que uno carga. Nulo: aún no se sabe cuáles hay. */
+@Composable
+private fun Imagenes(modelos: List<Any>?, modifier: Modifier, contentScale: ContentScale, logo: Boolean, oscuros: Float, alEstar: (Boolean) -> Unit, sustituta: @Composable BoxScope.() -> Unit) {
+    var intento by remember(modelos, Caratulas.vuelta) { mutableIntStateOf(0) }
+    var lista by remember(modelos) { mutableStateOf(false) }
+    val modelo = modelos?.getOrNull(intento)
+    Box(modifier) {
+        if (!lista) sustituta()
+        if (modelo != null) {
+            val contexto = LocalContext.current
+            val oscuro = LocalAjustes.current.oscuro
+            val pedido = remember(modelo, logo, oscuro) { if (logo) ImageRequest.Builder(contexto).data(modelo).transformations(LogoLegible(oscuro, oscuros)).build() else modelo }
+            AsyncImage(
+                model = pedido, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = contentScale,
+                alignment = if (logo && contentScale == ContentScale.Inside) Alignment.BottomStart else Alignment.Center,
+                onSuccess = { lista = true; alEstar(true) }, onError = { Caratulas.fallo(modelo); intento++ }
+            )
+        } else if (modelos != null) LaunchedEffect(modelos) { alEstar(false) }
+    }
+}
+
+/**
+ * Muchos logos son negros y desaparecerían sobre el tema oscuro, o blancos y lo harían sobre el claro. Si
+ * al menos [parte] de sus píxeles no se vería, se les da la vuelta a los grises; los colores no se tocan.
+ */
+private class LogoLegible(private val oscuro: Boolean, private val parte: Float) : Transformation {
+    override val cacheKey = "legible-$oscuro-$parte"
+
+    override suspend fun transform(input: Bitmap, size: coil.size.Size): Bitmap {
+        val px = IntArray(input.width * input.height)
+        input.getPixels(px, 0, input.width, 0, 0, input.width, input.height)
+        fun gris(p: Int): Int { val r = p shr 16 and 255; val g = p shr 8 and 255; val b = p and 255; return if (maxOf(r, g, b) - minOf(r, g, b) < 60) (r + g + b) / 3 else -1 }
+        var opacos = 0; var perdidos = 0; var claros = 0
+        for (p in px) if (p ushr 24 > 128) {
+            opacos++
+            val v = gris(p)
+            if (v >= 0) if (if (oscuro) v < 110 else v > 170) perdidos++ else if (if (oscuro) v > 170 else v < 110) claros++
+        }
+        // Sin transparencia es una foto o una placa; con mucho del color contrario, letras con borde: así ya se lee.
+        if (opacos > px.size * .93f || perdidos < opacos * parte || claros > opacos * .08f) return input
+        for (i in px.indices) { val p = px[i]; if (p ushr 24 > 0 && gris(p).let { it >= 0 && (if (oscuro) it < 170 else it > 90) }) px[i] = p and 0xFF000000.toInt() or (p.inv() and 0xFFFFFF) }
+        return Bitmap.createBitmap(px, input.width, input.height, Bitmap.Config.ARGB_8888)
+    }
+}
+
+/** De quién es la imagen grande: de un juego, buscando si hace falta en [otros], o de una consola con fondo propio. */
+class Cuadro(val juego: Juego?, val otros: List<Juego> = emptyList(), val consola: Consola? = null) {
+    val clave get() = consola?.id ?: juego?.id
+}
+
+@Composable
+private fun ArteDe(q: Cuadro, modifier: Modifier, contentScale: ContentScale, alEstar: (Boolean) -> Unit = {}) {
+    if (q.consola != null) {
+        val lista = Caratulas.candidatas(q.consola, Arte.FONDO, LocalAjustes.current)
+        Imagenes(lista, modifier, contentScale, false, 1f, alEstar) { }
+    } else if (q.juego != null) ImagenJuego(q.juego, Arte.FONDO, modifier, q.otros, contentScale, alEstar)
+}
+
+/** El logo de un juego o de una consola, ya cargado. Nulo si no hay o aún no se sabe. */
+@Composable
+fun logoDe(cuadro: Cuadro): Painter? {
+    val a = LocalAjustes.current
+    val lista = if (cuadro.consola != null) Caratulas.candidatas(cuadro.consola, Arte.LOGO, a) else if (cuadro.juego != null) candidatas(cuadro.juego, Arte.LOGO, emptyList()).value else null
+    var intento by remember(cuadro.clave, lista) { mutableIntStateOf(0) }
+    val modelo = lista?.getOrNull(intento) ?: return null
+    val contexto = LocalContext.current
+    return key(modelo) {
+        val pintor = rememberAsyncImagePainter(
+            remember(modelo, a.oscuro) { ImageRequest.Builder(contexto).data(modelo).size(960, 420).transformations(LogoLegible(a.oscuro, if (cuadro.consola != null) .12f else .6f)).build() },
+            onState = { if (it is AsyncImagePainter.State.Error) { Caratulas.fallo(modelo); intento++ } }
+        )
+        pintor.takeIf { it.state is AsyncImagePainter.State.Success }
+    }
+}
+
+private class Capa(val cuadro: Cuadro) {
+    /** Nulo mientras carga; luego, si hay imagen. */
+    var hay by mutableStateOf<Boolean?>(null)
+}
+
+/** El arte grande. Al pasar a otro juego, la imagen anterior espera a que la nueva esté lista y el cambio se hace como se haya elegido. */
+@Composable
+fun ArteVivo(cuadro: Cuadro, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop) {
+    val a = LocalAjustes.current
+    val milis = a.ritmo.milis
+    if (a.cambioArte == CambioArte.CORTE || milis == 0) return ArteDe(cuadro, modifier, contentScale)
+    var capas by remember { mutableStateOf(listOf(Capa(cuadro))) }
+    LaunchedEffect(cuadro.clave) {
+        if (capas.last().cuadro.clave == cuadro.clave) return@LaunchedEffect
+        // Al correr por una lista no se carga el arte de todo lo que pasa.
+        delay(80)
+        capas = listOfNotNull(capas.lastOrNull { it.hay != null }) + Capa(cuadro)
+    }
+    Box(modifier.clipToBounds()) {
+        val ultima = capas.last()
+        capas.forEach { capa ->
+            key(capa) {
+                val paso = remember { Animatable(if (capas.size == 1) 1f else 0f) }
+                val zoom = remember { Animatable(1f) }
+                LaunchedEffect(capa.hay) {
+                    if (capa.hay == null) return@LaunchedEffect
+                    if (paso.value < 1f) paso.animateTo(1f, tween(milis * 2, easing = FastOutSlowInEasing))
+                    if (capas.last() === capa && capas.size > 1) capas = listOf(capa)
+                    if (a.cambioArte == CambioArte.ACERCAR) zoom.animateTo(1.08f, tween(9_000, easing = LinearEasing))
                 }
+                ArteDe(
+                    capa.cuadro,
+                    Modifier.fillMaxSize().graphicsLayer {
+                        // Si el juego nuevo no tiene imagen, la anterior tiene que irse igualmente.
+                        alpha = if (capa === ultima) paso.value else if (ultima.hay == false) 0f else 1f
+                        if (a.cambioArte == CambioArte.DESLIZAR) translationX = (1f - paso.value) * size.width * .09f
+                        scaleX = zoom.value
+                        scaleY = zoom.value
+                    },
+                    contentScale
+                ) { capa.hay = it }
             }
         }
-        var intento by remember { mutableIntStateOf(0) }
-        var lista by remember { mutableStateOf(false) }
-        val modelo = candidatas.getOrNull(intento)
-        Box(modifier) {
-            if (!lista) sustituta()
-            if (modelo != null) {
-                AsyncImage(
-                    model = modelo, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = contentScale,
-                    onSuccess = { lista = true }, onError = { Caratulas.fallo(modelo); intento++ }
-                )
+    }
+}
+
+/** Hacia dónde va el último cambio (1 adelante, -1 atrás) y si es entre vistas del mismo nivel. */
+val LocalSentido = staticCompositionLocalOf { 1 to false }
+
+/** Pasa de un contenido a otro con la transición elegida. */
+@Composable
+fun <T> Cambio(objetivo: T, modifier: Modifier = Modifier, soloFundir: Boolean = false, clave: (T) -> Any? = { it }, contenido: @Composable (T) -> Unit) {
+    val a = LocalAjustes.current
+    val milis = a.ritmo.milis
+    if (a.transicion == Transicion.NINGUNA || milis == 0) return Box(modifier) { key(clave(objetivo)) { contenido(objetivo) } }
+    val tipo = if (soloFundir) Transicion.FUNDIDO else a.transicion
+    val (sentido, lateral) = LocalSentido.current
+    AnimatedContent(
+        objetivo, modifier, label = "cambio", contentKey = clave,
+        transitionSpec = {
+            val entra = tween<Float>((milis * 1.15f).toInt(), easing = FastOutSlowInEasing)
+            val sale = tween<Float>((milis * .7f).toInt())
+            val mueve = tween<IntOffset>((milis * 1.3f).toInt(), easing = FastOutSlowInEasing)
+            when (tipo) {
+                Transicion.DESLIZAR -> (slideInHorizontally(mueve) { it / 5 * sentido } + fadeIn(entra)) togetherWith (slideOutHorizontally(mueve) { -it / 5 * sentido } + fadeOut(sale))
+                Transicion.SUBIR -> (slideInVertically(mueve) { it / 7 * sentido } + fadeIn(entra)) togetherWith (slideOutVertically(mueve) { -it / 14 * sentido } + fadeOut(sale))
+                Transicion.ACERCAR -> (scaleIn(entra, if (lateral || sentido > 0) .92f else 1.08f) + fadeIn(entra)) togetherWith (scaleOut(sale, if (lateral || sentido > 0) 1.06f else .94f) + fadeOut(sale))
+                // La cortina se dibuja abajo, recortando: aquí no se mueve nada.
+                Transicion.CORTINA -> EnterTransition.None togetherWith ExitTransition.None
+                else -> fadeIn(entra) togetherWith fadeOut(sale)
+            } using null
+        }
+    ) {
+        val corte = if (tipo != Transicion.CORTINA) Modifier else {
+            val sale = transition.targetState == EnterExitState.PostExit
+            val visto by transition.animateFloat({ tween((milis * 1.5f).toInt(), easing = FastOutSlowInEasing) }, label = "cortina") { e -> if (e == EnterExitState.Visible) 1f else 0f }
+            Modifier.drawWithContent {
+                val w = size.width * visto
+                val desdeDerecha = (sentido > 0) != sale
+                clipRect(if (desdeDerecha) size.width - w else 0f, 0f, if (desdeDerecha) size.width else w, size.height) { this@drawWithContent.drawContent() }
             }
         }
+        Box(Modifier.fillMaxSize().then(corte)) { contenido(it) }
     }
 }
 
 /** Ficha de un juego. La pone la pantalla, para que ninguna pieza dependa del estado entero. */
 val LocalDatos = staticCompositionLocalOf<(Juego) -> Datos?> { { null } }
 
-/** Carátula escrita, para los juegos sin imagen. */
+/** Icono de una app instalada, por su paquete. Lo pone la pantalla. */
+val LocalIcono = staticCompositionLocalOf<(String) -> Drawable?> { { null } }
+
+/** Carátula escrita, para los juegos sin imagen. Los de Android enseñan su icono. */
 @Composable
 fun BoxScope.PortadaEscrita(juego: Juego, corto: String) {
     val c = LocalColores.current
+    if (juego.consola == Consolas.ANDROID) return BoxWithConstraints(Modifier.fillMaxSize().background(c.s2)) {
+        val pedir = LocalIcono.current
+        val dibujo by produceState<Drawable?>(null, juego.ruta) { value = withContext(Dispatchers.IO) { pedir(juego.ruta) } }
+        val mapa = remember(dibujo) { dibujo?.toBitmap(192, 192)?.asImageBitmap() }
+        val lado = minOf(maxWidth, maxHeight) * .58f
+        val tam = (maxWidth.value / 9f).coerceIn(9f, 20f)
+        Column(Modifier.fillMaxSize().padding((tam * .7f).dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+            if (mapa != null) Image(mapa, null, Modifier.size(lado))
+            if (maxHeight > maxWidth) Texto(juego.titulo, tam, peso = 650, alto = 1.1f, lineas = 2, alinear = TextAlign.Center)
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxSize().background(c.s2)) {
         val tam = (maxWidth.value / 7.2f).coerceIn(9f, 24f)
         Column(Modifier.fillMaxSize().padding((tam * .7f).dp), verticalArrangement = Arrangement.SpaceBetween) {
@@ -244,14 +580,14 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
         val separar = Arrangement.spacedBy(espacio)
         when (zona.flujo) {
             Desplazamiento.VERTICAL -> {
-                val s = rememberLazyGridState()
+                val s = rememberLazyGridState(primero(zona, elegido))
                 LaunchedEffect(elegido, zona) { s.mostrar(elegido, milis) }
                 LazyVerticalGrid(GridCells.Fixed(columnas), Modifier.fillMaxSize(), s, horizontalArrangement = separar, verticalArrangement = separar) {
                     items(zona.total) { i -> celda(i, Modifier.fillMaxWidth().height(alto)) }
                 }
             }
             Desplazamiento.HORIZONTAL -> {
-                val s = rememberLazyGridState()
+                val s = rememberLazyGridState(primero(zona, elegido))
                 LaunchedEffect(elegido, zona) { s.mostrar(elegido, milis) }
                 LazyHorizontalGrid(GridCells.Fixed(filas), Modifier.fillMaxSize(), s, horizontalArrangement = separar, verticalArrangement = separar) {
                     items(zona.total) { i -> celda(i, Modifier.width(ancho).fillMaxHeight()) }
@@ -259,7 +595,7 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
             }
             Desplazamiento.PAGINAS -> {
                 val paginas = (zona.total + zona.porPagina - 1) / zona.porPagina
-                val p = rememberPagerState { paginas }
+                val p = rememberPagerState((elegido.coerceAtLeast(0) / zona.porPagina).coerceIn(0, paginas - 1)) { paginas }
                 LaunchedEffect(elegido, zona) { if (elegido >= 0) (elegido / zona.porPagina).coerceAtMost(paginas - 1).let { if (milis == 0) p.scrollToPage(it) else p.animateScrollToPage(it, animationSpec = tween(milis)) } }
                 HorizontalPager(p, Modifier.fillMaxWidth().height(altoUtil), pageSpacing = espacio) { pagina ->
                     Column(Modifier.fillMaxSize(), verticalArrangement = separar) {
@@ -276,7 +612,7 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
                 if (puntos) {
                     Row(Modifier.align(Alignment.BottomCenter).height(8.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
                         val c = LocalColores.current
-                        repeat(paginas.coerceAtMost(24)) { n -> Box(Modifier.size(6.dp).background(if (n == p.currentPage) c.fg else c.ln, CircleShape)) }
+                        repeat(paginas.coerceAtMost(24)) { n -> Box(Modifier.size(6.dp).background(if (n == p.currentPage) c.se else c.ln, CircleShape)) }
                     }
                 }
             }
@@ -284,9 +620,13 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
     }
 }
 
+/** Por dónde empieza la rejilla al aparecer, para que al volver a ella ya esté donde se dejó. */
+private fun primero(zona: Zona, elegido: Int): Int = if (elegido < zona.porPagina) 0 else elegido
+
 /** Desplaza lo justo para que el elemento elegido se vea entero. */
 private suspend fun LazyGridState.mostrar(i: Int, milis: Int) {
     if (i < 0) return
+    if (layoutInfo.visibleItemsInfo.isEmpty()) withFrameNanos { }
     val info = layoutInfo
     val visible = info.visibleItemsInfo.firstOrNull { it.index == i }
     if (visible == null) {

@@ -95,7 +95,7 @@ object Commons {
         "snes" to "Super Nintendo Entertainment System logo.svg|SNES logo.svg|Super Nintendo logo.svg|Super Famicom logo.svg", "nes" to "NES logo.svg|Nintendo Entertainment System logo.svg",
         "dreamcast" to "Dreamcast logo PAL.svg|Dreamcast logo Japan.svg|Dreamcast logo.svg", "saturn" to "Sega Saturn USA logo.svg|Sega Saturn Japanese logo with blue planet.svg|Sega Saturn Black Logo.svg",
         "megadrive" to "Sega Mega Drive Logo.svg|Mega Drive logo.svg|Sega Mega Drive logo.svg|Sega genesis logo.svg", "mastersystem" to "Master System Logo.svg|Sega Master System logo.svg",
-        "gamegear" to "Game gear us-jp logo.svg|Game gear eu logo.svg", "arcade" to "MAME Logo.svg|Mame logo.svg|Arcade logo.svg",
+        "gamegear" to "Game gear us-jp logo.svg|Game gear eu logo.svg",
         "pc" to "Steam icon logo.svg|Steam 2016 logo black.svg|Windows 11 logo.svg", "android" to "Android 2023 3D logo and wordmark.svg|Android logo 2019.svg|Android logo 2023 (stacked).svg|Android logo (2014-2019).svg"
     ).mapValues { it.value.split('|') }
 
@@ -120,7 +120,7 @@ object Commons {
     fun archivos(nombres: List<String>, ancho: Int): List<Hallazgo> {
         val r = leer(pedir(ancho, "titles" to nombres.joinToString("|") { "File:$it" }))
         val orden = nombres.map { it.substringBeforeLast('.').replace('_', ' ') }
-        return r.sortedBy { h -> orden.indexOfFirst { it.equals(h.titulo, true) }.let { if (it < 0) 99 else it } }
+        return r.sortedWith(compareBy({ h -> orden.indexOfFirst { it.equals(h.titulo, true) }.let { if (it < 0) 99 else it } }, { if (it.url.endsWith(".png")) 0 else 1 }))
     }
 
     internal fun leer(j: JsonElement): List<Hallazgo> = j.en("query").en("pages").lista.sortedBy { it.entero("index") ?: 99 }.mapNotNull { p ->
@@ -131,6 +131,9 @@ object Commons {
         val autor = m.en("Artist").texto("value")?.replace(Regex("<[^>]+>"), "")?.replace(Regex("\\s+"), " ")?.trim()?.take(40)
         Hallazgo(url, "Wikimedia", p.texto("title")?.removePrefix("File:")?.substringBeforeLast('.')?.replace('_', ' ') ?: "", credito = listOfNotNull(autor?.ifEmpty { null }, m.en("LicenseShortName").texto("value")).joinToString(", "))
     }
+
+    /** Solo las escogidas, sin pasar por el buscador. */
+    fun elegidas(c: Consola, arte: Arte): List<Hallazgo> = (if (arte == Arte.LOGO) logos else fotos)[c.id]?.let { archivos(it, 960) }.orEmpty()
 
     fun consola(c: Consola, arte: Arte): List<Hallazgo> {
         val ancho = if (arte == Arte.FONDO) 1600 else 960

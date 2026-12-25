@@ -7,19 +7,23 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Buscar
 import com.bisel.nucleo.Consolas
 import com.bisel.nucleo.Cursor
 import com.bisel.nucleo.Datos
+import com.bisel.nucleo.DesdeMovil
 import com.bisel.nucleo.Desplazamiento
 import com.bisel.nucleo.Destino
 import com.bisel.nucleo.Direccion
 import com.bisel.nucleo.Emulador
 import com.bisel.nucleo.Emuladores
 import com.bisel.nucleo.Escaner
+import com.bisel.nucleo.Hallazgo
 import com.bisel.nucleo.Instalado
 import com.bisel.nucleo.Juego
 import com.bisel.nucleo.Origen
+import com.bisel.nucleo.Rgb
 import com.bisel.nucleo.Zona
 import com.bisel.samba.Samba
 import java.io.File
@@ -38,12 +42,17 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 enum class Pestana(val nombre: String) { JUEGOS("Juegos"), PC("PC y PS5"), APPS("Apps"), BUSCAR("Buscar"), AJUSTES("Ajustes") }
 
+/** Elegir un archivo o una carpeta con el explorador de Bisel. */
+class Exploracion(val titulo: String, val explicacion: String, /** Vacío: se elige una carpeta. */ val extensiones: Set<String>, val alElegir: (File) -> Unit)
+
 sealed interface Vista {
     data object Inicio : Vista
     data class Carpeta(val categoria: String) : Vista
     data class Ficha(val juego: String) : Vista
     data class Logros(val juego: String) : Vista
-    data class Corregir(val juego: String) : Vista
+
+    /** Elegir las imágenes de un juego o de una consola. */
+    data class Imagenes(val id: String, val deConsola: Boolean, val arte: Arte) : Vista
     data object Pc : Vista
     data object Apps : Vista
     data object Buscar : Vista
@@ -125,17 +134,55 @@ class Estado(
 
     private val pila = ArrayDeque<Triple<Vista, Cursor, Int>>()
 
+    /** Dónde estaba el cursor en las últimas vistas: mientras una se va, tiene que seguir viéndose igual. */
+    private val ultimos = LinkedHashMap<Vista, Cursor>()
+
+    /** Hacia dónde va el último cambio de vista: 1 adelante, -1 atrás. */
+    var sentido = 1
+        private set
+    /** El cambio es entre vistas del mismo nivel, como dos pestañas. */
+    var lateral = false
+        private set
+
+    private fun cambiarVista(v: Vista, c: Cursor, direccion: Int, deLado: Boolean = false) {
+        ultimos.remove(vista)
+        ultimos[vista] = cursor
+        while (ultimos.size > 12) ultimos.remove(ultimos.keys.first())
+        sentido = direccion
+        lateral = deLado
+        vista = v
+        cursor = c
+        if (v != Vista.Escribir) cerrarMovil()
+    }
+
+    private fun cursorDe(v: Vista): Cursor = if (v == vista) cursor else ultimos[v] ?: Cursor()
+
     val doble: Boolean get() = segunda != null && ajustes.dosPantallas
 
     // Biblioteca
 
     /** Todo: lo que hay en la consola y, si se quiere, lo de RomM que no está. */
     val juegos by derivedStateOf {
-        val base = if (ajustes.rommSinDescargar) locales + biblioteca.remotos(locales) else locales
+        val base = (if (ajustes.rommSinDescargar) locales + biblioteca.remotos(locales) else locales) + deAndroid
         base.map { j -> ajustes.titulos[j.id]?.let { j.copy(titulo = it) } ?: j }
     }
 
     val cuantosLocales: Int get() = locales.size
+
+    /** Los emuladores y las apps de PC también se declaran como juegos: aquí no cuentan. */
+    private val noSonJuegos by derivedStateOf {
+        apps.filter { a -> catalogo.any { e -> e.paquetes.any { Emuladores.coincide(it, a.paquete) } } || Sistema.paquetesPc.any { Emuladores.coincide(it, a.paquete) } || a.paquete in otrasApps }.mapTo(HashSet()) { it.paquete }
+    }
+
+    fun esJuego(a: AppInstalada): Boolean = ajustes.juegosAndroid[a.paquete] ?: (a.juego && a.paquete !in noSonJuegos)
+
+    /** Los juegos instalados en Android, como los de una consola más. */
+    private val deAndroid by derivedStateOf { apps.filter(::esJuego).map { Juego("${Consolas.ANDROID}:${it.paquete}", it.nombre, Consolas.ANDROID, it.paquete) } }
+
+    /** Lo demás: la sección Apps. */
+    val soloApps by derivedStateOf { apps.filter { !esJuego(it) && it.paquete !in ajustes.appsOcultas } }
+
+    fun app(paquete: String): AppInstalada? = apps.firstOrNull { it.paquete == paquete }
 
     val porId by derivedStateOf { juegos.associateBy { it.id } }
 
@@ -188,7 +235,7 @@ class Estado(
             Vista.Pc -> Pestana.PC
             Vista.Apps -> Pestana.APPS
             Vista.Buscar -> Pestana.BUSCAR
-            is Vista.Lista, Vista.Escribir -> if (pila.firstOrNull()?.first.let { it == null || it is Vista.Lista }) Pestana.AJUSTES else Pestana.JUEGOS
+            is Vista.Lista, Vista.Escribir, is Vista.Imagenes -> when (pila.firstOrNull()?.first) { null, is Vista.Lista -> Pestana.AJUSTES; Vista.Apps -> Pestana.APPS; Vista.Pc -> Pestana.PC; else -> Pestana.JUEGOS }
             else -> Pestana.JUEGOS
         }
 
@@ -208,9 +255,27 @@ class Estado(
     fun escribir(titulo: String, explicacion: String, valor: String = "", secreto: Boolean = false, alTerminar: (String) -> Unit) {
         escritura = Escritura(titulo, explicacion, secreto, vista, alTerminar)
         texto = valor
+        teclado = 0
         ir(Vista.Escribir)
         cursor = Cursor(0, Teclado.INICIO)
+        abrirMovil(titulo, explicacion)
     }
+
+    /** Página para escribir desde el móvil. Existe solo mientras se ve el teclado. */
+    var movil by mutableStateOf<DesdeMovil?>(null)
+        private set
+
+    private fun abrirMovil(titulo: String, explicacion: String) {
+        if (!ajustes.escribirMovil) return
+        ambito.launch {
+            val nuevo = withContext(Dispatchers.IO) {
+                runCatching { DesdeMovil(titulo, explicacion) { t -> ambito.launch(Dispatchers.Main) { if (vista == Vista.Escribir && escritura?.titulo == titulo) { texto = t; terminarEscritura() } } } }.getOrNull()
+            }
+            if (vista == Vista.Escribir && escritura?.titulo == titulo && nuevo?.direccion != null) { cerrarMovil(); movil = nuevo } else nuevo?.cerrar()
+        }
+    }
+
+    private fun cerrarMovil() { movil?.let { m -> movil = null; ambito.launch(Dispatchers.IO) { m.cerrar() } } }
 
     fun teclear(t: String) { if (texto.length < 400) texto += t.filter { !it.isISOControl() } }
     fun borrar() { texto = texto.dropLast(1) }
@@ -232,10 +297,9 @@ class Estado(
 
     fun terminarEscritura() {
         if (vista == Vista.Buscar) { if (encontrados.isNotEmpty()) cursor = Cursor(0, 0); return }
-        val e = escritura ?: return
+        val e = escritura?.takeIf { vista == Vista.Escribir } ?: return
         val valor = texto.trim()
         volver()
-        escritura = null
         texto = ""
         e.alTerminar(valor)
     }
@@ -248,20 +312,25 @@ class Estado(
         else -> emptyList()
     }
 
-    val juegoFicha: Juego?
-        get() = when (val v = vista) {
-            is Vista.Ficha -> porId[v.juego]
-            is Vista.Logros -> porId[v.juego]
-            is Vista.Corregir -> porId[v.juego]
-            is Vista.Lista -> porId[v.dato]
-            else -> null
-        }
+    fun juegoDe(v: Vista): Juego? = when (v) {
+        is Vista.Ficha -> porId[v.juego]
+        is Vista.Logros -> porId[v.juego]
+        is Vista.Imagenes -> if (v.deConsola) null else porId[v.id]
+        is Vista.Lista -> porId[v.dato]
+        else -> null
+    }
 
-    /** Opciones de carátula de la vista Corregir. */
-    var opciones by mutableStateOf<List<Datos>?>(null)
+    val juegoFicha: Juego? get() = juegoDe(vista)
+
+    /** Imágenes que han ofrecido los sitios para la vista Imágenes, y si alguno falta por responder. */
+    var hallazgos by mutableStateOf<List<Hallazgo>>(emptyList())
+        private set
+    var buscandoImagenes by mutableStateOf(false)
         private set
 
-    val renglones by derivedStateOf { Paginas.renglones(this, vista) }
+    private val propios by derivedStateOf { Paginas.renglones(this, vista) }
+
+    fun renglones(v: Vista = vista): List<Renglon> = if (v == vista) propios else Paginas.renglones(this, v)
 
     fun zonas(v: Vista = vista): List<Zona> = when (v) {
         Vista.Inicio -> when {
@@ -271,7 +340,7 @@ class Estado(
             else -> listOf(rejillaConsolas())
         }
         is Vista.Carpeta -> listOf(rejillaJuegos(listaJuegos(v).size, v.categoria))
-        is Vista.Ficha -> juegoFicha?.let { j ->
+        is Vista.Ficha -> juegoDe(v)?.let { j ->
             val e = if (j.remoto != null) 0 else emuladores(j).size
             listOf(
                 Zona(Z_ACCIONES, 2, 2), Zona(Z_EMULADORES, e, 1, e.coerceIn(1, if (doble) 3 else 4)),
@@ -279,13 +348,16 @@ class Estado(
             )
         } ?: emptyList()
         is Vista.Logros -> listOf(Zona(Z_LOGROS, biblioteca.progreso[v.juego]?.logros?.size ?: 0, 1, 6))
-        is Vista.Corregir -> listOf(Zona(Z_OPCIONES, opciones?.size ?: 0, if (doble) 4 else 5, 2, Desplazamiento.VERTICAL), Zona(Z_PIE, 2, 2))
+        is Vista.Imagenes -> {
+            val (c, f) = when (v.arte) { Arte.PORTADA -> (if (doble) 4 else 5) to 2; Arte.FONDO -> 3 to (if (doble) 4 else 3); Arte.LOGO -> 4 to 4; Arte.ICONO -> 6 to 4 }
+            listOf(Zona(Z_ARTES, Arte.entries.size, Arte.entries.size), Zona(Z_OPCIONES, hallazgos.size, c, f), Zona(Z_PIE, 3, 3))
+        }
         Vista.Pc -> listOf(fila(Z_PC, juegosPc.size), rejillaApps(appsPc.size, 2))
-        Vista.Apps -> listOf(rejillaApps(apps.size, 4))
+        Vista.Apps -> listOf(rejillaApps(soloApps.size, 4))
         Vista.Buscar -> listOf(fila(Z_ENCONTRADOS, encontrados.size), Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
         Vista.Escribir -> listOf(Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
-        is Vista.Lista -> listOf(Zona(Z_RENGLONES, renglones.size, 1, 8))
-        is Vista.Asistente -> listOf(Zona(Z_RENGLONES, renglones.size, 1, 7))
+        is Vista.Lista -> listOf(Zona(Z_RENGLONES, renglones(v).size, 1, if (ajustes.letra > 115) 7 else 8))
+        is Vista.Asistente -> listOf(Zona(Z_RENGLONES, renglones(v).size, 1, 7))
     }
 
     private fun fila(nombre: String, total: Int) = Zona(nombre, total, total.coerceAtLeast(1), 1, Desplazamiento.HORIZONTAL)
@@ -322,13 +394,13 @@ class Estado(
 
     fun seleccion(zona: String, v: Vista = vista): Int {
         val z = zonas(v)
-        val c = (if (v == vista) cursor else Cursor()).ajustar(z)
+        val c = cursorDe(v).ajustar(z)
         return if (z.getOrNull(c.zona)?.nombre == zona) c.indice else -1
     }
 
     private fun zonaActual(v: Vista = vista): Pair<String, Int>? {
         val z = zonas(v)
-        val c = (if (v == vista) cursor else Cursor()).ajustar(z)
+        val c = cursorDe(v).ajustar(z)
         return z.getOrNull(c.zona)?.takeIf { it.total > 0 }?.let { it.nombre to c.indice }
     }
 
@@ -336,7 +408,7 @@ class Estado(
     fun categoriaDestacada(v: Vista = vista): Categoria? = zonaActual(v)?.takeIf { it.first == Z_CONSOLAS }?.let { carpetas.getOrNull(it.second) }
 
     fun juegoDestacado(v: Vista = vista): Juego? {
-        if (v == vista && vista !is Vista.Lista) juegoFicha?.let { return it }
+        if (v !is Vista.Lista) juegoDe(v)?.let { return it }
         val (zona, i) = zonaActual(v) ?: return null
         return when (zona) {
             Z_RECIENTES -> filaReciente.getOrNull(i)
@@ -371,7 +443,7 @@ class Estado(
         val z = zonas()
         val antes = cursor.ajustar(z)
         if (z.getOrNull(antes.zona)?.nombre == Z_RENGLONES && (d == Direccion.IZQUIERDA || d == Direccion.DERECHA)) {
-            renglones.getOrNull(antes.indice)?.cambiar?.let { it(if (d == Direccion.DERECHA) 1 else -1); alMoverse?.invoke(false) }
+            renglones().getOrNull(antes.indice)?.cambiar?.let { it(if (d == Direccion.DERECHA) 1 else -1); alMoverse?.invoke(false) }
             return
         }
         cursor = antes.mover(d, z)
@@ -380,7 +452,47 @@ class Estado(
     }
 
     private fun alSeleccionar() {
-        zonaActual()?.let { (zona, i) -> if (zona == Z_FICHAS) ficha = i }
+        zonaActual()?.let { (zona, i) ->
+            if (zona == Z_FICHAS) ficha = i
+            // Las clases de imagen cambian solas al pasar por encima, como las consolas de Vitrina.
+            (vista as? Vista.Imagenes)?.let { v -> if (zona == Z_ARTES && Arte.entries[i] != v.arte) verImagenes(v.copy(arte = Arte.entries[i])) }
+        }
+    }
+
+    /** Stick derecho arriba y abajo: una pantalla entera cada vez. */
+    fun saltar(paso: Int) {
+        val z = zonas()
+        val antes = cursor.ajustar(z)
+        val aqui = z.getOrNull(antes.zona) ?: return
+        val n = (antes.indice + paso * aqui.porPagina).coerceIn(0, aqui.total - 1)
+        if (n == antes.indice) return
+        cursor = antes.copy(indice = n)
+        alMoverse?.invoke(false)
+        alSeleccionar()
+    }
+
+    /** Letra a la que se acaba de saltar: se ve en grande un momento. */
+    var letra by mutableStateOf<String?>(null)
+        private set
+    private var quitarLetra: Job? = null
+
+    /** Stick derecho a los lados: al primer juego de la letra siguiente o de la anterior. */
+    fun saltarLetra(paso: Int) {
+        val (zona, i) = zonaActual() ?: return
+        if (zona != Z_JUEGOS || ajustes.ordenJuegos != OrdenJuegos.TITULO) return saltar(paso)
+        val lista = listaJuegos()
+        fun inicial(j: Juego) = Escaner.claveOrden(j.titulo).firstOrNull()?.uppercaseChar()?.let { if (it.isLetter()) it.toString() else "#" } ?: "#"
+        val actual = inicial(lista[i])
+        val n = if (paso > 0) (i + 1..lista.lastIndex).firstOrNull { inicial(lista[it]) != actual } ?: return else {
+            val fin = (i - 1 downTo 0).firstOrNull { inicial(lista[it]) != inicial(lista[i]) || it == 0 } ?: return
+            val suya = inicial(lista[fin])
+            (fin downTo 0).takeWhile { inicial(lista[it]) == suya }.last()
+        }
+        cursor = cursor.ajustar(zonas()).copy(indice = n)
+        alMoverse?.invoke(false)
+        letra = inicial(lista[n])
+        quitarLetra?.cancel()
+        quitarLetra = ambito.launch { delay(700); letra = null }
     }
 
     fun tocar(zona: String, indice: Int) {
@@ -399,7 +511,7 @@ class Estado(
         val actual = zonaActual()
         if (actual == null) {
             // Sin juegos todavía: el botón resuelve lo que falta.
-            if (pestana == Pestana.JUEGOS) { if (!acceso) pedirAcceso?.invoke() else if (!buscando && todas.isEmpty()) pedirCarpeta?.invoke() }
+            if (pestana == Pestana.JUEGOS) { if (!acceso) pedirAcceso?.invoke() else if (!buscando && todas.isEmpty()) elegirCarpetaDeRoms() }
             return
         }
         val (zona, i) = actual
@@ -412,22 +524,26 @@ class Estado(
             Z_CONSOLAS -> carpetas.getOrNull(i)?.let { ir(Vista.Carpeta(it.id)) }
             Z_FICHAS -> mover(Direccion.ABAJO)
             Z_TECLAS -> pulsar(i)
-            Z_APPS -> (if (vista == Vista.Pc) appsPc else apps).getOrNull(i)?.let { a -> sistema.abrir(a, pantallaDe(Destino.AUTOMATICO)).onFailure { avisar("No se ha podido abrir ${a.nombre}") } }
+            Z_APPS -> (if (vista == Vista.Pc) appsPc else soloApps).getOrNull(i)?.let(::abrirApp)
             Z_ACCIONES -> if (i == 0) jugar() else favorito()
             Z_EMULADORES -> juegoFicha?.let { j -> emuladores(j).getOrNull(i)?.let { elegirEmulador(j, it) } }
             Z_PANTALLA -> juegoFicha?.let { j -> cambiar { copy(destinoJuego = destinoJuego + (j.id to Destino.entries[i])) } }
             Z_MAS -> juegoFicha?.let { j -> masAcciones(j).getOrNull(i)?.second?.invoke() }
-            Z_OPCIONES -> juegoFicha?.let { j -> opciones?.getOrNull(i)?.let { d -> ponerCaratula(j, d) } }
-            Z_PIE -> juegoFicha?.let { j -> if (i == 0) escribir("Buscar carátula", "Escribe el título como aparece en la caja.", consultaCorregir) { corregir(j, it) } else volver() }
-            Z_RENGLONES -> renglones.getOrNull(i)?.let { r -> r.abrir?.invoke() ?: r.cambiar?.invoke(1) }
+            Z_ARTES -> if (hallazgos.isNotEmpty()) mover(Direccion.ABAJO)
+            Z_OPCIONES -> hallazgos.getOrNull(i)?.let(::ponerImagen)
+            Z_PIE -> (vista as? Vista.Imagenes)?.let { v -> pieImagenes(v, i) }
+            Z_RENGLONES -> renglones().getOrNull(i)?.let { r -> r.abrir?.invoke() ?: r.cambiar?.invoke(1) }
         }
     }
 
     private fun verFicha(j: Juego) {
         ir(Vista.Ficha(j.id))
+        if (j.consola == Consolas.ANDROID) return
         biblioteca.pedirLogros(j)
         mirarSiHayOtra(j)
     }
+
+    fun abrirApp(a: AppInstalada) { sistema.abrir(a, pantallaDe(Destino.AUTOMATICO)).onFailure { avisar("No se ha podido abrir ${a.nombre}") } }
 
     /** Los botones de la última fila de la ficha. */
     fun masAcciones(j: Juego): List<Pair<String, () -> Unit>> = buildList {
@@ -435,7 +551,7 @@ class Estado(
             val p = biblioteca.progreso[j.id]
             add((if (p == null) "Logros" else "Logros ${p.conseguidos} de ${p.logros.size}") to { ir(Vista.Logros(j.id)); biblioteca.pedirLogros(j, true, ::avisar) })
         }
-        if (j.remoto == null && biblioteca.cuentas.romm != null) add((if (hayOtraPartida(j)) "Partida: elige" else "Partida") to { ir(Vista.Lista("partida", j.id)); mirarPartida(j) })
+        if (j.remoto == null && j.consola != Consolas.ANDROID && biblioteca.cuentas.romm != null) add((if (hayOtraPartida(j)) "Partida: elige" else "Partida") to { ir(Vista.Lista("partida", j.id)); mirarPartida(j) })
         if (seguir(j)) add("Empezar de nuevo" to { jugar(deNuevo = true) })
         j.remoto?.let { r -> descargas.de(r)?.takeIf { it.fallo != null }?.let { d -> add("Quitar descarga" to { descargas.quitar(d, ajustes.raices) }) } }
         add("Más opciones" to { ir(Vista.Lista("juego", j.id)) })
@@ -452,36 +568,40 @@ class Estado(
 
     fun volver() {
         if (sesion != null) { sesion = null; return }
-        (vista as? Vista.Asistente)?.let { v -> if (v.paso > 0 && pila.isEmpty()) { raiz(Vista.Asistente(v.paso - 1)); return } else if (pila.isEmpty()) return }
+        (vista as? Vista.Asistente)?.let { v -> if (v.paso > 0 && pila.isEmpty()) { raiz(Vista.Asistente(v.paso - 1), -1); return } else if (pila.isEmpty()) return }
         val anterior = pila.removeLastOrNull()
-        if (vista == Vista.Escribir) escritura = null
-        if (anterior != null) { vista = anterior.first; cursor = anterior.second; ficha = anterior.third } else if (vista != Vista.Inicio) raiz(Vista.Inicio)
-        (vista as? Vista.Lista)?.takeIf { it.id == "red" && it.dato != red.first }?.let { leerRed(it.dato) }
+        if (anterior != null) { ficha = anterior.third; cambiarVista(anterior.first, anterior.second, -1) } else if (vista != Vista.Inicio) raiz(Vista.Inicio, -1)
+        (vista as? Vista.Lista)?.let { v -> if (v.id == "red" && v.dato != red.first) leerRed(v.dato) else if (v.id == "explorar" && v.dato != carpetaVista.first) leerCarpeta(v.dato) }
     }
 
-    fun irAInicio() { sesion = null; if (vista !is Vista.Asistente && !(pila.firstOrNull()?.first is Vista.Asistente)) raiz(Vista.Inicio) }
+    fun irAInicio() { sesion = null; if (vista !is Vista.Asistente && !(pila.firstOrNull()?.first is Vista.Asistente)) raiz(Vista.Inicio, -1) }
 
     fun abrir(p: Pestana) {
         if (vista is Vista.Asistente || pila.firstOrNull()?.first is Vista.Asistente) return
-        raiz(when (p) { Pestana.JUEGOS -> Vista.Inicio; Pestana.PC -> Vista.Pc; Pestana.APPS -> Vista.Apps; Pestana.BUSCAR -> Vista.Buscar; Pestana.AJUSTES -> Vista.Lista("ajustes") })
+        val direccion = if (pestanas.indexOf(p) >= pestanas.indexOf(pestana)) 1 else -1
+        raiz(when (p) { Pestana.JUEGOS -> Vista.Inicio; Pestana.PC -> Vista.Pc; Pestana.APPS -> Vista.Apps; Pestana.BUSCAR -> Vista.Buscar; Pestana.AJUSTES -> Vista.Lista("ajustes") }, direccion)
         if (p == Pestana.BUSCAR) { texto = ""; cursor = Cursor(1, Teclado.INICIO) }
     }
 
     fun pestana(paso: Int) = pestanas.let { p -> abrir(p[(p.indexOf(pestana).coerceAtLeast(0) + paso).mod(p.size)]) }
 
-    fun raiz(v: Vista) { pila.clear(); vista = v; cursor = Cursor(); ficha = 0 }
+    fun raiz(v: Vista, direccion: Int = 1) { pila.clear(); ficha = 0; cambiarVista(v, Cursor(), direccion, true) }
 
-    fun ir(v: Vista) { pila.addLast(Triple(vista, cursor, ficha)); vista = v; cursor = Cursor() }
+    fun ir(v: Vista) { pila.addLast(Triple(vista, cursor, ficha)); cambiarVista(v, Cursor(), 1) }
 
     /** Botón X: va directo a elegir con qué jugar. */
     fun jugarCon() {
         if (vista == Vista.Escribir || vista == Vista.Buscar && seleccion(Z_TECLAS) >= 0) return borrar()
         if (vista !is Vista.Ficha) juegoDestacado()?.let { verFicha(it) }
-        if (vista is Vista.Ficha) cursor = Cursor(1, juegoFicha?.let { j -> emuladores(j).indexOf(emulador(j)) }?.coerceAtLeast(0) ?: 0)
+        if (vista is Vista.Ficha && juegoFicha?.let { emuladores(it).isNotEmpty() } == true) cursor = Cursor(1, juegoFicha?.let { j -> emuladores(j).indexOf(emulador(j)) }?.coerceAtLeast(0) ?: 0)
     }
 
     fun favorito() {
         if (vista == Vista.Escribir || vista == Vista.Buscar && seleccion(Z_TECLAS) >= 0) return teclear(" ")
+        // Sobre una consola o una app, Y abre sus opciones: no hay un juego a la vista que marcar.
+        val (zona, i) = zonaActual() ?: ("" to 0)
+        if (zona == Z_CONSOLAS || zona == Z_FICHAS) return carpetas.getOrNull(i)?.let { ir(Vista.Lista("consola", it.id)) } ?: Unit
+        if (zona == Z_APPS) return (if (vista == Vista.Pc) appsPc else soloApps).getOrNull(i)?.let { ir(Vista.Lista("laapp", it.paquete)) } ?: Unit
         val j = juegoDestacado() ?: juegoFicha ?: return
         val quitar = j.id in ajustes.favoritos
         cambiar { copy(favoritos = if (quitar) favoritos - j.id else favoritos + j.id) }
@@ -489,8 +609,17 @@ class Estado(
         compartirPronto()
     }
 
+    /** Select: cambia las pantallas de sitio. Con una sola, abre las opciones de lo que está seleccionado. */
     fun intercambiar() {
-        if (doble) cambiar { copy(intercambiar = !intercambiar) }
+        if (doble) return cambiar { copy(intercambiar = !intercambiar) }
+        opcionesDe()
+    }
+
+    private fun opcionesDe() {
+        val zona = zonaActual()?.first ?: return
+        if (zona == Z_CONSOLAS || zona == Z_FICHAS || zona == Z_APPS) return favorito()
+        if (vista is Vista.Lista || vista is Vista.Imagenes || vista == Vista.Escribir || vista is Vista.Asistente) return
+        juegoDestacado()?.let { ir(Vista.Lista("juego", it.id)) }
     }
 
     /** L2 y R2: menos o más columnas en la rejilla que se está viendo. Dentro de una consola, solo en ella. */
@@ -527,12 +656,14 @@ class Estado(
             if (d != null && d.fallo == null) descargas.cancelar(d.id) else descargar(juego)
             return
         }
+        val suApp = if (juego.consola == Consolas.ANDROID) app(juego.ruta) ?: return avisar("${juego.titulo} ya no está instalado") else null
         val i = emulador(juego)
-        if (i == null) {
+        if (i == null && suApp == null) {
             val consola = Consolas.porId(juego.consola)?.nombre ?: juego.consola
             avisar("No hay ningún emulador de $consola instalado")
             return
         }
+        val paquete = i?.paquete ?: juego.ruta
         if (lanzando) return
         lanzando = true
         val pantalla = pantallaDe(destino(juego))
@@ -546,23 +677,23 @@ class Estado(
                 val a = ajustes
                 // La foto de las partidas se hace antes de abrir el juego. Si falla, se juega igual.
                 val guardada = withContext(Dispatchers.IO) {
-                    val regla = i.emulador.partidas
-                    val sitios = if (regla == null || i.emulador.tarjetaComun) null else runCatching { sincronia.sitios(i, juego, a) }.getOrNull()
+                    val regla = i?.emulador?.partidas
+                    val sitios = if (i == null || regla == null || i.emulador.tarjetaComun) null else runCatching { sincronia.sitios(i, juego, a) }.getOrNull()
                     val fotos = sitios?.let { s -> runCatching { sincronia.fotos(s.raices) }.getOrNull() }
                     val anterior = perfil?.takeIf { Consola.disponible }?.let { Consola.leer().also { _ -> Consola.aplicar(it) } }
                     SesionGuardada(
-                        juego.id, pantalla, System.currentTimeMillis(), i.paquete, sistema.encendidos(), SystemClock.uptimeMillis(),
+                        juego.id, pantalla, System.currentTimeMillis(), paquete, sistema.encendidos(), SystemClock.uptimeMillis(),
                         fotos, sitios?.ausentes ?: emptyList(), anterior, seguir
                     ).also(sincronia::recordar)
                 }
-                sistema.lanzar(i, juego, pantalla, seguir).onSuccess {
+                (if (i != null) sistema.lanzar(i, juego, pantalla, seguir) else sistema.abrir(suApp!!, pantalla)).onSuccess {
                     sesion = Sesion(juego, pantalla, guardada.inicio)
-                    abiertos = abiertos + (i.paquete to juego.id)
+                    if (i != null) abiertos = abiertos + (paquete to juego.id)
                     cambiar { copy(historial = historial + (juego.id to (historial[juego.id] ?: Registro(0, 0)).copy(ultima = guardada.inicio))) }
                 }.onFailure {
                     sincronia.olvidar(guardada)
                     guardada.anterior?.let(Consola::aplicar)
-                    avisar("${nombre(i)} no ha aceptado el juego: ${it.message ?: "error desconocido"}")
+                    avisar(if (i != null) "${nombre(i)} no ha aceptado el juego: ${it.message ?: "error desconocido"}" else "No se ha podido abrir ${juego.titulo}")
                 }
             } finally {
                 tarda.cancel()
@@ -573,7 +704,7 @@ class Estado(
 
     private fun descargar(j: Juego) {
         val r = j.remoto ?: return
-        if (ajustes.raices.isEmpty()) { avisar("Elige antes la carpeta donde guardas las ROMs"); pedirCarpeta?.invoke(); return }
+        if (ajustes.raices.isEmpty()) { avisar("Elige antes la carpeta donde guardas las ROMs"); elegirCarpetaDeRoms(); return }
         descargas.pedir(r, ajustes.raices, ::avisar)
         bajados[j.id] = r.id
         avisar("Descargando ${j.titulo}")
@@ -681,7 +812,7 @@ class Estado(
             s.anterior?.let { withContext(Dispatchers.IO) { Consola.aplicar(it) } }
             // Android puede haber cerrado Bisel mientras se jugaba: hay que esperar a que vuelva a tener sus listas.
             esperar { apps.isNotEmpty() }
-            esperar { locales.any { it.id == s.juego } || !buscando }
+            if (!s.juego.startsWith(Consolas.ANDROID + ":")) esperar { locales.any { it.id == s.juego } || !buscando }
             val j = locales.firstOrNull { it.id == s.juego }
             val i = j?.let { emuladores(it).firstOrNull { e -> e.paquete == s.paquete } }
             if (j != null && i != null) {
@@ -816,42 +947,158 @@ class Estado(
         }.onFailure { if (decirlo) avisar(explicar(it)) }
     }
 
-    // Carátulas
+    // Imágenes
 
-    var consultaCorregir by mutableStateOf("")
+    var consulta by mutableStateOf("")
         private set
 
-    fun abrirCorregir(j: Juego) {
-        ir(Vista.Corregir(j.id))
-        corregir(j, j.titulo)
-    }
+    fun abrirImagenes(j: Juego) { consulta = j.titulo; verImagenes(Vista.Imagenes(j.id, false, Arte.PORTADA), true) }
 
-    private var pidiendoOpciones: Job? = null
+    fun abrirImagenes(consola: String) { consulta = ""; verImagenes(Vista.Imagenes(consola, true, Arte.PORTADA), true) }
 
-    private fun corregir(j: Juego, texto: String) {
-        consultaCorregir = texto
-        opciones = null
-        pidiendoOpciones?.cancel()
-        pidiendoOpciones = ambito.launch {
-            val (lista, fallos) = biblioteca.opciones(j, texto, ajustes)
-            opciones = lista
-            fallos.firstOrNull()?.let(::avisar)
+    private var pidiendoImagenes: Job? = null
+
+    /** Pregunta a todos los sitios. Cada uno añade lo suyo cuando responde, sin mover lo que ya se ve. */
+    private fun verImagenes(v: Vista.Imagenes, nueva: Boolean = false) {
+        if (nueva) ir(v) else { val c = cursor; vista = v; cursor = c }
+        hallazgos = emptyList()
+        buscandoImagenes = true
+        pidiendoImagenes?.cancel()
+        pidiendoImagenes = ambito.launch {
+            // Al pasar deprisa por las clases no hace falta preguntar por todas.
+            delay(if (nueva) 0 else 250)
+            val sumar: (List<Hallazgo>) -> Unit = { l -> hallazgos = (hallazgos + l).distinctBy { it.url } }
+            try {
+                val fallos = if (v.deConsola) biblioteca.imagenesConsola(v.id, v.arte, ajustes, sumar) else juegoDe(v)?.let { biblioteca.imagenes(it, v.arte, consulta, ajustes, sumar) } ?: emptyList()
+                fallos.firstOrNull()?.let(::avisar)
+            } finally {
+                if (vista == v) buscandoImagenes = false
+            }
         }
     }
 
-    private fun ponerCaratula(j: Juego, d: Datos) {
+    private fun ponerImagen(h: Hallazgo) {
+        val v = vista as? Vista.Imagenes ?: return
+        cambiarImagen(v, "${v.arte.nombre}: cambio hecho") { j -> if (j == null) biblioteca.elegirConsola(v.id, v.arte, h) else biblioteca.elegir(j, v.arte, h) }
+    }
+
+    private fun cambiarImagen(v: Vista.Imagenes, hecho: String, tarea: suspend (Juego?) -> Unit) {
+        val j = juegoDe(v)
+        if (!v.deConsola && j == null) return
         ambito.launch {
-            avisar("Guardando la carátula")
-            biblioteca.elegir(j, d)
-            avisar("Carátula cambiada")
+            avisar("Guardando")
+            runCatching { tarea(j) }.onSuccess { avisar(hecho) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; avisar(explicar(it)) }
         }
-        volver()
     }
 
-    fun completarCaratulas(aMano: Boolean = false) {
-        if (!acceso) return
-        biblioteca.completar(locales, { ajustes }, ::avisar) { if (aMano) avisar("Búsqueda de carátulas terminada") }
+    /** Los tres botones de abajo del selector de imágenes. */
+    private fun pieImagenes(v: Vista.Imagenes, i: Int) = when (i) {
+        0 -> if (v.deConsola) verImagenes(v) else escribir("Buscar imágenes", "Escribe el título como aparece en la caja.", consulta) { t -> consulta = t.ifEmpty { juegoDe(v)?.titulo ?: "" }; verImagenes(v) }
+        1 -> explorar(Exploracion("Una imagen tuya", "Bisel guarda una copia en su carpeta.", IMAGENES) { f -> cambiarImagen(v, "Puesta") { j -> if (j == null) biblioteca.propiaConsola(v.id, v.arte, f) else biblioteca.propia(j, v.arte, f) } })
+        else -> cambiarImagen(v, "Vuelve la automática") { j -> if (j == null) biblioteca.quitarConsola(v.id, v.arte) else biblioteca.quitar(j, v.arte) }
     }
+
+    fun completarImagenes(aMano: Boolean = false) {
+        if (!acceso) return
+        biblioteca.completar(locales + deAndroid, { ajustes }, aMano, ::avisar) { if (aMano) avisar("Búsqueda de imágenes terminada") }
+    }
+
+    /** Pone de fondo de pantalla la imagen ancha de un juego. */
+    fun usarDeFondo(j: Juego) {
+        ambito.launch {
+            val f = withContext(Dispatchers.IO) { Caratulas.candidatas(j, Arte.FONDO, datos(j)).firstOrNull() } ?: return@launch avisar("Este juego no tiene imagen de fondo")
+            cambiar { copy(fondo = Fondo.IMAGEN, fondoArriba = f.toString(), fondoAbajo = "") }
+            avisar("Fondo de pantalla cambiado")
+        }
+    }
+
+    // Explorador
+
+    var exploracion by mutableStateOf<Exploracion?>(null)
+        private set
+
+    /** Lo que hay en la carpeta que se está viendo. Nulo mientras se lee. */
+    var carpetaVista by mutableStateOf<Pair<String, List<File>?>>("" to null)
+        private set
+
+    /** El explorador de Bisel sustituye al de Android, que no se maneja bien con el mando. */
+    fun explorar(x: Exploracion, desde: String = "") {
+        if (!acceso) { avisar("Falta el permiso de archivos"); pedirAcceso?.invoke(); return }
+        exploracion = x
+        entrar(desde)
+    }
+
+    fun entrar(ruta: String) {
+        ir(Vista.Lista("explorar", ruta))
+        leerCarpeta(ruta)
+    }
+
+    private fun leerCarpeta(ruta: String) {
+        if (ruta.isEmpty()) return
+        carpetaVista = ruta to null
+        val x = exploracion?.extensiones ?: emptySet()
+        ambito.launch {
+            val l = withContext(Dispatchers.IO) {
+                File(ruta).listFiles().orEmpty().filter { !it.name.startsWith(".") && (it.isDirectory || it.extension.lowercase() in x) }.sortedWith(compareBy({ !it.isDirectory }, { Escaner.claveOrden(it.name) }))
+            }
+            if (carpetaVista.first == ruta) carpetaVista = ruta to l
+        }
+    }
+
+    /** Cierra el explorador, esté en la carpeta que esté, y entrega lo elegido. */
+    fun elegido(f: File) {
+        val x = exploracion ?: return
+        while ((vista as? Vista.Lista)?.id == "explorar") volver()
+        x.alElegir(f)
+    }
+
+    fun elegirCarpetaDeRoms() = explorar(Exploracion("Carpeta de juegos", "Entra en la que contiene tus consolas y pulsa Usar esta carpeta.", emptySet()) { anadirCarpeta(it.absolutePath) })
+
+    fun elegirCarpetaDePartidas(paquete: String) = explorar(Exploracion("Carpeta de partidas", "La que usa ${app(paquete)?.nombre ?: "el emulador"} para guardar.", emptySet()) { ponerCarpetaPartidas(paquete, it.absolutePath) })
+
+    fun elegirFondo(arriba: Boolean) = explorar(Exploracion("Fondo de pantalla", "Imagen, vídeo, GIF o WebP animado.", IMAGENES + ANIMADAS) { f ->
+        cambiar { if (arriba) copy(fondo = Fondo.IMAGEN, fondoArriba = f.absolutePath) else copy(fondo = Fondo.IMAGEN, fondoAbajo = f.absolutePath) }
+    })
+
+    /** Abre un archivo de estilo, de ajustes o de Obtainium. */
+    fun elegirArchivo(tipo: String) = explorar(
+        when (tipo) {
+            "estilo" -> Exploracion("Cargar un estilo", "Los que guardas están en Bisel, estilos.", setOf("json")) { abrirArchivo(tipo, it) }
+            "ajustes" -> Exploracion("Recuperar los ajustes", "Elige el archivo ajustes.json.", setOf("json")) { abrirArchivo(tipo, it) }
+            else -> Exploracion("Lista de Obtainium", "El archivo que crea Obtainium al exportar. Suele estar en Descargas.", setOf("json", "txt")) { abrirArchivo(tipo, it) }
+        },
+        File(Biblioteca.publica, if (tipo == "estilo") "estilos" else "").takeIf { tipo != "obtainium" && it.isDirectory }?.absolutePath?.trimEnd('/') ?: ""
+    )
+
+    private fun abrirArchivo(tipo: String, f: File) {
+        ambito.launch {
+            runCatching {
+                val texto = withContext(Dispatchers.IO) { if (f.length() > 8_000_000) error("grande") else f.readText() }
+                when (tipo) {
+                    "estilo" -> (ArchivoBisel.leer(texto, ArchivoBisel.ESTILO) ?: ArchivoBisel.leer(texto, ArchivoBisel.AJUSTES)).let { x -> if (x != null) cambiar { conAspecto(x.ajustes) }; avisar(if (x != null) "Estilo cargado" else "Ese archivo no es un estilo de Bisel") }
+                    "ajustes" -> avisar(recuperarAjustes(texto))
+                    else -> com.bisel.nucleo.Actualizar.leerObtainium(texto).let { l ->
+                        cambiar { copy(importadas = l.associate { it.paquete to OrigenGuardado(it.nombre, it.origen.url, it.origen.tipo, it.origen.filtroApk, it.origen.filtroTitulo, it.origen.preliminares) }) }
+                        actualizarSistema()
+                        avisar(if (l.isEmpty()) "Ese archivo no tiene apps" else "${l.size} apps importadas")
+                    }
+                }
+            }.onFailure { avisar("No se entiende ese archivo") }
+        }
+    }
+
+    // Colores propios
+
+    /** Tono, saturación y brillo del color que se está ajustando. Aparte del color: en gris o en negro se perdería el tono. */
+    private var mezcla by mutableStateOf(Triple(0, 0, 0))
+
+    fun color(cual: String): Int = if (cual == "acento") ajustes.acentoPropio else ajustes.seleccionPropia
+
+    fun mezclaDe(cual: String): Triple<Int, Int, Int> = color(cual).let { c -> if (Rgb.deHsv(mezcla.first, mezcla.second, mezcla.third) == c) mezcla else Rgb.aHsv(c) }
+
+    fun ponerColor(cual: String, m: Triple<Int, Int, Int>) { mezcla = m; ponerColor(cual, Rgb.deHsv(m.first, m.second, m.third)) }
+
+    fun ponerColor(cual: String, rgb: Int) = cambiar { if (cual == "acento") copy(acento = Acento.PROPIO, acentoPropio = rgb) else copy(seleccion = Tinte.PROPIO, seleccionPropia = rgb) }
 
     // RomM
 
@@ -859,7 +1106,7 @@ class Estado(
         if (biblioteca.cuentas.romm == null) return
         ambito.launch {
             runCatching { biblioteca.traerRomm() }
-                .onSuccess { catalogoLeido = System.currentTimeMillis(); if (!callado) avisar("RomM: ${if (it == 1) "1 juego" else "$it juegos"}"); if (ajustes.caratulasSolas) completarCaratulas() }
+                .onSuccess { catalogoLeido = System.currentTimeMillis(); if (!callado) avisar("RomM: ${if (it == 1) "1 juego" else "$it juegos"}"); if (ajustes.caratulasSolas) completarImagenes() }
                 .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; if (!callado) avisar(explicar(it)) }
         }
     }
@@ -919,6 +1166,7 @@ class Estado(
             actualizador.preparar(catalogo, otrasApps, apps, ajustes)
             if (primeraVez) primeraVez = false else ponerAlDia()
         }
+        if (acceso && !antes) ambito.launch { biblioteca.leerConsolas() }
         if (acceso && (!antes || locales.isEmpty()) && escaneo?.isActive != true) escanear()
     }
 
@@ -943,12 +1191,11 @@ class Estado(
             } finally {
                 buscando = false
             }
-            if (ajustes.caratulasSolas && ajustes.asistenteHecho) completarCaratulas()
+            if (ajustes.caratulasSolas && ajustes.asistenteHecho) completarImagenes()
         }
     }
 
     fun anadirCarpeta(ruta: String) {
-        paquetePartidas?.let { p -> paquetePartidas = null; return ponerCarpetaPartidas(p, ruta) }
         cambiar { copy(raices = (raices + ruta).distinct()) }
         escanear()
     }
@@ -985,12 +1232,7 @@ class Estado(
         return "Ajustes recuperados. Los de antes están en Bisel/${copia.name}"
     }
 
-    /** Si no es nulo, la próxima carpeta que se elija es la de partidas de este emulador. */
-    var paquetePartidas: String? = null
-
-    var pedirCarpeta: (() -> Unit)? = null
     var pedirAcceso: (() -> Unit)? = null
-    var pedirArchivo: ((String) -> Unit)? = null
     var verVideo: (() -> Unit)? = null
     var revisarPantallas: (() -> Unit)? = null
 
@@ -999,6 +1241,7 @@ class Estado(
         ajustes = ajustes.f()
         almacen.guardar(ajustes)
         if (antes.dosPantallas != ajustes.dosPantallas) revisarPantallas?.invoke()
+        if (antes.imagenConsolas != ajustes.imagenConsolas || (!antes.logos && ajustes.logos)) biblioteca.completarConsolas(juegos, ajustes)
     }
 
     fun avisar(texto: String) {
@@ -1023,11 +1266,15 @@ class Estado(
         const val Z_PANTALLA = "pantalla"
         const val Z_MAS = "mas"
         const val Z_LOGROS = "logros"
+        const val Z_ARTES = "artes"
         const val Z_OPCIONES = "opciones"
         const val Z_PIE = "pie"
         const val Z_ENCONTRADOS = "encontrados"
         const val Z_TECLAS = "teclas"
         const val Z_RENGLONES = "renglones"
+        val IMAGENES = setOf("png", "jpg", "jpeg", "webp")
+        val VIDEOS = setOf("mp4", "webm", "mkv", "3gp", "mov")
+        val ANIMADAS = VIDEOS + "gif"
         const val MAX_COLUMNAS = 10
         const val MAX_FILAS = 10
 

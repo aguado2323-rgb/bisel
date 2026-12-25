@@ -3,22 +3,24 @@ package com.bisel.launcher
 import android.os.Environment
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.setValue
+import com.bisel.nucleo.Arte
+import com.bisel.nucleo.Consola as ConsolaJuegos
 import com.bisel.nucleo.Consolas
 import com.bisel.nucleo.Datos
+import com.bisel.nucleo.DibujosLibretro
 import com.bisel.nucleo.Juego
 import com.bisel.nucleo.Libretro
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
-enum class Imagen { PORTADA, FONDO }
-
 /**
- * Dónde buscar la imagen de un juego, por orden: la que se eligió o descargó, junto a las ROMs, en la
- * carpeta de ES-DE, la de RomM y, si no hay ninguna, las miniaturas públicas de Libretro por nombre exacto.
+ * Dónde buscar cada imagen, por orden: la que se eligió o descargó, junto a las ROMs, en la carpeta de
+ * ES-DE, la de RomM y, si no hay ninguna, las miniaturas públicas de Libretro por nombre exacto.
  */
 object Caratulas {
-    private val extensiones = listOf("png", "jpg", "webp", "jpeg")
+    val extensiones = listOf("png", "jpg", "webp", "jpeg")
     private val fallidas = ConcurrentHashMap.newKeySet<String>()
 
     /** Cambia cuando merece la pena volver a pedir las imágenes que fallaron. */
@@ -28,8 +30,10 @@ object Caratulas {
     fun reintentar() { if (fallidas.isNotEmpty()) { fallidas.clear(); vuelta++ } }
 
     private val carpetas = mapOf(
-        Imagen.PORTADA to listOf("covers", "cover", "boxart", "box2d", "box2dfront", "images", "miximages"),
-        Imagen.FONDO to listOf("fanart", "heroes", "hero", "screenshots", "screenshot", "titlescreens")
+        Arte.PORTADA to listOf("covers", "cover", "boxart", "box2d", "box2dfront", "images", "miximages"),
+        Arte.FONDO to listOf("fanart", "heroes", "hero", "screenshots", "screenshot", "titlescreens"),
+        Arte.LOGO to listOf("marquees", "marquee", "logos", "logo", "wheel", "wheels"),
+        Arte.ICONO to listOf("icons", "icon")
     )
 
     /** Nombres de sistema de ES-DE cuando no coinciden con los nuestros. */
@@ -38,28 +42,79 @@ object Caratulas {
     /** Proporción de la caja original de cada consola, ancho entre alto. */
     private val cajas = mapOf("psx" to 1f, "gba" to 1f, "gb" to 1f, "gbc" to 1f, "nds" to 1.1f, "3ds" to 1.1f, "dreamcast" to 1f, "snes" to 1.4f, "n64" to 1.4f, "switch" to .62f, "psp" to .58f, "ps3" to .87f)
 
-    fun proporcion(a: Ajustes, consola: String?): Float = a.forma.proporcion ?: cajas[consola] ?: .72f
+    /** Los iconos son cuadrados y los fondos y logos, anchos, se elija la forma que se elija para las carátulas. */
+    fun proporcion(a: Ajustes, consola: String?): Float = when (a.imagenJuegos) {
+        Arte.ICONO -> a.forma.proporcion?.takeIf { it <= 1f } ?: 1f
+        Arte.FONDO -> 1.9f
+        Arte.LOGO -> 1.7f
+        Arte.PORTADA -> a.forma.proporcion ?: cajas[consola] ?: .72f
+    }
 
     fun fallo(modelo: Any) { (modelo as? String)?.let(fallidas::add) }
 
-    fun propias(j: Juego, tipo: Imagen) = File(Biblioteca.publica, "media/${esde[j.consola] ?: j.consola}/" + if (tipo == Imagen.PORTADA) "covers" else "fanart")
+    fun propias(j: Juego, arte: Arte) = File(Biblioteca.publica, "media/${esde[j.consola] ?: j.consola}/${arte.carpeta}")
 
-    fun local(j: Juego, tipo: Imagen): File? {
+    fun local(j: Juego, arte: Arte): File? {
         val nombre = j.nombreArchivo
         val sistemas = listOfNotNull(esde[j.consola], j.consola).distinct()
         val medios = (listOf("Bisel/media", "ES-DE/downloaded_media", "ES-DE/ES-DE/downloaded_media")).map { File(Environment.getExternalStorageDirectory(), it) }
-        val junto = if (j.remoto != null) emptyList() else generateSequence(File(j.ruta).parentFile) { it.parentFile }.take(2).toList()
-        return carpetas.getValue(tipo).asSequence().flatMap { c -> medios.asSequence().flatMap { m -> sistemas.map { File(m, "$it/$c") } } + junto.asSequence().flatMap { listOf(File(it, "media/$c"), File(it, c)) } }
+        val junto = if (j.remoto != null || j.consola == Consolas.ANDROID) emptyList() else generateSequence(File(j.ruta).parentFile) { it.parentFile }.take(2).toList()
+        return carpetas.getValue(arte).asSequence().flatMap { c -> medios.asSequence().flatMap { m -> sistemas.map { File(m, "$it/$c") } } + junto.asSequence().flatMap { listOf(File(it, "media/$c"), File(it, c)) } }
             .filter { it.isDirectory }.flatMap { d -> extensiones.asSequence().map { File(d, "$nombre.$it") } }.firstOrNull { it.isFile }
     }
 
-    fun candidatas(j: Juego, tipo: Imagen, datos: Datos?): List<Any> {
-        val elegida = if (tipo == Imagen.PORTADA) datos?.portada else datos?.fondo
+    fun candidatas(j: Juego, arte: Arte, datos: Datos?): List<Any> {
+        val elegida = datos?.de(arte)
         val (guardada, remota) = if (elegida?.startsWith("/") == true) File(elegida).takeIf { it.isFile } to null else null to elegida
         val sistema = Consolas.porId(j.consola)?.libretro
         val limpio = j.nombreArchivo.replace(Regex("""[&*/:`<>?\\|"]"""), "_")
-        val tipos = if (tipo == Imagen.PORTADA) listOf("Named_Boxarts") else listOf("Named_Snaps", "Named_Titles")
+        val tipos = when (arte) { Arte.PORTADA -> listOf("Named_Boxarts"); Arte.FONDO -> listOf("Named_Snaps", "Named_Titles"); Arte.LOGO -> listOf("Named_Logos"); Arte.ICONO -> emptyList() }
         val publicas = if (sistema == null) emptyList() else tipos.map { Libretro.direccion(sistema, it, "$limpio.png") }
-        return listOfNotNull(guardada, local(j, tipo)).distinct() + (listOfNotNull(remota) + publicas).filterNot { it in fallidas }
+        return listOfNotNull(guardada, local(j, arte)).distinct() + (listOfNotNull(remota) + publicas).filterNot { it in fallidas }
+    }
+
+    // Consolas
+
+    /** Imágenes de consolas guardadas, por "consola/clase". Se leen del disco al arrancar y tras cada cambio. */
+    private val deConsolas = mutableStateMapOf<String, File>()
+
+    const val FOTO = "foto"
+
+    fun carpetaConsola(id: String) = File(Biblioteca.publica, "media/consolas/$id")
+
+    /**
+     * Cada consola tiene su carpeta en Bisel/media/consolas. Lo que haya en covers, fanart, marquees o icons
+     * lo ha puesto el usuario; lo que empieza por "auto" lo ha descargado Bisel.
+     */
+    fun leerConsolas(): Map<String, File> = buildMap {
+        Consolas.todas.forEach { c ->
+            Arte.entries.forEach { arte ->
+                val todos = File(carpetaConsola(c.id), arte.carpeta).listFiles { f -> f.isFile && f.extension.lowercase() in extensiones }.orEmpty()
+                todos.filter { !it.name.startsWith("auto") }.maxByOrNull { it.lastModified() }?.let { put("${c.id}/${arte.name}", it) }
+                todos.firstOrNull { it.name.startsWith("auto") }?.let { put("${c.id}/auto/${arte.name}", it) }
+            }
+        }
+    }
+
+    fun ponerConsolas(m: Map<String, File>) { (deConsolas.keys - m.keys).forEach(deConsolas::remove); deConsolas.putAll(m) }
+
+    fun elegidaConsola(id: String, arte: Arte): File? = deConsolas["$id/${arte.name}"]
+
+    /** Si se ha elegido una imagen para una consola, se usa aunque las demás enseñen carátulas de juegos. */
+    fun modo(id: String, a: Ajustes): ImagenConsola = if (a.imagenConsolas == ImagenConsola.JUEGOS && elegidaConsola(id, Arte.PORTADA) != null) ImagenConsola.DIBUJO else a.imagenConsolas
+
+    fun conIcono(id: String, a: Ajustes): Boolean = Consolas.porId(id) != null && (elegidaConsola(id, Arte.ICONO) != null || a.imagenConsolas == ImagenConsola.DIBUJO || a.imagenConsolas == ImagenConsola.FOTO)
+
+    fun autoConsola(id: String, arte: Arte): File? = deConsolas["$id/auto/${arte.name}"]
+
+    /** Lo que se puede enseñar de una consola, de más a menos preferible. */
+    fun candidatas(consola: ConsolaJuegos, arte: Arte, a: Ajustes, foto: Boolean = a.imagenConsolas == ImagenConsola.FOTO): List<Any> {
+        val dibujo = DibujosLibretro.url(consola, a.dibujo)
+        val auto = autoConsola(consola.id, arte)
+        return (listOfNotNull(elegidaConsola(consola.id, arte)) + when (arte) {
+            Arte.PORTADA -> if (foto) listOfNotNull(auto, dibujo) else listOfNotNull(dibujo)
+            Arte.ICONO -> listOfNotNull(dibujo)
+            Arte.LOGO, Arte.FONDO -> listOfNotNull(auto)
+        }).filterNot { it in fallidas }
     }
 }

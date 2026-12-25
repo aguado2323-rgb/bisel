@@ -97,8 +97,9 @@ class IntegracionTest {
         // Imágenes de consolas: qué archivos escogidos existen y qué dibujos responden.
         Consolas.todas.forEach { c ->
             listOf(Arte.PORTADA to Commons.fotos, Arte.LOGO to Commons.logos).forEach { (arte, lista) ->
+                val nombres = lista[c.id] ?: return@forEach
                 probar("Wikimedia ${c.id} ${arte.name}") {
-                    val hay = Commons.archivos(lista.getValue(c.id), 960)
+                    val hay = Commons.archivos(nombres, 960)
                     System.getenv("BISEL_IMAGENES")?.let { d -> hay.forEachIndexed { i, h -> Red.pedir(h.url).takeIf { it.correcta }?.let { r -> File(d, "${c.id}-${arte.name}-$i").apply { parentFile.mkdirs() }.writeBytes(r.cuerpo) } } }
                     assertTrue(hay.isNotEmpty(), "ninguna existe")
                     hay.joinToString { "${it.titulo} (${it.credito})" }

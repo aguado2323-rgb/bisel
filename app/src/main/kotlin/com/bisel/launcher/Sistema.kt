@@ -36,7 +36,7 @@ class Sistema(private val contexto: Context) {
             .map {
                 AppInstalada(
                     it.activityInfo.packageName, it.activityInfo.name, it.loadLabel(pm).toString(),
-                    it.activityInfo.applicationInfo.category == android.content.pm.ApplicationInfo.CATEGORY_GAME
+                    it.activityInfo.applicationInfo.let { i -> @Suppress("DEPRECATION") (i.category == android.content.pm.ApplicationInfo.CATEGORY_GAME || i.flags and android.content.pm.ApplicationInfo.FLAG_IS_GAME != 0) }
                 )
             }
             .distinctBy { it.paquete }.sortedBy { it.nombre.lowercase() }
@@ -120,6 +120,13 @@ class Sistema(private val contexto: Context) {
         if (conPaquete) intent.data = Uri.fromParts("package", contexto.packageName, null)
         contexto.startActivity(intent)
     }
+
+    fun informacion(paquete: String): Result<Unit> = runCatching { contexto.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", paquete, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+
+    fun desinstalar(paquete: String): Result<Unit> = runCatching { contexto.startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", paquete, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+
+    /** El usuario ha pedido a Android que ahorre batería. */
+    fun ahorro(): Boolean = contexto.getSystemService(android.os.PowerManager::class.java).isPowerSaveMode
 
     fun abrirSecundaria(pantalla: Int): Result<Unit> = runCatching {
         contexto.startActivity(

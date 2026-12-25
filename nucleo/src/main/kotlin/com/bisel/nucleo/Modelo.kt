@@ -28,7 +28,7 @@ data class Juego(
 ) {
     /** Nombre del archivo sin extensión, tal y como está en el disco. */
     val nombreArchivo: String
-        get() = ruta.substringAfterLast('/').let { if (it.contains('.')) it.substringBeforeLast('.') else it }
+        get() = if (consola == Consolas.ANDROID) ruta else ruta.substringAfterLast('/').let { if (it.contains('.')) it.substringBeforeLast('.') else it }
 }
 
 /** Cómo recibe el emulador la ROM. */
