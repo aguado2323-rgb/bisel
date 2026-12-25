@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -57,9 +59,9 @@ import com.bisel.launcher.Categoria
 import com.bisel.launcher.Dato
 import com.bisel.launcher.Descargas
 import com.bisel.launcher.Estado
+import com.bisel.launcher.Icono
 import com.bisel.launcher.ImagenConsola
 import com.bisel.launcher.Paginas
-import com.bisel.launcher.Renglon
 import com.bisel.launcher.Sistema
 import com.bisel.launcher.Teclado
 import com.bisel.launcher.Tema
@@ -91,13 +93,24 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
         Spacer(Modifier.width(4.dp))
         estado.pestanas.forEach { p ->
             val esta = actual == p
-            Box(Modifier.height(44.dp).toque(p.nombre, esta) { estado.abrir(p) }.padding(horizontal = if (estado.doble) 8.dp else 12.dp), contentAlignment = Alignment.Center) {
-                Texto(p.nombre, 16f, color = if (esta) c.fg else c.mu, peso = 600, lineas = 1)
+            // La sección en la que se está lleva su placa, su nombre y el color de acento. Las demás, solo el dibujo si no caben.
+            Row(
+                Modifier.padding(horizontal = 2.dp).height(38.dp).background(if (esta) c.ac.copy(alpha = if (LocalAjustes.current.oscuro) .2f else .16f) else Color.Transparent, CircleShape)
+                    .toque(p.nombre, esta) { estado.abrir(p) }.padding(horizontal = if (estado.doble) 11.dp else 13.dp),
+                Arrangement.spacedBy(8.dp), Alignment.CenterVertically
+            ) {
+                Signo(simbolo(p), 19.dp, if (esta) c.ac else c.mu)
+                if (esta || !estado.doble) Texto(p.nombre, 16f, color = if (esta) c.fg else c.mu, peso = if (esta) 700 else 600, lineas = 1)
             }
         }
         Spacer(Modifier.width(2.dp))
         Lateral("R1") { estado.pestana(1) }
     }
+}
+
+private fun simbolo(p: com.bisel.launcher.Pestana) = when (p) {
+    com.bisel.launcher.Pestana.JUGANDO -> Icono.JUGAR; com.bisel.launcher.Pestana.JUEGOS -> Icono.MANDO; com.bisel.launcher.Pestana.PC -> Icono.MONITOR
+    com.bisel.launcher.Pestana.APPS -> Icono.REJILLA; com.bisel.launcher.Pestana.BUSCAR -> Icono.LUPA; com.bisel.launcher.Pestana.AJUSTES -> Icono.AJUSTES
 }
 
 @Composable
@@ -213,6 +226,18 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
             }
         }
     }
+    val filtros = estado.filtros(v)
+    if (filtros.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).height(32.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        Lateral("L2") { estado.otroFiltro(-1) }
+        filtros.forEach { (f, n) ->
+            val esta = f == estado.filtro
+            Row(Modifier.fillMaxHeight().background(if (esta) c.ac.copy(alpha = .2f) else Color.Transparent, CircleShape).toque(f.nombre, esta) { estado.ponerFiltro(f) }.padding(horizontal = if (estado.doble) 9.dp else 13.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                Texto(f.nombre, 15f, color = if (esta) c.fg else c.mu, peso = if (esta) 700 else 600, lineas = 1)
+                if (!estado.doble || esta) Texto("$n", 14f, color = if (esta) c.ac else c.mu.copy(alpha = .7f), peso = 650, lineas = 1)
+            }
+        }
+        Lateral("R2") { estado.otroFiltro(1) }
+    }
     zonas.de(Estado.Z_JUEGOS)?.let { z ->
         val sel = estado.seleccion(Estado.Z_JUEGOS, v)
         val lista = estado.listaJuegos(v)
@@ -232,36 +257,60 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
     }
 }
 
+/** Una fila del inicio. */
+private class Tira(val zona: String, val nombre: String, val juegos: List<Juego>?)
+
 /**
- * El inicio de Escaparate: lo último que se ha jugado y las consolas. La fila en la que se está manda y se ve
- * grande; la otra espera en pequeño. Lo elegido se queda a la izquierda y es la fila la que corre por debajo.
+ * El inicio de Escaparate: varias filas, una encima de otra. La fila en la que se está manda y se ve grande; la
+ * siguiente asoma en pequeño y las demás esperan fuera. Lo elegido se queda a la izquierda y es la fila la que corre.
  */
 @Composable
 private fun ColumnScope.Cintas(estado: Estado, v: Vista) {
     val zonas = estado.zonas(v)
-    // PC y PS5 usa las mismas dos filas, con sus juegos y sus apps.
+    // PC y PS5 usa lo mismo, con sus juegos y sus apps.
     val pc = v == Vista.Pc
-    val zRec = if (pc) Estado.Z_PC else Estado.Z_RECIENTES
-    val zCon = if (pc) Estado.Z_APPS else Estado.Z_CONSOLAS
-    val juegos = if (pc) estado.juegosPc else estado.filaReciente
-    val rec = zonas.de(zRec)
-    val con = zonas.de(zCon)
-    val enRec = rec != null && (con == null || estado.seleccion(zRec, v) >= 0)
+    val tiras = (if (pc) listOf(Tira(Estado.Z_PC, "Juegos de PC", estado.juegosPc), Tira(Estado.Z_APPS, "Apps", null)) else listOf(
+        Tira(Estado.Z_RECIENTES, "Seguir jugando", estado.filaReciente), Tira(Estado.Z_CONSOLAS, "Consolas", null),
+        Tira(Estado.Z_FAVORITOS, "Favoritos", estado.filaFavoritos), Tira(Estado.Z_EMPEZAR, "Por empezar", estado.filaEmpezar), Tira(Estado.Z_MAS_JUGADOS, "Más jugados", estado.filaMas)
+    )).filter { t -> zonas.any { it.nombre == t.zona && it.total > 0 } }
+    val activa = tiras.indexOfFirst { estado.seleccion(it.zona, v) >= 0 }.coerceAtLeast(0)
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-        val dos = rec != null && con != null
+        val dos = tiras.size > 1
         val chica = if (!dos) 0.dp else if (estado.doble) 92.dp else 74.dp
-        val rotulo = 23.dp
+        val rotulo = 25.dp
         val grande = (maxHeight - chica - rotulo * (if (dos) 2 else 1) - (if (dos) 8.dp else 0.dp)).coerceIn(90.dp, if (estado.doble) 250.dp else 236.dp)
-        Column(Modifier.fillMaxSize(), Arrangement.spacedBy(8.dp)) {
-            if (rec != null) Cinta(estado, if (pc) "Juegos de PC" else "Seguir jugando", juegos.size, estado.seleccion(zRec, v), estado.lugarEn(zRec, v), enRec, if (enRec) grande else chica, rotulo,
-                { i, h -> (h - MARCO) * (juegos.getOrNull(i)?.let { Caratulas.proporcion(estado.ajustes, it.consola) } ?: .7f) + MARCO }
-            ) { i, sel, m -> juegos.getOrNull(i)?.let { j -> Portada(j, sel, m, conTitulo = false) { estado.tocar(zRec, i) } } }
-            if (con != null) Cinta(estado, if (pc) "Apps" else "Consolas", con.total, estado.seleccion(zCon, v), estado.lugarEn(zCon, v), !enRec, if (!enRec) grande else chica, rotulo,
-                { _, h -> if (h > 110.dp) h * .76f else h * 1.45f }
-            ) { i, sel, m -> if (pc) estado.appsPc.getOrNull(i)?.let { app -> CasillaApp(app, sel, m) { estado.tocar(zCon, i) } } else estado.carpetas.getOrNull(i)?.let { k -> Casilla(k, sel, m) { estado.tocar(Estado.Z_CONSOLAS, i) } } }
+        // Siempre dos a la vista: la activa y la siguiente o, en la última, la anterior.
+        val primera = activa.coerceAtMost((tiras.size - 2).coerceAtLeast(0))
+        Column(Modifier.fillMaxSize()) {
+            tiras.forEachIndexed { n, t ->
+                val esta = n == activa
+                val fuera = n < primera || n > primera + 1
+                key(t.zona) {
+                    val sitio = if (fuera) 0.dp else rotulo + (if (esta) grande else chica) + if (n == primera && dos) 8.dp else 0.dp
+                    val alto by animateDpAsState(sitio, tween(LocalAjustes.current.ritmo.milis, easing = FastOutSlowInEasing), label = "tira")
+                    if (alto > .5.dp || !fuera) Box(Modifier.fillMaxWidth().height(alto).alpha(if (fuera) (alto / (rotulo + chica)).coerceIn(0f, 1f) * .6f else 1f)) {
+                        val h = if (esta) grande else chica
+                        val sel = estado.seleccion(t.zona, v)
+                        val total = zonas.first { it.nombre == t.zona }.total
+                        if (t.juegos != null) Cinta(estado, t.nombre, total, sel, estado.lugarEn(t.zona, v), esta, h, rotulo, { i, a -> (a - MARCO) * (t.juegos.getOrNull(i)?.let { Caratulas.proporcion(estado.ajustes, it.consola) } ?: .7f) + MARCO }) { i, s, m ->
+                            t.juegos.getOrNull(i)?.let { j -> Portada(j, s, m, conTitulo = false) { estado.tocar(t.zona, i) } }
+                        }
+                        else Cinta(estado, t.nombre, total, sel, estado.lugarEn(t.zona, v), esta, h, rotulo, { _, a -> if (a > 110.dp) a * .76f else a * 1.45f }) { i, s, m ->
+                            if (pc) estado.appsPc.getOrNull(i)?.let { app -> CasillaApp(app, s, m) { estado.tocar(t.zona, i) } } else estado.carpetas.getOrNull(i)?.let { k -> Casilla(k, s, m) { estado.tocar(t.zona, i) } }
+                        }
+                    }
+                }
+            }
+        }
+        // Cuántas filas hay y en cuál se está.
+        if (tiras.size > 2) Column(Modifier.align(Alignment.CenterEnd).offset(x = if (estado.doble) 9.dp else 24.dp), Arrangement.spacedBy(6.dp)) {
+            tiras.indices.forEach { n -> Box(Modifier.size(5.dp, if (n == activa) 18.dp else 5.dp).background(if (n == activa) c().ac else c().mu.copy(alpha = .45f), CircleShape)) }
         }
     }
 }
+
+@Composable
+private fun c() = LocalColores.current
 
 @Composable
 private fun CasillaApp(app: com.bisel.launcher.AppInstalada, elegida: Boolean, modifier: Modifier, alTocar: () -> Unit) {
@@ -298,7 +347,10 @@ private fun Cinta(
         deslizar(milis, { destino.coerceAtMost(s.maxValue.toFloat()) - s.value }) { d -> s.scrollBy(d) }
     }
     Column {
-        Texto(nombre, 15f, Modifier.height(altoRotulo).padding(start = 5.dp), if (activa) c.fg else c.mu, peso = 600, lineas = 1)
+        Row(Modifier.height(altoRotulo).padding(start = 5.dp), Arrangement.spacedBy(8.dp)) {
+            Texto(nombre, 15f, color = if (activa) c.fg else c.mu, peso = if (activa) 700 else 600, lineas = 1)
+            if (activa && total > 1) Texto("${recordado + 1} de $total", 14f, color = c.mu, peso = 550, alto = 1.4f, lineas = 1)
+        }
         val altura by animateDpAsState(alto, tween(milis, easing = FastOutSlowInEasing), label = "cinta")
         Row(Modifier.height(altura).desborda(margen).horizontalScroll(s).padding(horizontal = margen), Arrangement.spacedBy(hueco), Alignment.Bottom) {
             for (i in 0 until total) {
@@ -534,40 +586,21 @@ private fun Apps(estado: Estado, sistema: Sistema, lista: List<com.bisel.launche
 
 // Listas de opciones
 
+/** Una página de opciones. Con dos pantallas, abajo va también su ruta: el título grande está en la otra. */
 @Composable
 private fun ColumnScope.Renglones(estado: Estado, v: Vista) {
     val sel = estado.seleccion(Estado.Z_RENGLONES, v)
     val lista = estado.renglones(v)
-    val zona = estado.zonas(v).de(Estado.Z_RENGLONES) ?: return
+    if (estado.doble && v is Vista.Lista && v != Estado.AJUSTES && (estado.enHoja(v) || Paginas.seccionDe(v) != null)) {
+        Column(Modifier.padding(start = 4.dp, bottom = 8.dp), Arrangement.spacedBy(1.dp)) {
+            Migas(estado.camino(v))
+            Texto(if (estado.enHoja(v)) Paginas.nombreEnHoja(v) ?: Paginas.rotulo(estado, v).first else Paginas.rotulo(estado, v).first, 22f, peso = 700, alto = 1.2f, lineas = 1)
+        }
+    }
     // Un color se elige viéndolo.
     (v as? Vista.Lista)?.takeIf { it.id == "color" }?.let { Paleta(estado, it.dato) }
     if (v == Estado.VISTA_JUEGO) PanelJuego(estado)
-    Rejilla(zona, sel, 2.dp, Modifier.weight(1f).fillMaxWidth(), 14.dp) { i, m -> lista.getOrNull(i)?.let { r -> Opcion(r, i == sel, m) { estado.tocar(Estado.Z_RENGLONES, i) } } }
-}
-
-@Composable
-fun Opcion(r: Renglon, elegido: Boolean, modifier: Modifier, conValor: Boolean = true, alTocar: () -> Unit) {
-    val c = LocalColores.current
-    val color = tintaFila(elegido)
-    BoxWithConstraints(modifier.fila(elegido, base = if (r.principal) c.s2 else Color.Transparent).toque(r.titulo + " " + r.valor, elegido, alTocar)) {
-        val tope = maxWidth * .54f
-        Row(Modifier.fillMaxSize().padding(start = 14.dp, end = if (r.cambiar != null && !r.mueve) 8.dp else 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            if (r.mueve) Texto("↕", 17f, color = color.copy(alpha = if (elegido) .9f else .45f), peso = 600)
-            if (r.imagen != null) AsyncImage(r.imagen, null, Modifier.fillMaxHeight().padding(vertical = 3.dp).aspectRatio(if (r.imagen is java.io.File) 1.4f else .667f, true).redondo(4).background(c.s1), contentScale = ContentScale.Crop)
-            if (r.juego != null) ImagenJuego(r.juego, Arte.PORTADA, Modifier.fillMaxHeight().padding(vertical = 3.dp).aspectRatio(.78f, true).redondo(4)) { PortadaEscrita(r.juego, "") }
-            Texto(r.titulo, 17f, Modifier.weight(1f), color, peso = if (r.principal) 750 else 600, lineas = 1)
-            // Los valores acaban siempre en la misma línea, con las flechas en sitio fijo.
-            if (conValor && (r.valor.isNotEmpty() || r.cambiar != null)) Row(Modifier.widthIn(max = tope), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                val flechas = r.cambiar != null && !r.mueve
-                if (flechas) Texto("‹", 18f, color = color.copy(alpha = if (elegido) .9f else 0f), peso = 600)
-                Texto(r.valor, 16f, Modifier.weight(1f, false), color.copy(alpha = .8f), lineas = 1)
-                if (flechas) Texto("›", 18f, color = color.copy(alpha = if (elegido) .9f else 0f), peso = 600)
-            }
-        }
-        if (r.parte != null) Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 14.dp).padding(bottom = 5.dp).fillMaxWidth().height(3.dp).background(color.copy(alpha = .18f), CircleShape)) {
-            Box(Modifier.fillMaxWidth(r.parte.coerceIn(.01f, 1f)).fillMaxHeight().background(c.ac, CircleShape))
-        }
-    }
+    if (lista.isNotEmpty()) Lista(lista, sel, Modifier.weight(1f).fillMaxWidth()) { i -> estado.tocar(Estado.Z_RENGLONES, i) }
 }
 
 // Escribir y buscar

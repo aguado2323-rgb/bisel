@@ -51,7 +51,7 @@ object Botones {
                     }
                 }
                 volver(if (v is Vista.Carpeta) "Volver" else if (v == Vista.Buscar && zona == Z.Z_ENCONTRADOS) "Teclado" else if (v == Vista.Inicio) "" else "Inicio")
-                if (zona == Z.Z_JUEGOS) letras()
+                if (e.filtros(v).isNotEmpty()) { pon(Boton.L2, "") { e.otroFiltro(-1) }; pon(Boton.R2, "Filtro") { e.otroFiltro(1) } } else if (zona == Z.Z_JUEGOS) letras()
             }
             is Vista.Ficha -> {
                 val j = e.juegoDe(v)

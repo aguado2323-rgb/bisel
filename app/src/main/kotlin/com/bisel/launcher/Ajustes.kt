@@ -82,6 +82,14 @@ enum class FondoConsola(val nombre: String) { CONSOLA("La propia consola"), JUEG
 
 enum class ImagenConsola(val nombre: String) { JUEGOS("Carátula de un juego"), DIBUJO("Dibujo"), FOTO("Foto"), ICONO("Icono"), LOGO("Logo"), NOMBRE("Solo el nombre") }
 
+/** Las filas del inicio, además de Seguir jugando y Consolas. */
+enum class FilaInicio(val nombre: String, val lema: String) {
+    FAVORITOS("Favoritos", "Los que has marcado con X."), EMPEZAR("Por empezar", "Unos cuantos que aún no has abierto. Cambian cada día."), MAS("Más jugados", "A los que has dedicado más tiempo.")
+}
+
+/** Qué juegos de una consola se ven. */
+enum class Filtro(val nombre: String) { TODOS("Todos"), AQUI("En la consola"), RECIENTES("Jugados"), FAVORITOS("Favoritos"), EMPEZAR("Sin empezar") }
+
 /** Fondos animados que dibuja Bisel, sin archivos. */
 enum class Animado(val nombre: String) { ONDAS("Ondas"), AURORA("Aurora"), NIEBLA("Niebla"), LUCES("Luces"), TRAMA("Trama") }
 
@@ -259,6 +267,9 @@ data class Ajustes(
     val ordenCategorias: List<String> = emptyList(),
     val ordenJuegos: OrdenJuegos = OrdenJuegos.TITULO,
     val pestanasOcultas: Set<Pestana> = emptySet(),
+    val filasInicio: Set<FilaInicio> = setOf(FilaInicio.FAVORITOS, FilaInicio.EMPEZAR),
+    /** Las pestañas para ver solo una parte de los juegos de una consola. */
+    val filtros: Boolean = true,
     // Pantallas y controles
     val dosPantallas: Boolean = true,
     val intercambiar: Boolean = false,
@@ -358,7 +369,7 @@ data class Ajustes(
         imagenJuegos = imagenJuegos, imagenConsolas = imagenConsolas, fondoConsolas = fondoConsolas, dibujo = dibujo, logos = logos, pistas = pistas, reloj = reloj, bateria = bateria,
         columnasJuegos = columnasJuegos, filasJuegos = filasJuegos, columnasConsolas = columnasConsolas, filasConsolas = filasConsolas, desplazamiento = desplazamiento,
         forma = forma, titulosVisibles = titulosVisibles, rejillaConsola = rejillaConsola, ocultas = ocultas, ordenCategorias = ordenCategorias, ordenJuegos = ordenJuegos,
-        pestanasOcultas = pestanasOcultas
+        pestanasOcultas = pestanasOcultas, filasInicio = filasInicio, filtros = filtros
     )
 
     fun conAspecto(a: Ajustes) = copy(
@@ -370,7 +381,7 @@ data class Ajustes(
         columnasJuegos = a.columnasJuegos.coerceIn(0, 10), filasJuegos = a.filasJuegos.coerceIn(0, 10), columnasConsolas = a.columnasConsolas.coerceIn(0, 10), filasConsolas = a.filasConsolas.coerceIn(0, 10),
         desplazamiento = a.desplazamiento, forma = a.forma, titulosVisibles = a.titulosVisibles,
         rejillaConsola = a.rejillaConsola.filterValues { it.size == 2 }.mapValues { r -> r.value.map { it.coerceIn(0, 10) } }, ocultas = a.ocultas, ordenCategorias = a.ordenCategorias,
-        ordenJuegos = a.ordenJuegos, pestanasOcultas = a.pestanasOcultas
+        ordenJuegos = a.ordenJuegos, pestanasOcultas = a.pestanasOcultas, filasInicio = a.filasInicio, filtros = a.filtros
     )
 
     companion object {

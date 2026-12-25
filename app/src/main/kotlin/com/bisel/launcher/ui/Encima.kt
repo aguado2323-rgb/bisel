@@ -97,15 +97,63 @@ fun BoxScope.MenuRapido(estado: Estado) {
         Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = .55f)).pointerInput(Unit) { detectTapGestures { estado.cerrarRapido() } }) {
             Column(
                 Modifier.align(Alignment.CenterEnd).animateEnterExit(slideInHorizontally(tween(180, easing = FastOutSlowInEasing)) { it }, slideOutHorizontally(tween(140)) { it })
-                    .fillMaxHeight().width(360.dp).background(c.s1).pointerInput(Unit) { detectTapGestures { } }.padding(start = 18.dp, end = 26.dp, top = 22.dp, bottom = 16.dp),
+                    .fillMaxHeight().width(380.dp).background(c.bg).drawBehind { drawRect(c.ln, size = Size(1.dp.toPx(), size.height)) }.pointerInput(Unit) { detectTapGestures { } }.padding(start = 18.dp, end = 26.dp, top = 22.dp, bottom = 16.dp),
                 Arrangement.spacedBy(12.dp)
             ) {
                 Row(Modifier.padding(horizontal = 14.dp).fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Texto("Menú rápido", 20f, peso = 700, lineas = 1); Hora(estado) }
-                if (lista.isNotEmpty()) Rejilla(Zona("rapido", lista.size, 1, 8), estado.enRapido, 2.dp, Modifier.weight(1f).fillMaxWidth(), 12.dp) { i, m -> lista.getOrNull(i)?.let { r -> Opcion(r, i == estado.enRapido, m) { estado.tocarRapido(i) } } }
+                if (lista.isNotEmpty()) Lista(lista, estado.enRapido, Modifier.weight(1f).fillMaxWidth()) { i -> estado.tocarRapido(i) }
                 Teclitas(listOf("A" to "Elegir", "B" to "Cerrar"), Modifier.padding(start = 14.dp))
             }
         }
     }
+}
+
+/**
+ * Las opciones de lo que se tiene elegido, en un panel a un lado. Lo de detrás no se va: así se sabe de qué son y a
+ * dónde se vuelve.
+ */
+@Composable
+fun BoxScope.Hoja(estado: Estado, sistema: com.bisel.launcher.Sistema, v: Vista) {
+    val c = LocalColores.current
+    var vista by remember { mutableStateOf<Vista.Lista?>(null) }
+    val esta = estado.enHoja(v)
+    if (esta) vista = v as Vista.Lista
+    AnimatedVisibility(esta, Modifier.fillMaxSize(), enter = fadeIn(tween(180)), exit = fadeOut(tween(140))) {
+        val x = vista ?: return@AnimatedVisibility
+        Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = .62f)).pointerInput(Unit) { detectTapGestures { estado.volver() } }) {
+            Column(
+                Modifier.align(Alignment.CenterEnd).animateEnterExit(slideInHorizontally(tween(200, easing = FastOutSlowInEasing)) { it }, slideOutHorizontally(tween(140)) { it })
+                    .fillMaxHeight().width(440.dp).background(c.bg).drawBehind { drawRect(c.ln, size = Size(1.dp.toPx(), size.height)) }.pointerInput(Unit) { detectTapGestures { } }.padding(start = 22.dp, end = 28.dp, top = 20.dp, bottom = 8.dp)
+            ) {
+                Row(Modifier.fillMaxWidth().height(64.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                    DeQuien(estado, sistema, x)
+                    Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+                        Migas(estado.camino(x))
+                        Texto(Paginas.rotulo(estado, x).first, 21f, peso = 700, alto = 1.15f, lineas = 1)
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                val sel = estado.seleccion(Estado.Z_RENGLONES, x)
+                val lista = estado.renglones(x)
+                Cambio(x, Modifier.weight(1f).fillMaxWidth()) { y ->
+                    Lista(estado.renglones(y), estado.seleccion(Estado.Z_RENGLONES, y), Modifier.fillMaxSize().let { if (y == estado.vista) it.cede(estado) else it }) { i -> estado.tocar(Estado.Z_RENGLONES, i) }
+                }
+                Explica(lista.getOrNull(sel)?.explicacion.orEmpty(), Modifier.fillMaxWidth().height(52.dp).padding(start = 4.dp))
+                Pistas(estado, Modifier.height(38.dp).padding(start = 4.dp), x)
+            }
+        }
+    }
+}
+
+/** De qué son las opciones: la carátula del juego, la foto de la consola o el icono de la app. */
+@Composable
+private fun DeQuien(estado: Estado, sistema: com.bisel.launcher.Sistema, v: Vista.Lista) {
+    val j = estado.juegoDe(v)
+    val app = if (v.id == "laapp") estado.app(v.dato) else null
+    val consola = if (v.id == "consola" || v.id == "modelo") com.bisel.nucleo.Consolas.porId(v.dato) else null
+    if (j != null) ImagenJuego(j, com.bisel.nucleo.Arte.PORTADA, Modifier.fillMaxHeight().aspectRatio(com.bisel.launcher.Caratulas.proporcion(estado.ajustes.copy(imagenJuegos = com.bisel.nucleo.Arte.PORTADA), j.consola).coerceAtMost(1.35f), true).redondo(6)) { PortadaEscrita(j, "") }
+    else if (consola != null) DibujoConsola(consola, com.bisel.nucleo.Arte.PORTADA, Modifier.size(64.dp), foto = true)
+    else if (app != null) IconoApp(sistema, app, Modifier.size(54.dp))
 }
 
 /** Mensaje de unos segundos, en un rincón donde no tapa ni el título ni lo que se está eligiendo. */

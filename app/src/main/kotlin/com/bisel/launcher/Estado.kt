@@ -97,7 +97,29 @@ class Renglon(
     val id: String = titulo,
     /** De 0 a 1: cuánto lleva lo que está en marcha. Se dibuja como una barra. */
     val parte: Float? = null
-)
+) {
+    enum class Tipo { INFORMA, INTERRUPTOR, ELIGE, ENTRA, HACE }
+
+    /** Con él empieza un grupo que se llama así. */
+    var grupo: String? = null
+    var icono: Icono? = null
+    /** Lo que hace se pinta en el color de acento. En listas de cosas para elegir, no. */
+    var tinta = false
+    /** Quita o borra algo. */
+    var grave = false
+    /** Lleva a otra pantalla, aunque no sea una página de opciones. */
+    var entra = false
+
+    val tipo: Tipo get() = when {
+        abrir == null && cambiar == null -> Tipo.INFORMA
+        cambiar != null && valor in DOS -> Tipo.INTERRUPTOR
+        cambiar != null && !mueve -> Tipo.ELIGE
+        entra || pagina != null || abrir is Paginas.Entrar -> Tipo.ENTRA
+        else -> Tipo.HACE
+    }
+
+    private companion object { val DOS = setOf("Sí", "No", "Visible", "Oculta") }
+}
 
 /** Algo que Bisel está haciendo por detrás. [parte] nula: no se sabe cuánto falta. */
 class Actividad(val cosa: Cosa, val titulo: String, val detalle: String, val parte: Float?)
@@ -190,6 +212,26 @@ class Estado(
 
     private val pila = ArrayDeque<Vista>()
 
+    /** Por dónde se llegó a cada vista. Se guarda aparte porque la pila cambia antes de que la vista anterior deje de verse. */
+    private val caminos = HashMap<Vista, List<Vista>>()
+
+    fun detras(v: Vista): List<Vista> = caminos[v] ?: emptyList()
+
+    /** Lo que se abre con Y sobre un juego, una consola o una app: un panel a un lado, sin quitar de la vista de qué trata. */
+    fun enHoja(v: Vista): Boolean = v is Vista.Lista && v.id in HOJAS && !enAsistente
+
+    /** Lo que se ve detrás de una hoja. */
+    fun baseDe(v: Vista): Vista = if (!enHoja(v)) v else detras(v).lastOrNull { !enHoja(it) } ?: Vista.Inicio
+
+    /** La ruta hasta una página, con nombres. */
+    fun camino(v: Vista): List<String> {
+        val antes = detras(v).filter { if (enHoja(v)) enHoja(it) else Paginas.seccionDe(it) != null || it == AJUSTES }
+        val raiz = if (enHoja(v)) "Opciones" else "Ajustes"
+        val nombres = antes.filter { it != AJUSTES }.map { if (enHoja(it) && it == antes.first()) raiz else Paginas.rotulo(this, it).first }
+        val suyo = if (v == AJUSTES) emptyList() else if (enHoja(v) && antes.isEmpty()) emptyList() else listOf(Paginas.rotulo(this, v).let { (t, x) -> if (enHoja(v)) Paginas.nombreEnHoja(v) ?: t else t })
+        return ((if (enHoja(v) && antes.isNotEmpty()) emptyList() else listOf(raiz)) + nombres + suyo).distinct()
+    }
+
     /** Dónde estaba el cursor en las últimas vistas: mientras una se va, tiene que seguir viéndose igual. */
     private val ultimos = LinkedHashMap<Vista, Cursor>()
 
@@ -204,6 +246,9 @@ class Estado(
 
     private fun idDe(zona: String, i: Int, v: Vista): String = when (zona) {
         Z_RECIENTES -> filaReciente.getOrNull(i)?.id
+        Z_FAVORITOS -> filaFavoritos.getOrNull(i)?.id
+        Z_EMPEZAR -> filaEmpezar.getOrNull(i)?.id
+        Z_MAS_JUGADOS -> filaMas.getOrNull(i)?.id
         Z_JUEGOS -> listaJuegos(v).getOrNull(i)?.id
         Z_PC -> juegosPc.getOrNull(i)?.id
         Z_ENCONTRADOS -> encontrados.getOrNull(i)?.id
@@ -258,6 +303,7 @@ class Estado(
         while (ultimos.size > 12) ultimos.remove(ultimos.keys.first())
         sentido = direccion
         lateral = deLado
+        caminos[v] = pila.toList()
         vista = v
         if (v == Vista.Inicio && ajustes.tema == Tema.VITRINA) fichaRecordada()
         cursor = c ?: recordado(v)
@@ -340,6 +386,56 @@ class Estado(
     val carpetas by derivedStateOf { if (ajustes.tema == Tema.ESCAPARATE) categoriasVisibles.filter { it.id != RECIENTES } else categoriasVisibles }
 
     val filaReciente by derivedStateOf { if (ajustes.tema == Tema.ESCAPARATE && RECIENTES !in ajustes.ocultas) recientes else emptyList() }
+
+    val filaFavoritos by derivedStateOf { if (FilaInicio.FAVORITOS !in ajustes.filasInicio) emptyList() else ordenar(visibles.filter { it.id in ajustes.favoritos }).take(TOPE_FILA) }
+
+    /** El mismo día salen los mismos; al siguiente, otros. */
+    val filaEmpezar by derivedStateOf {
+        if (FilaInicio.EMPEZAR !in ajustes.filasInicio) emptyList() else {
+            val dia = java.time.LocalDate.now().toEpochDay()
+            visibles.filter { it.remoto == null && it.id !in ajustes.historial && it.consola != Consolas.ANDROID }.sortedBy { (it.id.hashCode() * 31L + dia * 7_919L).hashCode() * -1_640_531_527 }.take(TOPE_FILA)
+        }
+    }
+
+    val filaMas by derivedStateOf { if (FilaInicio.MAS !in ajustes.filasInicio) emptyList() else visibles.filter { (ajustes.historial[it.id]?.total ?: 0) > 0 }.sortedByDescending { ajustes.historial[it.id]?.total ?: 0 }.take(TOPE_FILA) }
+
+    /** Qué parte de los juegos de una consola se está viendo. Al entrar en otra, todos. */
+    var filtro by mutableStateOf(Filtro.TODOS)
+        private set
+    private var filtroDe = ""
+
+    private fun pasa(j: Juego, f: Filtro) = when (f) {
+        Filtro.TODOS -> true
+        Filtro.AQUI -> j.remoto == null
+        Filtro.RECIENTES -> j.id in ajustes.historial
+        Filtro.FAVORITOS -> j.id in ajustes.favoritos
+        Filtro.EMPEZAR -> j.id !in ajustes.historial && j.remoto == null
+    }
+
+    /** Los filtros que dejarían algo a la vista y no lo dejarían todo, con cuántos juegos. */
+    fun filtros(v: Vista): List<Pair<Filtro, Int>> {
+        if (v !is Vista.Carpeta || !ajustes.filtros || v.categoria == RECIENTES) return emptyList()
+        val todos = todas.firstOrNull { it.id == v.categoria }?.juegos ?: return emptyList()
+        val l = Filtro.entries.filter { it != Filtro.FAVORITOS || v.categoria != FAVORITOS }.map { f -> f to todos.count { pasa(it, f) } }.filter { (f, n) -> f == Filtro.TODOS || f == filtroEn(v) || n in 1 until todos.size }
+        return if (l.size > 1) l else emptyList()
+    }
+
+    private fun filtroEn(v: Vista) = if (v is Vista.Carpeta && v.categoria == filtroDe) filtro else Filtro.TODOS
+
+    /** L2 y R2 dentro de una consola. */
+    fun otroFiltro(paso: Int) {
+        val l = filtros(vista)
+        val n = l.indexOfFirst { it.first == filtroEn(vista) } + paso
+        if (n !in l.indices) return tope(if (paso > 0) Direccion.DERECHA else Direccion.IZQUIERDA, false)
+        ponerFiltro(l[n].first)
+    }
+
+    fun ponerFiltro(f: Filtro) {
+        sonar(Toque.SECCION)
+        filtroDe = (vista as? Vista.Carpeta)?.categoria ?: return
+        filtro = f
+        poner(Cursor())
+    }
 
     val appsPc by derivedStateOf { apps.filter { a -> Sistema.paquetesPc.any { Emuladores.coincide(it, a.paquete) } } }
 
@@ -472,7 +568,7 @@ class Estado(
     // Lo que se ve
 
     fun listaJuegos(v: Vista = vista): List<Juego> = when (v) {
-        is Vista.Carpeta -> todas.firstOrNull { it.id == v.categoria }?.juegos ?: emptyList()
+        is Vista.Carpeta -> (todas.firstOrNull { it.id == v.categoria }?.juegos ?: emptyList()).let { l -> filtroEn(v).let { f -> if (f == Filtro.TODOS) l else l.filter { pasa(it, f) }.ifEmpty { l } } }
         Vista.Inicio -> if (ajustes.tema == Tema.VITRINA) carpetas.getOrNull(ficha.coerceAtMost(carpetas.lastIndex))?.juegos ?: emptyList() else emptyList()
         else -> emptyList()
     }
@@ -502,7 +598,7 @@ class Estado(
     fun zonas(v: Vista = vista): List<Zona> = when (v) {
         Vista.Inicio -> when {
             carpetas.isEmpty() && filaReciente.isEmpty() -> emptyList()
-            ajustes.tema == Tema.ESCAPARATE -> listOf(fila(Z_RECIENTES, filaReciente.size), rejillaConsolas())
+            ajustes.tema == Tema.ESCAPARATE -> listOf(fila(Z_RECIENTES, filaReciente.size), rejillaConsolas()) + if (enCintas) listOf(fila(Z_FAVORITOS, filaFavoritos.size), fila(Z_EMPEZAR, filaEmpezar.size), fila(Z_MAS_JUGADOS, filaMas.size)) else emptyList()
             ajustes.tema == Tema.VITRINA -> listOf(fila(Z_FICHAS, carpetas.size), rejillaJuegos(listaJuegos(v).size, carpetas.getOrNull(ficha)?.id))
             else -> listOf(rejillaConsolas())
         }
@@ -527,8 +623,8 @@ class Estado(
             v == VISTA_JUEGO -> 5
             v == PONME -> if (doble) 7 else 6
             // En Ajustes, con una pantalla, encima va la muestra y debajo la explicación.
-            enDosPaneles(v) -> if (v == AJUSTES) 9 else if (Paginas.conMuestra(v) || v.id == "tiempo") 5 else 7
-            else -> if (ajustes.letra > 115) 7 else 8
+            enDosPaneles(v) -> 6
+            else -> 6
         }))
         is Vista.Asistente -> listOf(Zona(Z_RENGLONES, renglones(v).size, 1, 7))
         is Vista.Leer, is Vista.Info -> emptyList()
@@ -595,6 +691,9 @@ class Estado(
         val (zona, i) = zonaActual(v) ?: return null
         return when (zona) {
             Z_RECIENTES -> filaReciente.getOrNull(i)
+            Z_FAVORITOS -> filaFavoritos.getOrNull(i)
+            Z_EMPEZAR -> filaEmpezar.getOrNull(i)
+            Z_MAS_JUGADOS -> filaMas.getOrNull(i)
             Z_JUEGOS -> listaJuegos(v).getOrNull(i)
             Z_FICHAS -> listaJuegos(v).firstOrNull()
             Z_PC -> juegosPc.getOrNull(i)
@@ -638,7 +737,9 @@ class Estado(
             val c = r?.cambiar
             if (c != null) { if (!repetida || r.repite) { c(if (d == Direccion.DERECHA) 1 else -1); sonar(Toque.MOVER) }; return }
             // En Ajustes, con las secciones a la vista, la derecha entra en la que está elegida.
-            if (d == Direccion.DERECHA && vista == AJUSTES && !doble && r?.abrir != null) { if (!repetida) { sonar(Toque.ACEPTAR); r.abrir.invoke() }; return }
+            if (d == Direccion.DERECHA && enDosPaneles(vista) && r?.tipo == Renglon.Tipo.ENTRA && r.abrir != null) { if (!repetida) { sonar(Toque.ACEPTAR); r.abrir.invoke() }; return }
+            // Y la izquierda vuelve a la columna de la que se viene.
+            if (d == Direccion.IZQUIERDA && enDosPaneles(vista) && vista != AJUSTES && pila.isNotEmpty()) { if (!repetida) volver(); return }
             return tope(d, repetida)
         }
         var ahora = antes.mover(d, z)
@@ -745,7 +846,7 @@ class Estado(
         val n = z.indexOfFirst { it.nombre == zona }
         if (n < 0) return
         val nuevo = Cursor(n, indice)
-        val directo = zona !in setOf(Z_RECIENTES, Z_CONSOLAS, Z_JUEGOS, Z_FICHAS, Z_ENCONTRADOS, Z_PC)
+        val directo = zona !in setOf(Z_RECIENTES, Z_FAVORITOS, Z_EMPEZAR, Z_MAS_JUGADOS, Z_CONSOLAS, Z_JUEGOS, Z_FICHAS, Z_ENCONTRADOS, Z_PC)
         val repetido = cursor.ajustar(z) == nuevo
         poner(nuevo)
         alSeleccionar()
@@ -826,8 +927,8 @@ class Estado(
         if (zona == Z_RENGLONES && renglones().getOrNull(i).let { it?.abrir == null && it?.cambiar == null } || zona == Z_LOGROS) return sonar(Toque.TOPE)
         sonar(if (zona == Z_TECLAS) Toque.MOVER else Toque.ACEPTAR)
         when (zona) {
-            Z_RECIENTES, Z_JUEGOS, Z_PC, Z_ENCONTRADOS -> juegoDestacado()?.let { if (juegaAlAceptar(zona, it)) jugar(it) else verFicha(it) }
-            Z_CONSOLAS -> carpetas.getOrNull(i)?.let { ir(Vista.Carpeta(it.id)) }
+            Z_RECIENTES, Z_FAVORITOS, Z_EMPEZAR, Z_MAS_JUGADOS, Z_JUEGOS, Z_PC, Z_ENCONTRADOS -> juegoDestacado()?.let { if (juegaAlAceptar(zona, it)) jugar(it) else verFicha(it) }
+            Z_CONSOLAS -> carpetas.getOrNull(i)?.let { filtro = Filtro.TODOS; ir(Vista.Carpeta(it.id)) }
             Z_FICHAS -> mover(Direccion.ABAJO)
             Z_TECLAS -> pulsar(i)
             Z_APPS -> (if (vista == Vista.Pc) appsPc else soloApps).getOrNull(i)?.let(::abrirApp)
@@ -863,7 +964,7 @@ class Estado(
     fun vecinos(): List<Juego> {
         if (vista !is Vista.Ficha) return emptyList()
         val v = pila.lastOrNull() ?: return emptyList()
-        return when (recuerdos[clave(v)]?.zona) { Z_RECIENTES -> filaReciente; Z_JUEGOS -> listaJuegos(v); Z_PC -> juegosPc; Z_ENCONTRADOS -> encontrados; else -> emptyList() }
+        return when (recuerdos[clave(v)]?.zona) { Z_RECIENTES -> filaReciente; Z_FAVORITOS -> filaFavoritos; Z_EMPEZAR -> filaEmpezar; Z_MAS_JUGADOS -> filaMas; Z_JUEGOS -> listaJuegos(v); Z_PC -> juegosPc; Z_ENCONTRADOS -> encontrados; else -> emptyList() }
     }
 
     /** L1 y R1 en una ficha: el juego de al lado, sin volver a la lista. */
@@ -2134,10 +2235,15 @@ class Estado(
         /** Se espera a que alguien apruebe Bisel en RomM desde el móvil. */
         val APROBAR: Vista = Vista.Lista("aprobar")
         val BISEL: Vista = Vista.Lista("bisel")
+        /** Menús de un juego, de una consola o de una app. */
+        private val HOJAS = setOf("juego", "consola", "laapp", "partida", "guias", "quitarguia", "copias", "perfil", "modelo")
         const val RECIENTES = "recientes"
         const val FAVORITOS = "favoritos"
         const val Z_RECIENTES = "recientes"
         const val Z_CONSOLAS = "consolas"
+        const val Z_FAVORITOS = "favoritos"
+        const val Z_EMPEZAR = "empezar"
+        const val Z_MAS_JUGADOS = "masjugados"
         const val Z_FICHAS = "fichas"
         const val Z_JUEGOS = "juegos"
         const val Z_APPS = "apps"
@@ -2156,6 +2262,7 @@ class Estado(
         val IMAGENES = setOf("png", "jpg", "jpeg", "webp")
         val VIDEOS = setOf("mp4", "webm", "mkv", "3gp", "mov")
         val ANIMADAS = VIDEOS + "gif"
+        private const val TOPE_FILA = 16
         const val MAX_COLUMNAS = 10
         const val MAX_FILAS = 10
 

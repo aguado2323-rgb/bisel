@@ -1,0 +1,180 @@
+package com.bisel.launcher.ui
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.bisel.launcher.Esquinas
+import com.bisel.launcher.Icono
+import com.bisel.launcher.Renglon
+import com.bisel.nucleo.Arte
+
+private val dibujos = HashMap<Icono, ImageVector>()
+
+private fun dibujo(i: Icono) = dibujos.getOrPut(i) {
+    ImageVector.Builder(i.name, 24.dp, 24.dp, 24f, 24f).addPath(addPathNodes(i.trazos), stroke = SolidColor(Color.White), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round).build()
+}
+
+@Composable
+fun Signo(i: Icono, lado: Dp, color: Color = LocalColores.current.fg, modifier: Modifier = Modifier) =
+    androidx.compose.foundation.Image(rememberVectorPainter(dibujo(i)), null, modifier.size(lado), colorFilter = ColorFilter.tint(color))
+
+/** De dónde se viene: Ajustes › Aspecto. Lo último es donde se está. */
+@Composable
+fun Migas(camino: List<String>, modifier: Modifier = Modifier) {
+    val c = LocalColores.current
+    Row(modifier, Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
+        camino.forEachIndexed { i, t ->
+            if (i > 0) Signo(Icono.CHEVRON, 13.dp, c.mu.copy(alpha = .7f))
+            Texto(t, 14f, Modifier.weight(1f, false), if (i == camino.lastIndex) c.fg.copy(alpha = .9f) else c.mu, peso = if (i == camino.lastIndex) 650 else 550, alto = 1.2f, lineas = 1)
+        }
+    }
+}
+
+/** Interruptor de verdad: encendido y apagado se distinguen sin leer. */
+@Composable
+private fun Interruptor(si: Boolean, elegido: Boolean, color: Color) {
+    val c = LocalColores.current
+    val v by animateFloatAsState(if (si) 1f else 0f, tween(LocalAjustes.current.ritmo.milis.coerceAtMost(180)), label = "interruptor")
+    val via = if (si) (if (elegido) color else c.ac) else color.copy(alpha = .22f)
+    Box(Modifier.size(44.dp, 25.dp).background(via, CircleShape).padding(3.dp)) {
+        Box(Modifier.offset(x = 19.dp * v).size(19.dp).background(if (si) (if (elegido) (if (color == c.so) c.se else c.bg) else c.ao) else color.copy(alpha = if (elegido) .75f else .6f), CircleShape))
+    }
+}
+
+/** Fondo de lo que va en un mismo grupo: una sola placa, con las esquinas solo en los extremos. */
+@Composable
+private fun placa(primero: Boolean, ultimo: Boolean): RoundedCornerShape {
+    val r = when (LocalAjustes.current.esquinas) { Esquinas.RECTAS -> 0.dp; Esquinas.SUAVES -> 12.dp; Esquinas.REDONDAS -> 20.dp }
+    return RoundedCornerShape(if (primero) r else 0.dp, if (primero) r else 0.dp, if (ultimo) r else 0.dp, if (ultimo) r else 0.dp)
+}
+
+/**
+ * Una lista de opciones, repartida en grupos con su nombre. [elegido] es donde está el mando y [abierto] lo que se
+ * abrió para llegar a donde se está: uno va relleno y el otro solo marcado, para que no se confundan.
+ */
+@Composable
+fun Lista(renglones: List<Renglon>, elegido: Int, modifier: Modifier = Modifier, abierto: Int = -1, estrecha: Boolean = false, compacta: Boolean = false, alTocar: (Int) -> Unit) {
+    val c = LocalColores.current
+    val a = LocalAjustes.current
+    val s = rememberLazyListState((maxOf(elegido, abierto) - 2).coerceAtLeast(0))
+    val conIcono = remember(renglones) { renglones.any { it.icono != null } }
+    val cual = if (elegido >= 0) elegido else abierto
+    LaunchedEffect(cual, renglones.size) {
+        if (cual < 0) return@LaunchedEffect
+        deslizar(a.ritmo.milis, {
+            val info = s.layoutInfo
+            val v = info.visibleItemsInfo.firstOrNull { it.index == cual }
+            val alto = info.viewportEndOffset - info.viewportStartOffset
+            // Se deja a la vista el renglón de antes y el de después, y el nombre del grupo si es el primero.
+            val margen = (alto * .17f).toInt()
+            when {
+                info.visibleItemsInfo.isEmpty() -> 0f
+                v == null -> alto * if (cual < info.visibleItemsInfo.first().index) -.9f else .9f
+                cual == 0 -> (v.offset - info.viewportStartOffset).toFloat()
+                v.offset - margen < info.viewportStartOffset -> (v.offset - margen - info.viewportStartOffset).toFloat()
+                v.offset + v.size + (if (cual == renglones.lastIndex) 0 else margen) > info.viewportEndOffset -> (v.offset + v.size + (if (cual == renglones.lastIndex) 0 else margen) - info.viewportEndOffset).toFloat()
+                else -> 0f
+            }
+        }) { d -> s.scrollBy(d) }
+    }
+    Box(modifier.fundido(0f to if (s.canScrollBackward) Color.Transparent else Color.Black, .06f to Color.Black, .92f to Color.Black, 1f to if (s.canScrollForward) Color.Transparent else Color.Black, vertical = true)) {
+        LazyColumn(Modifier.fillMaxSize(), s) {
+            items(renglones.size) { i ->
+                val r = renglones.getOrNull(i) ?: return@items
+                val primero = i == 0 || r.grupo != null
+                val ultimo = i == renglones.lastIndex || renglones.getOrNull(i + 1)?.grupo != null
+                Column {
+                    if (r.grupo != null) Texto(r.grupo!!, 14f, Modifier.padding(start = 4.dp, top = if (i == 0) 2.dp else 16.dp, bottom = 7.dp), c.mu, peso = 650, lineas = 1)
+                    else if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.s1).padding(start = if (conIcono) 50.dp else 14.dp).background(if (i == elegido || i - 1 == elegido) Color.Transparent else c.ln.copy(alpha = .6f)))
+                    Opcion(r, i == elegido, Modifier.fillMaxWidth().height(if (compacta) 45.dp else if (r.juego != null || r.imagen != null) 62.dp else 51.dp).background(c.s1, placa(primero, ultimo)), !estrecha, i == abierto, conIcono) { alTocar(i) }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Un renglón. Cada cosa se ve como lo que es: un interruptor se enciende, una elección lleva flechas a los lados,
+ * lo que abre otra página acaba en una punta y lo que hace algo va en el color de acento.
+ */
+@Composable
+fun Opcion(r: Renglon, elegido: Boolean, modifier: Modifier, conValor: Boolean = true, abierto: Boolean = false, conIcono: Boolean = r.icono != null, alTocar: () -> Unit) {
+    val c = LocalColores.current
+    val tipo = r.tipo
+    val color = tintaFila(elegido, if (tipo == Renglon.Tipo.INFORMA) c.mu else c.fg)
+    val tinta = if (elegido) color else if (r.grave) Color(0xFFE5534B) else if (tipo == Renglon.Tipo.HACE && r.tinta) c.ac else color
+    Box(modifier.then(if (abierto) Modifier.background(c.ac.copy(alpha = .16f), esquina(10)).drawBehind { val w = 3.5.dp.toPx(); drawLine(c.ac, Offset(w / 2, size.height * .22f), Offset(w / 2, size.height * .78f), w, StrokeCap.Round) } else Modifier)
+        .fila(elegido, 10, if (r.principal) c.s2 else Color.Transparent).toque(r.titulo + " " + r.valor, elegido, alTocar)) {
+        Row(Modifier.fillMaxSize().padding(start = 14.dp, end = 13.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            if (r.mueve) Texto("↕", 17f, color = color.copy(alpha = if (elegido) .9f else .45f), peso = 600)
+            if (r.icono != null) Signo(r.icono!!, 21.dp, if (elegido) color else if (abierto) c.ac else if (r.grave) tinta else c.mu) else if (conIcono) Spacer(Modifier.width(21.dp))
+            if (r.imagen != null) AsyncImage(r.imagen, null, Modifier.fillMaxHeight().padding(vertical = 5.dp).aspectRatio(if (r.imagen is java.io.File) 1.4f else .667f, true).redondo(4).background(c.s2), contentScale = ContentScale.Crop)
+            if (r.juego != null) ImagenJuego(r.juego, Arte.PORTADA, Modifier.fillMaxHeight().padding(vertical = 5.dp).aspectRatio(.78f, true).redondo(4)) { PortadaEscrita(r.juego, "") }
+            Texto(r.titulo, 17f, Modifier.weight(1f), tinta, peso = if (r.principal || abierto) 700 else 600, lineas = 1)
+            if (conValor) when (tipo) {
+                Renglon.Tipo.INTERRUPTOR -> Interruptor(r.valor == "Sí" || r.valor == "Visible", elegido, color)
+                Renglon.Tipo.ELIGE -> Row(Modifier.widthIn(max = 280.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
+                    Signo(Icono.ATRAS, 16.dp, color.copy(alpha = if (elegido) 1f else .35f))
+                    Texto(r.valor, 16f, Modifier.weight(1f, false), color.copy(alpha = if (elegido) 1f else .85f), peso = 600, lineas = 1)
+                    Signo(Icono.CHEVRON, 16.dp, color.copy(alpha = if (elegido) 1f else .35f))
+                }
+                else -> {
+                    if (r.valor.isNotEmpty()) Texto(r.valor, 16f, Modifier.widthIn(max = 260.dp), color.copy(alpha = .75f), lineas = 1)
+                    if (tipo == Renglon.Tipo.ENTRA) Signo(Icono.CHEVRON, 18.dp, color.copy(alpha = if (elegido) 1f else .5f))
+                }
+            }
+        }
+        if (r.parte != null) Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 14.dp).padding(bottom = 5.dp).fillMaxWidth().height(3.dp).background(color.copy(alpha = .18f), CircleShape)) {
+            Box(Modifier.fillMaxWidth(r.parte.coerceIn(.01f, 1f)).fillMaxHeight().background(c.ac, CircleShape))
+        }
+    }
+}
+
+/** Explicación de lo elegido, siempre en el mismo sitio y con su señal. */
+@Composable
+fun Explica(texto: String, modifier: Modifier = Modifier) {
+    val c = LocalColores.current
+    Row(modifier, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        if (texto.isNotEmpty()) { Signo(Icono.INFO, 17.dp, c.mu); Texto(texto, 15f, color = c.fg.copy(alpha = .8f), alto = 1.35f, lineas = 2) }
+    }
+}

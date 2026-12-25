@@ -32,7 +32,7 @@ object Paginas {
 
     /** Sección de Ajustes a la que pertenece cada página: su lista se sigue viendo a un lado. */
     private val secciones = mapOf(
-        "aspecto" to listOf("aspecto", "colores", "color", "letra", "movimiento", "fondos", "imagenes", "enpantalla", "mosca", "paquete"), "rejillas" to listOf("rejillas", "categorias", "pestanas"),
+        "aspecto" to listOf("aspecto", "colores", "color", "letra", "movimiento", "fondos", "imagenes", "enpantalla", "mosca", "paquete"), "rejillas" to listOf("rejillas", "categorias", "pestanas", "filasInicio"),
         "biblioteca" to listOf("biblioteca", "red", "ocultos"), "fuentes" to listOf("fuentes", "regiones", "datosFicha"), "romm" to listOf("romm"), "cuentas" to listOf("cuentas"), "apps" to listOf("apps", "app", "listaApps"),
         "partidas" to listOf("partidas", "conocidas"), "equipos" to listOf("equipos", "equipo", "steam", "pcLocal", "pcRemoto", "ps5"), "pantallas" to listOf("pantallas"),
         "alJugar" to listOf("alJugar", "datosJuego", "consolaAyn"), "tiempo" to listOf("tiempo"), "arranque" to listOf("arranque"), "sistema" to listOf("sistema", "bisel")
@@ -41,7 +41,7 @@ object Paginas {
     fun seccionDe(v: Vista): String? = (v as? Vista.Lista)?.let { secciones[it.id] }
 
     /** Páginas en las que se ve cómo va quedando el inicio. */
-    fun conMuestra(v: Vista): Boolean = v is Vista.Lista && (v.id in listOf("rejillas", "categorias", "pestanas") || secciones[v.id] == "aspecto")
+    fun conMuestra(v: Vista): Boolean = v is Vista.Lista && (v.id in listOf("rejillas", "categorias", "pestanas", "filasInicio") || secciones[v.id] == "aspecto")
 
     /** Título grande y texto de cada página. */
     fun rotulo(e: Estado, v: Vista): Pair<String, String> = when (v) {
@@ -63,6 +63,7 @@ object Paginas {
             "laapp" -> (e.app(v.dato)?.nombre ?: "App") to e.sistema.version(v.dato)
             "rejillas" -> "Distribución" to "Cuántos iconos se ven y cómo se recorren."
             "consola" -> (e.todas.firstOrNull { it.id == v.dato }?.nombre ?: Consolas.porId(v.dato)?.nombre ?: "Consola") to "Lo que cambies aquí solo vale para ella."
+            "filasInicio" -> "Filas del inicio" to "Las que no tengan juegos no se ven."
             "categorias" -> "Categorías" to "Elige qué se ve en el inicio y en qué orden."
             "pestanas" -> "Secciones" to "Lo que aparece arriba, entre L1 y R1."
             "biblioteca" -> "Biblioteca" to "Cada subcarpeta con nombre de consola se convierte en una categoría."
@@ -110,12 +111,87 @@ object Paginas {
     }
 
     fun renglones(e: Estado, v: Vista): List<Renglon> = when (v) {
-        is Vista.Lista -> lista(e, v)
-        is Vista.Asistente -> asistente(e, v.paso)
+        is Vista.Lista -> vestir(v.id, lista(e, v))
+        is Vista.Asistente -> vestir("asistente", asistente(e, v.paso))
         else -> emptyList()
     }
 
-    private fun ir(e: Estado, id: String, dato: String = ""): () -> Unit = { e.ir(Vista.Lista(id, dato)) }
+    /** Abre otra página. Es una clase para que se note en el renglón que lleva a otro sitio. */
+    class Entrar(private val e: Estado, val a: Vista.Lista) : () -> Unit { override fun invoke() = e.ir(a) }
+
+    private fun ir(e: Estado, id: String, dato: String = ""): () -> Unit = Entrar(e, Vista.Lista(id, dato))
+
+    /** Con qué renglón empieza cada grupo de una página, y cómo se llama. */
+    private val grupos: Map<String, Map<String, String>> = mapOf(
+        "ajustes" to mapOf("Aspecto" to "Apariencia", "Biblioteca" to "Juegos", "Emuladores y apps" to "Jugar", "Pantallas y controles" to "Consola"),
+        "aspecto" to mapOf("Tema" to "Estilo", "Fondo de pantalla" to "Lo que se ve", "Guardar este estilo" to "Tus estilos"),
+        "colores" to mapOf("Esquinas" to "Formas", "Tono del fondo" to "Colores", "Color de la selección" to "Lo que tienes elegido"),
+        "letra" to mapOf("Tamaño del texto" to "Tamaño", "Tipo de letra" to "Letra"),
+        "movimiento" to mapOf("Transición" to "Animaciones"),
+        "imagenes" to mapOf("Cada juego se ve con" to "Juegos", "Cada consola se ve con" to "Consolas", "Logo en lugar del título" to "Títulos", "Buscar lo que falta" to "Conseguir imágenes", "Parar la búsqueda" to "Conseguir imágenes"),
+        "enpantalla" to mapOf("Ayuda de botones" to "Siempre a la vista"),
+        "mosca" to mapOf("Enseñar la mosca" to "Aviso", "Imágenes y datos" to "De qué avisa"),
+        "paquete" to mapOf("Elegir un archivo" to "Reconocer solo", "Todo son fondos" to "Decir qué contiene", "Quitar los sonidos del tema" to "Sonidos"),
+        "rejillas" to mapOf("Filas del inicio" to "Inicio", "Columnas de juegos" to "Cuadrícula", "Categorías" to "Qué aparece"),
+        "biblioteca" to mapOf("Añadir carpeta" to "Carpetas", "Orden" to "Juegos"),
+        "fuentes" to mapOf("Buscar lo que falta" to "Buscar", "Parar la búsqueda" to "Buscar", "Regiones preferidas" to "Qué prefieres", "Buscar al añadir juegos" to "Automático"),
+        "romm" to mapOf("Aprobar en el móvil" to "Conectar", "Actualizar catálogo" to "Catálogo", "Partidas" to "Partidas", "Desconectar" to "Cuenta"),
+        "cuentas" to mapOf("RetroAchievements" to "Logros", "SteamGridDB" to "Imágenes y datos"),
+        "apps" to mapOf("Buscar versiones nuevas" to "Versiones", "Esperar antes de actualizar" to "Cómo se actualizan"),
+        "listaApps" to mapOf("Desde un archivo" to "Cargar", "Guardar la mía" to "Compartir"),
+        "partidas" to mapOf("Subir al terminar de jugar" to "Automático", "Partidas conocidas" to "Ver"),
+        "equipos" to mapOf("Juegos de PC en la consola" to "Tres formas de jugar", "Cómo funciona" to "Ayuda"),
+        "pantallas" to mapOf("Botones A y B" to "Mando", "Sonidos" to "Sonido y vibración", "Pantallas" to "Dos pantallas"),
+        "alJugar" to mapOf("Datos sobre el juego" to "Encima del juego", "Panel en la otra pantalla" to "La otra pantalla", "Botón AYN" to "Consola AYN"),
+        "datosJuego" to mapOf("Conjunto" to "De una vez", "Imágenes por segundo" to "Fluidez", "Uso del procesador" to "Procesador y gráfica", "Batería" to "Batería"),
+        "arranque" to mapOf("Usar Bisel como inicio" to "Inicio", "Vídeo de bienvenida" to "Bienvenida", "Repetir la configuración inicial" to "Empezar de nuevo"),
+        "sistema" to mapOf("Actualizar Bisel" to "Bisel", "Ajustes de Android" to "Consola", "Guardar copia de los ajustes" to "Copia de seguridad", "Qué trae esta versión" to "Acerca de"),
+        "bisel" to mapOf("Avisar de versiones nuevas" to "Avisos"),
+        "juego" to mapOf("Jugar con" to "Jugar", "Empezar de nuevo" to "Jugar", "Ver su ficha" to "Este juego", "Favorito" to "Este juego", "Imágenes" to "Cómo se ve", "Manual y guías" to "Para leer", "Emulador para toda la consola" to "Toda la consola", "Ocultar" to "Archivo", "No es un juego" to "App"),
+        "consola" to mapOf("Imágenes" to "Cómo se ve", "Emulador" to "Jugar", "Columnas" to "Cuadrícula", "Lugar en el inicio" to "Inicio"),
+        "laapp" to mapOf("Imágenes" to "En Bisel", "Información de la app" to "En Android"),
+        "modelo" to mapOf("Buscar en Sketchfab" to "Poner un modelo", "Autor" to "El de ahora"),
+        "partida" to mapOf("Traer de RomM" to "RomM", "Copias en la consola" to "En la consola"),
+        "rapido" to mapOf("Volumen" to "Ahora", "Actividad" to "Bisel", "Ajustes de Android" to "Consola"),
+        "jugando" to mapOf("Captura de las dos pantallas" to "Juego")
+    )
+
+    /** El dibujo de cada renglón. Solo en las páginas de [conDibujo]: en las demás no ayudaría a encontrar nada. */
+    private val dibujos = mapOf(
+        "Aspecto" to Icono.PALETA, "Distribución" to Icono.COLUMNAS, "Biblioteca" to Icono.CARPETA, "Imágenes y datos" to Icono.IMAGEN, "RomM" to Icono.SERVIDOR, "Cuentas" to Icono.PERSONA, "Emuladores y apps" to Icono.DESCARGA, "Partidas" to Icono.GUARDAR,
+        "PC y PS5" to Icono.MONITOR, "Pantallas y controles" to Icono.MANDO, "Al jugar" to Icono.MEDIDOR, "Tu tiempo" to Icono.RELOJ, "Al encender" to Icono.ENCENDER, "Sistema" to Icono.CHIP,
+        "Tema" to Icono.COLUMNAS, "Claro u oscuro" to Icono.SOL, "Color y selección" to Icono.GOTA, "Letra" to Icono.LETRA, "Movimiento" to Icono.MOVER, "Fondo de pantalla" to Icono.MURO, "Imágenes" to Icono.IMAGEN, "En pantalla" to Icono.OJO, "Guardar este estilo" to Icono.GUARDAR, "Cargar un estilo" to Icono.CARGAR, "Volver al aspecto original" to Icono.VOLVER,
+        "Jugar con" to Icono.MANDO, "Empezar de nuevo" to Icono.REFRESCAR, "Ver su ficha" to Icono.INFO, "Favorito" to Icono.ESTRELLA, "Buscar sus datos" to Icono.LUPA, "Usar de fondo de pantalla" to Icono.MURO, "Cambiar título" to Icono.LAPIZ, "Emulador para toda la consola" to Icono.CHIP, "Rendimiento" to Icono.RAYO, "Partida" to Icono.GUARDAR, "Manual y guías" to Icono.LIBRO, "Nota" to Icono.NOTA,
+        "Ocultar" to Icono.OCULTAR, "Archivo" to Icono.ARCHIVO, "No es un juego" to Icono.REJILLA, "Información de la app" to Icono.INFO, "Desinstalar" to Icono.BASURA, "Modelo 3D" to Icono.CUBO, "Emulador" to Icono.MANDO, "Columnas" to Icono.COLUMNAS, "Filas" to Icono.FILAS, "Filas y columnas como las demás" to Icono.VOLVER, "Lugar en el inicio" to Icono.LISTA, "En el inicio" to Icono.OJO,
+        "Abrir" to Icono.ABRIR, "Es un juego" to Icono.MANDO, "Ocultar en Apps" to Icono.OCULTAR, "Volumen" to Icono.VOLUMEN, "Actividad" to Icono.ACTIVIDAD, "Avisos" to Icono.CAMPANA, "Ajustes de Android" to Icono.ANDROID, "Suspender" to Icono.LUNA, "Ventilador" to Icono.VIENTO, "Listas en la pantalla de" to Icono.CAMBIO,
+        "Juegos de PC en la consola" to Icono.MANDO, "Streaming desde tu PC" to Icono.MONITOR, "PS5" to Icono.ESTELA, "Cómo funciona" to Icono.INFO, "Actualizar Bisel" to Icono.DESCARGA, "Guardar copia de los ajustes" to Icono.GUARDAR, "Recuperar copia de los ajustes" to Icono.CARGAR, "Qué trae esta versión" to Icono.DATOS,
+        "Filas del inicio" to Icono.FILAS, "Categorías" to Icono.LISTA, "Secciones" to Icono.REJILLA
+    )
+    private val conDibujo = setOf("ajustes", "aspecto", "juego", "consola", "laapp", "rapido", "equipos", "sistema")
+
+    /** Renglones que llevan a otra pantalla sin ser una página de opciones. */
+    private val entran = setOf("Imágenes", "Ver su ficha", "Manual y guías", "Juegos de Android", "Cambiar título", "Nota", "Copiar de una carpeta de red", "Archivo de arriba", "Archivo de abajo", "Archivo", "Elegir un archivo", "Cargar un paquete", "Escribir su código", "Desde un archivo", "Desde una dirección", "Añadir carpeta", "Añadir una guía", "Cargar un estilo")
+
+    /** Listas de cosas entre las que se elige: ahí el color no diría nada. */
+    private val sinTinta = setOf("explorar", "modelos", "steam", "conocidas", "guias", "copias", "avisos", "descargas", "actividad", "tiempo", "red", "ocultos", "biblioteca", "asistente", "ponme", "regiones", "fuentes", "categorias", "jugando", "rapido", "ajustes")
+
+    private val graves = setOf("Desinstalar", "Volver al aspecto original", "Desconectar", "Olvidar la lista cargada", "Quitar", "Quitar el modelo", "Quitar los sonidos del tema", "Quitar una guía", "Cerrar el juego")
+
+    private fun vestir(id: String, l: List<Renglon>): List<Renglon> {
+        val suyos = grupos[id].orEmpty()
+        val vistos = HashSet<String>()
+        l.forEachIndexed { i, r ->
+            r.grupo = if (r.grupo != null) r.grupo else suyos[r.titulo]?.takeIf { vistos.add(it) } ?: if (id == "rejillas" && r.titulo.startsWith("Solo en ")) "Una consola distinta".takeIf { vistos.add(it) } else if (id == "apps" && i > 0 && r.abrir is Entrar && (r.abrir as Entrar).a.id == "app") "Tus apps".takeIf { vistos.add(it) } else if (id == "fuentes" && r.mueve) "De dónde salen, por orden".takeIf { vistos.add(it) } else null
+            if (id in conDibujo) r.icono = dibujos[r.titulo] ?: if (r.titulo.startsWith("Brillo")) Icono.BRILLO else null
+            r.entra = r.titulo in entran && r.abrir != null || id == "explorar" && r.valor == "Abrir" || r.verbo == "Abrir" && r.abrir != null && id != "laapp"
+            r.grave = r.titulo in graves
+            r.tinta = id !in sinTinta && !r.principal
+        }
+        return l
+    }
+
+    /** Dentro del panel de opciones el nombre del juego ya está arriba: aquí, el de la página. */
+    fun nombreEnHoja(v: Vista): String? = when ((v as? Vista.Lista)?.id) { "partida" -> "Partida"; "guias" -> "Manual y guías"; "quitarguia" -> "Quitar una guía"; "copias" -> "Copias"; "perfil" -> "Rendimiento"; "modelo" -> "Modelo 3D"; else -> null }
 
     private fun lista(e: Estado, v: Vista.Lista): List<Renglon> {
         val a = e.ajustes
@@ -174,7 +250,10 @@ object Paginas {
             "consolaAyn" -> controles(e)
             "explorar" -> explorar(e, v.dato)
             "laapp" -> laApp(e, v.dato)
+            "filasInicio" -> FilaInicio.entries.map { f -> Renglon(f.nombre, siNo(f in a.filasInicio), f.lema, cambiar = { e.cambiar { copy(filasInicio = if (f in filasInicio) filasInicio - f else filasInicio + f) } }) }
             "rejillas" -> listOf(
+                Renglon("Filas del inicio", "${a.filasInicio.size + 2}", "Además de Seguir jugando y Consolas. En el tema Escaparate.", abrir = ir(e, "filasInicio")),
+                Renglon("Filtros en cada consola", siNo(a.filtros), "Todos, jugados, favoritos y sin empezar, con L2 y R2.", cambiar = { e.cambiar { copy(filtros = !filtros) } }),
                 Renglon("Columnas de juegos", auto(a.columnasJuegos), columnas, cambiar = { p -> e.cambiar { copy(columnasJuegos = vuelta(columnasJuegos, p)) } }),
                 Renglon("Filas de juegos", auto(a.filasJuegos), "El resto se alcanza desplazando.", cambiar = { p -> e.cambiar { copy(filasJuegos = vuelta(filasJuegos, p)) } }),
                 Renglon("Columnas de consolas", auto(a.columnasConsolas), columnas, cambiar = { p -> e.cambiar { copy(columnasConsolas = vuelta(columnasConsolas, p)) } }),
@@ -777,7 +856,9 @@ object Paginas {
     private fun volumen(e: Estado) = Renglon("Volumen", "${e.volumen} %", repite = true, cambiar = { p -> e.ponerVolumen(e.volumen + p * 7) })
 
     /** El menú de Select: lo que se necesita sin salir de donde se está. */
-    fun rapido(e: Estado): List<Renglon> = buildList {
+    fun rapido(e: Estado): List<Renglon> = vestir("rapido", rapidos(e))
+
+    private fun rapidos(e: Estado): List<Renglon> = buildList {
         add(volumen(e))
         val c = controles(e).filter { it.cambiar != null }
         addAll(c.filter { it.titulo.startsWith("Brillo") }); addAll(c.filter { it.titulo in listOf("Rendimiento", "Ventilador") })

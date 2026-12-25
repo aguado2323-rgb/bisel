@@ -206,7 +206,7 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
                 estado.video -> Video(estado, principal)
                 // Con un juego en la otra pantalla, en esta va lo que se maneja.
                 sesion != null && estado.doble && sesion.pantalla != pantalla -> Abajo(estado, sistema, ancha, estado.vista)
-                !estado.doble -> if (principal) Una(estado, sistema, estado.vista)
+                !estado.doble -> if (principal) { Una(estado, sistema, estado.baseDe(estado.vista)); Hoja(estado, sistema, estado.vista) }
                 principal != ajustes.intercambiar -> Arriba(estado, sistema, estado.vista)
                 else -> Abajo(estado, sistema, ancha, estado.vista)
             }
@@ -537,7 +537,7 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
                 val tapada = !estado.ajustes.oscuro && (enJuegos(v) && tema == Tema.ESCAPARATE || conArte(v))
                 Hora(estado, if (tapada) Modifier.background(c.bg.copy(alpha = .88f), RoundedCornerShape(16.dp)).padding(horizontal = 13.dp, vertical = 6.dp) else Modifier.padding(start = 16.dp))
             }
-            Cambio(v, Modifier.weight(1f).fillMaxWidth(), clave = { x -> if (estado.enDosPaneles(x)) "ajustes" else claveVista(x) }) { Centro(estado, sistema, it, conFondo) }
+            Cambio(v, Modifier.weight(1f).fillMaxWidth(), clave = { x -> if (estado.enDosPaneles(x)) "ajustes" + estado.detras(x).count { estado.enDosPaneles(it) }.let { if (it > 1) it else 0 } else claveVista(x) }) { Centro(estado, sistema, it, conFondo) }
             Row(Modifier.fillMaxWidth().height(46.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { Pistas(estado, Modifier.weight(1f).fillMaxHeight(), v); Mosca(estado) }
         }
     }
@@ -582,6 +582,19 @@ private fun datosDe(estado: Estado, j: Juego, cuales: Set<DatoFicha>): List<Dato
         pon(DatoFicha.EMULADOR, estado.emulador(j)?.takeIf { j.remoto == null }?.let(estado::nombre))
         pon(DatoFicha.TAMANO, (j.remoto?.tamano ?: estado.tamano(j)).takeIf { it > 0 }?.let { com.bisel.launcher.Descargas.tamano(it) })
     }
+}
+
+/** Lo que se dice de un juego o de una consola sin entrar en ellos. */
+private fun resumen(estado: Estado, d: Destacado): List<DatoSuelto> {
+    if (!d.esCategoria) return d.juego?.let { datosDe(estado, it, setOf(DatoFicha.JUGADO, DatoFicha.ULTIMA, DatoFicha.LOGROS, DatoFicha.ANO, DatoFicha.GENERO)) }.orEmpty()
+    val h = estado.ajustes.historial
+    val minutos = d.otros.sumOf { h[it.id]?.total ?: 0 }
+    val ultimo = d.otros.filter { it.id in h }.maxByOrNull { h[it.id]?.ultima ?: 0 }
+    return listOfNotNull(
+        DatoSuelto("Juegos", d.otros.count { it.remoto == null }.toString()), d.otros.count { it.remoto != null }.takeIf { it > 0 }?.let { DatoSuelto("En RomM", "$it más") },
+        if (minutos > 0) DatoSuelto("Has jugado", duracion(minutos)) else null, d.otros.count { it.id !in h && it.remoto == null }.takeIf { it > 0 }?.let { DatoSuelto("Sin empezar", it.toString()) },
+        ultimo?.let { DatoSuelto("Lo último", it.titulo) }
+    )
 }
 
 /** Lo elegido en Ajustes, en una o dos filas. Lo que no cabe se lee en Datos. */
@@ -658,43 +671,53 @@ private fun FichaUna(estado: Estado, v: Vista.Ficha, d: Destacado) {
     }
 }
 
-/** Ajustes con una pantalla: secciones a la izquierda, su contenido a la derecha y la explicación siempre en el mismo sitio. */
+/**
+ * Ajustes con una pantalla, en columnas encadenadas: a la izquierda, la lista de la que se viene con lo que se abrió
+ * marcado; a la derecha, donde se está, con la ruta y el título encima. Entrar corre las columnas y B las devuelve.
+ */
 @Composable
 private fun DosPaneles(estado: Estado, sistema: Sistema, v: Vista) {
     val c = LocalColores.current
     val dentro = v != Estado.AJUSTES
-    val secciones = estado.renglones(Estado.AJUSTES)
-    val elegida = if (dentro) secciones.indexOfFirst { it.pagina == Paginas.seccionDe(v) } else estado.seleccion(Estado.Z_RENGLONES, v)
-    val zona = estado.zonas(v).firstOrNull() ?: return
+    val padre = if (dentro) estado.detras(v).lastOrNull { estado.enDosPaneles(it) } ?: Estado.AJUSTES else v
+    val hermanos = estado.renglones(padre)
+    val enRaiz = padre == Estado.AJUSTES
+    val abierto = when {
+        !dentro -> estado.seleccion(Estado.Z_RENGLONES, v)
+        enRaiz -> hermanos.indexOfFirst { it.pagina == Paginas.seccionDe(v) }
+        else -> estado.lugarEn(Estado.Z_RENGLONES, padre)
+    }
     // Antes de entrar se ve lo que hay dentro de la sección señalada.
-    val pagina = if (dentro) v else secciones.getOrNull(elegida)?.pagina?.let { Vista.Lista(it) } ?: v
+    val pagina = if (dentro) v else hermanos.getOrNull(abierto)?.pagina?.let { Vista.Lista(it) } ?: v
     val lista = estado.renglones(pagina)
     val sel = if (dentro) estado.seleccion(Estado.Z_RENGLONES, v) else -1
+    val muestra = Paginas.conMuestra(pagina) && estado.todas.isNotEmpty()
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(34.dp)) {
-            Rejilla(com.bisel.nucleo.Zona("secciones", secciones.size, 1, 9), elegida, 2.dp, Modifier.width(262.dp).fillMaxHeight(), 10.dp) { i, m ->
-                secciones.getOrNull(i)?.let { r ->
-                    if (dentro) Box(m.background(if (i == elegida) c.s2 else Color.Transparent, esquina(9)).toque(r.titulo, i == elegida) { estado.irASeccion(i) }.padding(horizontal = 14.dp), Alignment.CenterStart) { Texto(r.titulo, 17f, color = if (i == elegida) c.fg else c.mu, peso = 600, lineas = 1) }
-                    else Opcion(r, i == elegida, m, false) { estado.tocar(Estado.Z_RENGLONES, i) }
+        Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(30.dp)) {
+            Column(Modifier.width(272.dp).fillMaxHeight(), Arrangement.spacedBy(12.dp)) {
+                if (!enRaiz) Row(Modifier.height(34.dp).toque("Volver") { estado.volver() }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+                    Signo(com.bisel.launcher.Icono.ATRAS, 18.dp, c.mu)
+                    Texto(Paginas.rotulo(estado, padre).first, 18f, color = c.mu, peso = 650, lineas = 1)
                 }
+                Lista(hermanos, if (dentro) -1 else abierto, Modifier.weight(1f).fillMaxWidth().alpha(if (dentro) .72f else 1f), if (dentro) abierto else -1, estrecha = true, compacta = true) { i ->
+                    if (!dentro) estado.tocar(Estado.Z_RENGLONES, i) else if (enRaiz) estado.irASeccion(i) else { estado.volver(); estado.tocar(Estado.Z_RENGLONES, i) }
+                }
+                if (dentro && muestra) Muestra(estado, sistema, Vista.Inicio, Modifier.fillMaxWidth(), (pagina as? Vista.Lista)?.id == "movimiento")
             }
-            Column(Modifier.weight(1f).fillMaxHeight().alpha(if (dentro) 1f else .55f)) {
-                val muestra = Paginas.conMuestra(pagina) && estado.todas.isNotEmpty()
-                val tiempo = esTiempo(pagina)
-                Row(Modifier.fillMaxWidth().height(if (muestra || tiempo) 144.dp else 46.dp).padding(start = 14.dp, bottom = 10.dp), Arrangement.spacedBy(20.dp), Alignment.Bottom) {
-                    Column(Modifier.weight(1f)) { Titular(Paginas.rotulo(estado, pagina).first, 27f, lineas = 2) }
-                    if (muestra) Muestra(estado, sistema, Vista.Inicio, Modifier.width(232.dp), (pagina as? Vista.Lista)?.id == "movimiento")
-                    if (tiempo) Barras(estado, Modifier.width(300.dp).fillMaxHeight())
+            Column(Modifier.weight(1f).fillMaxHeight().alpha(if (dentro) 1f else .5f)) {
+                Row(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 12.dp), Arrangement.spacedBy(20.dp), Alignment.Bottom) {
+                    Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
+                        Migas(if (dentro) estado.camino(v) else listOf("Ajustes", Paginas.rotulo(estado, pagina).first))
+                        Titular(Paginas.rotulo(estado, pagina).first, 27f, lineas = 1)
+                    }
+                    if (esTiempo(pagina)) Barras(estado, Modifier.width(300.dp).height(110.dp))
                 }
                 (pagina as? Vista.Lista)?.takeIf { it.id == "color" }?.let { Paleta(estado, it.dato) }
-                if (lista.isNotEmpty()) Rejilla(if (dentro) zona else com.bisel.nucleo.Zona("dentro", lista.size, 1, if (muestra || tiempo) 5 else 7), sel, 2.dp, Modifier.weight(1f).fillMaxWidth().let { if (v == estado.vista) it.cede(estado) else it }, 12.dp) { i, m ->
-                    lista.getOrNull(i)?.let { r -> Opcion(r, i == sel, m) { if (dentro) estado.tocar(Estado.Z_RENGLONES, i) } }
-                }
+                if (lista.isNotEmpty()) Lista(lista, sel, Modifier.weight(1f).fillMaxWidth().let { if (dentro && v == estado.vista) it.cede(estado) else it }) { i -> if (dentro) estado.tocar(Estado.Z_RENGLONES, i) else estado.aceptar() }
             }
         }
-        val (_, texto) = Paginas.rotulo(estado, pagina)
-        val r = if (dentro) lista.getOrNull(sel) else secciones.getOrNull(elegida)
-        Box(Modifier.fillMaxWidth().height(50.dp).padding(start = 310.dp), Alignment.CenterStart) { Texto(r?.explicacion.orEmpty().ifEmpty { if (dentro) texto else "" }, 15f, color = c.mu, alto = 1.35f, lineas = 2) }
+        val r = if (dentro) lista.getOrNull(sel) else hermanos.getOrNull(abierto)
+        Explica(r?.explicacion.orEmpty().ifEmpty { if (dentro) Paginas.rotulo(estado, pagina).second else "" }, Modifier.fillMaxWidth().height(50.dp).padding(start = 306.dp))
     }
 }
 
@@ -743,7 +766,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
         estado.zonas(v).none { it.total > 0 } -> Contenido(estado, sistema, Modifier.fillMaxSize(), v)
         tema == Tema.ESCAPARATE -> Column(Modifier.fillMaxSize()) {
             // El rótulo tiene un sitio fijo: al pasar de un juego a otro no sube ni baja nada.
-            Rotulo(d, Modifier.height(if (estado.enCintas && v !is Vista.Carpeta) 142.dp else 126.dp).width(540.dp), 40f, altoLogo = 66.dp, fijo = true)
+            Rotulo(d, Modifier.height(if (estado.enCintas && v !is Vista.Carpeta) 148.dp else 142.dp).width(640.dp), 40f, altoLogo = 62.dp, fijo = true, datos = resumen(estado, d))
             Contenido(estado, sistema, Modifier.weight(1f).fillMaxWidth(), v)
         }
         tema == Tema.PANORAMICO -> Column(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp)) {
@@ -790,12 +813,13 @@ private fun DeQuien(estado: Estado, sistema: Sistema, v: Vista.Lista, modifier: 
 
 /** [fijo]: cada línea tiene su hueco aunque falte, para que el título no cambie de altura al moverse. */
 @Composable
-private fun Rotulo(d: Destacado, modifier: Modifier, tam: Float, resumen: String = "", altoLogo: Dp = 110.dp, fijo: Boolean = false) {
+private fun Rotulo(d: Destacado, modifier: Modifier, tam: Float, resumen: String = "", altoLogo: Dp = 110.dp, fijo: Boolean = false, datos: List<DatoSuelto> = emptyList()) {
     val c = LocalColores.current
     if (fijo) return Column(modifier) {
         Texto(if (d.esCategoria) " " else d.sobre, 16f, Modifier.height(24.dp), c.mu, peso = 600, lineas = 1)
         Box(Modifier.height(altoLogo).fillMaxWidth(), Alignment.CenterStart) { Titulo(d, if (d.titulo.length > 24) tam * .72f else tam, 2, 320.dp, altoLogo - 6.dp) }
-        Texto(listOf(d.detalle, d.pie).filter { it.isNotEmpty() }.joinToString("  ·  "), 16f, Modifier.padding(top = 9.dp).height(24.dp), c.fg.copy(alpha = .86f), lineas = 1)
+        if (datos.isNotEmpty()) Row(Modifier.padding(top = 8.dp).height(46.dp), Arrangement.spacedBy(26.dp)) { datos.take(4).forEach { UnDato(it) } }
+        else Texto(listOf(d.detalle, d.pie).filter { it.isNotEmpty() }.joinToString("  ·  "), 16f, Modifier.padding(top = 9.dp).height(24.dp), c.fg.copy(alpha = .86f), lineas = 1)
     }
     BoxWithConstraints(modifier) {
         val ancho = if (constraints.hasBoundedWidth) minOf(maxWidth, 430.dp) else 430.dp
