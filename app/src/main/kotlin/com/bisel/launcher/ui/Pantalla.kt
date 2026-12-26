@@ -573,7 +573,8 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.3f to Color.Transparent, 1f to c.bg.copy(alpha = .94f))))
             Column(Modifier.align(Alignment.BottomStart).padding(if (LocalGrande.current) 40.dp else 24.dp).widthIn(max = 660.dp), Arrangement.spacedBy(14.dp)) {
                 Titulo(d, if (d.titulo.length > 26) 40f else 54f, 2, if (LocalGrande.current) 460.dp else 360.dp, if (LocalGrande.current) 128.dp else 96.dp)
-                if (d.resumen.isNotEmpty() && DatoFicha.DESCRIPCION in estado.ajustes.datosFicha) Texto(d.resumen.replace("\n\n", " "), 17f, color = c.fg.copy(alpha = .92f), alto = 1.42f, lineas = estado.ajustes.lineasResumen)
+                // Con las pantallas cambiadas el arte va en la pequeña: la descripción se lee en la grande, con los datos.
+                if (LocalGrande.current && d.resumen.isNotEmpty() && DatoFicha.DESCRIPCION in estado.ajustes.datosFicha) Texto(d.resumen.replace("\n\n", " "), 17f, color = c.fg.copy(alpha = .92f), alto = 1.42f, lineas = estado.ajustes.lineasResumen)
             }
             Hora(estado, Modifier.padding(start = 40.dp, top = 30.dp))
             return@Box

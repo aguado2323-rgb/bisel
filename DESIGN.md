@@ -108,6 +108,7 @@ Archivo variable, siempre con `Texto` o `Titular`, que ya aplican tamaño, groso
 - En cada pantalla hay **un** elemento con `se`. Una pestaña activa nunca va rellena de `fg`.
 - `marco()` reserva su hueco esté o no elegido: la vecina no se mueve. No lo sustituyas por un `border` suelto.
 - El foco debe verse con las cinco marcas (Automática, Marco, Relleno, Resplandor, Línea).
+- El resplandor sale de su casilla. Toda lista que se desplace le deja sitio con `rebosa(sangre())` y ese mismo margen de contenido; si no, se corta de golpe en el borde.
 - El foco no cambia solo. Si lo elegido desaparece, pasa al vecino más cercano. Al volver con B, se recupera donde estaba.
 - Contra un tope, el contenido cede 9 puntos y vuelve (`cede`).
 - La línea de ayuda sale de `Botones.de()`. No escribas ayudas a mano.
@@ -120,6 +121,7 @@ Archivo variable, siempre con `Texto` o `Titular`, que ya aplican tamaño, groso
 
 - **Arriba se mira, abajo se elige.** Arriba, arte, título y datos; abajo, listas y rejillas. En Ajustes se invierte: la lista arriba y la muestra abajo.
 - Las dos hablan siempre del mismo juego y cambian a la vez.
+- En la ficha, la descripción va **siempre en la grande**: sobre el arte si la grande lo enseña, y entre los datos y los botones si las pantallas están cambiadas. Nunca en las dos.
 - No repitas arriba un dato que ya se lee abajo.
 - Diálogos y avisos salen donde están las listas; durante el juego, en la pantalla libre. El menú rápido, en la grande.
 - Todo lo que se ve con dos pantallas debe poder hacerse con una.
@@ -199,6 +201,7 @@ Ningún cambio visual está terminado sin capturas **miradas** una a una. Que co
 | Pulsar, abrir un juego y volver | `movimiento` | los vídeos `m*.mp4`, fotograma a fotograma. Las demás partes van sin animaciones de Android, que también paran las de Bisel |
 | Vitrina y el tamaño de su carátula | `vitrina` | todas: `v*` |
 | Selector de imágenes | `aspecto`, `secciones` | `c11` a `c21`, `s20` |
+| El resplandor, o la descripción de la ficha | `resplandor` | todas: `x*` |
 | Mientras se juega | `uso`, `revision` | `67-doble-jugando`, `r76` a `r76c` |
 
 Salen en español. Para el inglés, `BISEL_IDIOMA=en-US`.

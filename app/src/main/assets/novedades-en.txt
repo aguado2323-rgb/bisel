@@ -1,5 +1,2 @@
-When you open a game, its art grows from what you pressed until it fills the screen. With two screens, it takes a step forward.
-When you come back, the art returns to the same place and a notice tells you how long you played.
-What you press with A sinks for an instant.
-When you move through the covers, the selected one stands out almost twice as fast.
-The No animations speed now also stops questions, the quick menu, options, notices and game opening.
+With the screens swapped, the game description is now on the large one, between its details and the buttons, and leaves the art on the small one clear.
+The glow around the selected item is no longer cut off at the edges of lists.

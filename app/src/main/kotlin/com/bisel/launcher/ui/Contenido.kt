@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -473,6 +474,7 @@ private fun Modifier.desborda(margen: Dp) = layout { pieza, limites ->
 fun Fila(zona: Zona, elegido: Int, alto: Dp, celda: @Composable (Int, Modifier) -> Unit) {
     val s = rememberLazyListState()
     val milis = LocalAjustes.current.ritmo.milis
+    val sangre = sangre()
     LaunchedEffect(elegido, zona.total) {
         if (elegido < 0) return@LaunchedEffect
         deslizar(milis, {
@@ -481,14 +483,16 @@ fun Fila(zona: Zona, elegido: Int, alto: Dp, celda: @Composable (Int, Modifier) 
             when {
                 info.visibleItemsInfo.isEmpty() -> 1f
                 v == null -> (info.viewportEndOffset - info.viewportStartOffset) * if (elegido < info.visibleItemsInfo.first().index) -.9f else .9f
-                v.offset < info.viewportStartOffset -> (v.offset - info.viewportStartOffset).toFloat()
-                v.offset + v.size > info.viewportEndOffset -> (v.offset + v.size - info.viewportEndOffset).toFloat()
+                v.offset < 0 -> v.offset.toFloat()
+                v.offset + v.size > info.viewportEndOffset - info.afterContentPadding -> (v.offset + v.size - info.viewportEndOffset + info.afterContentPadding).toFloat()
                 else -> 0f
             }
         }) { d -> s.scrollBy(d) }
     }
-    LazyRow(Modifier.fillMaxWidth().height(alto), s, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        items(zona.total) { i -> celda(i, Modifier.fillMaxHeight()) }
+    BoxWithConstraints(Modifier.fillMaxWidth().height(alto)) {
+        LazyRow(Modifier.fillMaxSize().rebosa(sangre).orla(sangre, maxWidth, false, s.canScrollBackward, s.canScrollForward), s, PaddingValues(sangre), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            items(zona.total) { i -> celda(i, Modifier.fillMaxHeight()) }
+        }
     }
 }
 
@@ -934,7 +938,12 @@ private fun ColumnScope.Ficha(estado: Estado, v: Vista.Ficha) {
             Texto(fallo ?: if (r != null) "Está en tu RomM" else if (primera.detalle.isEmpty()) "" else Consolas.porId(juego.consola)?.nombre ?: "", 15f, color = if (fallo != null) c.gr else c.mu, alto = 1.25f, lineas = 2)
         }
     }
-    DatosFicha(estado, juego, Modifier.weight(1f).fillMaxWidth().padding(start = 6.dp, top = 16.dp))
+    // En la pantalla grande sobra sitio entre los datos y los botones: ahí se lee la descripción mejor que encima del arte, en la pequeña.
+    Column(Modifier.weight(1f).fillMaxWidth().padding(start = 6.dp, top = 16.dp, end = 6.dp, bottom = 10.dp), Arrangement.spacedBy(14.dp)) {
+        DatosFicha(estado, juego, Modifier.fillMaxWidth())
+        val texto = if (LocalGrande.current && com.bisel.launcher.DatoFicha.DESCRIPCION in estado.ajustes.datosFicha) estado.datos(juego)?.resumen.orEmpty() else ""
+        if (texto.isNotEmpty()) Texto(texto.replace("\n\n", " "), 17f, Modifier.weight(1f, false), c.fg.copy(alpha = .92f), alto = 1.42f, lineas = estado.ajustes.lineasResumen)
+    }
     val mas = estado.zonas(v).de(Estado.Z_MAS)
     if (mas != null) Rejilla(mas, estado.seleccion(Estado.Z_MAS, v), 2.dp, Modifier.fillMaxWidth().height(54.dp * mas.filas)) { i, m ->
         lista.getOrNull(i + 1)?.let { a -> BotonFicha(a, i == estado.seleccion(Estado.Z_MAS, v), false, m) { estado.tocar(Estado.Z_MAS, i) } }

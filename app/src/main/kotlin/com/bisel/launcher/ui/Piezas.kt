@@ -51,6 +51,9 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -313,6 +316,24 @@ fun Modifier.presencia(elegido: Boolean, /** En una lista, encoger dejaría cada
         scaleY = escala
         alpha = 1f - (1f - v) * a.atenuar / 100f
     }
+}
+
+/** Lo que el resplandor sale de su casilla. Las listas recortan lo que se sale de ellas, así que hay que dejarle ese sitio. */
+@Composable
+fun sangre(): Dp = LocalAjustes.current.let { if (it.marca == Marca.RESPLANDOR) (8 + it.grosor * 4).dp else 0.dp }
+
+/** Dibuja [sangre] más allá de su sitio por los cuatro lados, sin ocupar más. El contenido tiene que llevar ese mismo margen. */
+fun Modifier.rebosa(sangre: Dp): Modifier = if (sangre == 0.dp) this else layout { pieza, limites ->
+    val m = sangre.roundToPx()
+    val p = pieza.measure(Constraints.fixed(limites.maxWidth + m * 2, limites.maxHeight + m * 2))
+    layout(limites.maxWidth, limites.maxHeight) { p.place(-m, -m) }
+}
+
+/** Lo que asoma en ese margen de lo que hay antes y después se desvanece. Donde la lista empieza o acaba no hace falta. */
+fun Modifier.orla(sangre: Dp, largo: Dp, vertical: Boolean, antes: Boolean, despues: Boolean): Modifier {
+    if (sangre == 0.dp || !antes && !despues) return this
+    val parte = sangre / (largo + sangre * 2)
+    return fundido(0f to if (antes) Color.Transparent else Color.Black, parte to Color.Black, 1f - parte to Color.Black, 1f to if (despues) Color.Transparent else Color.Black, vertical = vertical)
 }
 
 /** Luz del color elegido alrededor de la pieza. */
@@ -776,13 +797,15 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
         val alto = if (cuadrada && zona.flujo == Desplazamiento.VERTICAL) (if (sobran && resto > 0.dp && resto < 22.dp) (altoUtil - espacio * (enteras - 1)) / enteras else minOf(ladoMaximo, altoUtil)) else ((altoUtil - (if (sobran && asoma > 0.dp) asoma + espacio else 0.dp) - espacio * (filas - 1)) / filas).coerceAtLeast(20.dp)
         val ancho = ((maxWidth - espacio * (columnas - 1)) / columnas).coerceAtLeast(20.dp)
         val separar = Arrangement.spacedBy(espacio)
+        val sangre = sangre()
+        val margen = PaddingValues(sangre)
         val densidad = LocalDensity.current
         // Con otras filas o columnas se empieza de cero: la lista guarda medidas de las de antes y al recolocarse puede fallar.
         key(columnas, filas, zona.flujo) { when (zona.flujo) {
             Desplazamiento.VERTICAL -> {
                 val s = rememberLazyGridState(primeraLinea(0, elegido, columnas, filas, zona.total) * columnas)
                 Seguir(s, elegido, columnas, filas, zona.total, with(densidad) { (alto + espacio).toPx() }, milis)
-                LazyVerticalGrid(GridCells.Fixed(columnas), Modifier.fillMaxSize(), s, horizontalArrangement = separar, verticalArrangement = separar) {
+                LazyVerticalGrid(GridCells.Fixed(columnas), Modifier.fillMaxSize().rebosa(sangre).orla(sangre, maxHeight, true, s.canScrollBackward, s.canScrollForward), s, margen, horizontalArrangement = separar, verticalArrangement = separar) {
                     items(zona.total) { i -> celda(i, Modifier.fillMaxWidth().height(alto)) }
                 }
                 if (sobran) Barra(s, columnas, filas, zona.total, with(densidad) { (alto + espacio).toPx() })
@@ -790,7 +813,7 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
             Desplazamiento.HORIZONTAL -> {
                 val s = rememberLazyGridState(primeraLinea(0, elegido, filas, columnas, zona.total) * filas)
                 Seguir(s, elegido, filas, columnas, zona.total, with(densidad) { (ancho + espacio).toPx() }, milis)
-                LazyHorizontalGrid(GridCells.Fixed(filas), Modifier.fillMaxSize(), s, horizontalArrangement = separar, verticalArrangement = separar) {
+                LazyHorizontalGrid(GridCells.Fixed(filas), Modifier.fillMaxSize().rebosa(sangre).orla(sangre, maxWidth, false, s.canScrollBackward, s.canScrollForward), s, margen, horizontalArrangement = separar, verticalArrangement = separar) {
                     items(zona.total) { i -> celda(i, Modifier.width(ancho).fillMaxHeight()) }
                 }
             }
@@ -798,7 +821,7 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
                 val paginas = (zona.total + zona.porPagina - 1) / zona.porPagina
                 val p = rememberPagerState((elegido.coerceAtLeast(0) / zona.porPagina).coerceIn(0, paginas - 1)) { paginas }
                 LaunchedEffect(elegido, zona) { if (elegido >= 0) (elegido / zona.porPagina).coerceAtMost(paginas - 1).let { if (milis == 0) p.scrollToPage(it) else p.animateScrollToPage(it, animationSpec = tween(milis)) } }
-                HorizontalPager(p, Modifier.fillMaxWidth().height(altoUtil), pageSpacing = espacio) { pagina ->
+                HorizontalPager(p, Modifier.fillMaxWidth().height(altoUtil).rebosa(sangre), margen, pageSpacing = maxOf(espacio, sangre)) { pagina ->
                     Column(Modifier.fillMaxSize(), verticalArrangement = separar) {
                         repeat(filas) { f ->
                             Row(horizontalArrangement = separar) {

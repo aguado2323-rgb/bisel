@@ -1,5 +1,2 @@
-Al abrir un juego, su arte crece desde lo que has pulsado hasta llenar la pantalla. Con dos pantallas, da un paso adelante.
-Al volver, el arte se recoge hasta el mismo sitio y un aviso te dice cuánto has jugado.
-Lo que pulsas con A se hunde un instante.
-Al moverte por las carátulas, la elegida destaca casi el doble de rápido.
-La velocidad Sin animaciones para también las preguntas, el menú rápido, las opciones, los avisos y la apertura de juegos.
+Con las pantallas cambiadas, la descripción del juego se lee en la grande, entre sus datos y los botones, y deja libre el arte de la pequeña.
+El resplandor de lo elegido ya no se corta en los bordes de las listas.
