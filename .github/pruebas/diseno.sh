@@ -1,8 +1,9 @@
 # Los casos extremos de DESIGN.md: arte casi blanco y casi negro detrás del título, errores con el acento verde y poca batería.
 F=/data/data/$P/shared_prefs/bisel.xml
-# Cambia ajustes sin pasar por los menús. Se le da un JSON con los que cambian.
+# Cambia ajustes sin pasar por los menús. Se le da un JSON con los que cambian. Primero se escriben y después se cierra:
+# Bisel es la pantalla de inicio, así que Android lo vuelve a abrir en cuanto se cierra.
 pon() {
-  adb shell am force-stop $P; sleep 1; adb shell cat $F > /tmp/a.xml
+  sleep 1; adb shell cat $F > /tmp/a.xml
   python3 - "$1" <<'PY'
 import json, sys, xml.etree.ElementTree as E
 t = E.parse('/tmp/a.xml'); r = t.getroot()
@@ -11,7 +12,7 @@ if n is None: n = E.SubElement(r, 'string', name='ajustes'); n.text = '{}'
 n.text = json.dumps({**json.loads(n.text), **json.loads(sys.argv[1])}, ensure_ascii=False)
 t.write('/tmp/a.xml', encoding='utf-8', xml_declaration=True)
 PY
-  adb push /tmp/a.xml /data/local/tmp/a.xml >/dev/null; adb shell "cat /data/local/tmp/a.xml > $F"; abrir; sleep 4
+  adb push /tmp/a.xml /data/local/tmp/a.xml >/dev/null; adb shell "cat /data/local/tmp/a.xml > $F"; adb shell am force-stop $P; sleep 2; abrir; sleep 4; inicio; sleep 1
 }
 # Tres juegos de una consola sin emulador, con un motivo en el centro del arte, donde estaría una cara.
 adb shell "rm -rf $R/*; mkdir -p $R/psvita $M/psvita/fanart; cd $R/psvita && touch 'Arena blanca.vpk' 'Noche cerrada.vpk' 'Un nombre bastante largo para que ocupe dos lineas.vpk'"
