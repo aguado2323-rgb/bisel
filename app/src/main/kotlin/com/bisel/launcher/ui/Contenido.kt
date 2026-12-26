@@ -96,13 +96,13 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
         }
         // Con letra grande o con todas las secciones no caben los nombres: entonces solo se lee el de la que está abierta.
         val a = LocalAjustes.current
-        val anchura = when (a.tipografia) { com.bisel.launcher.Tipografia.ANCHA -> 1.13f; com.bisel.launcher.Tipografia.FIJA -> 1.08f; com.bisel.launcher.Tipografia.ESTRECHA -> .86f; else -> 1f }
+        val anchura = when (a.tipografia) { com.bisel.launcher.Tipografia.ANCHA -> 1.2f; com.bisel.launcher.Tipografia.FIJA -> 1.08f; com.bisel.launcher.Tipografia.ESTRECHA -> .86f; else -> 1f }
         val letras = estado.pestanas.sumOf { com.bisel.nucleo.Textos.de(it.nombre).length } * 8.7f * anchura * a.letra / 100f + 76
         // En claro, la barra y el reloj llevan placa, que también ocupa.
-        val sitio = 750f / a.medida(true) - if (a.oscuro) 0 else 34
+        val sitio = 738f / a.medida(true) - if (a.oscuro) 0 else 34
         fun caben(hueco: Int) = letras + estado.pestanas.size * (31 + hueco * 2) < sitio
         val grande = LocalGrande.current
-        val hueco = if (!grande) (if (estado.pestanas.size > 7) 8 else if (estado.pestanas.size > 6) 10 else 14) else listOf(13, 8, 5).firstOrNull { caben(it) } ?: 8
+        val hueco = if (!grande) (if (estado.pestanas.size > 7) 8 else if (estado.pestanas.size > 6) 10 else 14) else listOf(13, 10, 8, 5, 3).firstOrNull { caben(it) } ?: 8
         val conNombres = grande && caben(hueco)
         Lateral("L1") { estado.pestana(-1) }
         Spacer(Modifier.width(4.dp))
