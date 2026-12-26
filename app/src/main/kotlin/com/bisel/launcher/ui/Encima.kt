@@ -3,7 +3,6 @@ package com.bisel.launcher.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -42,7 +41,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -58,7 +56,6 @@ import com.bisel.launcher.Icono
 import com.bisel.launcher.Paginas
 import com.bisel.launcher.Vista
 import com.bisel.nucleo.Direccion
-import com.bisel.nucleo.Juego
 import com.bisel.nucleo.Zona
 import kotlinx.coroutines.delay
 
@@ -72,11 +69,12 @@ fun BoxScope.Pregunta(estado: Estado) {
     var visto by remember { mutableStateOf<Dialogo?>(null) }
     if (d != null) visto = d
     val c = LocalColores.current
-    AnimatedVisibility(d != null, Modifier.fillMaxSize(), enter = fadeIn(tween(140)), exit = fadeOut(tween(110))) {
+    val r = LocalAjustes.current.ritmo
+    AnimatedVisibility(d != null, Modifier.fillMaxSize(), enter = fadeIn(tween(r.hasta(140))), exit = fadeOut(tween(r.hasta(110)))) {
         val x = visto ?: return@AnimatedVisibility
         Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = .74f)).pointerInput(Unit) { detectTapGestures { } }, Alignment.Center) {
             Column(
-                Modifier.animateEnterExit(enter = scaleIn(tween(140, easing = FastOutSlowInEasing), .96f)).widthIn(max = 500.dp).fillMaxWidth(.92f).background(c.s2, esquina(18)).padding(24.dp),
+                Modifier.animateEnterExit(enter = scaleIn(tween(r.hasta(140), easing = FastOutSlowInEasing), .96f)).widthIn(max = 500.dp).fillMaxWidth(.92f).background(c.s2, esquina(18)).padding(24.dp),
                 Arrangement.spacedBy(10.dp)
             ) {
                 Texto(x.titulo, 23f, peso = 700, alto = 1.15f, lineas = 3)
@@ -97,11 +95,14 @@ fun BoxScope.Pregunta(estado: Estado) {
 @Composable
 fun BoxScope.MenuRapido(estado: Estado) {
     val c = LocalColores.current
-    AnimatedVisibility(estado.rapido, Modifier.fillMaxSize(), enter = fadeIn(tween(180)), exit = fadeOut(tween(140))) {
-        val lista = estado.renglonesRapido
+    val r = LocalAjustes.current.ritmo
+    AnimatedVisibility(estado.rapido, Modifier.fillMaxSize(), enter = fadeIn(tween(r.hasta(180))), exit = fadeOut(tween(r.hasta(140)))) {
+        // Mientras se va, sigue enseñando lo que tenía.
+        var lista by remember { mutableStateOf(estado.renglonesRapido) }
+        if (estado.rapido) lista = estado.renglonesRapido
         Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = .55f)).pointerInput(Unit) { detectTapGestures { estado.cerrarRapido() } }) {
             Column(
-                Modifier.align(Alignment.CenterEnd).animateEnterExit(slideInHorizontally(tween(180, easing = FastOutSlowInEasing)) { it }, slideOutHorizontally(tween(140)) { it })
+                Modifier.align(Alignment.CenterEnd).animateEnterExit(slideInHorizontally(tween(r.hasta(180), easing = FastOutSlowInEasing)) { it }, slideOutHorizontally(tween(r.hasta(140))) { it })
                     .fillMaxHeight().width(380.dp).background(c.bg).drawBehind { drawRect(c.ln, size = Size(1.dp.toPx(), size.height)) }.pointerInput(Unit) { detectTapGestures { } }.padding(start = 18.dp, end = 26.dp, top = 22.dp, bottom = 16.dp),
                 Arrangement.spacedBy(12.dp)
             ) {
@@ -123,11 +124,12 @@ fun BoxScope.Hoja(estado: Estado, sistema: com.bisel.launcher.Sistema, v: Vista)
     var vista by remember { mutableStateOf<Vista.Lista?>(null) }
     val esta = estado.enHoja(v)
     if (esta) vista = v as Vista.Lista
-    AnimatedVisibility(esta, Modifier.fillMaxSize(), enter = fadeIn(tween(180)), exit = fadeOut(tween(140))) {
+    val r = LocalAjustes.current.ritmo
+    AnimatedVisibility(esta, Modifier.fillMaxSize(), enter = fadeIn(tween(r.hasta(180))), exit = fadeOut(tween(r.hasta(140)))) {
         val x = vista ?: return@AnimatedVisibility
         Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = .62f)).pointerInput(Unit) { detectTapGestures { estado.volver() } }) {
             Column(
-                Modifier.align(Alignment.CenterEnd).animateEnterExit(slideInHorizontally(tween(200, easing = FastOutSlowInEasing)) { it }, slideOutHorizontally(tween(140)) { it })
+                Modifier.align(Alignment.CenterEnd).animateEnterExit(slideInHorizontally(tween(r.hasta(200), easing = FastOutSlowInEasing)) { it }, slideOutHorizontally(tween(r.hasta(140))) { it })
                     .fillMaxHeight().width(440.dp).background(c.bg).drawBehind { drawRect(c.ln, size = Size(1.dp.toPx(), size.height)) }.pointerInput(Unit) { detectTapGestures { } }.padding(start = 22.dp, end = 28.dp, top = 20.dp, bottom = 8.dp)
             ) {
                 Row(Modifier.fillMaxWidth().height(64.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
@@ -168,32 +170,14 @@ fun BoxScope.Avisar(estado: Estado) {
     val a = estado.aviso
     var visto by remember { mutableStateOf<Aviso?>(null) }
     if (a != null) visto = a
+    val r = LocalAjustes.current.ritmo.hasta(160)
     // Siempre en el mismo sitio: sobre la línea de ayuda, que es lo único que se puede tapar un momento.
-    AnimatedVisibility(a != null, Modifier.align(Alignment.BottomEnd).padding(end = if (LocalGrande.current) 40.dp else 14.dp, bottom = 5.dp), enter = slideInVertically(tween(160)) { it / 2 } + fadeIn(tween(160)), exit = fadeOut(tween(160))) {
+    AnimatedVisibility(a != null, Modifier.align(Alignment.BottomEnd).padding(end = if (LocalGrande.current) 40.dp else 14.dp, bottom = 5.dp), enter = slideInVertically(tween(r)) { it / 2 } + fadeIn(tween(r)), exit = fadeOut(tween(r))) {
         val x = visto ?: return@AnimatedVisibility
         Row(Modifier.widthIn(max = 440.dp).background(c.fg, esquina(12)), verticalAlignment = Alignment.CenterVertically) {
             // El aviso va al revés que la pantalla, así que el color también es el del otro tema.
             if (x.error) Box(Modifier.padding(start = 9.dp).width(4.dp).height(24.dp).background(if (LocalAjustes.current.oscuro) Claro.gr else Oled.gr, esquina(2)))
             Texto(x.texto, 16f, Modifier.padding(horizontal = 16.dp, vertical = 12.dp), c.on, peso = 600, lineas = 4)
-        }
-    }
-}
-
-/** Al jugar, la interfaz se retira y queda el arte del juego creciendo hasta que el emulador aparece. */
-@Composable
-fun Abriendo(juego: Juego) {
-    val c = LocalColores.current
-    val ve = remember { Animatable(0f) }
-    val crece = remember { Animatable(1f) }
-    // Un momento para que el arte esté cargado: si no, se vería un parpadeo negro.
-    LaunchedEffect(Unit) { delay(90); ve.animateTo(1f, tween(180)) }
-    LaunchedEffect(Unit) { crece.animateTo(1.05f, tween(3_000, easing = LinearEasing)) }
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = ve.value }.background(c.bg)) {
-        ArteVivo(Cuadro(juego), Modifier.fillMaxSize().graphicsLayer { scaleX = crece.value; scaleY = crece.value })
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.55f to Color.Transparent, 1f to c.bg.copy(alpha = .92f))))
-        Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 40.dp, vertical = 34.dp), Arrangement.spacedBy(4.dp)) {
-            Texto("Abriendo", 17f, color = c.fg.copy(alpha = .8f), peso = 600)
-            Titular(juego.titulo, if (juego.titulo.length > 26) 30f else 40f, lineas = 2)
         }
     }
 }
@@ -301,7 +285,8 @@ fun Mosca(estado: Estado, modifier: Modifier = Modifier) {
     var turno by remember { mutableStateOf(0) }
     LaunchedEffect(lista.size) { turno = 0; while (lista.size > 1) { delay(4_000); turno++ } }
     val a = lista.getOrNull(turno.mod(lista.size.coerceAtLeast(1)))
-    AnimatedVisibility((a != null || nuevas > 0) && !estado.enAsistente, modifier, enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
+    val r = LocalAjustes.current.ritmo.hasta(200)
+    AnimatedVisibility((a != null || nuevas > 0) && !estado.enAsistente, modifier, enter = fadeIn(tween(r)), exit = fadeOut(tween(r))) {
         Row(Modifier.height(36.dp).background(c.s1.copy(alpha = .92f), esquina(10)).toque("Actividad") { estado.ir(Vista.Lista("actividad")) }.padding(horizontal = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             if (a != null) Column(Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).widthIn(max = 300.dp), Arrangement.spacedBy(4.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -324,15 +309,17 @@ fun Mosca(estado: Estado, modifier: Modifier = Modifier) {
     }
 }
 
-/** Barra fina. Sin saber cuánto falta, un tramo que va y viene. */
+/** Barra fina. Sin saber cuánto falta, un tramo que va y viene o, sin animaciones, la barra entera a media luz. */
 @Composable
 private fun Barra(parte: Float?) {
     val c = LocalColores.current
     val vaiven = remember { Animatable(0f) }
-    LaunchedEffect(parte == null) { while (parte == null) { vaiven.animateTo(1f, tween(1_100, easing = FastOutSlowInEasing)); vaiven.animateTo(0f, tween(1_100, easing = FastOutSlowInEasing)); delay(50) } }
+    val quieta = LocalAjustes.current.ritmo.milis == 0
+    LaunchedEffect(parte == null, quieta) { while (parte == null && !quieta) { vaiven.animateTo(1f, tween(1_100, easing = FastOutSlowInEasing)); vaiven.animateTo(0f, tween(1_100, easing = FastOutSlowInEasing)); delay(50) } }
     Canvas(Modifier.fillMaxWidth().height(3.dp)) {
         val r = CornerRadius(size.height / 2)
         drawRoundRect(c.ln, size = size, cornerRadius = r)
+        if (parte == null && quieta) return@Canvas drawRoundRect(c.ac.copy(alpha = .5f), size = size, cornerRadius = r)
         val w = if (parte == null) size.width * .3f else size.width * parte.coerceIn(.02f, 1f)
         drawRoundRect(c.ac, Offset(if (parte == null) (size.width - w) * vaiven.value else 0f, 0f), Size(w, size.height), r)
     }

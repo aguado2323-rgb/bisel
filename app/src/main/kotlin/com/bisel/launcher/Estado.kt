@@ -216,6 +216,10 @@ class Estado(
 
     private fun sonar(t: Toque) { alTocar?.invoke(t) }
 
+    /** Cuántas veces se ha pulsado A sobre algo que responde. Lo elegido se hunde un poco con cada una. */
+    var pulsacion by mutableStateOf(0)
+        private set
+
     /** El último empujón contra un tope. */
     var golpe by mutableStateOf<Golpe?>(null)
         private set
@@ -1001,6 +1005,7 @@ class Estado(
     fun responder(i: Int) {
         val x = dialogo ?: return
         dialogo = null
+        pulsacion++
         sonar(if (i == 0) Toque.VOLVER else Toque.ACEPTAR)
         x.opciones.getOrNull(i)?.second?.invoke()
     }
@@ -1365,6 +1370,7 @@ class Estado(
     fun tocarRapido(i: Int) {
         val r = renglonesRapido.getOrNull(i) ?: return
         enRapido = i
+        if (r.abrir != null || r.cambiar != null) pulsacion++
         if (r.abrir != null) { sonar(Toque.ACEPTAR); rapido = false; r.abrir.invoke() } else if (r.cambiar != null) { sonar(Toque.MOVER); r.cambiar.invoke(1) } else sonar(Toque.TOPE)
     }
 
@@ -1379,6 +1385,8 @@ class Estado(
         val (zona, i) = actual
         if (zona == Z_RENGLONES && renglones().getOrNull(i).let { it?.abrir == null && it?.cambiar == null } || zona == Z_LOGROS) return sonar(Toque.TOPE)
         sonar(if (zona == Z_TECLAS) Toque.MOVER else Toque.ACEPTAR)
+        // Escribiendo no: ahí se pulsa sin parar.
+        if (zona != Z_TECLAS) pulsacion++
         when (zona) {
             Z_RECIENTES, Z_FAVORITOS, Z_EMPEZAR, Z_MAS_JUGADOS, Z_JUEGOS, Z_PC, Z_ENCONTRADOS -> juegoDestacado()?.let { if (juegaAlAceptar(zona, it)) jugar(it) else verFicha(it) }
             Z_CONSOLAS -> carpetas.getOrNull(i)?.let { filtro = Filtro.TODOS; ir(Vista.Carpeta(it.id)) }
@@ -1659,6 +1667,15 @@ class Estado(
     var abriendo by mutableStateOf<Juego?>(null)
         private set
 
+    /** El juego del que se acaba de volver y la pantalla en la que estaba: su arte se recoge antes de dejar ver la interfaz. */
+    var vuelta by mutableStateOf<Pair<Juego, Int>?>(null)
+        private set
+
+    fun vueltaHecha() { vuelta = null }
+
+    /** Hasta cuándo se deja leer lo que se ha jugado antes de avisar de otra cosa. */
+    private var jugadoHasta = 0L
+
     /** [seguro]: ya se ha preguntado si se puede cerrar lo que hubiera abierto. */
     fun jugar(juego: Juego, deNuevo: Boolean = false, seguro: Boolean = false) {
         if (juego.consola == "ps5") return jugarPs5(juego)
@@ -1706,7 +1723,8 @@ class Estado(
                 }
                 // El arte se ve al menos un instante: si no, parecería un parpadeo.
                 delay((450 - (SystemClock.uptimeMillis() - empezado)).coerceAtLeast(0))
-                (if (i != null) sistema.lanzar(i, juego, pantalla, seguir) else sistema.abrir(suApp!!, pantalla)).onSuccess {
+                val quieto = a.ritmo == Ritmo.NINGUNO
+                (if (i != null) sistema.lanzar(i, juego, pantalla, seguir, quieto) else sistema.abrir(suApp!!, pantalla, quieto)).onSuccess {
                     sesion = Sesion(juego, pantalla, guardada.inicio, paquete)
                     pausado = false
                     mirarGuias(juego)
@@ -1806,7 +1824,12 @@ class Estado(
     /** Última vez que otra app se puso delante. */
     private var salida = 0L
 
-    fun alSalir(pantalla: Int) { salida = System.currentTimeMillis(); delante -= pantalla; if (pantalla == sesion?.pantalla) abriendo = null }
+    fun alSalir(pantalla: Int) {
+        salida = System.currentTimeMillis()
+        delante -= pantalla
+        // Bisel aún se ve mientras el emulador termina de entrar: si el arte se quitara ya, la lista asomaría un instante.
+        if (pantalla == sesion?.pantalla) abriendo?.let { j -> ambito.launch { delay(600); if (abriendo?.id == j.id) abriendo = null } }
+    }
 
     /** La actividad de esa pantalla ha vuelto a primer plano: el juego ha terminado. */
     fun alVolver(pantalla: Int) {
@@ -1817,6 +1840,8 @@ class Estado(
         // La pantalla en la que se abrió puede haber dejado de existir.
         // Al despertar, la otra puede existir y seguir apagada un momento: la partida continúa.
         if (s.pantalla != pantalla && sistema.existePantalla(s.pantalla)) return
+        // Antes de dibujar nada: si no, la interfaz se vería un momento antes que el arte.
+        if (System.currentTimeMillis() - s.inicio >= 3_000 && ajustes.ritmo != Ritmo.NINGUNO) vuelta = porId[s.juego]?.let { it to pantalla }
         ambito.launch {
             // Algunos emuladores pasan un instante por aquí al abrirse. Si a los 3 segundos sigue Bisel, no ha llegado a abrirse.
             val falta = 3_000 - (System.currentTimeMillis() - s.inicio)
@@ -1827,14 +1852,14 @@ class Estado(
                 if (!s.seguida) abiertos = abiertos - s.paquete
                 sincronia.olvidar(s)
                 s.anterior?.let { withContext(Dispatchers.IO) { Consola.aplicar(it) } }
-            } else cerrar(s)
+            } else cerrar(s, true)
         }
     }
 
     private suspend fun esperar(listo: () -> Boolean) { withTimeoutOrNull(20_000) { while (!listo()) delay(150) } }
 
     /** Apunta el tiempo jugado y mira si ha cambiado la partida. La subida a RomM sigue después por su cuenta. */
-    private suspend fun cerrar(s: SesionGuardada) {
+    private suspend fun cerrar(s: SesionGuardada, /** Se acaba de volver del juego. */ avisa: Boolean = false) {
         if (!cerrando.add(s.inicio)) return
         try {
             if (sesion?.inicio == s.inicio) dejarDeJugar()
@@ -1843,6 +1868,7 @@ class Estado(
             if (!s.contada) {
                 cambiar { copy(historial = historial + (s.juego to (historial[s.juego] ?: Registro(0, 0)).let { r -> r.copy(ultima = System.currentTimeMillis(), minutos = r.minutos + minutos) })) }
                 if (minutos > 0) { diario = diario.sesion(LocalDate.now(), LocalTime.now().toSecondOfDay() / 60, s.juego, minutos); almacen.guardarDiario(diario) }
+                if (avisa && minutos > 0) { avisar("Has jugado ${com.bisel.launcher.ui.duracion(minutos)}"); jugadoHasta = SystemClock.uptimeMillis() + 2_500 }
                 // Si Android cierra Bisel antes de terminar, el tiempo no se cuenta dos veces.
                 withContext(Dispatchers.IO) { if (sincronia.recordada()?.inicio == s.inicio) sincronia.recordar(s.copy(contada = true)) }
             }
@@ -2088,7 +2114,8 @@ class Estado(
     private fun terminado(j: Juego, r: Sincronia.Resultado) {
         cambiar { copy(partidas = partidas + (j.id to r.partida)) }
         if (!r.partida.conflicto) otras = otras - j.id
-        avisar(r.texto)
+        val espera = jugadoHasta - SystemClock.uptimeMillis()
+        if (espera > 0) ambito.launch { delay(espera); avisar(r.texto) } else avisar(r.texto)
     }
 
     /** Al abrir la ficha: si se ha seguido en otra consola, conviene saberlo antes de jugar. */

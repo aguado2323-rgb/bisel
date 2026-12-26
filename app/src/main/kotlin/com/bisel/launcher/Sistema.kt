@@ -78,9 +78,10 @@ class Sistema(val contexto: Context) {
      * Abre el juego en esa pantalla. Con [seguir], la misma orden sin limpiar la tarea: si el emulador sigue
      * abierto, Android solo lo trae delante; si ya no está, arranca el juego.
      */
-    fun lanzar(instalado: Instalado, juego: Juego, pantalla: Int, seguir: Boolean = false): Result<Unit> = runCatching {
+    fun lanzar(instalado: Instalado, juego: Juego, pantalla: Int, seguir: Boolean = false, /** De golpe, sin la animación de Android. */ quieto: Boolean = false): Result<Unit> = runCatching {
         val orden = Emuladores.orden(instalado, juego, Environment.getExternalStorageDirectory().absolutePath)
         val intent = Intent(orden.accion).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or if (seguir) 0 else Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        if (quieto) intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
         val actividad = orden.actividad
         if (actividad != null) intent.component = ComponentName(orden.paquete, actividad) else intent.setPackage(orden.paquete)
         orden.extras.forEach { (clave, valor) ->
@@ -99,7 +100,7 @@ class Sistema(val contexto: Context) {
             orden.extraUri?.let { intent.putExtra(it, uri.toString()) }
         }
         if (orden.actividad == null) {
-            contexto.startActivity(pm.getLaunchIntentForPackage(orden.paquete) ?: error("No se puede abrir ${orden.paquete}"), en(pantalla))
+            contexto.startActivity((pm.getLaunchIntentForPackage(orden.paquete) ?: error("No se puede abrir ${orden.paquete}")).apply { if (quieto) addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION) }, en(pantalla))
         } else {
             contexto.startActivity(intent, en(pantalla))
         }
@@ -112,9 +113,9 @@ class Sistema(val contexto: Context) {
         contexto.startActivity(intent, en(pantalla))
     }
 
-    fun abrir(app: AppInstalada, pantalla: Int): Result<Unit> = runCatching {
+    fun abrir(app: AppInstalada, pantalla: Int, quieto: Boolean = false): Result<Unit> = runCatching {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(ComponentName(app.paquete, app.actividad))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED or if (quieto) Intent.FLAG_ACTIVITY_NO_ANIMATION else 0)
         contexto.startActivity(intent, en(pantalla))
     }
 

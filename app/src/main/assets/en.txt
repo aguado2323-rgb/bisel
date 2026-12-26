@@ -1073,7 +1073,7 @@ Trazo	Weight
 Al cambiar de juego	When changing game
 Cómo pasa la imagen grande de un juego al siguiente.	How the large image goes from one game to the next.
 Velocidad	Speed
-De transiciones y desplazamientos.	For transitions and scrolling.
+De transiciones, menús, avisos y desplazamientos.	For transitions, menus, notices and scrolling.
 Cada una con su tipo de fondo, su archivo y lo que se oscurece.	Each one with its own wallpaper type, file and darkening.
 También puedes abrir las opciones de un juego y usar su imagen.	You can also open a game's options and use its image.
 Archivo de la pequeña	Small screen file
@@ -1924,3 +1924,4 @@ Enviar a la consola	Send to the console
 Para un hero a pantalla completa, ponte sobre la consola, pulsa Y, entra en Imágenes y elige Hero. Ahí se puede buscar con otras palabras.	For a full-screen hero, go to the console, press Y, open Images and choose Hero. You can search there with other words.
 Tamaño de la carátula	Cover size
 Al 100 % ocupa todo el alto de la pantalla.	At 100% it takes up the full height of the screen.
+Has jugado {0}	You have played {0}

@@ -50,7 +50,7 @@ fun ConsolaGrande(consola: Consola, modifier: Modifier = Modifier, quieta: Boole
     val modelo = Caratulas.modelo(consola.id)
     val contexto = LocalContext.current
     var lista by remember(modelo) { mutableStateOf(false) }
-    val paso by animateFloatAsState(if (lista) 1f else 0f, tween(400), label = "modelo")
+    val paso by animateFloatAsState(if (lista) 1f else 0f, tween(LocalAjustes.current.ritmo.hasta(400)), label = "modelo")
     Box(modifier.background(Brush.radialGradient(listOf(c.ac.copy(alpha = .20f), Color.Transparent))), Alignment.Center) {
         if (paso < 1f) DibujoConsola(consola, Arte.PORTADA, Modifier.fillMaxSize().alpha(1f - paso), foto = true)
         if (modelo != null && !quieta && !com.bisel.launcher.Arranque.seguro) {

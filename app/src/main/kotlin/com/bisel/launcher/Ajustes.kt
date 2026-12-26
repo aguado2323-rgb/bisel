@@ -164,7 +164,18 @@ enum class Fondo(val nombre: String, val lema: String) {
 
 enum class OrdenJuegos(val nombre: String) { TITULO("Por título"), RECIENTE("Último jugado"), TIEMPO("Más jugado"), ANO("Por año") }
 
-enum class Ritmo(val nombre: String, val milis: Int) { LENTO("Lentas", 420), NORMAL("Normales", 220), RAPIDO("Rápidas", 110), NINGUNO("Sin animaciones", 0) }
+enum class Ritmo(val nombre: String, val milis: Int) {
+    LENTO("Lentas", 420), NORMAL("Normales", 220), RAPIDO("Rápidas", 110), NINGUNO("Sin animaciones", 0);
+
+    /** Para lo que nunca debe pasar de [tope]: paneles, preguntas y avisos. Sin animaciones, cero. */
+    fun hasta(tope: Int): Int = milis.coerceAtMost(tope)
+
+    /** Lo que tarda en destacarse lo elegido. Se ve cien veces al día: la mitad que una transición. */
+    val foco: Int get() = milis * 6 / 11
+
+    /** Abrir un juego y volver de él. Al abrir, el emulador se lanza a los 450 ms: tiene que haber acabado antes. */
+    val abrir: Int get() = (milis * 3 / 2).coerceAtMost(360)
+}
 
 /** Los fondos que trae Bisel. Cada uno es también un tema: lleva sus colores, su letra, sus esquinas y su forma de señalar lo elegido. */
 enum class Lamina(

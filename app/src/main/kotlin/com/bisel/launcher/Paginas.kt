@@ -556,7 +556,7 @@ object Paginas {
         listOf(
             Renglon("Transición", a.transicion.nombre, a.transicion.lema, cambiar = { p -> e.cambiar { copy(transicion = transicion.gira(p, Transicion.entries)) } }),
             Renglon("Al cambiar de juego", a.cambioArte.nombre, "Cómo pasa la imagen grande de un juego al siguiente.", cambiar = { p -> e.cambiar { copy(cambioArte = cambioArte.gira(p, CambioArte.entries)) } }),
-            Renglon("Velocidad", a.ritmo.nombre, "De transiciones y desplazamientos.", cambiar = { p -> e.cambiar { copy(ritmo = ritmo.gira(p, Ritmo.entries)) } }),
+            Renglon("Velocidad", a.ritmo.nombre, "De transiciones, menús, avisos y desplazamientos.", cambiar = { p -> e.cambiar { copy(ritmo = ritmo.gira(p, Ritmo.entries)) } }),
             Renglon("Agrandar lo elegido", if (a.aumento == 0) "No" else "${a.aumento} %", "Lo demás se ve un poco más pequeño.", repite = true, cambiar = { p -> e.cambiar { copy(aumento = (aumento + p * 3).coerceIn(Ajustes.AUMENTO)) } })
         )
     }

@@ -298,7 +298,7 @@ fun Modifier.marco(elegido: Boolean, radio: Int = 12, /** Los botones no encogen
         }
         else -> Modifier.border(g, c.se, forma)
     }
-    return this.then(if (fijo) Modifier else Modifier.presencia(elegido)).then(dentro).padding(3.dp + g)
+    return this.then(if (elegido) Modifier.hunde(.03f) else Modifier).then(if (fijo) Modifier else Modifier.presencia(elegido)).then(dentro).padding(3.dp + g).then(if (elegido) Modifier.lugar() else Modifier)
 }
 
 /** Lo que no está elegido, más pequeño y más apagado si así se ha pedido. */
@@ -306,7 +306,7 @@ fun Modifier.marco(elegido: Boolean, radio: Int = 12, /** Los botones no encogen
 fun Modifier.presencia(elegido: Boolean, /** En una lista, encoger dejaría cada renglón con un margen distinto. */ encoge: Boolean = true): Modifier {
     val a = LocalAjustes.current
     if ((a.aumento == 0 || !encoge) && a.atenuar == 0) return this
-    val v by animateFloatAsState(if (elegido) 1f else 0f, tween(a.ritmo.milis), label = "presencia")
+    val v by animateFloatAsState(if (elegido) 1f else 0f, tween(a.ritmo.foco), label = "presencia")
     return this.graphicsLayer {
         val escala = 1f - (1f - v) * (if (encoge) a.aumento else 0) / 100f
         scaleX = escala
@@ -341,7 +341,8 @@ fun Modifier.fila(elegido: Boolean, radio: Int = 9, base: Color = Color.Transpar
     val a = LocalAjustes.current
     val c = LocalColores.current
     val forma = esquina(radio)
-    val m = if (atenua) this.presencia(elegido, false) else this
+    // Un renglón va casi de lado a lado: con la mitad ya se nota.
+    val m = (if (elegido) this.hunde(.015f) else this).let { if (atenua) it.presencia(elegido, false) else it }
     if (!elegido) return m.background(base, forma)
     return when (a.marca) {
         Marca.AUTOMATICA, Marca.RELLENO -> m.background(c.se, forma)
@@ -405,11 +406,13 @@ fun ImagenJuego(
     /** Va detrás de todo, a toda pantalla. */
     grande: Boolean = false,
     foco: Float = .5f,
+    /** Se queda con la imagen ya cargada. */
+    alTener: ((ArteListo) -> Unit)? = null,
     sustituta: @Composable BoxScope.() -> Unit = {}
 ) {
     val lista by candidatas(juego, arte, otros, grande)
     val a = LocalAjustes.current
-    key(juego.id, arte) { Imagenes(lista, modifier, contentScale, arte == Arte.LOGO, .6f, alEstar, if (grande) a.encuadres[juego.id] ?: a.encuadre else null, foco, sustituta) }
+    key(juego.id, arte) { Imagenes(lista, modifier, contentScale, arte == Arte.LOGO, .6f, alEstar, if (grande) a.encuadres[juego.id] ?: a.encuadre else null, foco, alTener, sustituta) }
 }
 
 /** Imagen de una consola: la elegida, la descargada o el dibujo. */
@@ -420,9 +423,12 @@ fun DibujoConsola(consola: Consola, arte: Arte, modifier: Modifier = Modifier, c
     key(consola.id, arte, lista, Caratulas.vuelta) { Imagenes(lista, modifier, contentScale, arte == Arte.LOGO, .12f, {}, sustituta = sustituta) }
 }
 
+/** Una imagen ya cargada y cómo se había colocado, para volver a dibujarla en el acto. */
+class ArteListo(val imagen: Bitmap, val sesgo: Float, val entera: Boolean)
+
 /** Recorre [modelos] hasta que uno carga. Nulo: aún no se sabe cuáles hay. */
 @Composable
-private fun Imagenes(modelos: List<Any>?, modifier: Modifier, contentScale: ContentScale, logo: Boolean, oscuros: Float, alEstar: (Boolean) -> Unit, encuadre: Encuadre? = null, foco: Float = .5f, sustituta: @Composable BoxScope.() -> Unit) {
+private fun Imagenes(modelos: List<Any>?, modifier: Modifier, contentScale: ContentScale, logo: Boolean, oscuros: Float, alEstar: (Boolean) -> Unit, encuadre: Encuadre? = null, foco: Float = .5f, alTener: ((ArteListo) -> Unit)? = null, sustituta: @Composable BoxScope.() -> Unit) {
     var intento by remember(modelos, Caratulas.vuelta) { mutableIntStateOf(0) }
     var lista by remember(modelos) { mutableStateOf(false) }
     // El título escrito solo sale si no hay imagen o si tarda: si no, al encender se vería todo en letra un momento.
@@ -436,8 +442,9 @@ private fun Imagenes(modelos: List<Any>?, modifier: Modifier, contentScale: Cont
     val mirada by produceState(if (busca) miradas[modelo.toString()] else null, modelo, busca) { if (busca && value == null) value = mirar(contextoDe, modelo!!) }
     val colocada = !busca || mirada != null
     val sesgo = mirada?.takeIf { busca && medida.height > 0 }?.let { Foco.sesgo(it.columnas, medida.width.toFloat() / medida.height / it.forma, foco) } ?: encuadre?.sesgo ?: 0f
-    LaunchedEffect(lista, colocada) { if (lista && colocada) alEstar(true) }
-    val visto by animateFloatAsState(if (lista && colocada) 1f else 0f, tween(if (tarda) 120 else 0), label = "llega")
+    val cargada = remember(modelos) { arrayOfNulls<Bitmap>(1) }
+    LaunchedEffect(lista, colocada) { if (lista && colocada) { cargada[0]?.let { alTener?.invoke(ArteListo(it, sesgo, encuadre == Encuadre.ENTERO)) }; alEstar(true) } }
+    val visto by animateFloatAsState(if (lista && colocada) 1f else 0f, tween(if (tarda) LocalAjustes.current.ritmo.hasta(120) else 0), label = "llega")
     Box(if (encuadre != null) modifier.onSizeChanged { medida = it } else modifier) {
         if (!lista && (tarda || modelos != null && modelo == null)) sustituta()
         if (modelo != null) {
@@ -449,7 +456,7 @@ private fun Imagenes(modelos: List<Any>?, modifier: Modifier, contentScale: Cont
             AsyncImage(
                 model = pedido, contentDescription = null, modifier = Modifier.fillMaxSize().graphicsLayer { alpha = visto }, contentScale = if (entero) ContentScale.Fit else contentScale,
                 alignment = if (logo && contentScale == ContentScale.Inside) Alignment.BottomStart else if (sesgo != 0f) BiasAlignment(sesgo, 0f) else Alignment.Center,
-                onSuccess = { lista = true }, onError = { Caratulas.fallo((modelo as? Difuminada)?.imagen ?: modelo); intento++ }
+                onSuccess = { cargada[0] = (it.result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap; lista = true }, onError = { Caratulas.fallo((modelo as? Difuminada)?.imagen ?: modelo); intento++ }
             )
         } else if (modelos != null) LaunchedEffect(modelos) { alEstar(false) }
     }
@@ -537,13 +544,26 @@ private fun ArteDe(q: Cuadro, modifier: Modifier, contentScale: ContentScale, al
     } else if (q.juego != null) {
         val pedir = LocalPedirHero.current
         LaunchedEffect(q.juego.id) { delay(600); pedir(q.juego) }
-        ImagenJuego(q.juego, Arte.FONDO, modifier, q.otros, contentScale, alEstar, true, q.foco) { SinArte(q.juego) }
+        val apunta = LocalGrande.current && LocalPulso.current != null
+        // Si es el que se estaba viendo, o el del juego del que se vuelve, ya está en la memoria: se dibuja mientras se busca, sin pasar por negro.
+        val ya = remember(q.juego.id) { if (apunta) Recuerdo.ultimo.de(q.juego) ?: Recuerdo.abierto.de(q.juego) else null }
+        var llega by remember(q.juego.id) { mutableStateOf<Boolean?>(null) }
+        var sobra by remember(q.juego.id) { mutableStateOf(ya == null) }
+        LaunchedEffect(q.juego.id) { if (ya != null) alEstar(true) }
+        LaunchedEffect(llega) { if (llega == true) delay(300); if (llega != null) sobra = true }
+        Box(modifier) {
+            if (ya != null && !sobra) EnElActo(ya, Modifier.fillMaxSize())
+            ImagenJuego(
+                q.juego, Arte.FONDO, Modifier.fillMaxSize(), q.otros, contentScale, { llega = it; alEstar(it) }, true, q.foco,
+                { if (apunta) Recuerdo.ultimo = q.juego.id to it }
+            ) { if (sobra) SinArte(q.juego) }
+        }
     }
 }
 
 /** Un juego sin ninguna imagen enseña la foto de su consola o, si es de Android, su icono. Mejor que un hueco negro. */
 @Composable
-private fun BoxScope.SinArte(juego: Juego) = BoxWithConstraints(Modifier.fillMaxSize()) {
+fun BoxScope.SinArte(juego: Juego) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val lado = minOf(maxHeight * .52f, 300.dp)
     val donde = Modifier.align(if (maxWidth > 700.dp) Alignment.CenterEnd else Alignment.Center).padding(end = if (maxWidth > 700.dp) 96.dp else 0.dp, bottom = maxHeight * .14f).size(lado)
     if (juego.consola == Consolas.ANDROID) {

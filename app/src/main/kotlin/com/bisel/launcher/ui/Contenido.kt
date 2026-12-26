@@ -149,7 +149,7 @@ fun BoxScope.Atajos(estado: Estado, v: Vista) {
     val c = LocalColores.current
     var ve by remember { mutableStateOf(false) }
     LaunchedEffect(estado.cursor, v, estado.rapido) { ve = false; kotlinx.coroutines.delay(3_500); ve = !estado.rapido; kotlinx.coroutines.delay(7_000); ve = false }
-    androidx.compose.animation.AnimatedVisibility(ve && LocalAjustes.current.pistas, Modifier.align(Alignment.BottomCenter), enter = androidx.compose.animation.fadeIn(tween(260)), exit = androidx.compose.animation.fadeOut(tween(160))) {
+    androidx.compose.animation.AnimatedVisibility(ve && LocalAjustes.current.pistas, Modifier.align(Alignment.BottomCenter), enter = androidx.compose.animation.fadeIn(tween(LocalAjustes.current.ritmo.hasta(260))), exit = androidx.compose.animation.fadeOut(tween(LocalAjustes.current.ritmo.hasta(160)))) {
         val acciones = Botones.de(estado, v)
         val pistas = listOf(Boton.JUGAR, Boton.START, Boton.SELECT, Boton.Y).mapNotNull { b -> acciones[b]?.texto?.takeIf { it.isNotEmpty() }?.let { t -> b.rotulo to if (b == Boton.JUGAR && t.startsWith("Seguir con ")) "Seguir" else if (b == Boton.SELECT) "Pantallas" else t } }
         Box(Modifier.fillMaxWidth().height(84.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, .5f to c.bg.copy(alpha = .93f), 1f to c.bg)).padding(horizontal = 18.dp), Alignment.BottomStart) {
@@ -454,7 +454,7 @@ private fun Cinta(
             for (i in 0 until total) {
                 // Con cientos de juegos solo se dibujan los que están cerca de la vista; los demás guardan su sitio.
                 if (total > 40 && i !in cerca) { Spacer(Modifier.width(ancho(i, altoDe(i))).height(altoDe(i))); continue }
-                val h by animateDpAsState(altoDe(i), tween(milis, easing = FastOutSlowInEasing), label = "alto")
+                val h by animateDpAsState(altoDe(i), tween(LocalAjustes.current.ritmo.foco, easing = FastOutSlowInEasing), label = "alto")
                 celda(i, i == elegido, Modifier.width(ancho(i, h)).height(h))
             }
         }
@@ -904,7 +904,7 @@ private fun Pulsador(texto: String, elegido: Boolean, puesto: Boolean, modifier:
 @Composable
 fun BotonFicha(a: Estado.AccionFicha, elegido: Boolean, principal: Boolean, modifier: Modifier, alTocar: () -> Unit) {
     val c = LocalColores.current
-    Box(modifier.fillMaxHeight().marco(elegido, if (principal) 16 else 14, true).redondo(if (principal) 12 else 10).background(if (principal || a.activa) c.ac else c.s2).toque(a.texto, a.activa, alTocar), Alignment.CenterStart) {
+    Box(modifier.fillMaxHeight().marco(elegido, if (principal) 16 else 14, true).then(if (principal) Modifier.lugar(true) else Modifier).redondo(if (principal) 12 else 10).background(if (principal || a.activa) c.ac else c.s2).toque(a.texto, a.activa, alTocar), Alignment.CenterStart) {
         val color = if (principal || a.activa) c.ao else c.fg
         if (a.avance != null) Box(Modifier.fillMaxWidth(a.avance.coerceIn(0f, 1f)).fillMaxHeight().background(c.ao.copy(alpha = .28f)))
         if (principal) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {

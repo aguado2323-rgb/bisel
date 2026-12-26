@@ -1,2 +1,5 @@
-En el formato Vitrina, la carátula llega hasta arriba. Su tamaño se cambia en Ajustes, Aspecto, Logo y título.
-Con las pantallas cambiadas, el logo y los datos van a la derecha de la carátula.
+Al abrir un juego, su arte crece desde lo que has pulsado hasta llenar la pantalla. Con dos pantallas, da un paso adelante.
+Al volver, el arte se recoge hasta el mismo sitio y un aviso te dice cuánto has jugado.
+Lo que pulsas con A se hunde un instante.
+Al moverte por las carátulas, la elegida destaca casi el doble de rápido.
+La velocidad Sin animaciones para también las preguntas, el menú rápido, las opciones, los avisos y la apertura de juegos.

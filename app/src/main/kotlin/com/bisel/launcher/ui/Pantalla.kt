@@ -219,7 +219,8 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
         CompositionLocalProvider(
             LocalDensity provides Density(constraints.maxWidth / (if (ancha) 960f else 560f) * ajustes.medida(ancha), ajustes.letra / 100f),
             LocalColores provides c, LocalAjustes provides ajustes, LocalDatos provides estado::datos, LocalPedirHero provides estado::pedirHero,
-            LocalIcono provides { p -> estado.app(p)?.let(sistema::icono) }, LocalSentido provides (estado.sentido to estado.lateral), LocalGrande provides ancha, LocalLengua provides estado.enIngles
+            LocalIcono provides { p -> estado.app(p)?.let(sistema::icono) }, LocalSentido provides (estado.sentido to estado.lateral), LocalGrande provides ancha, LocalLengua provides estado.enIngles,
+            LocalPulso provides recordarPulso(estado), LocalLugares provides remember { Lugares() }
         ) {
             val sesion = estado.sesion
             if (!estado.video) FondoPantalla(estado, principal)
@@ -240,6 +241,7 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
             if (!estado.video && aqui) { estado.letra?.let { Letrero(it) }; Avisar(estado); Pregunta(estado) }
             // El arte crece en la pantalla en la que se va a jugar.
             estado.abriendo?.let { j -> if (!estado.video && (if (estado.doble) pantalla == estado.pantallaDeJuego(j) else principal)) Abriendo(j) }
+            estado.vuelta?.let { w -> if (!estado.video && estado.abriendo == null && w.second == pantalla) androidx.compose.runtime.key(w) { Volviendo(w.first, estado::vueltaHecha) } }
         }
     }
 }
@@ -415,7 +417,7 @@ private fun Titulo(d: Destacado, tam: Float, lineas: Int = 3, ancho: Dp = 430.dp
     var dibujado by remember(quien?.clave) { mutableStateOf(false) }
     LaunchedEffect(quien?.clave) { delay(50); if (!dibujado) escrito = true }
     LaunchedEffect(quien?.clave, logo != null) { if (logo != null) { if (escrito) delay((250 - (android.os.SystemClock.uptimeMillis() - desde)).coerceAtLeast(0)); dibujado = true } }
-    val paso by animateFloatAsState(if (dibujado && logo != null) 1f else 0f, tween(if (escrito) 120 else 0), label = "logo")
+    val paso by animateFloatAsState(if (dibujado && logo != null) 1f else 0f, tween(if (escrito) LocalAjustes.current.ritmo.hasta(120) else 0), label = "logo")
     Box(modifier, BiasAlignment(h, 1f)) {
         val visto = if (!escrito) 0f else 1f - paso
         if (paso < 1f) Titular(d.titulo, tam, Modifier.respaldo(LocalColores.current.bg, respaldo * visto, 44.dp).alpha(visto), lineas = lineas, alinear = alineado(h), cerco = if (respaldo > 0f) 14.dp else 0.dp)
@@ -629,7 +631,7 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
                     val tapa = conCaratula && cabe - ancho / p < 28.dp
                     Row(Modifier.align(Alignment.BottomStart).padding(40.dp).heightIn(max = cabe), Arrangement.spacedBy(44.dp), Alignment.Bottom) {
                         if (d.cuadro.consola != null) Box(Modifier.size(400.dp)) { ConsolaGrande(d.cuadro.consola!!, Modifier.fillMaxSize()) }
-                        else if (d.juego != null) ImagenJuego(d.juego, Arte.PORTADA, Modifier.width(ancho).aspectRatio(p).redondo(14), d.otros) { PortadaEscrita(d.juego, corto(d.juego)) }
+                        else if (d.juego != null) ImagenJuego(d.juego, Arte.PORTADA, Modifier.width(ancho).aspectRatio(p).lugar(true).redondo(14), d.otros) { PortadaEscrita(d.juego, corto(d.juego)) }
                         Column(Modifier.weight(1f).padding(top = if (tapa) 40.dp else 0.dp), Arrangement.spacedBy(12.dp)) {
                             if (d.sobre.isNotEmpty()) Texto(d.sobre, 16f, color = c.mu, peso = 600, lineas = 1)
                             if (j == null) {
@@ -720,7 +722,7 @@ private fun Muestra(estado: Estado, sistema: Sistema, v: Vista, modifier: Modifi
 private fun Miniatura(estado: Estado, arriba: Boolean, lienzo: Float, contenido: @Composable () -> Unit) {
     val c = LocalColores.current
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(lienzo / (if (arriba) 540f else 488f)).redondo(8).background(c.bg).border(1.dp, c.ln, esquina(8))) {
-        CompositionLocalProvider(LocalDensity provides Density(constraints.maxWidth / lienzo * estado.ajustes.medida(lienzo > 700f), LocalDensity.current.fontScale), LocalGrande provides (lienzo > 700f), LocalAjustes provides estado.ajustes.para(arriba || !estado.doble)) { FondoPantalla(estado, arriba, true); contenido() }
+        CompositionLocalProvider(LocalDensity provides Density(constraints.maxWidth / lienzo * estado.ajustes.medida(lienzo > 700f), LocalDensity.current.fontScale), LocalGrande provides (lienzo > 700f), LocalAjustes provides estado.ajustes.para(arriba || !estado.doble), LocalPulso provides null, LocalLugares provides remember { Lugares() }) { FondoPantalla(estado, arriba, true); contenido() }
     }
 }
 

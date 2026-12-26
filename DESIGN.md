@@ -136,9 +136,16 @@ Archivo variable, siempre con `Texto` o `Titular`, que ya aplican tamaño, groso
 
 ## 9. Movimiento
 
-- Todas las duraciones salen de `ritmo.milis` (420, 220, 110 o 0). Los paneles usan `min(ritmo, 180)` **(nuevo)**.
-- Con «Sin animaciones» no se mueve nada, tampoco diálogos, avisos ni paneles **(nuevo)**.
-- Entradas con `FastOutSlowInEasing`. Primero sale lo viejo y luego entra lo nuevo: dos textos nunca se cruzan.
+- Todas las duraciones salen del ritmo (`ritmo.milis`: 420, 220, 110 o 0). Paneles, preguntas y avisos usan `ritmo.hasta(180)` o menos.
+- Con «Sin animaciones» no se mueve nada, tampoco diálogos, avisos ni paneles. El fondo animado y las consolas en 3D tienen su propio ajuste.
+- **Cuanto más se repite, menos se anima.** Pasar de una carátula a otra usa `ritmo.foco` (120 ms). Lo que ocurre pocas veces, como abrir un juego, puede lucirse.
+- **Pulsar A** hunde lo elegido un 3 %, o un 1,5 % en los renglones, con `hunde()`. No retrasa la orden. Escribiendo, no.
+- **Abrir un juego** (`Abriendo`): el arte crece desde lo pulsado, que se apunta con `lugar()`. Si se ha pulsado en la otra pantalla, da un paso adelante. Dura `ritmo.abrir` y tiene que acabar antes de los 450 ms en que se lanza el emulador.
+- **Volver** (`Volviendo`): lo mismo al revés, y un aviso con lo jugado. No tapa los botones.
+- Ninguno de los dos espera a que se cargue nada: usan el arte que ya está en la memoria (`Recuerdo`). Si no, se ve un destello negro, y eso solo se nota en vídeo.
+- La animación con la que Android cambia de Bisel al juego no se puede cambiar desde aquí. Con «Sin animaciones» se quita.
+- Nada rebota, el marco no viaja de una carátula a otra y nada se mueve sin parar.
+- Entradas con `FastOutSlowInEasing`; lo que cruza la pantalla, con `POSARSE`. Primero sale lo viejo y luego entra lo nuevo: dos textos nunca se cruzan.
 - Mantener la cruceta debe ir fluido: el arte espera 80 ms y el modelo 3D, 450 ms.
 
 ## 10. OLED
@@ -164,7 +171,6 @@ Detectados en el código y en las capturas del 26-12-2026. Borra cada línea al 
 | Media | En claro, los puntos de encendido y en reposo casi no se ven (2,4:1 o menos) y, en casillas bajas, solo cambia el color | `Contenido.kt:371` | Tokens `vivo` y `espera`, y punto lleno, medio o hueco |
 | Media | La pestaña activa del selector de imágenes va en blanco pleno, igual que el foco | `Contenido.kt:883` | Estado «dónde estoy» |
 | Media | Esos mismos botones no tienen margen interior: «Search something else» se corta y toca el borde | `Contenido.kt:883` | 12 de margen y un texto más corto |
-| Media | «Sin animaciones» no afecta a diálogos, menú rápido, opciones, avisos ni apertura de juego | `Encima.kt:73`, `98`, `124`, `170`, `187`, `301` | `ritmo.milis` |
 | Baja | El número de cada filtro se queda en 4,4:1 en oscuro y 3,2:1 en claro | `Contenido.kt:278` | `mu` sin transparencia |
 | Baja | Los filtros miden 32 de alto al tacto | `Contenido.kt:272` | Zona táctil de 48 |
 | Baja | Dos placas ignoran el ajuste de esquinas | `Pantalla.kt:367` y `451` | `esquina(n)` |
@@ -190,6 +196,7 @@ Ningún cambio visual está terminado sin capturas **miradas** una a una. Que co
 | Rejillas y formas | `formas`, `columnas` | `g02`, `g03`, `k1` a `k11` |
 | PC, Streaming, PS5 | `secciones`, `pc` | `s02`, `s06`, `s13`, `s16`, `s17` |
 | Imagen por sección, franja oscura | `artes` | `t02` a `t06`, `t13` y `t14` |
+| Pulsar, abrir un juego y volver | `movimiento` | los vídeos `m*.mp4`, fotograma a fotograma. Las demás partes van sin animaciones de Android, que también paran las de Bisel |
 | Vitrina y el tamaño de su carátula | `vitrina` | todas: `v*` |
 | Selector de imágenes | `aspecto`, `secciones` | `c11` a `c21`, `s20` |
 | Mientras se juega | `uso`, `revision` | `67-doble-jugando`, `r76` a `r76c` |
