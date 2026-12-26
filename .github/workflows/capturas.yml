@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [uso, aspecto, temas, novedades]
+        parte: [vitrina, esquina]
     env:
       BISEL_CAPTURAS: "1"
     steps:
