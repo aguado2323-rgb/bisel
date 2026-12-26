@@ -53,21 +53,27 @@ object Busca {
     private suspend fun anunciados(contexto: Context): List<Pair<String, Int>> = withContext(Dispatchers.Main) {
         val halladas = java.util.concurrent.ConcurrentHashMap<String, Int>()
         val nsd = contexto.getSystemService(NsdManager::class.java)
+        // Android 13 solo resuelve uno a la vez: los demás esperan su turno.
+        val cola = ArrayDeque<NsdServiceInfo>()
+        var ocupado = false
+        fun siguiente() {
+            val s = cola.removeFirstOrNull() ?: return run { ocupado = false }
+            ocupado = true
+            runCatching {
+                @Suppress("DEPRECATION")
+                nsd.resolveService(s, object : NsdManager.ResolveListener {
+                    override fun onResolveFailed(s: NsdServiceInfo?, e: Int) = synchronized(cola) { siguiente() }
+                    override fun onServiceResolved(r: NsdServiceInfo) { (r.host as? Inet4Address)?.hostAddress?.let { halladas[it] = r.port }; synchronized(cola) { siguiente() } }
+                })
+            }.onFailure { siguiente() }
+        }
         val oye = object : NsdManager.DiscoveryListener {
             override fun onStartDiscoveryFailed(t: String?, e: Int) {}
             override fun onStopDiscoveryFailed(t: String?, e: Int) {}
             override fun onDiscoveryStarted(t: String?) {}
             override fun onDiscoveryStopped(t: String?) {}
             override fun onServiceLost(s: NsdServiceInfo?) {}
-            @Suppress("DEPRECATION")
-            override fun onServiceFound(s: NsdServiceInfo) {
-                runCatching {
-                    nsd.resolveService(s, object : NsdManager.ResolveListener {
-                        override fun onResolveFailed(s: NsdServiceInfo?, e: Int) {}
-                        override fun onServiceResolved(r: NsdServiceInfo) { (r.host as? Inet4Address)?.hostAddress?.let { halladas[it] = r.port } }
-                    })
-                }
-            }
+            override fun onServiceFound(s: NsdServiceInfo) = synchronized(cola) { cola.addLast(s); if (!ocupado) siguiente() }
         }
         if (runCatching { nsd.discoverServices("_nvstream._tcp", NsdManager.PROTOCOL_DNS_SD, oye) }.isFailure) return@withContext emptyList()
         delay(3_000)

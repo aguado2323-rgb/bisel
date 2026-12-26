@@ -277,6 +277,8 @@ class Estado(
     private fun puesto(z: Zona, v: Vista): Int? {
         val (id, i) = sitio(v).elegidos[z.nombre] ?: return null
         if (i < z.total && idDe(z.nombre, i, v) == id) return i
+        // La lista se filtra una sola vez: con mil juegos, hacerlo por cada uno se nota.
+        if (z.nombre == Z_JUEGOS) return listaJuegos(v).indexOfFirst { it.id == id }.takeIf { it in 0 until z.total } ?: i.coerceIn(0, (z.total - 1).coerceAtLeast(0))
         return (0 until z.total).firstOrNull { idDe(z.nombre, it, v) == id } ?: i.coerceIn(0, (z.total - 1).coerceAtLeast(0))
     }
 
@@ -767,12 +769,15 @@ class Estado(
 
     fun emuladores(consola: String): List<Instalado> = Emuladores.disponibles(catalogo, consola, apps.map { it.paquete })
 
+    /** Los juegos a distancia tienen su propio emulador habitual, aparte del de los de PC. */
+    private fun claveEmulador(j: Juego) = if (JuegosPc.esStreaming(j.ruta)) STREAMING else j.consola
+
+    /** Lo que exporta DroidDeck lleva sus propios números: se abre con quien lo escribió, salvo que se diga otra cosa. */
+    private fun dueno(j: Juego): Instalado? = if (j.consola != "pc") null else j.ruta.lowercase().split('/').let { r -> emuladores(j).firstOrNull { it.emulador.id in r } }
+
     fun emulador(juego: Juego): Instalado? {
         val lista = emuladores(juego)
-        val clave = if (JuegosPc.esStreaming(juego.ruta)) STREAMING else juego.consola
-        // Lo que exporta DroidDeck lleva sus propios números: se abre con quien lo escribió, salvo que se diga otra cosa.
-        val dueno = if (juego.consola != "pc") null else juego.ruta.lowercase().split('/').let { r -> lista.firstOrNull { it.emulador.id in r } }
-        return lista.firstOrNull { it.paquete == ajustes.emuladorJuego[juego.id] } ?: dueno ?: lista.firstOrNull { it.paquete == ajustes.emuladorConsola[clave] } ?: lista.firstOrNull()
+        return lista.firstOrNull { it.paquete == ajustes.emuladorJuego[juego.id] } ?: dueno(juego) ?: lista.firstOrNull { it.paquete == ajustes.emuladorConsola[claveEmulador(juego)] } ?: lista.firstOrNull()
     }
 
     fun nombre(i: Instalado): String = apps.firstOrNull { it.paquete == i.paquete }?.nombre ?: i.emulador.nombre
@@ -993,7 +998,7 @@ class Estado(
             val x = withContext(Dispatchers.IO) { if (q.ps5) Equipos.verPs5(q.direccion).let { Vivo(it?.estado ?: EstadoEquipo.APAGADO, it?.juego) } else Vivo(Equipos.estado(q.equipo)) }
             if (vivos[q.direccion] != x) vivos = vivos + (q.direccion to x)
             // Con el PC encendido, su lista se pone al día sola.
-            if (!q.ps5 && x.estado == EstadoEquipo.ENCENDIDO && q.usuario.isNotEmpty() && System.currentTimeMillis() - q.traidos > 6 * 3_600_000L) traerDePc(ajustes.equipos.indexOf(q), true)
+            if (!q.ps5 && x.estado == EstadoEquipo.ENCENDIDO && q.usuario.isNotEmpty() && System.currentTimeMillis() - maxOf(q.traidos, intentados[q.direccion] ?: 0) > (if (q.direccion in intentados) 1 else 6) * 3_600_000L) { intentados[q.direccion] = System.currentTimeMillis(); traerDePc(ajustes.equipos.indexOf(q), true) }
         }
     }
 
@@ -1059,14 +1064,22 @@ class Estado(
     }
 
     /** Trae la lista de juegos de un PC. La primera vez pide el usuario y la contraseña de su página. */
+    private fun claveDe(q: EquipoGuardado) = (if (q.uuid.isEmpty()) "" else secretos["anfitrion." + q.uuid]).ifEmpty { secretos["anfitrion." + q.direccion] }
+
+    /** El mismo PC, aunque mientras tanto se haya añadido o quitado otro. */
+    private fun conPc(q: EquipoGuardado, f: EquipoGuardado.() -> EquipoGuardado) = cambiar { copy(equipos = equipos.map { x -> if (!x.ps5 && x.direccion == q.direccion) x.f() else x }) }
+
+    /** Cuándo se intentó poner al día cada PC sin que nadie lo pidiera: si falla, no se insiste a cada momento. */
+    private val intentados = HashMap<String, Long>()
+
     fun traerDePc(i: Int, solo: Boolean = false) {
         val q = ajustes.equipos.getOrNull(i) ?: return
-        val clave = secretos["anfitrion." + q.uuid.ifEmpty { q.direccion }]
+        val clave = claveDe(q)
         if (q.usuario.isEmpty() || clave.isEmpty()) {
             if (solo) return
             return escribir("Usuario de ${q.nombre}", "El de la página de Sunshine o Apollo de ese PC, la que se abre en https://${q.direccion}:47990.", q.usuario) { u ->
                 if (u.isNotEmpty()) escribir("Contraseña", "Se guarda cifrada en esta consola y solo se envía a tu PC.", "", true) { c ->
-                    if (c.isNotEmpty()) { secretos["anfitrion." + q.uuid.ifEmpty { q.direccion }] = c; cambiar { copy(equipos = equipos.mapIndexed { n, x -> if (n == i) x.copy(usuario = u) else x }) }; traerDePc(i) }
+                    if (c.isNotEmpty()) { secretos["anfitrion." + q.uuid.ifEmpty { q.direccion }] = c; conPc(q) { copy(usuario = u) }; traerDePc(ajustes.equipos.indexOfFirst { !it.ps5 && it.direccion == q.direccion }) }
                 }
             }
         }
@@ -1082,14 +1095,16 @@ class Estado(
                     Triple(Exportados.escribir(Exportados.raiz(ajustes), suyo, lista, locales.filter { JuegosPc.esStreaming(it.ruta) }.map { File(it.ruta) }), a.huella ?: "", quien)
                 }
                 val raiz = Exportados.raiz(ajustes).absolutePath
-                cambiar { copy(raices = if (raices.isEmpty()) listOf(raiz) else raices, equipos = equipos.mapIndexed { m, x -> if (m == i) x.copy(uuid = uuid, huella = huella, traidos = System.currentTimeMillis()) else x }) }
+                secretos["anfitrion.$uuid"] = clave
+                cambiar { copy(raices = if (raices.isEmpty()) listOf(raiz) else raices) }
+                conPc(q) { copy(uuid = uuid, huella = huella, traidos = System.currentTimeMillis()) }
                 escanear()
                 if (!solo) avisar("${q.nombre}: ${if (n == 1) "1 juego" else "$n juegos"}")
             } catch (e: com.bisel.nucleo.CertificadoCambiado) {
-                if (!solo) preguntar("¿Volver a confiar en ${q.nombre}?", "Su certificado no es el de la última vez. Es normal si has reinstalado Sunshine o Apollo. Si no lo has hecho, puede que no sea tu PC.", "Confiar") { cambiar { copy(equipos = equipos.mapIndexed { m, x -> if (m == i) x.copy(huella = "") else x }) }; traerDePc(i) }
+                if (!solo) preguntar("¿Volver a confiar en ${q.nombre}?", "Su certificado no es el de la última vez. Es normal si has reinstalado Sunshine o Apollo. Si no lo has hecho, puede que no sea tu PC.", "Confiar") { conPc(q) { copy(huella = "") }; traerDePc(ajustes.equipos.indexOfFirst { !it.ps5 && it.direccion == q.direccion }) }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                if ((e as? FalloRed)?.codigo == 401) secretos["anfitrion." + q.uuid.ifEmpty { q.direccion }] = ""
+                if ((e as? FalloRed)?.codigo == 401) { secretos["anfitrion." + q.direccion] = ""; if (q.uuid.isNotEmpty()) secretos["anfitrion." + q.uuid] = "" }
                 if (!solo) avisar(explicar(e), true)
             }
         }
@@ -1318,7 +1333,7 @@ class Estado(
     fun valoresFicha(j: Juego): List<ValorFicha> = if (j.remoto != null) emptyList() else buildList {
         val lista = emuladores(j)
         val puesto = emulador(j)
-        if (lista.size > 1 && puesto != null) add(ValorFicha("Jugar con", nombre(puesto), when (puesto.paquete) { ajustes.emuladorJuego[j.id] -> "Solo este juego"; ajustes.emuladorConsola[j.consola] -> "El habitual"; else -> "" }) { p -> elegirEmulador(j, lista[(lista.indexOf(puesto) + p).mod(lista.size)]) })
+        if (lista.size > 1 && puesto != null) add(ValorFicha("Jugar con", nombre(puesto), when (puesto.paquete) { ajustes.emuladorJuego[j.id] -> "Solo este juego"; ajustes.emuladorConsola[claveEmulador(j)] -> "El habitual"; else -> "" }) { p -> elegirEmulador(j, lista[(lista.indexOf(puesto) + p).mod(lista.size)]) })
         val d = destino(j)
         add(ValorFicha("Pantalla", when (d) { Destino.AUTOMATICO -> "Automática"; Destino.ARRIBA -> "Arriba"; Destino.ABAJO -> "Abajo" }) { p -> cambiar { copy(destinoJuego = destinoJuego + (j.id to Destino.entries[(d.ordinal + p).mod(Destino.entries.size)])) } })
     }
@@ -1357,8 +1372,9 @@ class Estado(
 
     /** Primera vez: vale para toda la consola. Si se elige otro después, solo cambia ese juego. */
     private fun elegirEmulador(juego: Juego, i: Instalado) = cambiar {
-        if (emuladorConsola[juego.consola] == null || emuladorConsola[juego.consola] == i.paquete) {
-            copy(emuladorConsola = emuladorConsola + (juego.consola to i.paquete), emuladorJuego = emuladorJuego - juego.id)
+        val clave = claveEmulador(juego)
+        if (dueno(juego) == null && (emuladorConsola[clave] == null || emuladorConsola[clave] == i.paquete)) {
+            copy(emuladorConsola = emuladorConsola + (clave to i.paquete), emuladorJuego = emuladorJuego - juego.id)
         } else {
             copy(emuladorJuego = emuladorJuego + (juego.id to i.paquete))
         }
@@ -1537,7 +1553,7 @@ class Estado(
                     cambiar { copy(historial = historial + (juego.id to (historial[juego.id] ?: Registro(0, 0)).copy(ultima = guardada.inicio))) }
                 }.onFailure {
                     sincronia.olvidar(guardada)
-                    guardada.anterior?.let(Consola::aplicar)
+                    guardada.anterior?.let { p -> ambito.launch(Dispatchers.IO) { Consola.aplicar(p) } }
                     abriendo = null
                     sonar(Toque.ERROR)
                     preguntar(Dialogo("No se ha podido abrir", if (i != null) "${nombre(i)} no ha aceptado ${juego.titulo}: ${it.message ?: "no dice por qué"}." else "Android no ha dejado abrir ${juego.titulo}.", listOfNotNull("Cerrar" to {}, "Reintentar" to { jugar(juego, deNuevo, true) }, if (emuladores(juego).size > 1) "Otro emulador" to { ir(Vista.Lista("juego", juego.id)) } else null)))
@@ -1556,6 +1572,7 @@ class Estado(
         descargas.pedir(r, ajustes.raices, ::avisar)
         bajados[j.id] = r.id
         avisar("Descargando ${j.titulo}")
+        pedirAvisos()
     }
 
     /** Identificador de antes y número de RomM de lo que se ha pedido descargar. */
@@ -1633,7 +1650,8 @@ class Estado(
         if (!lanzando) abriendo = null
         val s = sincronia.recordada() ?: return run { if (sesion?.pantalla == pantalla) dejarDeJugar() }
         // La pantalla en la que se abrió puede haber dejado de existir.
-        if (s.pantalla != pantalla && (s.pantalla == Display.DEFAULT_DISPLAY || s.pantalla == segunda)) return
+        // Al despertar, la otra puede existir y seguir apagada un momento: la partida continúa.
+        if (s.pantalla != pantalla && sistema.existePantalla(s.pantalla)) return
         ambito.launch {
             // Algunos emuladores pasan un instante por aquí al abrirse. Si a los 3 segundos sigue Bisel, no ha llegado a abrirse.
             val falta = 3_000 - (System.currentTimeMillis() - s.inicio)
@@ -1845,12 +1863,17 @@ class Estado(
         }
     }
 
+    /** Sin este permiso, Android no enseña el aviso con el que se ajustan los datos ni el de las descargas. */
+    var pedirAvisos: () -> Unit = {}
+
     /** Activa los datos sobre el juego. Dibujar encima de otras apps pide un permiso aparte. */
     fun ponerEncima(e: Encima) {
         cambiar { copy(encima = e) }
-        if (e == Encima.NO || sistema.puedeEncima()) return
+        if (e == Encima.NO) return
+        pedirAvisos()
+        if (sistema.puedeEncima()) return
         ambito.launch {
-            if (withContext(Dispatchers.IO) { sistema.permitirEncima() }) return@launch
+            if (withContext(Dispatchers.IO) { sistema.permitirEncima() }) { if (sesion != null) sistema.encima(true); return@launch }
             avisar("Permite a Bisel mostrarse sobre otras apps y vuelve")
             sistema.pedirEncima()
         }
@@ -1882,9 +1905,9 @@ class Estado(
      * cierra; si Android no le deja, pide que se cierre y espera a que se vuelva a pulsar.
      */
     private suspend fun cerrarEmulador(i: Instalado): Boolean {
-        val abierto = i.paquete in abiertos
+        // Aunque Bisel no lo haya abierto, puede estarlo: si no se puede cerrar desde aquí, se avisa siempre una vez.
         val hecho = withContext(Dispatchers.IO) { sistema.cerrar(i.paquete) }
-        if (!hecho && abierto && cerradosAMano.add(i.paquete)) {
+        if (!hecho && cerradosAMano.add(i.paquete)) {
             avisar("Cierra ${nombre(i)} desde las apps recientes y vuelve a pulsar. Si sigue abierto, pisaría la partida.")
             return false
         }
@@ -2210,8 +2233,13 @@ class Estado(
         "${l.size} apps guardadas en Bisel/apps.json"
     })
 
-    fun actualizarTodas() {
-        if (!actualizador.puedeInstalar() && !sistema.permitirInstalar()) { avisar("Permite a Bisel instalar apps y vuelve a pulsar"); return actualizador.pedirPermiso() }
+    /** En las AYN el permiso se da solo; en las demás, se abre su página. */
+    fun conInstalar(falta: String, seguir: () -> Unit) {
+        if (actualizador.puedeInstalar()) return seguir()
+        ambito.launch { if (withContext(Dispatchers.IO) { sistema.permitirInstalar() }) seguir() else { avisar(falta); actualizador.pedirPermiso() } }
+    }
+
+    fun actualizarTodas() = conInstalar("Permite a Bisel instalar apps y vuelve a pulsar") {
         // Bisel, la última: al actualizarse se cierra.
         actualizador.apps.filter { it.nueva }.sortedBy { it.paquete == sistema.yo }.forEach(::instalar)
     }
@@ -2392,10 +2420,10 @@ class Estado(
 
     fun actualizarBisel() {
         val b = bisel ?: return
-        if (!actualizador.puedeInstalar() && !sistema.permitirInstalar()) { avisar("Permite a Bisel instalar apps y vuelve a pulsar Actualizar"); return actualizador.pedirPermiso() }
-        if (vista != BISEL) ir(BISEL)
-        instalar(b)
+        conInstalar("Permite a Bisel instalar apps y vuelve a pulsar Actualizar") { if (vista != BISEL) ir(BISEL); instalar(b) }
     }
+
+    fun dormir() { ambito.launch(Dispatchers.IO) { sistema.dormir() } }
 
     /** Las notas de una versión, sin marcas y en lo que cabe en un cuadro. */
     fun resumir(notas: String): String = notas.lines().map { it.trim().trimStart('#', '*', '-', ' ').replace("**", "").replace("`", "") }.filter { it.isNotEmpty() }.let { l ->

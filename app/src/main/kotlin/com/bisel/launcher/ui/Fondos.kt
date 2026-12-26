@@ -79,21 +79,21 @@ private fun FondoArchivo(ruta: String, modifier: Modifier, parado: Boolean) {
     val ext = ruta.substringBefore('?').substringAfterLast('.').lowercase()
     when {
         ext in Estado.VIDEOS -> if (parado) Box(modifier.background(LocalColores.current.s1)) else VideoEnBucle(ruta, modifier)
-        (ext == "gif" || ext == "webp") && ruta.startsWith("/") -> ImagenAnimada(File(ruta), modifier)
+        (ext == "gif" || ext == "webp") && ruta.startsWith("/") -> ImagenAnimada(File(ruta), modifier, parada = parado)
         else -> AsyncImage(if (ruta.startsWith("/")) File(ruta) else ruta, null, modifier, contentScale = ContentScale.Crop)
     }
 }
 
 /** GIF y WebP: Android los anima solo. Si es una imagen quieta, se ve igual. */
 @Composable
-fun ImagenAnimada(f: File, modifier: Modifier, tope: Int = 1920) {
+fun ImagenAnimada(f: File, modifier: Modifier, tope: Int = 1920, parada: Boolean = false) {
     val dibujo by produceState<Drawable?>(null, f) {
         value = withContext(Dispatchers.IO) {
             runCatching { ImageDecoder.decodeDrawable(ImageDecoder.createSource(f)) { d, info, _ -> val lado = maxOf(info.size.width, info.size.height); if (lado > tope) d.setTargetSampleSize((lado + tope - 1) / tope) } }.getOrNull()
         }
     }
     val d = dibujo ?: return
-    DisposableEffect(d) { (d as? AnimatedImageDrawable)?.start(); onDispose { (d as? AnimatedImageDrawable)?.stop() } }
+    DisposableEffect(d, parada) { if (!parada) (d as? AnimatedImageDrawable)?.start(); onDispose { (d as? AnimatedImageDrawable)?.stop() } }
     AndroidView({ ImageView(it).apply { scaleType = ImageView.ScaleType.CENTER_CROP } }, modifier, update = { it.setImageDrawable(d) })
 }
 

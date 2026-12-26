@@ -640,7 +640,7 @@ object Paginas {
         val carpeta = File(ruta)
         val lista = e.carpetaVista.takeIf { it.first == ruta }?.second
         return buildList {
-            if (x.extensiones.isEmpty()) add(Renglon("Usar esta carpeta", e.sistema.consolasDentro(carpeta).let { if (it == 1) "1 consola" else if (it > 1) "$it consolas" else "" }, ruta, principal = true, abrir = { e.elegido(carpeta) }))
+            if (x.extensiones.isEmpty()) add(Renglon("Usar esta carpeta", (lista?.count { Consolas.porCarpeta(it.name) != null } ?: 0).let { if (it == 1) "1 consola" else if (it > 1) "$it consolas" else "" }, ruta, principal = true, abrir = { e.elegido(carpeta) }))
             if (lista == null) add(Renglon("Leyendo la carpeta"))
             lista?.forEach { f ->
                 add(
@@ -817,8 +817,7 @@ object Paginas {
             e.app(paquete)?.takeIf { !g.nueva && paquete != e.sistema.yo }?.let { x -> add(Renglon("Abrir", "", "Para ajustarla por dentro.", principal = true, verbo = "Abrir", abrir = { e.abrirApp(x) })) }
             add(Renglon(if (g.version == null) "Instalar" else if (g.nueva) "Actualizar" else "Volver a instalar", bajando?.let { if (it.second >= 100) "Instalando" else "${it.second} %" } ?: g.ultima?.etiqueta?.take(20) ?: "", parte = bajando?.let { it.second / 100f }, explicacion =
                 g.fallo?.replaceFirstChar { it.uppercase() } ?: "Android pide confirmación la primera vez. Si la versión instalada viene de otro sitio con otra firma, no se puede sustituir.", abrir = {
-                    if (!e.actualizador.puedeInstalar() && !e.sistema.permitirInstalar()) { e.avisar("Permite a Bisel instalar apps y vuelve a pulsar"); e.actualizador.pedirPermiso() }
-                    else e.instalar(g)
+                    e.conInstalar("Permite a Bisel instalar apps y vuelve a pulsar") { e.instalar(g) }
                 }))
             add(Renglon("Buscar versión nueva", if (e.actualizador.buscando) "Buscando" else "", g.fallo ?: "", abrir = { e.actualizador.buscar(a, paquete) { _, _ -> e.avisar(e.actualizador.apps.firstOrNull { it.paquete == paquete }?.let { it.fallo ?: if (it.nueva) "Hay una versión nueva" else "Está al día" } ?: "") } }))
             add(Renglon("Quedarse en esta versión", siNo(paquete in a.fijadas), "Deja de avisar de versiones nuevas de esta app.", cambiar = { e.cambiar { copy(fijadas = if (paquete in fijadas) fijadas - paquete else fijadas + paquete) }; e.actualizarSistema() }))
@@ -944,7 +943,7 @@ object Paginas {
         add(Renglon("Actividad", hace?.detalle?.substringBefore(',')?.ifEmpty { "En marcha" } ?: e.actualizador.novedades.let { if (it > 0) "$it por actualizar" else "Nada" }, parte = hace?.parte, verbo = "Abrir", abrir = ir(e, "actividad")))
         add(Renglon("Avisos", e.avisos.size.toString(), verbo = "Abrir", abrir = ir(e, "avisos")))
         add(Renglon("Ajustes de Android", verbo = "Abrir", abrir = { e.sistema.abrir(Settings.ACTION_SETTINGS) }))
-        if (Consola.disponible) add(Renglon("Suspender", verbo = "Suspender", abrir = { e.sistema.dormir() }))
+        if (Consola.disponible) add(Renglon("Suspender", verbo = "Suspender", abrir = { e.dormir() }))
     }
 
     /** Todo lo que hay en marcha, con su barra, y lo que está esperando a que alguien lo decida. */

@@ -442,12 +442,14 @@ class AccesoPorOrdenes(private val trabajo: File, private val ejecutar: (String)
         val v = "./" + Acceso.VIEJA
         val poner = Acceso.archivos(nuevo)
         val lista = File(nuevo.path + ".lista").apply { writeText(Acceso.lista(quitar, poner)) }
-        val s = StringBuilder("cd ${q(raiz)} || exit 1\n" + recuperar + "D=\$(stat -c %u:%g .)\nF=\n")
+        val s = StringBuilder("cd ${q(raiz)} || exit 1\n" + recuperar + "D=\$(stat -c %u:%g .)\nF=\n" +
+            // Cada carpeta que se crea es del dueño de la raíz: si no, el emulador no podría guardar en ella.
+            "crea() { [ -d \"\$1\" ] || { crea \"\$(dirname \"\$1\")\" && mkdir \"\$1\" && chown \$D \"\$1\"; }; }\n")
         s.append("mkdir -p $n $v && cp -r ${q(nuevo.absolutePath + "/.")} $n/ && chown -R \$D $n && chmod -R u+rwX,g+rwX $n && cp ${q(lista.absolutePath)} $v/${Acceso.LISTA}.tmp || { rm -rf $n $v; exit 2; }\n")
         poner.forEach { s.append("[ \"\$(stat -c %s ${q("$n/$it")})\" = ${File(nuevo, it).length()} ] || F=1\n") }
         s.append("[ -z \"\$F\" ] && mv $v/${Acceso.LISTA}.tmp $v/${Acceso.LISTA} || F=1\n")
         quitar.forEach { u -> s.append("if [ -z \"\$F\" ] && [ -e ${q("./$u")} ]; then mkdir -p ${q("$v/${padre(u)}")} && mv ${q("./$u")} ${q("$v/$u")} || F=1; fi\n") }
-        poner.forEach { f -> s.append("if [ -z \"\$F\" ]; then { [ -d ${q("./${padre(f)}")} ] || { mkdir -p ${q("./${padre(f)}")} && chown \$D ${q("./${padre(f)}")}; }; } && [ ! -e ${q("./$f")} ] && mv ${q("$n/$f")} ${q("./$f")} || F=1; fi\n") }
+        poner.forEach { f -> s.append("if [ -z \"\$F\" ]; then crea ${q("./${padre(f)}")} && [ ! -e ${q("./$f")} ] && mv ${q("$n/$f")} ${q("./$f")} || F=1; fi\n") }
         s.append("if [ -z \"\$F\" ]; then : > $v/${Acceso.LISTO} || F=1; fi\n").append(recuperar).append("[ -z \"\$F\" ] || exit 3\necho BISEL_HECHO")
         try { guion(s.toString()) } finally { lista.delete() }
     }

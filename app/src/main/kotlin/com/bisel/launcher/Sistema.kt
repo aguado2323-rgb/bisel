@@ -57,6 +57,8 @@ class Sistema(val contexto: Context) {
         .filter { it.displayId != Display.DEFAULT_DISPLAY && it.flags and Display.FLAG_PRIVATE == 0 && it.state != Display.STATE_OFF }
         .minByOrNull { it.displayId }
 
+    fun existePantalla(id: Int): Boolean = contexto.getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(id) != null
+
     fun accesoArchivos(): Boolean = Environment.isExternalStorageManager()
 
     fun volumenes(): List<File> = contexto.getSystemService(StorageManager::class.java).storageVolumes.mapNotNull { it.directory }
@@ -70,7 +72,7 @@ class Sistema(val contexto: Context) {
         conNombre.ifEmpty { candidatas.filter { consolasDentro(it) >= 2 } }
     }.distinctBy { it.absolutePath }
 
-    fun consolasDentro(carpeta: File): Int = carpeta.listFiles()?.count { it.isDirectory && Consolas.porCarpeta(it.name) != null } ?: 0
+    fun consolasDentro(carpeta: File): Int = carpeta.listFiles()?.count { Consolas.porCarpeta(it.name) != null && it.isDirectory } ?: 0
 
     /**
      * Abre el juego en esa pantalla. Con [seguir], la misma orden sin limpiar la tarea: si el emulador sigue

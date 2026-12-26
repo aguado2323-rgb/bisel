@@ -378,8 +378,12 @@ private fun Cinta(
             if (activa && total > 1) Texto("${recordado + 1} de $total", 14f, color = c.mu, peso = 550, alto = 1.4f, lineas = 1)
         }
         val altura by animateDpAsState(alto, tween(milis, easing = FastOutSlowInEasing), label = "cinta")
+        val medio = with(densidad) { (ancho(0, alto * .88f) + hueco).toPx() }.coerceAtLeast(1f)
+        val cerca by remember(medio, total) { androidx.compose.runtime.derivedStateOf { (s.value / medio).toInt().let { it - it / 4 - 10..it + it / 4 + 22 } } }
         Row(Modifier.height(altura).desborda(margen).horizontalScroll(s).padding(horizontal = margen), Arrangement.spacedBy(hueco), Alignment.Bottom) {
             for (i in 0 until total) {
+                // Con cientos de juegos solo se dibujan los que están cerca de la vista; los demás guardan su sitio.
+                if (total > 40 && i !in cerca) { Spacer(Modifier.width(ancho(i, altoDe(i))).height(altoDe(i))); continue }
                 val h by animateDpAsState(altoDe(i), tween(milis, easing = FastOutSlowInEasing), label = "alto")
                 celda(i, i == elegido, Modifier.width(ancho(i, h)).height(h))
             }

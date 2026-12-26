@@ -68,7 +68,7 @@ object Textos {
     }
 
     /** Con # solo admite números. */
-    private val hueco = Regex("""\{(\d+)(#?)}""")
+    private val hueco = Regex("""\{(\d+)(#?)\}""")
     private val finDeFrase = Regex("""(?<=[.!?])\s+""")
 
     /** El texto en el idioma elegido. */

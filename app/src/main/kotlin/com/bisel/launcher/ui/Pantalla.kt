@@ -267,7 +267,7 @@ private fun Velo(d: Destacado) {
 
 @Composable
 private fun Abajo(estado: Estado, sistema: Sistema, ancha: Boolean, v: Vista) {
-    if (v.deAparatos && v == estado.vista) LaunchedEffect(v) { while (true) { estado.mirarEquipos(v); delay(12_000) } }
+    if (v.deAparatos && v == estado.vista) { val vida = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle; LaunchedEffect(v) { while (true) { if (estado.sesion == null && vida.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) estado.mirarEquipos(v); delay(12_000) } } }
     Box(Modifier.fillMaxSize()) {
         Velo(destacado(estado, v))
         if (hayFondo(estado, false)) Orillas()
@@ -626,7 +626,7 @@ private fun Miniatura(estado: Estado, arriba: Boolean, lienzo: Float, contenido:
 private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
     val c = LocalColores.current
     val tema = if (v.deAparatos) Tema.ESCAPARATE else estado.ajustes.tema
-    if (v.deAparatos) LaunchedEffect(v) { while (true) { estado.mirarEquipos(v); delay(12_000) } }
+    if (v.deAparatos) { val vida = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle; LaunchedEffect(v) { while (true) { if (estado.sesion == null && vida.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) estado.mirarEquipos(v); delay(12_000) } } }
     fun enJuegos(x: Vista) = x == Vista.Inicio || x is Vista.Carpeta || x.deAparatos
     fun conArte(x: Vista) = x is Vista.Ficha || x == Estado.PONME
     fun ficha(x: Vista) = conArte(x) || x is Vista.Info || x is Vista.Leer || x is Vista.Logros || x is Vista.Imagenes

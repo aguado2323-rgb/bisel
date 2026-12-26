@@ -192,6 +192,7 @@ class ServicioSuperposicion : Service() {
     private var panel: PanelDatos? = null
     private var gestor: WindowManager? = null
     private var puesta: List<Any>? = null
+    private var cerradoEn = 0L
     private val reloj = Handler(Looper.getMainLooper())
     private val pulso = object : Runnable {
         override fun run() {
@@ -297,7 +298,7 @@ class ServicioSuperposicion : Service() {
                 MotionEvent.ACTION_UP -> if (mueve) {
                     estado.cambiar { copy(encimaSitio = listOf(p.x * 1000 / b.width().coerceAtLeast(1), p.y * 1000 / b.height().coerceAtLeast(1))) }
                     puesta = comoVa()
-                } else if (panel == null) abrirPanel() else cerrarPanel()
+                } else if (panel != null) cerrarPanel() else if (android.os.SystemClock.uptimeMillis() - cerradoEn > 400) abrirPanel()
             }
             return true
         }
@@ -317,7 +318,7 @@ class ServicioSuperposicion : Service() {
         }
     }
 
-    private fun cerrarPanel() { panel?.let { v -> runCatching { v.context.getSystemService(WindowManager::class.java).removeView(v) } }; panel = null }
+    private fun cerrarPanel() { panel?.let { v -> runCatching { v.context.getSystemService(WindowManager::class.java).removeView(v) } }; if (panel != null) cerradoEn = android.os.SystemClock.uptimeMillis(); panel = null }
 
     private fun quitar() { vista?.let { v -> runCatching { gestor?.removeView(v) } }; vista = null }
 

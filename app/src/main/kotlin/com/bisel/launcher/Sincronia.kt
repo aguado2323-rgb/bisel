@@ -45,10 +45,17 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
     /** Las operaciones sobre las carpetas de los emuladores van de una en una. La red queda fuera. */
     private val cerrojo = Any()
 
-    fun recordar(s: SesionGuardada) = runCatching { archivoSesion.writeText(Ajustes.json.encodeToString(s)) }
-    fun recordada(): SesionGuardada? = runCatching { Ajustes.json.decodeFromString<SesionGuardada>(archivoSesion.readText()) }.getOrNull()
+    // Se consulta al volver de cada juego, y con las fotos de las partidas puede ser grande: el disco se lee una vez.
+    @Volatile private var deMemoria: SesionGuardada? = null
+    @Volatile private var leida = false
+
+    @Synchronized fun recordar(s: SesionGuardada) { deMemoria = s; leida = true; runCatching { archivoSesion.writeText(Ajustes.json.encodeToString(s)) } }
+    @Synchronized fun recordada(): SesionGuardada? {
+        if (!leida) { deMemoria = runCatching { Ajustes.json.decodeFromString<SesionGuardada>(archivoSesion.readText()) }.getOrNull(); leida = true }
+        return deMemoria
+    }
     /** Solo si sigue siendo la guardada: mientras se cerraba puede haber empezado otra. */
-    fun olvidar(s: SesionGuardada) { if (recordada()?.inicio == s.inicio) archivoSesion.delete() }
+    @Synchronized fun olvidar(s: SesionGuardada) { if (recordada()?.inicio == s.inicio) { deMemoria = null; archivoSesion.delete() } }
 
     private val protegido by lazy { AccesoPorOrdenes(Consola.carpetaTrabajo(contexto)) { Consola.guion(contexto, it) } }
 

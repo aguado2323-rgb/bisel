@@ -228,6 +228,9 @@ object Mando {
         return true
     }
 
+    /** Sin el foco, la pulsación ya no se sabe cómo acaba. */
+    fun olvidarStart() { startPendiente?.let(reloj::removeCallbacks); startPendiente = null }
+
     fun tecla(estado: Estado, e: KeyEvent): Boolean {
         val baja = e.action == KeyEvent.ACTION_DOWN
         if (!estado.video && estado.segunda != null && !estado.enAsistente) {
@@ -321,14 +324,14 @@ abstract class Base : ComponentActivity() {
     }
 
     override fun onPause() {
-        Mando.soltar()
+        Mando.soltar(); Mando.olvidarStart()
         estado.alSalir(miPantalla)
         super.onPause()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus) return Mando.soltar()
+        if (!hasFocus) { Mando.olvidarStart(); return Mando.soltar() }
         ocultarBarras()
         // Al encender, Android vuelve a poner su barra un momento después de dar el foco.
         window.decorView.postDelayed({ ocultarBarras() }, 600)
@@ -417,6 +420,7 @@ class PrincipalActivity : Base() {
             val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.fromParts("package", packageName, null))
             runCatching { startActivity(intent) }.recoverCatching { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
         }
+        estado.pedirAvisos = { if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 5) }
         pantallas.registerDisplayListener(alCambiar, null)
         pintar(true)
         estado.widgets.sitio = android.widget.FrameLayout(this).also { addContentView(it, ViewGroup.LayoutParams(1, 1)) }
@@ -442,7 +446,7 @@ class PrincipalActivity : Base() {
     private fun asegurarSecundaria() {
         val id = estado.segunda
         // Al quitar una pantalla, Android pasa sus ventanas a la principal: aquí taparía el inicio.
-        if (id == null || !estado.doble) SecundariaActivity.actual?.finish() else if (SecundariaActivity.actual == null) app.sistema.abrirSecundaria(id)
+        if (id == null || !estado.doble) SecundariaActivity.actual?.finish() else if (SecundariaActivity.actual.let { it == null || it.isFinishing }) app.sistema.abrirSecundaria(id)
     }
 }
 
