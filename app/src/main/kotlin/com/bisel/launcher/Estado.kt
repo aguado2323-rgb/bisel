@@ -353,7 +353,7 @@ class Estado(
     /** Todo: lo que hay en la consola y, si se quiere, lo de RomM que no está. */
     val juegos by derivado {
         val base = (if (ajustes.rommSinDescargar) locales + biblioteca.remotos(locales) else locales) + deAndroid + dePs5
-        base.map { j -> ajustes.titulos[j.id]?.let { j.copy(titulo = it) } ?: j }
+        base.map { j -> ajustes.titulos[j.id]?.let { j.copy(titulo = it) } ?: j }.also { l -> com.bisel.nucleo.Textos.nombres = l.mapTo(HashSet()) { it.titulo } }
     }
 
     val cuantosLocales: Int get() = locales.size
@@ -375,7 +375,7 @@ class Estado(
 
     fun app(paquete: String): AppInstalada? = apps.firstOrNull { it.paquete == paquete }
 
-    val porId by derivado { com.bisel.nucleo.Textos.nombres = juegos.mapTo(HashSet()) { it.titulo }; juegos.associateBy { it.id } }
+    val porId by derivado { juegos.associateBy { it.id } }
 
     val visibles by derivado { juegos.filter { it.id !in ajustes.ocultos } }
 
