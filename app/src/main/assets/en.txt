@@ -460,7 +460,7 @@ Puesta	Set
 Vuelve la automática	Back to the automatic one
 Búsqueda de imágenes y datos terminada	Image and data search finished
 Instalando	Installing
-Buscando versiones nuevas	Looking for updates
+Buscando versiones	Looking for updates
 Ese archivo no tiene ninguna app. Tiene que ser una lista en JSON con la dirección de cada una.	That file has no apps. It must be a JSON list with the address of each one.
 1 app en la lista	1 app in the list
 {0} apps en la lista	{0} apps in the list
@@ -839,7 +839,7 @@ Transiciones entre pantallas y velocidad.	Transitions between screens and speed.
 Liso, con el arte del juego, una imagen o vídeo tuyos, animado o el de Android.	Plain, with the game's art, an image or video of yours, animated or Android's.
 Carátulas, iconos, fondos y logos de juegos y consolas.	Covers, icons, backgrounds and logos for games and consoles.
 Dónde va, su tamaño y lo que lo acompaña.	Where it goes, its size and what goes with it.
-Ayuda de botones, reloj y batería.	Button hints, clock and battery.
+Ayuda de botones, reloj, wifi, Bluetooth y batería.	Button hints, clock, Wi-Fi, Bluetooth and battery.
 Crea un archivo en la carpeta Bisel que puedes copiar a otra consola o compartir.	Creates a file in the Bisel folder that you can copy to another console or share.
 Elige un archivo de estilo guardado antes. Solo cambia el aspecto y la distribución.	Choose a style file you saved before. Only the look and the layout change.
 Deja el aspecto y la distribución como el primer día.	Leaves the look and the layout as on day one.
@@ -866,6 +866,11 @@ La línea de abajo que dice qué hace cada botón.	The bottom line that says wha
 Ayuda en las listas	Hints in lists
 Con dos pantallas, también en el inicio, en las consolas y en la ficha. Sin ella, ese sitio es para las carátulas.	With two screens, also on Home, in consoles and on the game page. Without them, that space goes to the covers.
 Reloj	Clock
+Wifi	Wi-Fi
+Con cuánta fuerza llega. Si te quedas sin red, se avisa aunque lo quites.	How strong the signal is. If you lose the network, you are told even with this off.
+Se ve cuando está encendido, y con un punto a cada lado si hay algo conectado.	Shown while it is on, with a dot on each side if something is connected.
+Notar los mandos Bluetooth	Detect Bluetooth controllers
+Sin él, Bisel solo nota los auriculares y los altavoces. Android lo llama dispositivos cercanos.	Without it, Bisel only detects headphones and speakers. Android calls it nearby devices.
 El aviso pequeño que dice qué está haciendo Bisel y cuánto le falta.	The small notice that says what Bisel is doing and how much is left.
 Aunque la quites, todo sigue estando en Start, Actividad.	Even if you remove it, everything is still under Start, Activity.
 A tu gusto	Custom
@@ -1087,6 +1092,7 @@ Si a un juego le falta esa imagen, se usa su carátula.	If a game lacks that ima
 Forma de las carátulas	Cover shape
 La caja original cambia con cada consola: cuadrada en PS1, alta en Switch, ancha en Super Nintendo.	The original box changes with each console: square on PS1, tall on Switch, wide on Super Nintendo.
 Encuadre del hero	Hero framing
+Encuadre	Framing
  Para uno solo, ponte encima y pulsa Y.	 For a single one, go to it and press Y.
 Si un juego no tiene hero	If a game has no hero
 Para cambiar la de una sola, ponte encima y pulsa Y.	To change a single one, go to it and press Y.

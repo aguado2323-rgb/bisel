@@ -236,7 +236,7 @@ object Paginas {
                 Renglon("Fondo de pantalla", a.fondo.nombre, "Liso, con el arte del juego, una imagen o vídeo tuyos, animado o el de Android.", abrir = ir(e, "fondos")),
                 Renglon("Imágenes", a.imagenJuegos.nombre, "Carátulas, iconos, fondos y logos de juegos y consolas.", abrir = ir(e, "imagenes")),
                 Renglon("Logo y título", a.logoSitio.nombre, "Dónde va, su tamaño y lo que lo acompaña.", abrir = ir(e, "titulo")),
-                Renglon("En pantalla", "", "Ayuda de botones, reloj y batería.", abrir = ir(e, "enpantalla")),
+                Renglon("En pantalla", "", "Ayuda de botones, reloj, wifi, Bluetooth y batería.", abrir = ir(e, "enpantalla")),
                 Renglon("Guardar este estilo", "", "Crea un archivo en la carpeta Bisel que puedes copiar a otra consola o compartir.", abrir = { guardarEstilo(e) }),
                 Renglon("Cargar un estilo", "", "Elige un archivo de estilo guardado antes. Solo cambia el aspecto y la distribución.", abrir = { e.elegirArchivo("estilo") }),
                 Renglon("Volver al aspecto original", "", "Deja el aspecto y la distribución como el primer día.", verbo = "Restablecer", abrir = { e.preguntar("¿Volver al aspecto original?", "El de ahora se guarda antes en Bisel, estilos, por si quieres recuperarlo.", "Volver al original") { escribirEstilo(e, "antes-del-original"); e.cambiar { conAspecto(Ajustes()) }; e.avisar("Aspecto original") } })
@@ -263,6 +263,9 @@ object Paginas {
                 Renglon("Ayuda de botones", siNo(a.pistas), "La línea de abajo que dice qué hace cada botón.", cambiar = { e.cambiar { copy(pistas = !pistas) } }),
                 Renglon("Ayuda en las listas", siNo(a.pistasSiempre), "Con dos pantallas, también en el inicio, en las consolas y en la ficha. Sin ella, ese sitio es para las carátulas.", cambiar = { e.cambiar { copy(pistasSiempre = !pistasSiempre) } }).takeIf { a.pistas && e.doble },
                 Renglon("Reloj", siNo(a.reloj), cambiar = { e.cambiar { copy(reloj = !reloj) } }),
+                Renglon("Wifi", siNo(a.wifi), "Con cuánta fuerza llega. Si te quedas sin red, se avisa aunque lo quites.", cambiar = { e.cambiar { copy(wifi = !wifi) } }),
+                Renglon("Bluetooth", siNo(a.bluetooth), "Se ve cuando está encendido, y con un punto a cada lado si hay algo conectado.", cambiar = { e.cambiar { copy(bluetooth = !bluetooth) } }),
+                Renglon("Notar los mandos Bluetooth", "Dar permiso", "Sin él, Bisel solo nota los auriculares y los altavoces. Android lo llama dispositivos cercanos.", verbo = "Dar permiso", abrir = { e.pedirBluetooth() }).takeIf { a.bluetooth && !e.veBluetooth },
                 Renglon("Batería", siNo(a.bateria), cambiar = { e.cambiar { copy(bateria = !bateria) } }),
                 Renglon("La mosca", if (a.mosca) "Sí" else "No", "El aviso pequeño que dice qué está haciendo Bisel y cuánto le falta.", abrir = ir(e, "mosca"))
             )
@@ -988,7 +991,7 @@ object Paginas {
             add(Renglon("Favorito", siNo(id in a.favoritos), cambiar = { e.cambiar { copy(favoritos = if (id in favoritos) favoritos - id else favoritos + id) }; e.compartirPronto() }))
             if (!android) add(Renglon("Buscar sus datos", "", "Imágenes, descripción y ficha otra vez, con tus regiones y tu idioma.", verbo = "Buscar", abrir = { e.buscarDatos(j) }))
             add(Renglon("Imágenes", "", "Carátula, fondo, logo e icono, a elegir entre lo que ofrecen tus fuentes o un archivo tuyo.", abrir = { e.abrirImagenes(j) }))
-            add(Renglon("Encuadre del hero", a.encuadres[id]?.nombre ?: "Como los demás", a.encuadres[id]?.lema ?: "Qué parte se ve cuando la imagen no cabe entera.", cambiar = { p ->
+            add(Renglon("Encuadre", a.encuadres[id]?.nombre ?: "Como los demás", a.encuadres[id]?.lema ?: "Qué parte se ve cuando la imagen no cabe entera.", cambiar = { p ->
                 val todos = listOf<Encuadre?>(null) + Encuadre.entries
                 val n = todos[(todos.indexOf(a.encuadres[id]) + p).mod(todos.size)]
                 e.cambiar { copy(encuadres = if (n == null) encuadres - id else encuadres + (id to n)) }

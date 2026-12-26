@@ -96,14 +96,16 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
         }
         // Con letra grande o con todas las secciones no caben los nombres: entonces solo se lee el de la que está abierta.
         val a = LocalAjustes.current
-        val anchura = when (a.tipografia) { com.bisel.launcher.Tipografia.ANCHA -> 1.2f; com.bisel.launcher.Tipografia.FIJA -> 1.08f; com.bisel.launcher.Tipografia.ESTRECHA -> .86f; else -> 1f }
-        val letras = estado.pestanas.sumOf { com.bisel.nucleo.Textos.de(it.nombre).length } * 8.7f * anchura * a.letra / 100f + 76
-        // En claro, la barra y el reloj llevan placa, que también ocupa.
-        val sitio = 738f / a.medida(true) - if (a.oscuro) 0 else 34
-        fun caben(hueco: Int) = letras + estado.pestanas.size * (31 + hueco * 2) < sitio
         val grande = LocalGrande.current
-        val hueco = if (!grande) (if (estado.pestanas.size > 7) 8 else if (estado.pestanas.size > 6) 10 else 14) else listOf(13, 10, 8, 5, 3).firstOrNull { caben(it) } ?: 8
-        val conNombres = grande && caben(hueco)
+        // Se mide de verdad: lo que ocupa la esquina, en su caso más ancho, y los nombres en negrita.
+        val rincon = (if (a.reloj) anchoDe(listOf("23:59"), 16f, 600) + 12 else 0f) + (if (a.wifi) 24 else 0) + (if (a.bluetooth) 25 else 0) + (if (a.bateria) anchoDe(listOf("100 %"), 15f, 500) + 31 else 0f)
+        val nombres = anchoDe(estado.pestanas.map { com.bisel.nucleo.Textos.de(it.nombre) }, 16f, 700)
+        // En claro, la barra y el reloj llevan placa, que también ocupa.
+        val sitio = 960f / a.medida(true) - 80 - 74 - rincon - (if (a.oscuro) 18 else 54) - nombres - estado.pestanas.size * 23
+        // A los lados de cada una y entre el dibujo y el nombre.
+        val huecos = if (!grande) null else listOf(13 to 8, 10 to 8, 8 to 8, 5 to 8, 4 to 6, 3 to 6, 2 to 5).firstOrNull { (lado, medio) -> estado.pestanas.size * (lado * 2 + medio) <= sitio }
+        val conNombres = huecos != null
+        val (hueco, medio) = huecos ?: ((if (grande) 8 else if (estado.pestanas.size > 7) 8 else if (estado.pestanas.size > 6) 10 else 14) to 8)
         Lateral("L1") { estado.pestana(-1) }
         Spacer(Modifier.width(4.dp))
         estado.pestanas.forEach { p ->
@@ -113,7 +115,7 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
                 // Se puede tocar toda la altura de la barra, no solo la placa.
                 Modifier.height(56.dp).toque(p.nombre, esta) { estado.abrir(p) }.padding(horizontal = 2.dp, vertical = 9.dp)
                     .background(if (esta) c.ac.copy(alpha = if (LocalAjustes.current.oscuro) .2f else .16f) else Color.Transparent, CircleShape).padding(horizontal = hueco.dp),
-                Arrangement.spacedBy(8.dp), Alignment.CenterVertically
+                Arrangement.spacedBy(medio.dp), Alignment.CenterVertically
             ) {
                 Signo(simbolo(p), 19.dp, if (esta) c.ac else c.mu)
                 if (esta || conNombres) Texto(p.nombre, 16f, color = if (esta) c.fg else c.mu, peso = if (esta) 700 else 600, lineas = 1)
@@ -916,7 +918,7 @@ private fun ColumnScope.Ficha(estado: Estado, v: Vista.Ficha) {
         BotonFicha(primera, estado.seleccion(Estado.Z_ACCIONES, v) == 0, true, Modifier.widthIn(min = 168.dp, max = 300.dp)) { estado.tocar(Estado.Z_ACCIONES, 0) }
         Column(Modifier.weight(1f), Arrangement.spacedBy(1.dp)) {
             Texto(primera.detalle.ifEmpty { Consolas.porId(juego.consola)?.nombre ?: "" }, 17f, peso = 650, alto = 1.2f, lineas = 1)
-            Texto(fallo ?: if (r != null) "Está en tu RomM" else if (primera.detalle.isEmpty()) "" else Consolas.porId(juego.consola)?.nombre ?: "", 15f, color = if (fallo != null) c.ac else c.mu, alto = 1.25f, lineas = 2)
+            Texto(fallo ?: if (r != null) "Está en tu RomM" else if (primera.detalle.isEmpty()) "" else Consolas.porId(juego.consola)?.nombre ?: "", 15f, color = if (fallo != null) c.gr else c.mu, alto = 1.25f, lineas = 2)
         }
     }
     DatosFicha(estado, juego, Modifier.weight(1f).fillMaxWidth().padding(start = 6.dp, top = 16.dp))

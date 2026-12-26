@@ -1,2 +1,7 @@
-PC, Streaming y PS5 tienen su propia distribución en Ajustes, Distribución: en fila o en cuadrícula, columnas, filas, tamaño, qué se ve y en qué orden.
-En inglés, un juego que se llame como una palabra de Bisel conserva su nombre.
+Junto a la hora se ven el wifi, con su fuerza, y el Bluetooth, con un punto a cada lado si hay algo conectado. Se quitan en Ajustes, Aspecto, En pantalla.
+Para que el Bluetooth note también los mandos, da permiso ahí mismo. Sin él solo nota auriculares y altavoces.
+En Escaparate con dos pantallas, el título del juego va abajo y deja libre el arte. Para volver a centrarlo: Ajustes, Aspecto, Logo y título, Dónde.
+Los títulos se leen también sobre imágenes muy claras o muy oscuras.
+Los errores, la batería baja y lo que borra algo salen siempre en rojo, sea cual sea tu color de acento.
+Ya no se cortan los textos de las opciones de un juego, de la mosca ni del botón de instalar un emulador.
+Con la letra grande o ancha, las secciones pueden enseñar solo su dibujo. Si quitas de la esquina lo que no uses, recuperan el nombre.

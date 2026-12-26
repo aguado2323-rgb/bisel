@@ -1,2 +1,7 @@
-PC, Streaming and PS5 have their own layout in Settings, Layout: in a row or in a grid, columns, rows, size, what is visible and in which order.
-In English, a game named like one of Bisel’s own words keeps its name.
+Next to the clock you now see Wi-Fi, with its strength, and Bluetooth, with a dot on each side if something is connected. Turn them off in Settings, Appearance, On screen.
+For Bluetooth to detect controllers too, grant permission right there. Without it, only headphones and speakers are detected.
+In Showcase with two screens, the game title now sits at the bottom and leaves the art clear. To centre it again: Settings, Appearance, Logo and title, Where.
+Titles can also be read over very light or very dark images.
+Errors, low battery and anything that deletes are always red, whatever your accent colour.
+Texts are no longer cut off in a game's options, in the activity notice or on the button that installs an emulator.
+With large or wide text, sections may show only their icon. Turn off what you do not use in the corner and their names come back.

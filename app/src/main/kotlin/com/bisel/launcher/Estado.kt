@@ -1511,7 +1511,7 @@ class Estado(
             // Nunca hace falta un emulador: lo enseña la propia PS5.
             j.consola == "ps5" -> AccionFicha("Jugar", if (deWidget(j)) "PXPlay" else appsPs5.firstOrNull()?.nombre ?: "Falta PXPlay") { jugar(j) }
             i != null -> AccionFicha(if (seguir(j)) "Seguir" else "Jugar", nombre(i)) { jugar(j) }
-            falta != null -> AccionFicha("Instalar ${falta.nombre}", Consolas.porId(j.consola)?.corto ?: "") { ir(Vista.Lista("app", falta.paquete)) }
+            falta != null -> AccionFicha("Instalar ${falta.nombre}") { ir(Vista.Lista("app", falta.paquete)) }
             else -> AccionFicha("Falta un emulador", "") { ir(Vista.Lista("apps")) }
         })
         if (bajando != null) add(AccionFicha(if (bajando.fallo == null) "Cancelar" else "Quitar") { cancelarDescarga(bajando) })
@@ -2030,6 +2030,9 @@ class Estado(
 
     /** Sin este permiso, Android no enseña el aviso con el que se ajustan los datos ni el de las descargas. */
     var pedirAvisos: () -> Unit = {}
+    var pedirBluetooth: () -> Unit = {}
+    /** Android deja a Bisel saber qué hay conectado por Bluetooth. */
+    var veBluetooth by mutableStateOf(false)
 
     /** Activa los datos sobre el juego. Dibujar encima de otras apps pide un permiso aparte. */
     fun ponerEncima(e: Encima) {
@@ -2351,7 +2354,7 @@ class Estado(
             val bajando = descargas.cola.filter { it.fallo == null }
             bajando.firstOrNull()?.let { d -> add(Actividad(Cosa.DESCARGAS, d.titulo + if (bajando.size > 1) " y ${bajando.size - 1} más" else "", listOf("${d.porcentaje} %", descargas.ritmo(d)).filter { it.isNotEmpty() }.joinToString(", "), d.porcentaje / 100f)) }
             actualizador.progreso?.let { (p, n) -> add(Actividad(Cosa.APPS, actualizador.apps.firstOrNull { it.paquete == p }?.nombre ?: p, if (n >= 100) "Instalando" else "$n %", n / 100f)) }
-            if (actualizador.buscando) add(Actividad(Cosa.APPS, "Buscando versiones nuevas", "", null))
+            if (actualizador.buscando) add(Actividad(Cosa.APPS, "Buscando versiones", "", null))
             bajandoModelo?.let { add(Actividad(Cosa.DATOS, "Imágenes de consolas", "${(it * 100).toInt()} %", it)) }
             val a = biblioteca.avance
             if (a != null) add(Actividad(if (a.que == "RomM") Cosa.CATALOGO else Cosa.DATOS, a.que, listOf("${a.hecho} de ${a.total}", a.quedan).filter { it.isNotEmpty() }.joinToString(", "), a.parte))
@@ -2654,6 +2657,7 @@ class Estado(
         segunda = sistema.segundaPantalla()?.displayId
         val antes = acceso
         acceso = sistema.accesoArchivos()
+        veBluetooth = Senales.puedeVerBluetooth(sistema.contexto)
         esInicio = sistema.esInicio()
         ambito.launch {
             apps = withContext(Dispatchers.IO) { sistema.apps() }
