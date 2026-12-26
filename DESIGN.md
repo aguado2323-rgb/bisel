@@ -40,16 +40,16 @@ Usa siempre `LocalColores.current`. Ningún color literal en una pantalla, salvo
 | `mu` | Texto secundario | `#A5A5A1` | `#5C5C58` |
 | `ac` | Acento (naranja de serie) | `#FF7033` | `#B53C06` |
 | `se` / `so` | Foco y lo que se lee encima | `fg` / `on` | `fg` / `on` |
+| `gr` | Error, sin red, borrar, batería ≤ 15 % | `#FF6B60` | `#B3261E` |
 
 Los tonos Gris, Frío y Cálido solo cambian `bg`, `s1`, `s2` y `ln`. En todos, `fg` y `mu` superan 4,5:1.
 
-**El acento significa «aquí estás» o «esto actúa».** Nunca error, aviso ni batería baja: el usuario puede ponerlo verde.
+**El acento significa «aquí estás» o «esto actúa».** Nunca error, aviso ni batería baja: para eso está `gr`, porque el acento puede ser verde. Los avisos van con los colores al revés que la pantalla, así que llevan el `gr` del otro tema.
 
-**Colores de estado (nuevo).** Añádelos a `Colores`. Superan 4,5:1 sobre `bg`, `s1` y `s2` en los cuatro tonos.
+**Colores de estado (nuevo).** Faltan en `Colores`. Como `gr`, superan 4,5:1 sobre `bg`, `s1` y `s2` en los cuatro tonos.
 
 | Token | Para qué | Oscuro | Claro |
 |---|---|---|---|
-| `grave` | Error, borrar, batería ≤ 15 % | `#FF6B60` | `#B3261E` |
 | `vivo` | Encendido, conectado | `#4CCB78` | `#176B30` |
 | `espera` | En reposo, pendiente | `#E8AE45` | `#7A5200` |
 
@@ -57,7 +57,12 @@ Un estado nunca se distingue solo por el color: lleva también forma, icono o pa
 
 **Contraste mínimo:** 4,5:1 en texto; 3:1 en títulos desde 34 puntos, iconos y marcas de foco. No bajes la opacidad de `mu` en texto.
 
-**Texto sobre arte (nuevo).** El velo de `bg` justo detrás del texto debe tener al menos 0,60 de opacidad con texto pequeño y 0,50 con títulos. Con eso se lee incluso sobre arte blanco. El título no tapa la cara ni el motivo principal; si no hay sitio libre, va abajo.
+**Texto sobre arte.** Tiene que leerse sobre una imagen casi blanca y sobre una casi negra. Lo resuelve `ArteConTitulo`; úsalo en vez de escribir texto sobre una imagen por tu cuenta.
+
+- **Abajo:** degradado de `bg` desde el 34 % de la altura hasta 0,92 en el borde.
+- **A media altura:** el arte se oscurece poco y cada texto lleva detrás `respaldo()`, muy suave, y un `cerco` pegado a las letras. Nada de placas ni manchas que se vean.
+- En Escaparate con dos pantallas el título va **abajo**, como el de las consolas: así no tapa caras y no salta de sitio al pasar de una consola a un juego.
+- En los degradados sobre el arte, **dos tramos como mucho**. Con tres, el Android virtual se cerraba al abrir Ajustes con el tema Cartel. En la Thor no se ha comprobado.
 
 ## 4. Letra
 
@@ -151,17 +156,14 @@ Detectados en el código y en las capturas del 26-12-2026. Borra cada línea al 
 
 | Gravedad | Fallo | Dónde | Arreglo |
 |---|---|---|---|
-| Alta | Con el título en el centro (de serie en Escaparate con dos pantallas), el texto pequeño se pierde sobre arte claro: 2,4:1 en `s06-pequeno`, y el título tapa la cara | `Pantalla.kt:445` | Velo de 0,62 en el centro, y bajar el título si el motivo está ahí |
-| Alta | Los errores y la batería baja usan el acento: con acento verde, un fallo sale en verde | `Encima.kt:173` y `225`, `Pantalla.kt:844`, `Contenido.kt:919` | Token `grave` |
-| Alta | Las capturas automáticas salen en inglés, porque el Android virtual no está en español: el español no se está revisando | `capturas.sh` | Fijar el idioma antes de abrir Bisel |
 | Media | En claro, los puntos de encendido y en reposo casi no se ven (2,4:1 o menos) y, en casillas bajas, solo cambia el color | `Contenido.kt:371` | Tokens `vivo` y `espera`, y punto lleno, medio o hueco |
-| Media | El rojo de los renglones baja a 3,5:1 en claro | `Listas.kt:145` | Token `grave` |
 | Media | La pestaña activa del selector de imágenes va en blanco pleno, igual que el foco | `Contenido.kt:883` | Estado «dónde estoy» |
 | Media | Esos mismos botones no tienen margen interior: «Search something else» se corta y toca el borde | `Contenido.kt:883` | 12 de margen y un texto más corto |
-| Media | «Sin animaciones» no afecta a diálogos, menú rápido, opciones, avisos ni apertura de juego | `Encima.kt:73`, `98`, `124`, `170`, `186`, `300` | `ritmo.milis` |
+| Media | «Sin animaciones» no afecta a diálogos, menú rápido, opciones, avisos ni apertura de juego | `Encima.kt:73`, `98`, `124`, `170`, `187`, `301` | `ritmo.milis` |
+| Media | En español se cortan «Encuadre del hero» en las opciones de un juego y «Buscando versiones nuevas» en la mosca, y a «Instalar ARMSX2» le sobran dos puntos sueltos | `Paginas.kt:991`, `Estado.kt:2354`, `Contenido.kt:898` | Textos más cortos, y quitar el detalle si no cabe |
 | Baja | El número de cada filtro se queda en 4,4:1 en oscuro y 3,2:1 en claro | `Contenido.kt:278` | `mu` sin transparencia |
 | Baja | Los filtros miden 32 de alto al tacto | `Contenido.kt:272` | Zona táctil de 48 |
-| Baja | Dos placas ignoran el ajuste de esquinas | `Pantalla.kt:367` y `449` | `esquina(n)` |
+| Baja | Dos placas ignoran el ajuste de esquinas | `Pantalla.kt:367` y `451` | `esquina(n)` |
 
 ## 13. Revisión por capturas
 
@@ -175,6 +177,7 @@ Ningún cambio visual está terminado sin capturas **miradas** una a una. Que co
 
 | Si cambias… | Parte | Mira sobre todo |
 |---|---|---|
+| Cualquier texto sobre arte, avisos o errores | `diseno` | todas: `y-*` |
 | Inicio, consola, ficha | `revision` | `r01`, `r03`, `r05`, `r25`, `r26`; en claro `r61` a `r64`; con dos `r70` a `r73` |
 | Ajustes, opciones, diálogos | `revision` | `r07`, `r10` a `r16`, `r24` |
 | Los cinco temas | `revision` | `r5-*` y `r5-*-dentro` |
@@ -183,6 +186,10 @@ Ningún cambio visual está terminado sin capturas **miradas** una a una. Que co
 | PC, Streaming, PS5 | `secciones`, `pc` | `s02`, `s06`, `s13`, `s16`, `s17` |
 | Selector de imágenes | `aspecto`, `secciones` | `c11` a `c21`, `s20` |
 | Mientras se juega | `uso`, `revision` | `67-doble-jugando`, `r76` a `r76c` |
+
+Salen en español. Para el inglés, `BISEL_IDIOMA=en-US`.
+
+Si en `comprobaciones-*.txt` pone `ATASCADO`, el Android virtual se ha caído y faltan capturas: no des la revisión por buena. Repite la parte y compárala con el código anterior antes de culpar al emulador.
 
 **Ojo con la pantalla de abajo.** El Android virtual la pinta a la mitad de tamaño, translúcida y encima de la de arriba. Sirve para la distribución, no para juzgar contraste, nitidez ni negros. Eso se mira en la Thor.
 
@@ -202,7 +209,7 @@ Ningún cambio visual está terminado sin capturas **miradas** una a una. Que co
 
 ### Casos extremos
 
-Añade una captura de cada uno que afecte al cambio:
+`diseno` ya prueba arte casi blanco y casi negro, título largo y errores con acento verde, en los dos temas. Del resto, añade una captura de cada uno que afecte al cambio:
 
 - [ ] Español e inglés.
 - [ ] Texto al 150 % con interfaz al 140 %, y los dos al 60 %.

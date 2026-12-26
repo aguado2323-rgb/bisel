@@ -29,7 +29,7 @@ arte('/tmp/blanco.png', (250, 252, 253), (214, 222, 230)); arte('/tmp/negro.png'
 PY
 adb push /tmp/blanco.png "$M/psvita/fanart/Arena blanca.png" >/dev/null; adb push /tmp/negro.png "$M/psvita/fanart/Noche cerrada.png" >/dev/null
 adb push /tmp/blanco.png "$M/psvita/fanart/Un nombre bastante largo para que ocupe dos lineas.png" >/dev/null
-sin_asistente; tecla $A; foto y00-carpeta 3; inicio
+sin_asistente; pon '{"asistenteHecho":true}'; tecla $A; foto y00-carpeta 3; inicio
 
 adb shell settings put global overlay_display_devices "1240x1080/320"; sleep 4
 ver() { local s=${3:-$DER}; pon "$2"; tecla $A; sleep 1; foto y-$1-1blanco 3; tecla $s; foto y-$1-2negro 3; tecla $s; foto y-$1-3largo 3; }
