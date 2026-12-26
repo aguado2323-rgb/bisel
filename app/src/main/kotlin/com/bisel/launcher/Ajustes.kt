@@ -134,16 +134,46 @@ enum class Esquinas(val nombre: String, val radio: Int) { RECTAS("Rectas", 0), S
 
 enum class Fondo(val nombre: String, val lema: String) {
     LISO("Liso", "Solo el color del tema."), VELADO("Arte difuminado", "Toma el color del juego elegido."), IMAGEN("Imagen o vídeo", "Un archivo tuyo o el fondo de un juego. Admite vídeo, GIF y WebP animado."),
-    ANIMADO("Animado", "Dibujado por Bisel, con el color de acento."), ANDROID("El de Android", "El fondo de pantalla de la consola, también si es animado.")
+    LAMINA("De Bisel", "Dibujos inspirados en videojuegos y consolas, con una versión para cada pantalla."), ANIMADO("Animado", "Dibujado por Bisel, con el color de acento."), ANDROID("El de Android", "El fondo de pantalla de la consola, también si es animado.")
 }
 
 enum class OrdenJuegos(val nombre: String) { TITULO("Por título"), RECIENTE("Último jugado"), TIEMPO("Más jugado"), ANO("Por año") }
 
 enum class Ritmo(val nombre: String, val milis: Int) { LENTO("Lentas", 420), NORMAL("Normales", 220), RAPIDO("Rápidas", 110), NINGUNO("Sin animaciones", 0) }
 
+/** Los fondos que trae Bisel. Cada uno es también un tema: lleva sus colores, su letra, sus esquinas y su forma de señalar lo elegido. */
+enum class Lamina(
+    val nombre: String, val lema: String, val color: Int, val oscuro: Boolean = true, val tono: Tono = Tono.PURO, val esquinas: Esquinas = Esquinas.SUAVES,
+    val letra: Tipografia = Tipografia.ARCHIVO, val marca: Marca = Marca.AUTOMATICA, /** Cuánto se oscurece para que se lea lo de encima. */ val velo: Int = 35
+) {
+    PORTATIL("Portátil de 8 bits", "Unos pocos verdes y puntos que se ven.", 0xB7C46A, esquinas = Esquinas.RECTAS, letra = Tipografia.FIJA, marca = Marca.MARCO, velo = 45),
+    PLATAFORMAS("Plataformas", "Un nivel de 16 bits al anochecer.", 0x4FD8E8, tono = Tono.FRIO, esquinas = Esquinas.RECTAS, velo = 40),
+    RECREATIVA("Recreativa", "Naves en un monitor de tubo.", 0xFF5B7F, esquinas = Esquinas.RECTAS, letra = Tipografia.ESTRECHA, velo = 20),
+    CARRERAS("Carreras", "Última curva con el sol de frente.", 0xFF9A5A, letra = Tipografia.ANCHA, velo = 40),
+    VECTORIAL("Vectorial", "Líneas de luz sobre negro puro.", 0x2EE6A0, esquinas = Esquinas.RECTAS, letra = Tipografia.ESTRECHA, marca = Marca.LINEA, velo = 15),
+    POLIGONOS("32 bits", "Un valle de pocos polígonos y mucha niebla.", 0xF5B58E, tono = Tono.FRIO, esquinas = Esquinas.RECTAS, velo = 50),
+    MAZMORRA("Mazmorra", "Antorchas, piedra y algún cofre.", 0xFFB53A, tono = Tono.CALIDO, marca = Marca.MARCO, velo = 30),
+    ESTRATEGIA("Estrategia", "Un tablero por turnos, casilla a casilla.", 0xFFCF5A, tono = Tono.FRIO, velo = 35),
+    RADAR("Radar", "La interfaz de una misión.", 0x7FE3FF, tono = Tono.FRIO, esquinas = Esquinas.RECTAS, letra = Tipografia.ESTRECHA, marca = Marca.LINEA, velo = 15),
+    DISCO("Disco", "El brillo de un juego recién sacado de la caja.", 0xC9B8FF, tono = Tono.GRIS, esquinas = Esquinas.REDONDAS, velo = 20),
+    PLACA("Placa base", "Lo que hay dentro de una consola.", 0xFFC14A, esquinas = Esquinas.RECTAS, letra = Tipografia.FIJA, velo = 35),
+    VIDRIO("Vidrio", "Las tarjetas de una interfaz de ahora.", 0xC4AEFF, tono = Tono.FRIO, esquinas = Esquinas.REDONDAS, marca = Marca.RESPLANDOR, velo = 20),
+    MAPA("Mapa del mundo", "Claro. El plano que venía con el juego.", 0x9C3423, oscuro = false, tono = Tono.CALIDO, velo = 45),
+    COLECCION("Colección", "Claro. Cartuchos, mandos, discos y monedas.", 0x2F5FD0, oscuro = false, tono = Tono.FRIO, esquinas = Esquinas.REDONDAS, velo = 40);
+
+    fun archivo(grande: Boolean) = "file:///android_asset/fondos/${name.lowercase()}${if (grande) "" else "-2"}.webp"
+}
+
+/** Lo que un tema cambia, para poder volver a como estaba. */
+@Serializable
+data class SinTema(
+    val fondo: Fondo, val oscuro: Boolean, val tono: Tono, val acento: Acento, val acentoPropio: Int, val seleccion: Tinte, val esquinas: Esquinas, val tipografia: Tipografia, val marca: Marca,
+    val velo: Int, val desenfoque: Int, val lugar: Lugar, val pequena: FondoPropio?
+)
+
 /** El fondo de la pantalla pequeña cuando no es el mismo que el de la grande. */
 @Serializable
-data class FondoPropio(val fondo: Fondo = Fondo.LISO, val animado: Animado = Animado.ONDAS, val velo: Int = 35, val desenfoque: Int = 0)
+data class FondoPropio(val fondo: Fondo = Fondo.LISO, val animado: Animado = Animado.ONDAS, val velo: Int = 35, val desenfoque: Int = 0, val lamina: Lamina = Lamina.PORTATIL)
 
 enum class Lugar(val nombre: String) { TODAS("Las dos"), ARRIBA("Solo arriba"), ABAJO("Solo abajo") }
 
@@ -275,6 +305,10 @@ data class Ajustes(
     val atenuar: Int = 0,
     // Letra
     val letra: Int = 100,
+    /** El dibujo de Bisel que se usa de fondo. */
+    val lamina: Lamina = Lamina.PORTATIL,
+    /** Cómo estaba todo antes de poner un tema. */
+    val sinTema: SinTema? = null,
     /** Lo que mide todo, en tanto por ciento: textos, menús y carátulas. */
     val interfaz: Int = 100,
     /** Lo mismo en la pantalla pequeña, cuando se usan las dos. */
@@ -440,10 +474,24 @@ data class Ajustes(
         historial = historial.mapValues { (_, r) -> Registro(r.ultima, 0, r.otras + (cual to r.minutos)) }
     )
 
+    /** El tema puesto. Si después se le cambia el fondo, deja de serlo. */
+    val conTema: Lamina? get() = lamina.takeIf { fondo == Fondo.LAMINA && fondoPequena == null }
+
+    fun poner(l: Lamina) = copy(
+        sinTema = if (conTema != null && sinTema != null) sinTema else SinTema(fondo, oscuro, tono, acento, acentoPropio, seleccion, esquinas, tipografia, marca, fondoVelo, fondoDesenfoque, fondoLugar, fondoPequena),
+        fondo = Fondo.LAMINA, lamina = l, oscuro = l.oscuro, tono = l.tono, acento = Acento.PROPIO, acentoPropio = l.color, seleccion = Tinte.ACENTO, esquinas = l.esquinas, tipografia = l.letra, marca = l.marca,
+        fondoVelo = l.velo, fondoDesenfoque = 0, fondoLugar = Lugar.TODAS, fondoPequena = null
+    )
+
+    fun quitarTema() = (sinTema ?: Ajustes().run { SinTema(fondo, oscuro, tono, acento, acentoPropio, seleccion, esquinas, tipografia, marca, fondoVelo, fondoDesenfoque, fondoLugar, null) }).let { x ->
+        copy(sinTema = null, fondo = x.fondo, oscuro = x.oscuro, tono = x.tono, acento = x.acento, acentoPropio = x.acentoPropio, seleccion = x.seleccion, esquinas = x.esquinas, tipografia = x.tipografia, marca = x.marca,
+            fondoVelo = x.velo, fondoDesenfoque = x.desenfoque, fondoLugar = x.lugar, fondoPequena = x.pequena)
+    }
+
     fun medida(grande: Boolean): Float = (if (grande) interfaz else interfazChica).coerceIn(INTERFAZ) / 100f
 
     /** Los mismos ajustes con el fondo que toca en cada pantalla. */
-    fun para(grande: Boolean): Ajustes = fondoPequena?.takeIf { !grande }?.let { copy(fondo = it.fondo, fondoAnimado = it.animado, fondoVelo = it.velo, fondoDesenfoque = it.desenfoque) } ?: this
+    fun para(grande: Boolean): Ajustes = fondoPequena?.takeIf { !grande }?.let { copy(fondo = it.fondo, fondoAnimado = it.animado, fondoVelo = it.velo, fondoDesenfoque = it.desenfoque, lamina = it.lamina) } ?: this
 
     fun enLista(consola: String?): Boolean = tema == Tema.CARTEL || tema == Tema.TIPOGRAFICO || (vistaConsola[consola] ?: vistaJuegos) == VistaJuegos.LISTA
 
@@ -454,7 +502,7 @@ data class Ajustes(
     fun soloAspecto() = Ajustes(
         tema = tema, oscuro = oscuro, acento = acento, acentoPropio = acentoPropio, tono = tono, fondo = if (fondo == Fondo.IMAGEN) Fondo.LISO else fondo, esquinas = esquinas,
         seleccion = seleccion, seleccionPaleta = seleccionPaleta, seleccionPropia = seleccionPropia, marca = marca, grosor = grosor, aumento = aumento, atenuar = atenuar,
-        letra = letra, interfaz = interfaz, interfazChica = interfazChica, titulares = titulares, tipografia = tipografia, trazo = trazo, transicion = transicion, cambioArte = cambioArte, ritmo = ritmo,
+        lamina = lamina, letra = letra, interfaz = interfaz, interfazChica = interfazChica, titulares = titulares, tipografia = tipografia, trazo = trazo, transicion = transicion, cambioArte = cambioArte, ritmo = ritmo,
         fondoAnimado = fondoAnimado, fondoVelo = fondoVelo, fondoDesenfoque = fondoDesenfoque, fondoLugar = fondoLugar, fondoPequena = fondoPequena?.let { if (it.fondo == Fondo.IMAGEN) it.copy(fondo = Fondo.LISO) else it },
         imagenJuegos = imagenJuegos, imagenConsolas = imagenConsolas, fondoConsolas = fondoConsolas, sinHero = sinHero, encuadre = encuadre, logoSitio = logoSitio, logoTamano = logoTamano, logoPlaca = logoPlaca, logoDatos = logoDatos, consolaTamano = consolaTamano, consolaLogo = consolaLogo, pistasSiempre = pistasSiempre, dibujo = dibujo, logos = logos, pistas = pistas, reloj = reloj, bateria = bateria,
         columnasJuegos = columnasJuegos, filasJuegos = filasJuegos, columnasConsolas = columnasConsolas, consolasEn = consolasEn, filasConsolas = filasConsolas, desplazamiento = desplazamiento,
@@ -465,7 +513,7 @@ data class Ajustes(
     fun conAspecto(a: Ajustes) = copy(
         tema = a.tema, oscuro = a.oscuro, acento = a.acento, acentoPropio = a.acentoPropio and 0xFFFFFF, tono = a.tono, fondo = a.fondo, esquinas = a.esquinas,
         seleccion = a.seleccion, seleccionPaleta = a.seleccionPaleta, seleccionPropia = a.seleccionPropia and 0xFFFFFF, marca = a.marca, grosor = a.grosor.coerceIn(GROSOR), aumento = a.aumento.coerceIn(AUMENTO), atenuar = a.atenuar.coerceIn(ATENUAR),
-        letra = a.letra.coerceIn(LETRA), interfaz = a.interfaz.coerceIn(INTERFAZ), interfazChica = a.interfazChica.coerceIn(INTERFAZ), titulares = a.titulares.coerceIn(TITULARES), tipografia = a.tipografia, trazo = a.trazo, transicion = a.transicion, cambioArte = a.cambioArte, ritmo = a.ritmo,
+        lamina = a.lamina, letra = a.letra.coerceIn(LETRA), interfaz = a.interfaz.coerceIn(INTERFAZ), interfazChica = a.interfazChica.coerceIn(INTERFAZ), titulares = a.titulares.coerceIn(TITULARES), tipografia = a.tipografia, trazo = a.trazo, transicion = a.transicion, cambioArte = a.cambioArte, ritmo = a.ritmo,
         fondoAnimado = a.fondoAnimado, fondoVelo = a.fondoVelo.coerceIn(VELO), fondoDesenfoque = a.fondoDesenfoque.coerceIn(DESENFOQUE), fondoLugar = a.fondoLugar, fondoPequena = a.fondoPequena?.let { it.copy(velo = it.velo.coerceIn(VELO), desenfoque = it.desenfoque.coerceIn(DESENFOQUE)) },
         imagenJuegos = a.imagenJuegos, imagenConsolas = a.imagenConsolas, fondoConsolas = a.fondoConsolas, sinHero = a.sinHero, encuadre = a.encuadre, logoSitio = a.logoSitio, logoTamano = a.logoTamano.coerceIn(LOGO), logoPlaca = a.logoPlaca, logoDatos = a.logoDatos, consolaTamano = a.consolaTamano.coerceIn(LOGO), consolaLogo = a.consolaLogo.coerceIn(LOGO), pistasSiempre = a.pistasSiempre, dibujo = a.dibujo, logos = a.logos, pistas = a.pistas, reloj = a.reloj, bateria = a.bateria,
         columnasJuegos = a.columnasJuegos.coerceIn(0, 10), filasJuegos = a.filasJuegos.coerceIn(0, 10), columnasConsolas = a.columnasConsolas.coerceIn(0, 10), consolasEn = a.consolasEn, filasConsolas = a.filasConsolas.coerceIn(0, 10),

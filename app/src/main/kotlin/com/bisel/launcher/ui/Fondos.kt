@@ -67,6 +67,7 @@ fun FondoPantalla(estado: Estado, arriba: Boolean, quieto: Boolean = false) {
                 val m = if (a.fondoDesenfoque > 0) Modifier.fillMaxSize().blur(a.fondoDesenfoque.dp) else Modifier.fillMaxSize()
                 key(ruta) { FondoArchivo(ruta, m, quieto || estado.sesion != null) }
             }
+            Fondo.LAMINA -> AsyncImage(a.lamina.archivo(LocalGrande.current), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Fondo.ANIMADO -> FondoDibujado(a.fondoAnimado, estado.sesion == null && !estado.sistema.ahorro())
             else -> Unit
         }

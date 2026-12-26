@@ -196,7 +196,7 @@ private fun ayuda(v: Vista.Imagenes) = if (v.id.startsWith("android:equipo")) wh
 
 /** Páginas en las que tiene sentido enseñar una muestra de cómo queda. */
 private fun muestra(e: Estado, v: Vista): Vista? = when (v) {
-    is Vista.Lista -> when (v.id) { "aspecto", "colores", "color", "letra", "movimiento", "fondos", "imagenes", "enpantalla", "rejillas", "categorias", "pestanas" -> Vista.Inicio; "consola" -> Vista.Carpeta(v.dato); else -> null }
+    is Vista.Lista -> when (v.id) { "aspecto", "temas", "colores", "color", "letra", "movimiento", "fondos", "imagenes", "enpantalla", "rejillas", "categorias", "pestanas" -> Vista.Inicio; "consola" -> Vista.Carpeta(v.dato); else -> null }
     is Vista.Asistente -> if (Paginas.pasos(e).getOrNull(v.paso)?.id == "aspecto") Vista.Inicio else null
     else -> null
 }?.takeIf { e.todas.isNotEmpty() }
@@ -877,11 +877,43 @@ private fun DosPaneles(estado: Estado, sistema: Sistema, v: Vista) {
                 }
                 (pagina as? Vista.Lista)?.takeIf { it.id == "color" }?.let { Paleta(estado, it.dato) }
                 (pagina as? Vista.Lista)?.takeIf { it.id == "widgetPs5" }?.let { RetratoWidget(estado, it.dato, Modifier.padding(bottom = 12.dp).height(170.dp)) }
-                if (lista.isNotEmpty()) Lista(lista, sel, Modifier.weight(1f).fillMaxWidth().let { if (dentro && v == estado.vista) it.cede(estado) else it }, alCambiar = if (dentro) estado::tocarValor else null) { i -> if (dentro) estado.tocar(Estado.Z_RENGLONES, i) else estado.aceptar() }
+                if (pagina == Estado.TEMAS) RejillaTemas(lista, sel, Modifier.weight(1f).fillMaxWidth()) { i -> if (dentro) estado.tocar(Estado.Z_RENGLONES, i) else estado.tocar(Estado.Z_RENGLONES, abierto) }
+                else if (lista.isNotEmpty()) Lista(lista, sel, Modifier.weight(1f).fillMaxWidth().let { if (dentro && v == estado.vista) it.cede(estado) else it }, alCambiar = if (dentro) estado::tocarValor else null) { i -> if (dentro) estado.tocar(Estado.Z_RENGLONES, i) else estado.aceptar() }
             }
         }
         val r = if (dentro) lista.getOrNull(sel) else hermanos.getOrNull(abierto)
         Explica(r?.explicacion.orEmpty().ifEmpty { if (dentro) Paginas.rotulo(estado, pagina).second else "" }, Modifier.fillMaxWidth().height(50.dp).padding(start = 306.dp))
+    }
+}
+
+/** Los temas, cada uno con su fondo, su nombre en su letra y su color. */
+@Composable
+private fun RejillaTemas(lista: List<Renglon>, elegido: Int, modifier: Modifier, alTocar: (Int) -> Unit) {
+    val c = LocalColores.current
+    val a = LocalAjustes.current
+    val filas = lista.indices.chunked(3)
+    val s = androidx.compose.foundation.lazy.rememberLazyListState()
+    LaunchedEffect(elegido) { if (elegido >= 0) s.animateScrollToItem((elegido / 3 - 1).coerceAtLeast(0)) }
+    androidx.compose.foundation.lazy.LazyColumn(modifier, s, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        items(filas.size) { f ->
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+                filas[f].forEach { i ->
+                    val r = lista[i]
+                    val l = com.bisel.launcher.Lamina.entries.getOrNull(i - 1)
+                    val tinta = if (l?.oscuro ?: a.oscuro) Color.White else Color(0xFF16181C)
+                    Box(Modifier.weight(1f).aspectRatio(1.62f).marco(i == elegido, 14).redondo(10).background(c.s1).toque(r.titulo, i == elegido) { alTocar(i) }) {
+                        if (l != null) AsyncImage(l.archivo(true), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.42f to Color.Transparent, 1f to (if (l?.oscuro ?: a.oscuro) Color.Black else Color.White).copy(alpha = if (l == null) 0f else .86f))))
+                        if (r.valor.isNotEmpty()) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(24.dp).background(c.ac, androidx.compose.foundation.shape.CircleShape), Alignment.Center) { Signo(com.bisel.launcher.Icono.CHECK, 15.dp, c.bg) }
+                        Row(Modifier.align(Alignment.BottomStart).padding(horizontal = 11.dp, vertical = 9.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                            if (l != null) Box(Modifier.size(11.dp).background(Color(0xFF000000 or l.color.toLong()), androidx.compose.foundation.shape.CircleShape))
+                            CompositionLocalProvider(LocalAjustes provides if (l != null) a.copy(tipografia = l.letra) else a) { Texto(r.titulo, 15f, color = tinta, peso = 700, lineas = 1) }
+                        }
+                    }
+                }
+                repeat(3 - filas[f].size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
 }
 
@@ -974,8 +1006,13 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
                     Texto(d.detalle, 17f, lineas = 1)
                 }
                 else -> Column(Modifier.width(270.dp).fillMaxHeight()) {
+                    val j = d.juego?.takeIf { d.cuadro.consola == null && !d.esCategoria }
                     d.cuadro.consola?.let { ConsolaGrande(it, Modifier.fillMaxWidth().height(220.dp)) }
-                    Rotulo(d, Modifier.weight(1f).fillMaxWidth(), 38f)
+                    // La carátula se queda con lo que deja el rótulo, que siempre mide lo mismo: al pasar de un juego a otro no cambia de tamaño.
+                    if (j != null) Box(Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp, bottom = 14.dp), Alignment.BottomStart) {
+                        ImagenJuego(j, Arte.PORTADA, Modifier.aspectRatio(Caratulas.proporcion(estado.ajustes.copy(imagenJuegos = Arte.PORTADA), j.consola), true).redondo(12), d.otros) { PortadaEscrita(j, corto(j)) }
+                    }
+                    Rotulo(d, (if (j != null) Modifier.height(158.dp) else Modifier.weight(1f)).fillMaxWidth(), if (j != null) 30f else 38f, altoLogo = if (j != null) 72.dp else 110.dp)
                 }
             }
             Contenido(estado, sistema, Modifier.width(if (tema == Tema.VITRINA) 572.dp else 372.dp).fillMaxHeight(), v)

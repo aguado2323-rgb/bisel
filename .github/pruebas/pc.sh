@@ -46,7 +46,7 @@ adb shell appops set $P WRITE_SETTINGS allow; inicio; tecla $START; foto p30-rap
 adb shell settings put global overlay_display_devices "1240x1080/320"; sleep 4; abrir; sleep 3; inicio; foto p40-doble 2; tecla $START; foto p41-doble-rapido 1.5; veces 3 $ABAJO; tecla $IZQ $IZQ; foto p42-brillo-abajo 1; tecla $B
 tecla $SEL; foto p44-cambiadas 2; tecla $SEL; foto p45-vuelta 2
 seccion 2; tecla $ABAJO; foto p46-doble-streaming 3; seccion 3; foto p47-doble-ps5 3
-tam() { abre_ajuste 0; veces 2 $ABAJO; veces $1 $IZQ; foto p50-tamano-$1 1.5; tecla $ABAJO; veces $1 $IZQ; inicio; foto p51-inicio-$1 3; tecla $ABAJO; tecla $A; foto p52-carpeta-$1 3; tecla $B; }
+tam() { abre_ajuste 0; veces 3 $ABAJO; tecla $A; veces $1 $IZQ; foto p50-tamano-$1 1.5; tecla $ABAJO; veces $1 $IZQ; inicio; foto p51-inicio-$1 3; tecla $ABAJO; tecla $A; foto p52-carpeta-$1 3; tecla $B; }
 tam 5
-adb shell settings put global overlay_display_devices none; sleep 4; abrir; sleep 2; inicio; foto p53-una 3; abre_ajuste 0; foto p54-ajustes-una 1; veces 2 $ABAJO; veces 5 $DER; veces 2 $ABAJO; tecla $A; veces 6 $IZQ; foto p55-letra-70 1; inicio; foto p56-letra-inicio 2
+adb shell settings put global overlay_display_devices none; sleep 4; abrir; sleep 2; inicio; foto p53-una 3
 kill $AN; adb shell settings put global overlay_display_devices none; fallos 1; anota "Cierres: $(grep -c 'Process: com.bisel' $S/fallos-pc-1.txt)"

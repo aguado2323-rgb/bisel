@@ -71,4 +71,16 @@ class AjustesTest {
         assertEquals(Ajustes(), Ajustes(favoritos = setOf("a"), fondo = Fondo.IMAGEN, fondoArriba = "/x.png", raices = listOf("/r")).soloAspecto())
         assertEquals(Ajustes.LETRA.last, Ajustes().conAspecto(Ajustes(letra = 900)).letra)
     }
+
+    @Test
+    fun ponerYQuitarUnTema() {
+        val a = Ajustes(acento = Acento.VERDE, tono = Tono.CALIDO, fondo = Fondo.ANIMADO, fondoVelo = 10, fondoPequena = FondoPropio(Fondo.LISO))
+        val b = a.poner(Lamina.RADAR).poner(Lamina.MAPA)
+        assertEquals(Lamina.MAPA, b.conTema)
+        assertEquals(false, b.oscuro)
+        // Quitarlo deja todo como antes del primero.
+        assertEquals(a, b.quitarTema().copy(lamina = a.lamina))
+        assertEquals(b, Ajustes.leer(b.texto()))
+        assertEquals(Ajustes().copy(lamina = Lamina.DISCO), Ajustes(lamina = Lamina.DISCO, fondo = Fondo.LAMINA).quitarTema())
+    }
 }

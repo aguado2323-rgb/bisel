@@ -654,7 +654,7 @@ class Estado(
         Vista.Apps -> listOf(rejillaApps(soloApps.size, if (doble) 4 else 3))
         Vista.Buscar -> listOf(fila(Z_ENCONTRADOS, encontrados.size), Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
         Vista.Escribir -> listOf(Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
-        is Vista.Lista -> listOf(Zona(Z_RENGLONES, renglones(v).size, 1, when {
+        is Vista.Lista -> listOf(Zona(Z_RENGLONES, renglones(v).size, if (v == TEMAS && enDosPaneles(v)) 3 else 1, when {
             v == VISTA_JUEGO -> 5
             v == PONME -> if (doble) 7 else 6
             // En Ajustes, con una pantalla, encima va la muestra y debajo la explicación.
@@ -809,7 +809,7 @@ class Estado(
         if (vista is Vista.Info) { if (texto(d, .3f)) sonar(Toque.MOVER) else tope(d, repetida); return }
         val z = zonas()
         val antes = cursor.ajustar(z)
-        if (z.getOrNull(antes.zona)?.nombre == Z_RENGLONES && (d == Direccion.IZQUIERDA || d == Direccion.DERECHA)) {
+        if (z.getOrNull(antes.zona)?.nombre == Z_RENGLONES && z[antes.zona].columnas == 1 && (d == Direccion.IZQUIERDA || d == Direccion.DERECHA)) {
             val r = renglones().getOrNull(antes.indice)
             val c = r?.cambiar
             if (c != null) { if (!repetida || r.repite) { c(if (d == Direccion.DERECHA) 1 else -1); sonar(Toque.MOVER) }; return }
@@ -824,6 +824,7 @@ class Estado(
             return
         }
         var ahora = antes.mover(d, z)
+        if (ahora == antes && vista == TEMAS && d == Direccion.IZQUIERDA && pila.isNotEmpty()) { if (!repetida) volver(); return }
         if (ahora == antes) return tope(d, repetida)
         if (ahora.zona != antes.zona) {
             // Al volver a una zona se sigue donde se dejó. En Vitrina, siempre en la consola que se está viendo.
@@ -2412,7 +2413,7 @@ class Estado(
     /** Un fondo para cada pantalla, o el mismo en las dos. Se parte de lo que se está viendo. */
     fun fondosDistintos() = cambiar {
         if (fondoPequena != null) copy(fondoPequena = null, fondoAbajo = "")
-        else copy(fondo = if (fondoLugar == Lugar.ABAJO) Fondo.LISO else fondo, fondoLugar = Lugar.TODAS, fondoPequena = FondoPropio(if (fondoLugar == Lugar.ARRIBA) Fondo.LISO else fondo, fondoAnimado, fondoVelo, fondoDesenfoque))
+        else copy(fondo = if (fondoLugar == Lugar.ABAJO) Fondo.LISO else fondo, fondoLugar = Lugar.TODAS, fondoPequena = FondoPropio(if (fondoLugar == Lugar.ARRIBA) Fondo.LISO else fondo, fondoAnimado, fondoVelo, fondoDesenfoque, lamina))
     }
 
     fun elegirFondo(arriba: Boolean) = explorar(Exploracion("Fondo de pantalla", "Imagen, vídeo, GIF o WebP animado.", IMAGENES + ANIMADAS) { f ->
@@ -2741,6 +2742,7 @@ class Estado(
         const val Z_EQUIPOS = "equipos"
         const val PXPLAY = "psplay.grill.com"
         val CLIENTE = Vista.Lista("cliente")
+        val TEMAS = Vista.Lista("temas")
         /** Con qué se abren los juegos que corren en otro PC. */
         const val STREAMING = "streaming"
         const val Z_JUEGOS = "juegos"

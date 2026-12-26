@@ -911,7 +911,7 @@ De consolas, y también de las apps y los juegos que se llamen igual.	For consol
 Todo son logos	All are logos
 Sustituyen al nombre en grande.	They replace the name in large.
 Vuelven los de Bisel.	Bisel's come back.
-Poner	Set
+Poner	Apply
 Pulsa para mostrarla u ocultarla. Izquierda la sube y derecha la baja.	Press to show or hide it. Left moves it up and right moves it down.
 Mostrar u ocultar	Show or hide
 Volver a buscar juegos	Rescan library
@@ -1012,7 +1012,7 @@ A sobre un juego	A on a game
 Abrir su ficha	Open its page
 En Seguir jugando siempre juega. Las opciones están en Y.	In Continue playing it always plays. Options are on Y.
 Al moverse, aceptar, volver y llegar al final.	When moving, accepting, going back and reaching the end.
-Puesto	Set
+Puesto	In use
 La consola arranca en Bisel y el botón de inicio vuelve aquí.	The console starts in Bisel and the Home button comes back here.
 Se ve una vez al encender la consola. Cualquier botón lo salta.	Shown once when the console turns on. Any button skips it.
 Ver el vídeo	Watch the video
@@ -1715,6 +1715,42 @@ El del sistema	Same as the system
 Idioma	Language
 El de la consola o el que elijas. Las descripciones se buscan en ese idioma.	The console's or the one you choose. Descriptions are searched in that language.
 y	and
+Temas	Themes
+Fondo, colores, letra y formas de una vez. El formato no cambia, y lo que no te guste se retoca después.	Wallpaper, colors, font and shapes in one go. The format stays the same, and you can adjust anything afterwards.
+Texto y tamaño	Text and size
+Lo que mide todo y el tipo de letra.	How big everything is, and the font.
+Formato	Format
+Fondos, colores y letra inspirados en videojuegos y consolas.	Wallpapers, colors and fonts inspired by games and consoles.
+Lo que mide la interfaz, y el tamaño, tipo y grosor de la letra.	The size of the interface, and the size, font and weight of the text.
+Sin tema	No theme
+Vuelve a como lo tenías antes de poner uno.	Goes back to how it was before you applied one.
+Dibujo de la pequeña	Drawing on the small one
+De Bisel	From Bisel
+Dibujos inspirados en videojuegos y consolas, con una versión para cada pantalla.	Drawings inspired by games and consoles, with a version for each screen.
+Portátil de 8 bits	8-bit handheld
+Unos pocos verdes y puntos que se ven.	A few shades of green and dots you can see.
+Un nivel de 16 bits al anochecer.	A 16-bit level at dusk.
+Recreativa	Arcade
+Naves en un monitor de tubo.	Spaceships on a tube monitor.
+Última curva con el sol de frente.	Last corner with the sun ahead.
+Vectorial	Vector
+Líneas de luz sobre negro puro.	Lines of light on pure black.
+32 bits	32-bit
+Un valle de pocos polígonos y mucha niebla.	A valley with few polygons and a lot of fog.
+Mazmorra	Dungeon
+Antorchas, piedra y algún cofre.	Torches, stone and the odd chest.
+Un tablero por turnos, casilla a casilla.	A turn-based board, tile by tile.
+La interfaz de una misión.	The interface of a mission.
+Disco	Disc
+El brillo de un juego recién sacado de la caja.	The shine of a game fresh out of its case.
+Placa base	Motherboard
+Lo que hay dentro de una consola.	What is inside a console.
+Vidrio	Glass
+Las tarjetas de una interfaz de ahora.	The cards of a modern interface.
+Mapa del mundo	World map
+Claro. El plano que venía con el juego.	Light. The map that came with the game.
+Colección	Collection
+Claro. Cartuchos, mandos, discos y monedas.	Light. Cartridges, controllers, discs and coins.
 Foto en grande	Large photo
 La de la consola, en PC, Streaming y PS5. Sin ella queda solo el nombre.	The console’s, in PC, Streaming and PS5. Without it only the name is left.
 Cambiar esa foto	Change that photo
