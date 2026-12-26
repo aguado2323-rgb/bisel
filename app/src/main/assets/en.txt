@@ -1789,7 +1789,7 @@ Ese acceso no es de un juego	That shortcut is not for a game
 Estrella	Star
 Rayo	Lightning
 Servidor	Server
-Torre	Tower
+Caja de PC	PC tower
 Sin icono	No icon
 Instala antes Nightjar	Install Nightjar first
 La lista de {0}	The list from {0}

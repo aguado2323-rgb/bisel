@@ -992,12 +992,12 @@ class Estado(
         )
         Vista.Streaming -> ajustes.equipos.withIndex().filter { !it.value.ps5 }.map { (i, q) ->
             val e = vivos[q.direccion]?.estado
-            FichaAparato("pc$i", q.nombre, if (e == null) q.direccion else e.nombre, iconoDe(q), e ?: EstadoEquipo.APAGADO, if (e == EstadoEquipo.APAGADO && q.mac.isNotEmpty()) "Encender" else "Abrir", Vista.Lista("equipo", i.toString()), q.clave) { abrirEquipo(i) }
+            FichaAparato("pc$i", com.bisel.nucleo.Textos.tal(q.nombre), if (e == null) q.direccion else e.nombre, iconoDe(q), e ?: EstadoEquipo.APAGADO, if (e == EstadoEquipo.APAGADO && q.mac.isNotEmpty()) "Encender" else "Abrir", Vista.Lista("equipo", i.toString()), q.clave) { abrirEquipo(i) }
         } + listOfNotNull(cliente?.let { x -> FichaAparato("cliente", "Traer los de ${nombre(x)}", "Los juegos que tienes en esa app", Icono.DESCARGA, verbo = "Traer", pagina = Vista.Lista("cliente")) { traerDeCliente() } }) +
             FichaAparato("buscar", if (buscandoRed) "Buscando" else if (ajustes.equipos.none { !it.ps5 }) "Buscar mi PC" else "Buscar otro PC", "En tu red, con Sunshine o Apollo", Icono.LUPA, verbo = "Buscar", pagina = Vista.Lista("pcRemoto")) { buscarPc() }
         Vista.Ps5 -> ajustes.equipos.withIndex().filter { it.value.ps5 }.map { (i, q) ->
             val x = vivos[q.direccion]
-            FichaAparato("ps$i", q.nombre, x?.juego?.let { "Jugando a $it" } ?: x?.estado?.nombre?.replace("Encendido", "Encendida")?.replace("Apagado", "Apagada") ?: q.direccion, iconoDe(q), x?.estado ?: EstadoEquipo.APAGADO, "Jugar", Vista.Lista("equipo", i.toString()), q.clave) { abrirEquipo(i) }
+            FichaAparato("ps$i", com.bisel.nucleo.Textos.tal(q.nombre), x?.juego?.let { "Jugando a $it" } ?: x?.estado?.nombre?.replace("Encendido", "Encendida")?.replace("Apagado", "Apagada") ?: q.direccion, iconoDe(q), x?.estado ?: EstadoEquipo.APAGADO, "Jugar", Vista.Lista("equipo", i.toString()), q.clave) { abrirEquipo(i) }
         } + listOfNotNull(
             FichaAparato("juego", "Añadir un juego", "Con los widgets de PXPlay", Icono.JUGAR, verbo = "Añadir", pagina = Vista.Lista("ps5")) { ir(Vista.Lista("widgetsPs5")) }.takeIf { appsPs5.any { it.paquete == PXPLAY } },
             FichaAparato("buscar", if (buscandoRed) "Buscando" else if (ajustes.equipos.none { it.ps5 }) "Buscar mi PS5" else "Buscar otra", "En tu red, encendida o en reposo", Icono.LUPA, verbo = "Buscar", pagina = Vista.Lista("ps5")) { buscarPs5() }

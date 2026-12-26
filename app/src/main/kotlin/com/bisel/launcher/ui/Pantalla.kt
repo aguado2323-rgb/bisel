@@ -888,7 +888,7 @@ private fun DosPaneles(estado: Estado, sistema: Sistema, v: Vista) {
 
 /** Los temas, cada uno con su fondo, su nombre en su letra y su color. */
 @Composable
-private fun RejillaTemas(lista: List<Renglon>, elegido: Int, modifier: Modifier, alTocar: (Int) -> Unit) {
+private fun RejillaTemas(lista: List<com.bisel.launcher.Renglon>, elegido: Int, modifier: Modifier, alTocar: (Int) -> Unit) {
     val c = LocalColores.current
     val a = LocalAjustes.current
     val filas = lista.indices.chunked(3)

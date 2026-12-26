@@ -892,7 +892,7 @@ object Paginas {
         )
     }
 
-    private val dibujosEquipo = listOf("" to "El de siempre", "MONITOR" to "Monitor", "TORRE" to "Torre", "SERVIDOR" to "Servidor", "MANDO" to "Mando", "CHIP" to "Chip", "RAYO" to "Rayo", "ESTRELLA" to "Estrella", "ninguno" to "Sin icono")
+    private val dibujosEquipo = listOf("" to "El de siempre", "MONITOR" to "Monitor", "TORRE" to "Caja de PC", "SERVIDOR" to "Servidor", "MANDO" to "Mando", "CHIP" to "Chip", "RAYO" to "Rayo", "ESTRELLA" to "Estrella", "ninguno" to "Sin icono")
 
     private fun equipo(e: Estado, i: Int): List<Renglon> {
         val q = e.ajustes.equipos.getOrNull(i) ?: return emptyList()
