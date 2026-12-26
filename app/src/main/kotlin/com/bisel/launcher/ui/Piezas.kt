@@ -653,7 +653,7 @@ fun BoxScope.PortadaEscrita(juego: Juego, corto: String) {
     BoxWithConstraints(Modifier.fillMaxSize().background(c.s2)) {
         // En una miniatura el título se partiría por la mitad de las palabras: basta con sus iniciales.
         if (maxWidth < 56.dp) return@BoxWithConstraints Box(Modifier.fillMaxSize(), Alignment.Center) {
-            Texto(juego.titulo.split(' ', '-', ':').filter { it.firstOrNull()?.isLetterOrDigit() == true }.take(2).joinToString("") { it.take(1).uppercase() }, maxWidth.value * .42f, peso = 750, alto = 1f, lineas = 1)
+            Texto(juego.titulo.split(' ', '-', ':').filter { it.firstOrNull()?.isLetterOrDigit() == true }.take(2).joinToString("") { it.take(1).uppercase() }, this@BoxWithConstraints.maxWidth.value * .42f, peso = 750, alto = 1f, lineas = 1)
         }
         val tam = (maxWidth.value / 7.2f).coerceIn(11f, 24f)
         Column(Modifier.fillMaxSize().padding((tam * .7f).dp), verticalArrangement = Arrangement.SpaceBetween) {

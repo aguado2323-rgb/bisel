@@ -1,10 +1,10 @@
 Bisel now speaks English. It follows the console's language; change it in Settings, System, Language.
 PC, Streaming and PS5 are now three sections: GameNative and DroidDeck games, your PC's through Nightjar, Artemis or Moonlight, and PS5 through PXPlay.
 With two screens: a new game page with Play and the data first, full-screen art with the logo in the center, and settings and quick menu always on the large screen.
-Start opens the quick menu and, held, plays. Select swaps the screens.
+Start opens the quick menu and, held, plays. Select swaps the screens. Inside a console, on the small one, L1 and R1 go to the next console.
 Games can be shown as a list, with their icon. Change it in Layout or, for one console, with Y.
 A different wallpaper on each screen. And its own size for each console's photo and logo, or a full-screen hero found with any words you like.
-The data over the game can be touched: move it, choose it and hide it without leaving the game.
-On AYN consoles, FPS and the other sensors are back.
-Azahar RF, Peanuts Native and Asterwake now open games. RomM data keeps itself up to date.
+The performance overlay can be touched: move it, choose it and hide it without leaving the game.
+FPS and sensors on AYN consoles are now read in a different way: most of the answer used to be lost.
+Azahar RF, Peanuts Native and Asterwake now receive games in the format they ask for. RomM data keeps itself up to date.
 Fixed the crash when changing columns while images were being searched.

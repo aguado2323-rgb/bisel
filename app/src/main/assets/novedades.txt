@@ -1,10 +1,10 @@
 Bisel habla inglés. Sigue el idioma de la consola y se cambia en Ajustes, Sistema, Idioma.
 PC, Streaming y PS5 son ahora tres secciones: juegos de GameNative y DroidDeck, los de tu PC con Nightjar, Artemis o Moonlight, y los de PS5 con PXPlay.
 Con dos pantallas: ficha nueva con Jugar y los datos primero, el arte a pantalla completa con el logo en el centro, y los ajustes y el menú rápido siempre en la grande.
-Start abre el menú rápido y, si lo mantienes, juega. Select cambia las pantallas de sitio.
+Start abre el menú rápido y, si lo mantienes, juega. Select cambia las pantallas de sitio. Dentro de una consola, en la pequeña, L1 y R1 pasan a la de al lado.
 Los juegos se pueden ver en lista, con su icono. Se cambia en Distribución o, para una consola, con Y.
 Un fondo distinto en cada pantalla. Y tamaño propio para la foto y el logo de cada consola, o un hero a pantalla completa buscado con las palabras que quieras.
 Los datos sobre el juego se tocan: se mueven, se eligen y se ocultan sin salir de la partida.
-En las consolas AYN vuelven los FPS y el resto de sensores.
-Azahar RF, Peanuts Native y Asterwake abren los juegos. Los datos de RomM se ponen al día solos.
+Los FPS y los sensores de las consolas AYN se leen de otra forma: antes se perdía casi toda la respuesta.
+Azahar RF, Peanuts Native y Asterwake reciben el juego en el formato que piden. Los datos de RomM se ponen al día solos.
 Arreglado el cierre al cambiar columnas mientras se buscaban imágenes.
