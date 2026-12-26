@@ -1,0 +1,60 @@
+12-26 21:55:49.581 10309 10309 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 21:55:49.638 10327 10327 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 21:55:49.711 10351 10351 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 21:55:49.784 10370 10370 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 21:55:49.830 10389 10389 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 21:55:49.875 10409 10409 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 21:55:49.939 10428 10428 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 21:55:50.021 10447 10447 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 21:55:50.159 10471 10471 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 21:55:55.239 10629 10629 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 21:55:55.448 10652 10652 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 21:55:58.591 10684 10684 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 21:55:58.975  8387  8406 I auncher.pruebas: Compiler allocated 4479KB to compile java.lang.Object com.bisel.launcher.ui.PantallaKt$Una$2$2.invoke(java.lang.Object, java.lang.Object, java.lang.Object)
+12-26 21:55:59.671 10728 10728 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 21:55:59.716 10748 10748 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 21:55:59.767 10767 10767 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 21:56:03.590  3977  5150 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:56:14.834  3977  5542 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:56:24.371  3977  5511 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:56:29.997  3977  4086 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:56:35.131  3977  4160 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:56:43.568  3977  5511 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:57:03.505  3977  4232 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:57:24.022  3977  4160 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:57:51.226  3977  6775 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:58:01.237  3977  4160 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:58:06.795  3977  4086 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:58:09.312  3977  5511 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:58:16.694  3977  4086 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:58:19.179  3977  5044 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:58:26.563  3977  4086 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:58:29.052  3977  5512 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:58:36.448  3977  5044 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:58:38.945  3977  5513 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:58:46.248  3977  6775 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:58:52.387  3977  4786 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:59:06.127  3977  6810 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:59:08.610  3977  4232 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:59:09.314  3977  5511 I ActivityTaskManager: START u0 {flg=0x10010000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity} from uid 10174
+12-26 21:59:09.336  3977  5511 E InputDispatcher:     displayId=0, name='c2f58cf com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity'
+12-26 21:59:09.357  3977  4786 D CoreBackPreview: Window{822b46c u0 Splash Screen com.bisel.launcher.pruebas}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ef90eca, mPriority=0}
+12-26 21:59:09.754  3977  6775 D CoreBackPreview: Window{973680f u0 com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@848caa5, mPriority=0}
+12-26 21:59:09.930  3977  3994 I ActivityTaskManager: Displayed com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity: +611ms
+12-26 21:59:10.016  3977  4786 W InputManager-JNI: Input channel object '822b46c Splash Screen com.bisel.launcher.pruebas (client)' was disposed without first being removed with the input manager!
+12-26 21:59:10.020  3977  5542 D CoreBackPreview: Window{822b46c u0 Splash Screen com.bisel.launcher.pruebas EXITING}: Setting back callback null
+12-26 21:59:10.309  4869  4869 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.bisel.launcher.pruebas fieldId=-1 fieldName=null extras=null}, false)
+12-26 21:59:13.250  3977  4086 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:59:13.251  3977  4086 E InputDispatcher:     displayId=2, name='973680f com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity'
+12-26 21:59:13.285  4869  4869 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.bisel.launcher.pruebas fieldId=-1 fieldName=null extras=null}, false)
+12-26 21:59:30.616  3977  4086 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:59:35.930  3977  5511 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 21:59:42.112  3977  5044 E InputDispatcher:     displayId=0, name='c2f58cf com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity'
+12-26 21:59:42.261  4869  4869 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.bisel.launcher.pruebas fieldId=-1 fieldName=null extras=null}, false)
+12-26 21:59:45.220  3977  5511 E InputDispatcher:     displayId=2, name='973680f com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity'
+12-26 21:59:45.583  3977  6810 I AppsFilter: interaction: PackageSetting{29c569c dev.nxnative.android.peanuts/10180} -> PackageSetting{9965458 com.bisel.launcher.pruebas/10174} BLOCKED
+12-26 21:59:48.452  4869  4869 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.bisel.launcher.pruebas fieldId=-1 fieldName=null extras=null}, false)
+12-26 22:00:04.964  3977  5542 W ActivityTaskManager: Duplicate finish request for r=ActivityRecord{4289440 u0 com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity} t61 f}}
+12-26 22:00:04.968  3977  4786 W InputManager-JNI: Input channel object '973680f com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity (client)' was disposed without first being removed with the input manager!
+12-26 22:00:04.971  3977  5542 E WindowManager: setOnBackInvokedCallback(): No window state for package:com.bisel.launcher.pruebas
+12-26 22:00:04.973  3977  4008 W UsageStatsService: Unexpected activity event reported! (com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity event : 23 instanceId : 47244227)

@@ -1,0 +1,7 @@
+--------- beginning of main
+12-26 21:55:58.401  8387  8387 I Bisel   : 4 juegos con datos nuevos
+12-26 21:56:04.997  8387  8387 I Bisel   : Hay versión nueva de GameNative, Moonlight y 3 más
+12-26 21:57:41.158  8387  8387 I Bisel   : Buscando Orbita
+12-26 21:57:43.559  8387  8387 I Bisel   : Orbita: datos al día
+12-26 21:59:59.268  8387  8387 I Bisel   : Buscando los juegos de Nightjar
+12-26 21:59:59.555  8387  8387 I Bisel   : Nightjar aún no enseña sus juegos
