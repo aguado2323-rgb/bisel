@@ -1,7 +1,6 @@
 package com.bisel.launcher.ui
 
 import android.content.Context
-import android.os.BatteryManager
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -23,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -70,6 +70,7 @@ import com.bisel.launcher.DatoFicha
 import com.bisel.launcher.Estado
 import com.bisel.launcher.Fondo
 import com.bisel.launcher.Paginas
+import com.bisel.launcher.Senales
 import com.bisel.launcher.Sistema
 import com.bisel.launcher.Sitio
 import com.bisel.launcher.Tema
@@ -265,25 +266,32 @@ private fun BoxScope.Letrero(letra: String) {
     Box(Modifier.align(Alignment.Center).size(132.dp).background(c.se, esquina(22)), Alignment.Center) { Texto(letra, 84f, color = c.so, peso = 750, alto = 1f) }
 }
 
-/** Hora, batería y lo que haya que saber: que no hay red o cómo van las descargas. */
+/** Hora, wifi, Bluetooth y batería. Sin red se avisa siempre. */
 @Composable
 fun Hora(estado: Estado, modifier: Modifier = Modifier) {
     val a = LocalAjustes.current
+    val c = LocalColores.current
     val contexto = LocalContext.current
-    val datos by produceState(Triple("", 100, false)) {
-        val bateria = contexto.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
-        while (true) {
-            value = Triple(LocalTime.now().format(DateTimeFormatter.ofPattern("H:mm")), bateria.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY), bateria.isCharging)
-            delay(5_000)
-        }
+    val vida = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+    // Al perder o recuperar la red se vuelve a mirar en el momento.
+    val s by produceState(Senales.ultimas, estado.conRed) {
+        while (true) { if (vida.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) value = Senales.leer(contexto); delay(5_000) }
     }
-    if (!a.reloj && !a.bateria && estado.conRed) return
+    val red = !estado.conRed || a.wifi && s.wifi != null
+    val azul = a.bluetooth && s.bluetooth != null
+    if (!a.reloj && !a.bateria && !red && !azul) return
     Row(modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        if (!estado.conRed) SinRed()
-        if (a.reloj) Texto(datos.first, 16f, peso = 600, lineas = 1)
+        if (a.reloj) Texto(s.hora, 16f, peso = 600, lineas = 1)
+        if (red || azul) Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (red) Cobertura(if (estado.conRed) s.wifi else null)
+            // El dibujo es estrecho y sobra lienzo a los lados. Mide lo mismo con algo conectado que sin nada.
+            if (azul) Box(Modifier.width(13.dp), Alignment.Center) {
+                Signo(if (s.bluetooth == true) com.bisel.launcher.Icono.BLUETOOTH_UNIDO else com.bisel.launcher.Icono.BLUETOOTH, 17.dp, if (s.bluetooth == true) c.fg else c.mu, Modifier.requiredSize(17.dp))
+            }
+        }
         if (a.bateria) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Texto("${datos.second} %", 15f, color = LocalColores.current.mu, peso = 500, lineas = 1)
-            Bateria(datos.second, datos.third)
+            Texto("${s.carga} %", 15f, color = c.mu, peso = 500, lineas = 1)
+            Bateria(s.carga, s.enchufada)
         }
     }
 }
@@ -398,7 +406,7 @@ private fun ArteGrande(d: Destacado, modifier: Modifier = Modifier.fillMaxSize()
 
 /** El título en letra o, si lo hay y se quiere, el logo del juego o de la consola. */
 @Composable
-private fun Titulo(d: Destacado, tam: Float, lineas: Int = 3, ancho: Dp = 430.dp, alto: Dp = 128.dp, modifier: Modifier = Modifier, h: Float = -1f, /** Hasta dónde puede crecer el logo sin salirse de su hueco. */ tope: Float = 2f) {
+private fun Titulo(d: Destacado, tam: Float, lineas: Int = 3, ancho: Dp = 430.dp, alto: Dp = 128.dp, modifier: Modifier = Modifier, h: Float = -1f, /** Hasta dónde puede crecer el logo sin salirse de su hueco. */ tope: Float = 2f, /** Cuánto fondo lleva detrás el título escrito. */ respaldo: Float = 0f) {
     val quien = d.delLogo?.takeIf { LocalAjustes.current.logos }
     val logo = quien?.let { logoDe(it) }
     val desde = remember(quien?.clave) { android.os.SystemClock.uptimeMillis() }
@@ -409,7 +417,8 @@ private fun Titulo(d: Destacado, tam: Float, lineas: Int = 3, ancho: Dp = 430.dp
     LaunchedEffect(quien?.clave, logo != null) { if (logo != null) { if (escrito) delay((250 - (android.os.SystemClock.uptimeMillis() - desde)).coerceAtLeast(0)); dibujado = true } }
     val paso by animateFloatAsState(if (dibujado && logo != null) 1f else 0f, tween(if (escrito) 120 else 0), label = "logo")
     Box(modifier, BiasAlignment(h, 1f)) {
-        if (paso < 1f) Titular(d.titulo, tam, Modifier.alpha(if (!escrito) 0f else 1f - paso), lineas = lineas, alinear = alineado(h))
+        val visto = if (!escrito) 0f else 1f - paso
+        if (paso < 1f) Titular(d.titulo, tam, Modifier.respaldo(LocalColores.current.bg, respaldo * visto, 44.dp).alpha(visto), lineas = lineas, alinear = alineado(h), cerco = if (respaldo > 0f) 14.dp else 0.dp)
         if (logo != null && dibujado) {
             val s = logo.intrinsicSize
             val forma = if (s.width > 0 && s.height > 0) s.width / s.height else 2f
@@ -424,7 +433,8 @@ private fun alineado(h: Float) = if (h < 0) TextAlign.Start else if (h > 0) Text
 
 /** Dónde va el título cuando se pone sobre el arte, o nulo si el tema lo coloca aparte. */
 private fun sitioDe(a: com.bisel.launcher.Ajustes, d: Destacado, conDos: Boolean = false): Sitio? {
-    val s = if (a.logoSitio != Sitio.TEMA) a.logoSitio else if (a.tema == Tema.CARTEL || conDos && a.tema == Tema.ESCAPARATE) Sitio.CENTRO else return null
+    // Escaparate deja el arte limpio: el título va abajo, donde ya van los de las consolas, y no tapa la cara de nadie.
+    val s = if (a.logoSitio != Sitio.TEMA) a.logoSitio else if (a.tema == Tema.CARTEL) Sitio.CENTRO else if (conDos && a.tema == Tema.ESCAPARATE) Sitio.ABAJO else return null
     // En el centro taparía la propia consola.
     val foto = d.cuadro.consola?.let { a.fondoConsolas != com.bisel.launcher.FondoConsola.LOGO && Caratulas.elegidaConsola(it.id, Arte.FONDO) == null } == true
     return if (foto && s.h == 0f && s.v == 0f) Sitio.ABAJO else s
@@ -438,7 +448,7 @@ private fun ArteConTitulo(d: Destacado, s: Sitio, tam: Float, ancho: Dp, alto: D
     Box(Modifier.fillMaxSize()) {
         ArteGrande(d, lado = if (d.cuadro.consola == null) 1f else -s.h, foco = .5f - s.h * .14f)
         if (!a.logoPlaca) Box(Modifier.fillMaxSize().background(when {
-            s.v > 0 -> Brush.verticalGradient(.42f to Color.Transparent, 1f to c.bg.copy(alpha = .9f))
+            s.v > 0 -> Brush.verticalGradient(.34f to Color.Transparent, 1f to c.bg.copy(alpha = .92f))
             s.v < 0 -> Brush.verticalGradient(0f to c.bg.copy(alpha = .9f), .58f to Color.Transparent)
             s.h < 0 -> Brush.horizontalGradient(0f to c.bg.copy(alpha = .82f), .62f to Color.Transparent)
             s.h > 0 -> Brush.horizontalGradient(.38f to Color.Transparent, 1f to c.bg.copy(alpha = .82f))
@@ -449,9 +459,11 @@ private fun ArteConTitulo(d: Destacado, s: Sitio, tam: Float, ancho: Dp, alto: D
                 .then(if (a.logoPlaca) Modifier.background(c.bg.copy(alpha = .94f), RoundedCornerShape(18.dp)).padding(horizontal = 28.dp, vertical = 20.dp) else Modifier),
             Arrangement.spacedBy(10.dp), BiasAlignment.Horizontal(s.h)
         ) {
-            Titulo(d, if (d.titulo.length > 26) tam * .72f else tam, 2, ancho, alto, h = s.h)
+            // A media altura el arte apenas se oscurece: cada texto lleva detrás lo que le falta.
+            val respaldo = if (a.logoPlaca || s.v != 0f) 0f else .34f
+            Titulo(d, if (d.titulo.length > 26) tam * .72f else tam, 2, ancho, alto, h = s.h, respaldo = respaldo)
             val datos = listOf(d.detalle, d.pie).filter { it.isNotEmpty() }.joinToString("  ·  ")
-            if (a.logoDatos && datos.isNotEmpty()) Texto(datos, 16f, Modifier.widthIn(max = ancho), c.fg.copy(alpha = .88f), peso = 550, lineas = 2, alinear = alineado(s.h))
+            if (a.logoDatos && datos.isNotEmpty()) Texto(datos, 16f, Modifier.widthIn(max = ancho).respaldo(c.bg, respaldo, 30.dp), if (respaldo > 0f) c.fg else c.fg.copy(alpha = .92f), peso = if (respaldo > 0f) 650 else 550, lineas = 2, alinear = alineado(s.h), cerco = if (respaldo > 0f) 7.dp else 0.dp)
         }
     }
 }
@@ -569,13 +581,14 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
             Tema.ESCAPARATE, Tema.CARTEL -> {
                 val franja = estado.ajustes.franja / 100f
                 ArteGrande(d, if (franja == 0f) Modifier.fillMaxSize() else Modifier.fillMaxSize().fundido(franja to Color.Transparent, franja + .3f to Color.Black), foco = .72f)
-                // El título se lee aunque el arte llegue debajo de él.
-                Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.radialGradient(0f to c.bg.copy(alpha = .92f), .5f to c.bg.copy(alpha = .66f), 1f to Color.Transparent, center = Offset(0f, size.height), radius = size.width * .6f)) })
+                // El título se lee aunque el arte llegue debajo de él. Dos tramos: con tres, el Android virtual se colgaba.
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.34f to Color.Transparent, 1f to c.bg.copy(alpha = .92f))))
                 Column(Modifier.align(Alignment.BottomStart).padding(40.dp).width(470.dp), Arrangement.spacedBy(12.dp)) {
-                    if (d.sobre.isNotEmpty()) Texto(d.sobre, 16f, color = c.mu, peso = 600, lineas = 1)
-                    Titulo(d, if (d.titulo.length > 26) 46f else 60f)
-                    if (d.detalle.isNotEmpty()) Texto(d.detalle, 17f, lineas = 3)
-                    if (d.pie.isNotEmpty()) Texto(d.pie, 16f, color = c.mu, lineas = 2)
+                    // Con la franja estrecha el texto ya va sobre el arte: lleva detrás lo que le falta, y sin gris.
+                    if (d.sobre.isNotEmpty()) Texto(d.sobre, 16f, Modifier.respaldo(c.bg, .34f, 30.dp), peso = 650, lineas = 1, cerco = 7.dp)
+                    Titulo(d, if (d.titulo.length > 26) 46f else 60f, respaldo = .34f)
+                    if (d.detalle.isNotEmpty()) Texto(d.detalle, 17f, peso = 600, lineas = 3, cerco = 7.dp)
+                    if (d.pie.isNotEmpty()) Texto(d.pie, 16f, peso = 600, lineas = 2, cerco = 7.dp)
                 }
                 Hora(estado, Modifier.padding(start = 40.dp, top = 30.dp))
             }
@@ -585,14 +598,14 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
                 val j = d.juego?.takeIf { d.cuadro.consola == null && !d.esCategoria }
                 if (j != null) { val pedir = LocalPedirHero.current; LaunchedEffect(j.id) { delay(600); pedir(j) } }
                 if (!LocalGrande.current) Column(Modifier.align(Alignment.BottomStart).padding(24.dp), Arrangement.spacedBy(10.dp)) {
-                    if (j != null) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp), Alignment.Bottom) {
+                    if (j != null) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.Bottom) {
                         ImagenJuego(j, Arte.PORTADA, Modifier.height(if (p > .9f) 190.dp else 230.dp).aspectRatio(p, matchHeightConstraintsFirst = true).redondo(12), d.otros) { PortadaEscrita(j, corto(j)) }
-                        Column(Modifier.weight(1f), Arrangement.spacedBy(9.dp)) { datosDe(estado, j, estado.ajustes.datosFicha).take(4).forEach { UnDato(it) } }
+                        Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) { datosDe(estado, j, estado.ajustes.datosFicha).take(4).forEach { UnDato(it) } }
                     } else
                     if (d.cuadro.consola != null) Box(Modifier.size(230.dp)) { ConsolaGrande(d.cuadro.consola!!, Modifier.fillMaxSize()) }
                     else if (d.juego != null) ImagenJuego(d.juego, Arte.PORTADA, Modifier.height(230.dp).aspectRatio(p, matchHeightConstraintsFirst = true).redondo(12), d.otros) { PortadaEscrita(d.juego, corto(d.juego)) }
                     Titulo(d, if (d.titulo.length > 22) 30f else 40f, 2, 380.dp, 84.dp)
-                    if (j != null && d.resumen.isNotEmpty()) Texto(d.resumen.replace("\n\n", " "), 15f, color = c.fg.copy(alpha = .9f), alto = 1.4f, lineas = 3)
+                    if (j != null && d.resumen.isNotEmpty()) Texto(d.resumen.replace("\n\n", " "), 16f, alto = 1.4f, lineas = 3)
                     else if (d.detalle.isNotEmpty() && j == null) Texto(d.detalle, 16f, lineas = 2)
                 } else Row(Modifier.align(Alignment.BottomStart).padding(40.dp), Arrangement.spacedBy(44.dp), Alignment.Bottom) {
                     if (d.cuadro.consola != null) Box(Modifier.size(400.dp)) { ConsolaGrande(d.cuadro.consola!!, Modifier.fillMaxSize()) }
@@ -604,9 +617,9 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
                             if (d.detalle.isNotEmpty()) Texto(d.detalle, 17f, lineas = 2)
                             if (d.pie.isNotEmpty()) Texto(d.pie, 16f, color = c.mu, lineas = 2)
                         } else {
-                            Titulo(d, if (d.titulo.length > 26) 38f else 50f, 2, 400.dp, 104.dp)
+                            Titulo(d, if (d.titulo.length > 26) 40f else 48f, 2, 400.dp, 104.dp)
                             DatosFicha(estado, j, Modifier.padding(top = 4.dp))
-                            if (d.resumen.isNotEmpty()) Texto(d.resumen.replace("\n\n", " "), 17f, Modifier.weight(1f, false).padding(top = 4.dp), c.fg.copy(alpha = .92f), alto = 1.42f, lineas = 5)
+                            if (d.resumen.isNotEmpty()) Texto(d.resumen.replace("\n\n", " "), 16f, Modifier.weight(1f, false).padding(top = 4.dp).widthIn(max = 620.dp), alto = 1.4f, lineas = 5)
                         }
                     }
                 }
@@ -857,7 +870,7 @@ private fun FichaUna(estado: Estado, v: Vista.Ficha, d: Destacado) {
         Titulo(d, if (d.titulo.length > 26) 38f else 50f, 2, 400.dp, if (estado.ajustes.lineasResumen > 3) 78.dp else 100.dp, Modifier.padding(top = 6.dp))
         val nota = estado.ajustes.notas[j.id]
         val fallo = j.remoto?.let { estado.descargas.de(it)?.fallo }
-        if (fallo != null || nota != null) Texto(fallo ?: "Nota: $nota", 16f, Modifier.width(600.dp).padding(top = 10.dp), if (fallo != null) c.ac else c.fg.copy(alpha = .9f), 600, alto = 1.4f, lineas = 2)
+        if (fallo != null || nota != null) Texto(fallo ?: "Nota: $nota", 16f, Modifier.width(600.dp).padding(top = 10.dp), if (fallo != null) c.gr else c.fg.copy(alpha = .9f), 600, alto = 1.4f, lineas = 2)
         if (d.resumen.isNotEmpty() && DatoFicha.DESCRIPCION in estado.ajustes.datosFicha) Texto(d.resumen.replace("\n\n", " "), 16f, Modifier.width(620.dp).padding(top = 10.dp), c.fg.copy(alpha = .9f), alto = 1.4f, lineas = estado.ajustes.lineasResumen - if (nota != null) 1 else 0)
         DatosFicha(estado, j, Modifier.padding(top = 16.dp).heightIn(min = 46.dp))
         Row(Modifier.padding(top = 18.dp, bottom = 10.dp).fillMaxWidth().height(62.dp), Arrangement.spacedBy(2.dp)) {

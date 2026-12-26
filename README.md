@@ -85,6 +85,7 @@ Carátula, fondo, logo e icono de cada juego, y foto, dibujo, logo o fondo de ca
 - Filas, columnas y desplazamiento, para todas las consolas o para una sola.
 - Qué categorías y secciones se ven y en qué orden.
 - Vídeo de bienvenida al encender. Para usar el tuyo, guárdalo como `Bisel/bienvenida.mp4`.
+- Hora, wifi, Bluetooth y batería en la esquina: cada uno se puede quitar.
 - Los estilos se guardan en un archivo para llevarlos a otra consola.
 
 Si Bisel se cierra tres veces seguidas nada más abrirse, arranca sin fondo de pantalla ni 3D para que puedas quitar lo que falla.

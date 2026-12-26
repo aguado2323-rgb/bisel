@@ -429,10 +429,20 @@ class PrincipalActivity : Base() {
             val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.fromParts("package", packageName, null))
             runCatching { startActivity(intent) }.recoverCatching { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
         }
+        estado.pedirBluetooth = { requestPermissions(arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT), 6) }
         estado.pedirAvisos = { if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 5) }
         pantallas.registerDisplayListener(alCambiar, null)
         pintar(true)
         estado.widgets.sitio = android.widget.FrameLayout(this).also { addContentView(it, ViewGroup.LayoutParams(1, 1)) }
+    }
+
+    override fun onRequestPermissionsResult(codigo: Int, permisos: Array<String>, dados: IntArray) {
+        super.onRequestPermissionsResult(codigo, permisos, dados)
+        if (codigo != 6) return
+        estado.veBluetooth = Senales.puedeVerBluetooth(this)
+        // Tras negarlo dos veces, Android ya no pregunta: hay que ir a sus ajustes.
+        if (!estado.veBluetooth && !shouldShowRequestPermissionRationale(android.Manifest.permission.BLUETOOTH_CONNECT))
+            runCatching { startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", packageName, null))) }
     }
 
     override fun onResume() {

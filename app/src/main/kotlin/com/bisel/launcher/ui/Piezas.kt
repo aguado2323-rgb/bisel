@@ -79,6 +79,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -86,6 +87,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.asImageBitmap
@@ -106,6 +108,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
@@ -154,15 +157,16 @@ import kotlinx.coroutines.withContext
 
 /**
  * Fondo, dos superficies, texto, texto apagado, línea, acento y texto sobre el color del texto. [ao] es lo
- * que se lee sobre el acento; [se] y [so], la selección y lo que se lee encima.
+ * que se lee sobre el acento; [se] y [so], la selección y lo que se lee encima. [gr] es lo que va mal: errores, borrar
+ * y batería baja. Nunca es el acento, que el usuario puede poner verde.
  */
 data class Colores(
     val bg: Color, val s1: Color, val s2: Color, val fg: Color, val mu: Color, val ln: Color, val ac: Color, val on: Color,
-    val ao: Color = on, val se: Color = fg, val so: Color = on
+    val ao: Color = on, val se: Color = fg, val so: Color = on, val gr: Color = Color(0xFFFF6B60)
 )
 
 val Oled = Colores(Color.Black, Color(0xFF121214), Color(0xFF1E1E21), Color(0xFFF5F5F2), Color(0xFFA5A5A1), Color(0xFF2B2B2E), Color(0xFFFF7033), Color.Black)
-val Claro = Colores(Color(0xFFF7F7F5), Color.White, Color(0xFFE8E8E4), Color(0xFF131314), Color(0xFF5C5C58), Color(0xFFD8D8D3), Color(0xFFB53C06), Color.White)
+val Claro = Colores(Color(0xFFF7F7F5), Color.White, Color(0xFFE8E8E4), Color(0xFF131314), Color(0xFF5C5C58), Color(0xFFD8D8D3), Color(0xFFB53C06), Color.White, gr = Color(0xFFB3261E))
 
 private fun rgb(c: Color) = c.toArgb() and 0xFFFFFF
 private fun color(rgb: Int) = Color(0xFF000000 or rgb.toLong())
@@ -217,6 +221,19 @@ private fun familia(t: Tipografia, peso: Int, ancho: Int): FontFamily = when (t)
     Tipografia.FIJA -> FontFamily.Monospace
 }
 
+/** Lo que ocupan de ancho varios textos de un renglón, en puntos, con la letra que se haya elegido. */
+@Composable
+fun anchoDe(textos: List<String>, tam: Float, peso: Int): Float {
+    val a = LocalAjustes.current
+    val d = LocalDensity.current
+    val medidor = rememberTextMeasurer()
+    val trazo = (peso + a.trazo.suma).coerceIn(300, 850)
+    return remember(textos, tam, trazo, a.tipografia, d) {
+        val estilo = TextStyle(fontSize = tam.sp, fontFamily = familia(a.tipografia, trazo, 100), fontWeight = FontWeight(trazo), fontFeatureSettings = "tnum")
+        textos.sumOf { medidor.measure(it, estilo, maxLines = 1, density = d).size.width } / d.density
+    }
+}
+
 @Composable
 fun Texto(
     texto: String,
@@ -228,7 +245,9 @@ fun Texto(
     alto: Float = 1.3f,
     juntar: Float = 0f,
     lineas: Int = Int.MAX_VALUE,
-    alinear: TextAlign = TextAlign.Start
+    alinear: TextAlign = TextAlign.Start,
+    /** Un cerco difuso del color del fondo, para lo que va sobre una imagen. */
+    cerco: Dp = 0.dp
 ) {
     val a = LocalAjustes.current
     val trazo = (peso + a.trazo.suma).coerceIn(300, 850)
@@ -237,7 +256,8 @@ fun Texto(
         modifier = modifier,
         style = TextStyle(
             color = color, fontSize = tam.sp, fontFamily = familia(a.tipografia, trazo, ancho), fontWeight = FontWeight(trazo), lineHeight = (tam * alto).sp,
-            letterSpacing = (if (a.tipografia == Tipografia.FIJA) 0f else juntar).em, fontFeatureSettings = "tnum", textAlign = alinear
+            letterSpacing = (if (a.tipografia == Tipografia.FIJA) 0f else juntar).em, fontFeatureSettings = "tnum", textAlign = alinear,
+            shadow = if (cerco > 0.dp) Shadow(LocalColores.current.bg, Offset.Zero, with(LocalDensity.current) { cerco.toPx() }) else null
         ),
         maxLines = lineas,
         overflow = TextOverflow.Ellipsis
@@ -245,8 +265,8 @@ fun Texto(
 }
 
 @Composable
-fun Titular(texto: String, tam: Float, modifier: Modifier = Modifier, color: Color = LocalColores.current.fg, lineas: Int = 3, alinear: TextAlign = TextAlign.Start) =
-    Texto(texto, tam * LocalAjustes.current.titulares / 100f, modifier, color, peso = 700, ancho = 108, alto = 1.02f, juntar = -.02f, lineas = lineas, alinear = alinear)
+fun Titular(texto: String, tam: Float, modifier: Modifier = Modifier, color: Color = LocalColores.current.fg, lineas: Int = 3, alinear: TextAlign = TextAlign.Start, cerco: Dp = 0.dp) =
+    Texto(texto, tam * LocalAjustes.current.titulares / 100f, modifier, color, peso = 700, ancho = 108, alto = 1.02f, juntar = -.02f, lineas = lineas, alinear = alinear, cerco = cerco)
 
 /** Un toque que no roba el foco del mando. */
 fun Modifier.toque(etiqueta: String, elegido: Boolean = false, alTocar: () -> Unit): Modifier = this
@@ -302,6 +322,17 @@ private fun Modifier.halo(color: Color, forma: Shape, radio: Dp): Modifier = dra
     val trazo = Path().apply { addOutline(forma.createOutline(dentro, layoutDirection, this@drawWithCache)); translate(Offset(margen, margen)) }
     val luz = Paint().apply { this.color = color }.also { it.asFrameworkPaint().maskFilter = BlurMaskFilter(radio.toPx(), BlurMaskFilter.Blur.NORMAL) }
     onDrawBehind { drawIntoCanvas { it.drawPath(trazo, luz); it.drawPath(trazo, luz) } }
+}
+
+/**
+ * Oscurece un poco, o aclara en el tema claro, lo que hay detrás de un texto que va sobre una imagen. Es muy ancho y muy
+ * suave para que no se note dónde empieza: lo que remata las letras es su cerco.
+ */
+fun Modifier.respaldo(fondo: Color, fuerza: Float, aire: Dp): Modifier = if (fuerza <= 0f) this else drawWithCache {
+    val a = aire.toPx()
+    val forma = Path().apply { addRoundRect(RoundRect(-a, -a * .6f, size.width + a, size.height + a * .6f, CornerRadius(a))) }
+    val tinta = Paint().apply { color = fondo.copy(alpha = fuerza) }.also { it.asFrameworkPaint().maskFilter = BlurMaskFilter(a, BlurMaskFilter.Blur.NORMAL) }
+    onDrawBehind { drawIntoCanvas { it.drawPath(forma, tinta) } }
 }
 
 /** Fondo de un renglón de una lista. [base] es el que tiene cuando no está elegido. */
