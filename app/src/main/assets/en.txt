@@ -1715,6 +1715,27 @@ El del sistema	Same as the system
 Idioma	Language
 El de la consola o el que elijas. Las descripciones se buscan en ese idioma.	The console's or the one you choose. Descriptions are searched in that language.
 y	and
+Vuelve al reparto automático.	Goes back to the automatic layout.
+Como venía	Back to default
+Las tres se ven igual	All three look the same
+Copiar	Copy
+Copia estos valores a PC, Streaming y PS5.	Copies these values to PC, Streaming and PS5.
+Usar lo mismo en las tres	Use the same in all three
+Aunque las quites, siguen en la sección Apps.	Even if you hide them, they are still in the Apps section.
+Enseñar sus apps	Show its apps
+Los juegos	The games
+Qué va primero	What goes first
+Sin juegos se ve siempre, para poder añadirlos.	Without games it is always visible, so you can add them.
+Enseñar «Tu PS5»	Show “Your PS5”
+Enseñar «Tus PC»	Show “Your PCs”
+Enseñar «Añadir juegos»	Show “Add games”
+Con las carátulas más pequeñas caben más y se ven más filas.	With smaller covers more games fit and more rows are visible.
+Cuántos juegos se ven a la vez en cada fila.	How many games are visible in each row.
+La cuadrícula enseña más juegos a la vez.	The grid shows more games at once.
+Una fila	A row
+Filas, columnas, tamaño y qué se ve en esta sección.	Rows, columns, size and what this section shows.
+PC, Streaming y PS5	PC, Streaming and PS5
+Cómo se reparten sus juegos, sus aparatos y sus apps.	How its games, devices and apps are laid out.
 Aún no hay ninguno. Pulsa X sobre un juego para marcarlo y aparecerá en el inicio.	There are none yet. Press X on a game to mark it and it will show up on the home screen.
 Los que marcas con X. Si ocultas Seguir jugando, ocupan su sitio arriba; si no, salen entre tus consolas.	The ones you mark with X. If you hide Continue playing, they take its place at the top; otherwise they show up among your consoles.
 Elige una forma. Se pueden mezclar: los repetidos no se duplican.	Pick a way. You can mix them: repeated games are not duplicated.

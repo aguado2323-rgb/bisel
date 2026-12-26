@@ -373,7 +373,7 @@ private fun MientrasSeAjusta(estado: Estado, sistema: Sistema, v: Vista) {
             if (texto.isNotEmpty()) Texto(texto, 16f, Modifier.widthIn(max = 470.dp), c.mu, alto = 1.35f, lineas = if (conMuestra) 2 else 4, alinear = if (conMuestra) TextAlign.Start else TextAlign.Center)
         }
         if (conMuestra) Spacer(Modifier.weight(1f))
-        if (conMuestra) Muestra(estado, sistema, Vista.Inicio, Modifier.fillMaxWidth(), (pagina as? Vista.Lista)?.id == "movimiento", true)
+        if (conMuestra) Muestra(estado, sistema, Paginas.enMuestra(estado, pagina), Modifier.fillMaxWidth(), (pagina as? Vista.Lista)?.id == "movimiento", true)
     }
 }
 
@@ -881,7 +881,7 @@ private fun DosPaneles(estado: Estado, sistema: Sistema, v: Vista) {
                 Lista(hermanos, if (dentro) -1 else abierto, Modifier.weight(1f).fillMaxWidth().alpha(if (dentro) .72f else 1f), if (dentro) abierto else -1, estrecha = true, compacta = true) { i ->
                     if (!dentro) estado.tocar(Estado.Z_RENGLONES, i) else if (enRaiz) estado.irASeccion(i) else { estado.volver(); estado.tocar(Estado.Z_RENGLONES, i) }
                 }
-                if (dentro && muestra && !estado.doble) Muestra(estado, sistema, Vista.Inicio, Modifier.fillMaxWidth(.82f), (pagina as? Vista.Lista)?.id == "movimiento")
+                if (dentro && muestra && !estado.doble) Muestra(estado, sistema, Paginas.enMuestra(estado, pagina), Modifier.fillMaxWidth(.82f), (pagina as? Vista.Lista)?.id == "movimiento")
             }
             Column(Modifier.weight(1f).fillMaxHeight().alpha(if (dentro) 1f else .5f)) {
                 Row(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 12.dp), Arrangement.spacedBy(20.dp), Alignment.Bottom) {

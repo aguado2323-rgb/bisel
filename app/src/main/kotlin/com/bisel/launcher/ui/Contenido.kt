@@ -317,20 +317,25 @@ private fun ColumnScope.Cintas(estado: Estado, v: Vista) {
     ) else listOf(
         Tira(Estado.Z_RECIENTES, "Seguir jugando", estado.filaReciente), Tira(Estado.Z_CONSOLAS, "Consolas", null),
         Tira(Estado.Z_FAVORITOS, "Favoritos", estado.filaFavoritos), Tira(Estado.Z_EMPEZAR, "Por empezar", estado.filaEmpezar), Tira(Estado.Z_MAS_JUGADOS, "Más jugados", estado.filaMas)
-    )).filter { t -> zonas.any { it.nombre == t.zona && it.total > 0 } }
+    )).filter { t -> zonas.any { it.nombre == t.zona && it.total > 0 } }.sortedBy { t -> zonas.indexOfFirst { it.nombre == t.zona } }
+    val seccion = estado.seccionDe(v)
     val activa = tiras.indexOfFirst { estado.seleccion(it.zona, v) >= 0 }.coerceAtLeast(0)
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val dos = tiras.size > 1
         val chicas = !LocalGrande.current
         val chica = if (!dos) 0.dp else if (!LocalGrande.current) 92.dp else 74.dp
         val rotulo = 25.dp
-        val grande = (maxHeight - chica - rotulo * (if (dos) 2 else 1) - (if (dos) 8.dp else 0.dp)).coerceIn(90.dp, if (!LocalGrande.current) 250.dp else 236.dp)
+        val cabe = maxHeight - chica - rotulo * (if (dos) 2 else 1) - (if (dos) 8.dp else 0.dp)
+        val enRejilla = pc && seccion.cuadros && tiras[activa].zona == Estado.Z_PC
+        val grande = if (enRejilla) cabe.coerceAtLeast(90.dp) else (cabe.coerceIn(90.dp, if (!LocalGrande.current) 250.dp else 236.dp) * (if (pc) seccion.tamano / 100f else 1f)).coerceAtLeast(76.dp)
+        // Con las filas más bajas cabe también la tercera.
+        val vistas = 2 + if (pc && !enRejilla) ((cabe - grande) / (rotulo + chica.coerceAtLeast(1.dp))).toInt().coerceAtLeast(0) else 0
         // Siempre dos a la vista: la activa y la siguiente o, en la última, la anterior.
-        val primera = activa.coerceAtMost((tiras.size - 2).coerceAtLeast(0))
+        val primera = activa.coerceAtMost((tiras.size - vistas).coerceAtLeast(0))
         Column(Modifier.fillMaxSize()) {
             tiras.forEachIndexed { n, t ->
                 val esta = n == activa
-                val fuera = n < primera || n > primera + 1
+                val fuera = n < primera || n >= primera + vistas
                 key(t.zona) {
                     val sitio = if (fuera) 0.dp else rotulo + (if (esta) grande else chica) + if (n == primera && dos) 8.dp else 0.dp
                     val alto by animateDpAsState(sitio, tween(LocalAjustes.current.ritmo.milis, easing = FastOutSlowInEasing), label = "tira")
@@ -338,7 +343,14 @@ private fun ColumnScope.Cintas(estado: Estado, v: Vista) {
                         val h = if (esta) grande else chica
                         val sel = estado.seleccion(t.zona, v)
                         val total = zonas.first { it.nombre == t.zona }.total
-                        if (t.juegos != null) Cinta(estado, t.nombre, total, sel, estado.lugarEn(t.zona, v), esta, h, rotulo, { i, a -> (a - MARCO) * (t.juegos.getOrNull(i)?.let { Caratulas.proporcion(estado.ajustes, it.consola) } ?: .7f) + MARCO }) { i, s, m ->
+                        if (t.juegos != null && esta && enRejilla) Column {
+                            Row(Modifier.height(rotulo).padding(start = 5.dp), Arrangement.spacedBy(8.dp)) {
+                                Texto(t.nombre, 15f, peso = 700, lineas = 1)
+                                if (total > 1) Texto("${estado.lugarEn(t.zona, v) + 1} de $total", 14f, color = LocalColores.current.mu, peso = 550, alto = 1.4f, lineas = 1)
+                            }
+                            Rejilla(zonas.first { it.nombre == t.zona }, sel, 6.dp, Modifier.height(h).fillMaxWidth()) { i, m -> t.juegos.getOrNull(i)?.let { j -> Portada(j, i == sel, m) { estado.tocar(t.zona, i) } } }
+                        }
+                        else if (t.juegos != null) Cinta(estado, t.nombre, total, sel, estado.lugarEn(t.zona, v), esta, h, rotulo, { i, a -> (a - MARCO) * (t.juegos.getOrNull(i)?.let { Caratulas.proporcion(estado.ajustes, it.consola) } ?: .7f) + MARCO }) { i, s, m ->
                             t.juegos.getOrNull(i)?.let { j -> Portada(j, s, m, conTitulo = false) { estado.tocar(t.zona, i) } }
                         }
                         else Cinta(estado, t.nombre, total, sel, estado.lugarEn(t.zona, v), esta, h, rotulo, { _, a -> if (t.zona == Estado.Z_EQUIPOS) (if (a > 110.dp) a * 1.2f else a * (if (chicas) 1.85f else 2.5f)) else if (a > 110.dp) a * .76f else a * 1.45f }) { i, s, m ->

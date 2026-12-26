@@ -32,7 +32,7 @@ object Paginas {
 
     /** Sección de Ajustes a la que pertenece cada página: su lista se sigue viendo a un lado. */
     private val secciones = mapOf(
-        "aspecto" to listOf("aspecto", "temas", "colores", "color", "letra", "movimiento", "fondos", "imagenes", "titulo", "enpantalla", "mosca", "paquete"), "rejillas" to listOf("rejillas", "categorias", "pestanas", "filasInicio"),
+        "aspecto" to listOf("aspecto", "temas", "colores", "color", "letra", "movimiento", "fondos", "imagenes", "titulo", "enpantalla", "mosca", "paquete"), "rejillas" to listOf("rejillas", "categorias", "pestanas", "filasInicio", "seccion"),
         "biblioteca" to listOf("biblioteca", "red", "ocultos"), "fuentes" to listOf("fuentes", "regiones", "datosFicha"), "romm" to listOf("romm"), "cuentas" to listOf("cuentas"), "apps" to listOf("apps", "app", "listaApps"),
         "partidas" to listOf("partidas", "conocidas"), "equipos" to listOf("equipos", "equipo", "steam", "pcLocal", "pcRemoto", "ps5", "widgetsPs5", "widgetPs5", "cliente"), "pantallas" to listOf("pantallas"),
         "alJugar" to listOf("alJugar", "datosJuego", "consolaAyn"), "tiempo" to listOf("tiempo"), "arranque" to listOf("arranque"), "sistema" to listOf("sistema", "bisel")
@@ -41,7 +41,10 @@ object Paginas {
     fun seccionDe(v: Vista): String? = (v as? Vista.Lista)?.let { secciones[it.id] }
 
     /** Páginas en las que se ve cómo va quedando el inicio. */
-    fun conMuestra(v: Vista): Boolean = v is Vista.Lista && (v.id in listOf("rejillas", "categorias", "pestanas", "filasInicio") || secciones[v.id] == "aspecto")
+    fun conMuestra(v: Vista): Boolean = v is Vista.Lista && (v.id in listOf("rejillas", "categorias", "pestanas", "filasInicio", "seccion") || secciones[v.id] == "aspecto")
+
+    /** Lo que enseña esa muestra: el inicio o la sección que se está cambiando. */
+    fun enMuestra(e: Estado, v: Vista): Vista = if (v is Vista.Lista && v.id == "seccion") e.vistaDe(Pestana.valueOf(v.dato)) else Vista.Inicio
 
     /** Título grande y texto de cada página. */
     fun rotulo(e: Estado, v: Vista): Pair<String, String> = when (v) {
@@ -67,6 +70,7 @@ object Paginas {
             "consola" -> (e.todas.firstOrNull { it.id == v.dato }?.nombre ?: Consolas.porId(v.dato)?.nombre ?: "Consola") to "Lo que cambies aquí solo vale para ella."
             "filasInicio" -> "Filas del inicio" to "Las que no tengan juegos no se ven."
             "categorias" -> "Categorías" to "Elige qué se ve en el inicio y en qué orden."
+            "seccion" -> Pestana.valueOf(v.dato).nombre to "Cómo se reparten sus juegos, sus aparatos y sus apps."
             "pestanas" -> "Secciones" to "Lo que aparece arriba, entre L1 y R1."
             "biblioteca" -> "Biblioteca" to "Cada subcarpeta con nombre de consola se convierte en una categoría."
             "red" -> "Carpeta de red" to "/" + v.dato
@@ -139,7 +143,7 @@ object Paginas {
         "mosca" to mapOf("Enseñar la mosca" to "Aviso", "Imágenes y datos" to "De qué avisa"),
         "paquete" to mapOf("Elegir un archivo" to "Reconocer solo", "Todo son fondos" to "Decir qué contiene", "Quitar los sonidos del tema" to "Sonidos"),
         "fondos" to mapOf("Fondo distinto en cada pantalla" to "Dos pantallas", "Fondo" to "Fondo", "Fondo de la pequeña" to "Pantalla pequeña"),
-        "rejillas" to mapOf("Filas del inicio" to "Inicio", "Los juegos se ven en" to "Cuadrícula", "Categorías" to "Qué aparece"),
+        "rejillas" to mapOf("Filas del inicio" to "Inicio", "Los juegos se ven en" to "Cuadrícula", "Categorías" to "Qué aparece", "PC" to "PC, Streaming y PS5"),
         "biblioteca" to mapOf("Volver a buscar juegos" to "Carpetas", "Orden" to "Juegos"),
         "fuentes" to mapOf("Buscar lo que falta" to "Buscar", "Parar la búsqueda" to "Buscar", "Regiones preferidas" to "Qué prefieres", "Buscar al añadir juegos" to "Automático"),
         "romm" to mapOf("Aprobar en el móvil" to "Conectar", "Actualizar catálogo" to "Catálogo", "Partidas" to "Partidas", "Desconectar" to "Cuenta"),
@@ -288,10 +292,14 @@ object Paginas {
                 Renglon("Desplazamiento", nombre(a.desplazamiento), "En vertical, en horizontal o pasando páginas enteras.", cambiar = { p -> e.cambiar { copy(desplazamiento = desplazamiento.gira(p, Desplazamiento.entries)) } }),
                 Renglon("Categorías", "${e.categoriasVisibles.size} de ${e.todas.size}", "Qué consolas se ven y en qué orden.", abrir = ir(e, "categorias")),
                 Renglon("Secciones", "${e.pestanas.count { it != Pestana.JUGANDO }} de ${Pestana.entries.size - 1}", "Quita las pestañas que no uses.", abrir = ir(e, "pestanas"))
-            ) + e.todas.filter { Consolas.porId(it.id) != null }.map { c ->
+            ) + aparatos.map { p ->
+                val s = a.secciones[p.name] ?: Seccion()
+                Renglon(p.nombre, if (s == Seccion()) "Automático" else if (s.cuadros) "${auto(s.columnas)} × ${auto(s.filas)}" else "En una fila", "Filas, columnas, tamaño y qué se ve en esta sección.", id = "seccion" + p.name, abrir = ir(e, "seccion", p.name))
+            } + e.todas.filter { Consolas.porId(it.id) != null }.map { c ->
                 Renglon("Solo en ${c.nombre}", a.rejillaConsola[c.id]?.let { "${auto(it[0])} × ${auto(it[1])}" } ?: "Como las demás", "Filas y columnas propias para esta consola.", abrir = ir(e, "consola", c.id))
             }
             "consola" -> consola(e, v.dato)
+            "seccion" -> seccion(e, Pestana.valueOf(v.dato))
             "modelo" -> buildList {
                 val nombre = Consolas.porId(v.dato)?.nombre ?: ""
                 add(Renglon("Buscar en Sketchfab", "", "Modelos hechos por gente, con su autor y su licencia. Hace falta una cuenta gratuita.", verbo = "Buscar", abrir = { e.buscarModelos(v.dato, nombre + " console") }))
@@ -677,6 +685,27 @@ object Paginas {
     }
 
     // Opciones de una consola, de una app y de los juegos de Android
+
+    private val aparatos = listOf(Pestana.PC, Pestana.STREAMING, Pestana.PS5)
+
+    /** Cómo se ve PC, Streaming o PS5. */
+    private fun seccion(e: Estado, p: Pestana): List<Renglon> {
+        val s = e.ajustes.secciones[p.name] ?: Seccion()
+        fun pon(n: Seccion) = e.cambiar { copy(secciones = secciones + (p.name to n)) }
+        val suyos = when (p) { Pestana.PC -> "Añadir juegos"; Pestana.STREAMING -> "Tus PC"; else -> "Tu PS5" }
+        return buildList {
+            add(Renglon("Los juegos se ven en", if (s.cuadros) "Cuadrícula" else "Una fila", "La cuadrícula enseña más juegos a la vez.", cambiar = { pon(s.copy(cuadros = !s.cuadros)) }))
+            if (s.cuadros) {
+                add(Renglon("Columnas", auto(s.columnas), "Cuántos juegos se ven a la vez en cada fila.", cambiar = { d -> pon(s.copy(columnas = vuelta(s.columnas, d))) }))
+                add(Renglon("Filas", auto(s.filas), "El resto se alcanza desplazando.", cambiar = { d -> pon(s.copy(filas = vuelta(s.filas, d))) }))
+            } else add(Renglon("Tamaño", "${s.tamano} %", "Con las carátulas más pequeñas caben más y se ven más filas.", cambiar = { d -> pon(s.copy(tamano = (s.tamano + d * 10).coerceIn(Seccion.TAMANO))) }))
+            add(Renglon("Enseñar «$suyos»", siNo(s.aparatos), "Sin juegos se ve siempre, para poder añadirlos.", id = "aparatos", cambiar = { pon(s.copy(aparatos = !s.aparatos)) }))
+            if (s.aparatos) add(Renglon("Qué va primero", if (s.aparatosAntes) suyos else "Los juegos", cambiar = { pon(s.copy(aparatosAntes = !s.aparatosAntes)) }))
+            add(Renglon("Enseñar sus apps", siNo(s.apps), "Aunque las quites, siguen en la sección Apps.", cambiar = { pon(s.copy(apps = !s.apps)) }))
+            add(Renglon("Usar lo mismo en las tres", "", "Copia estos valores a PC, Streaming y PS5.", verbo = "Copiar", abrir = { e.cambiar { copy(secciones = secciones + aparatos.associate { it.name to s }) }; e.avisar("Las tres se ven igual") }))
+            if (s != Seccion()) add(Renglon("Como venía", "", "Vuelve al reparto automático.", verbo = "Volver", abrir = { e.cambiar { copy(secciones = secciones - p.name) } }))
+        }
+    }
 
     private fun consola(e: Estado, id: String): List<Renglon> {
         val a = e.ajustes

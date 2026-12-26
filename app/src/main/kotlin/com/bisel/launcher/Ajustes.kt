@@ -113,6 +113,17 @@ enum class Encuadre(val nombre: String, val lema: String, val sesgo: Float = 0f)
 
 /** Un juego de PS5 que se abre con un widget de PXPlay. */
 @Serializable
+data class Seccion(
+    /** Los juegos, en cuadrícula en vez de en una fila. */
+    val cuadros: Boolean = false, val columnas: Int = 0, val filas: Int = 0,
+    /** El alto de la fila, en tanto por ciento de lo que cabe. */
+    val tamano: Int = 100,
+    val aparatos: Boolean = true, val apps: Boolean = true, val aparatosAntes: Boolean = false
+) {
+    companion object { val TAMANO = 50..100 }
+}
+
+@Serializable
 data class JuegoPs5(val widget: Int, val nombre: String, /** Qué parte del widget se pulsa. -1: la que parezca de jugar. */ val toque: Int = -1)
 
 /** Las filas del inicio, además de Seguir jugando y Consolas. */
@@ -362,6 +373,8 @@ data class Ajustes(
     val titulosVisibles: Boolean = false,
     val rejillaConsola: Map<String, List<Int>> = emptyMap(),
     val vistaJuegos: VistaJuegos = VistaJuegos.CUADRICULA,
+    /** Cómo se reparten PC, Streaming y PS5, por el nombre de su pestaña. */
+    val secciones: Map<String, Seccion> = emptyMap(),
     /** Las consolas que se ven de otra manera. */
     val vistaConsola: Map<String, VistaJuegos> = emptyMap(),
     val ocultas: Set<String> = emptySet(),
@@ -506,7 +519,7 @@ data class Ajustes(
         fondoAnimado = fondoAnimado, fondoVelo = fondoVelo, fondoDesenfoque = fondoDesenfoque, fondoLugar = fondoLugar, fondoPequena = fondoPequena?.let { if (it.fondo == Fondo.IMAGEN) it.copy(fondo = Fondo.LISO) else it },
         imagenJuegos = imagenJuegos, imagenConsolas = imagenConsolas, fondoConsolas = fondoConsolas, sinHero = sinHero, encuadre = encuadre, logoSitio = logoSitio, logoTamano = logoTamano, logoPlaca = logoPlaca, logoDatos = logoDatos, consolaTamano = consolaTamano, consolaLogo = consolaLogo, pistasSiempre = pistasSiempre, dibujo = dibujo, logos = logos, pistas = pistas, reloj = reloj, bateria = bateria,
         columnasJuegos = columnasJuegos, filasJuegos = filasJuegos, columnasConsolas = columnasConsolas, consolasEn = consolasEn, filasConsolas = filasConsolas, desplazamiento = desplazamiento,
-        forma = forma, titulosVisibles = titulosVisibles, rejillaConsola = rejillaConsola, vistaJuegos = vistaJuegos, vistaConsola = vistaConsola, ocultas = ocultas, ordenCategorias = ordenCategorias, ordenJuegos = ordenJuegos,
+        forma = forma, titulosVisibles = titulosVisibles, rejillaConsola = rejillaConsola, secciones = secciones, vistaJuegos = vistaJuegos, vistaConsola = vistaConsola, ocultas = ocultas, ordenCategorias = ordenCategorias, ordenJuegos = ordenJuegos,
         pestanasOcultas = pestanasOcultas, filasInicio = filasInicio, filtros = filtros
     )
 
@@ -518,6 +531,7 @@ data class Ajustes(
         imagenJuegos = a.imagenJuegos, imagenConsolas = a.imagenConsolas, fondoConsolas = a.fondoConsolas, sinHero = a.sinHero, encuadre = a.encuadre, logoSitio = a.logoSitio, logoTamano = a.logoTamano.coerceIn(LOGO), logoPlaca = a.logoPlaca, logoDatos = a.logoDatos, consolaTamano = a.consolaTamano.coerceIn(LOGO), consolaLogo = a.consolaLogo.coerceIn(LOGO), pistasSiempre = a.pistasSiempre, dibujo = a.dibujo, logos = a.logos, pistas = a.pistas, reloj = a.reloj, bateria = a.bateria,
         columnasJuegos = a.columnasJuegos.coerceIn(0, 10), filasJuegos = a.filasJuegos.coerceIn(0, 10), columnasConsolas = a.columnasConsolas.coerceIn(0, 10), consolasEn = a.consolasEn, filasConsolas = a.filasConsolas.coerceIn(0, 10),
         desplazamiento = a.desplazamiento, forma = a.forma, titulosVisibles = a.titulosVisibles,
+        secciones = a.secciones.mapValues { (_, s) -> s.copy(columnas = s.columnas.coerceIn(0, 10), filas = s.filas.coerceIn(0, 10), tamano = s.tamano.coerceIn(Seccion.TAMANO)) },
         vistaJuegos = a.vistaJuegos, vistaConsola = a.vistaConsola,
         rejillaConsola = a.rejillaConsola.filterValues { it.size == 2 }.mapValues { r -> r.value.map { it.coerceIn(0, 10) } }, ocultas = a.ocultas, ordenCategorias = a.ordenCategorias,
         ordenJuegos = a.ordenJuegos, pestanasOcultas = a.pestanasOcultas, filasInicio = a.filasInicio, filtros = a.filtros

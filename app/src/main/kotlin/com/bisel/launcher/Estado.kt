@@ -656,7 +656,14 @@ class Estado(
             val (c, f) = when (v.arte) { Arte.PORTADA -> (if (doble) 4 else 5) to 2; Arte.FONDO -> 3 to (if (doble) 4 else 3); Arte.LOGO -> 4 to 4; Arte.ICONO -> 6 to 4 }
             listOf(Zona(Z_ARTES, Arte.entries.size, Arte.entries.size), Zona(Z_OPCIONES, hallazgos.size, c, f), Zona(Z_PIE, 4, 4))
         }
-        Vista.Pc, Vista.Streaming, Vista.Ps5 -> listOf(fila(Z_PC, juegosDe(v).size), fila(Z_EQUIPOS, fichasDe(v).size), fila(Z_APPS, appsDe(v).size))
+        Vista.Pc, Vista.Streaming, Vista.Ps5 -> {
+            val s = seccionDe(v)
+            val n = juegosDe(v).size
+            val juegos = if (s.cuadros && n > 0) rejillaSeccion(v, n, s) else fila(Z_PC, n)
+            // Sin juegos, lo que sirve para añadirlos se ve siempre.
+            val equipos = fila(Z_EQUIPOS, if (s.aparatos || n == 0) fichasDe(v).size else 0)
+            (if (s.aparatosAntes) listOf(equipos, juegos) else listOf(juegos, equipos)) + fila(Z_APPS, if (s.apps) appsDe(v).size else 0)
+        }
         Vista.Apps -> listOf(rejillaApps(soloApps.size, if (doble) 4 else 3))
         Vista.Buscar -> listOf(fila(Z_ENCONTRADOS, encontrados.size), Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
         Vista.Escribir -> listOf(Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
@@ -710,6 +717,21 @@ class Estado(
         val (ancho, alto) = if (chica) 532 to 400 else if (doble) 880 to 420 else when (ajustes.tema) { Tema.CARTEL -> 372 to 400; Tema.VITRINA -> 572 to 350; Tema.PANORAMICO -> 880 to 262; else -> 880 to 270 }
         val casilla = (ancho * holgura / columnas - 12) / forma + if (ajustes.titulosVisibles || ajustes.tema == Tema.PANORAMICO) 30 else 8
         return (alto * holgura / casilla).roundToInt().coerceIn(1, 10)
+    }
+
+    /** Cómo se reparte PC, Streaming o PS5. */
+    fun seccionDe(v: Vista): Seccion = ajustes.secciones[pestanaDe(v)?.name] ?: Seccion()
+
+    fun pestanaDe(v: Vista): Pestana? = when (v) { Vista.Pc -> Pestana.PC; Vista.Streaming -> Pestana.STREAMING; Vista.Ps5 -> Pestana.PS5; else -> null }
+
+    fun vistaDe(p: Pestana): Vista = when (p) { Pestana.STREAMING -> Vista.Streaming; Pestana.PS5 -> Vista.Ps5; else -> Vista.Pc }
+
+    private fun rejillaSeccion(v: Vista, total: Int, s: Seccion): Zona {
+        val forma = Caratulas.proporcion(ajustes, if (v == Vista.Ps5) "ps5" else "pc")
+        // Debajo asoma siempre la fila siguiente.
+        val (ancho, alto) = if (chica) 532f to 250f else if (doble) 880f to 290f else 880f to 138f
+        val columnas = s.columnas.siNo((ancho / (alto / (if (doble) 2 else 1) * forma)).roundToInt().coerceIn(2, 10))
+        return Zona(Z_PC, total, columnas, s.filas.siNo((alto / (ancho / columnas / forma)).roundToInt().coerceIn(1, 6)), ajustes.desplazamiento)
     }
 
     private fun rejillaConsolas(): Zona {
