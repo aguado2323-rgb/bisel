@@ -530,7 +530,13 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
                 Hora(estado, Modifier.padding(start = 40.dp, top = 30.dp))
             }
             Tema.VITRINA -> {
-                Row(Modifier.align(Alignment.BottomStart).padding(40.dp), Arrangement.spacedBy(44.dp), Alignment.Bottom) {
+                if (!LocalGrande.current) Column(Modifier.align(Alignment.BottomStart).padding(24.dp), Arrangement.spacedBy(10.dp)) {
+                    val p = Caratulas.proporcion(estado.ajustes.copy(imagenJuegos = Arte.PORTADA), d.juego?.consola)
+                    if (d.cuadro.consola != null) Box(Modifier.size(230.dp)) { ConsolaGrande(d.cuadro.consola!!, Modifier.fillMaxSize()) }
+                    else if (d.juego != null) ImagenJuego(d.juego, Arte.PORTADA, Modifier.height(230.dp).aspectRatio(p, matchHeightConstraintsFirst = true).redondo(12), d.otros) { PortadaEscrita(d.juego, corto(d.juego)) }
+                    Titulo(d, if (d.titulo.length > 22) 30f else 40f, 2, 380.dp, 84.dp)
+                    if (d.detalle.isNotEmpty()) Texto(d.detalle, 16f, lineas = 2)
+                } else Row(Modifier.align(Alignment.BottomStart).padding(40.dp), Arrangement.spacedBy(44.dp), Alignment.Bottom) {
                     val p = Caratulas.proporcion(estado.ajustes.copy(imagenJuegos = Arte.PORTADA), d.juego?.consola)
                     if (d.cuadro.consola != null) Box(Modifier.size(400.dp)) { ConsolaGrande(d.cuadro.consola!!, Modifier.fillMaxSize()) }
                     else if (d.juego != null) ImagenJuego(d.juego, Arte.PORTADA, (if (p > .9f) Modifier.width(380.dp) else Modifier.height(400.dp)).aspectRatio(p, matchHeightConstraintsFirst = p <= .9f).redondo(14), d.otros) { PortadaEscrita(d.juego, corto(d.juego)) }

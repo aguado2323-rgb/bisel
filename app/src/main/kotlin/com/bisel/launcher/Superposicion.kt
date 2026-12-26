@@ -66,7 +66,8 @@ private class VistaDatos(contexto: Context, private val estado: Estado) : View(c
         nombre.setShadowLayer(sombra, 0f, 0f, Color.BLACK)
         placa.color = Color.argb(a.encimaPlaca * 255 / 100, 0, 0, 0)
         val datos = if (a.encima == Encima.FPS) listOf(Dato.FPS) else Dato.entries.filter { it in a.encimaDatos }
-        val nuevas = datos.mapNotNull { d -> estado.medidor.texto(d)?.let { Textos.de(d.corto) to it } }
+        // Aunque ese dato no se conozca aquí, tiene que verse algo que tocar para cambiarlo.
+        val nuevas = datos.mapNotNull { d -> estado.medidor.texto(d)?.let { Textos.de(d.corto) to it } }.ifEmpty { listOf(Textos.de(datos.firstOrNull()?.corto ?: "FPS") to "–") }
         trazo = if (a.encimaGrafica && a.encima != Encima.FPS) estado.medidor.trazo else emptyList()
         val cambiaTamano = nuevas.map { it.second.length } != filas.map { it.second.length } || nuevas.size != filas.size || (trazo.size > 1) != conTrazo
         conTrazo = trazo.size > 1

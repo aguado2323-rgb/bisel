@@ -346,7 +346,7 @@ private fun CasillaApp(app: com.bisel.launcher.AppInstalada, elegida: Boolean, m
         val lado = if (baja) maxHeight * .66f else maxWidth * .52f
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             IconoPaquete(app.paquete, Modifier.size(lado))
-            if (!baja) Texto(app.nombre, 16f, Modifier.padding(horizontal = 6.dp), peso = 650, alto = 1.15f, lineas = 2, alinear = TextAlign.Center)
+            if (!baja) Texto(com.bisel.nucleo.Textos.tal(app.nombre), 16f, Modifier.padding(horizontal = 6.dp), peso = 650, alto = 1.15f, lineas = 2, alinear = TextAlign.Center)
         }
     }
 }
@@ -603,7 +603,7 @@ private fun Apps(estado: Estado, sistema: Sistema, lista: List<com.bisel.launche
         lista.getOrNull(i)?.let { app ->
             Column(m.marco(i == sel).toque(app.nombre, i == sel) { estado.tocar(Estado.Z_APPS, i) }, Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                 IconoApp(sistema, app, Modifier.size(if (!LocalGrande.current) 52.dp else 66.dp))
-                Texto(app.nombre, 15f, lineas = 1, alinear = TextAlign.Center)
+                Texto(com.bisel.nucleo.Textos.tal(app.nombre), 15f, lineas = 1, alinear = TextAlign.Center)
             }
         }
     }
@@ -837,7 +837,7 @@ fun BotonFicha(a: Estado.AccionFicha, elegido: Boolean, principal: Boolean, modi
         val color = if (principal || a.activa) c.ao else c.fg
         if (a.avance != null) Box(Modifier.fillMaxWidth(a.avance.coerceIn(0f, 1f)).fillMaxHeight().background(c.ao.copy(alpha = .28f)))
         if (principal) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-            if (a.avance == null) Signo(Icono.JUGAR, 19.dp, color)
+            if (a.avance == null) Signo(if (a.texto == "Jugar" || a.texto == "Seguir") Icono.JUGAR else Icono.DESCARGA, 19.dp, color)
             Texto(a.texto, 19f, color = color, peso = 750, lineas = 1)
             if (LocalGrande.current) Texto(a.detalle, 15f, Modifier.weight(1f), color.copy(alpha = .82f), peso = 600, lineas = 1, alinear = TextAlign.End)
         } else Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {

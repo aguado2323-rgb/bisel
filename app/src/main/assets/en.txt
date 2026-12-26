@@ -371,7 +371,7 @@ Reintentar	Retry
 Se cortó	Interrupted
 App instalada	Installed app
 Instalar {0}	Install {0}
-Falta un emulador	An emulator is missing
+Falta un emulador	No emulator
 Quitar	Remove
 Hay que elegir	You need to choose
 ¿Cancelar la descarga?	Cancel the download?
@@ -1715,5 +1715,13 @@ El del sistema	Same as the system
 Idioma	Language
 El de la consola o el que elijas. Las descripciones se buscan en ese idioma.	The console's or the one you choose. Descriptions are searched in that language.
 y	and
+Texto	Text
+Estilo del texto	Text style
+Memoria de la consola › {0}	Console storage › {0}
+Tarjeta › {0}	Card › {0}
+1 dato	1 item
+{0#} datos	{0#} items
+Mayús	Shift
+Pegar	Paste
 Enviar a la consola	Send to the console
 Para un hero a pantalla completa, ponte sobre la consola, pulsa Y, entra en Imágenes y elige Hero. Ahí se puede buscar con otras palabras.	For a full-screen hero, go to the console, press Y, open Images and choose Hero. You can search there with other words.

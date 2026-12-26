@@ -50,7 +50,7 @@ object Paginas {
             "aspecto" -> "Aspecto" to "Los cambios se ven al momento en la muestra."
             "colores" -> "Color y selección" to "Cómo se señala lo que tienes elegido."
             "color" -> (if (v.dato == "acento") "Color de acento" else "Color de la selección") to "Tono, saturación y brillo. Si apenas se distinguiera del fondo, Bisel lo ajusta."
-            "letra" -> "Letra" to "Tamaño y tipo de letra en toda la interfaz."
+            "letra" -> "Texto" to "Tamaño y tipo de letra en toda la interfaz."
             "movimiento" -> "Movimiento" to "La muestra repite la transición elegida."
             "jugando" -> (e.sesion?.juego?.titulo ?: "Jugando") to ""
             "alJugar" -> "Al jugar" to if (e.doble) "Datos sobre el juego y panel en la otra pantalla." else "Datos sobre el juego."
@@ -128,7 +128,7 @@ object Paginas {
         "ajustes" to mapOf("Aspecto" to "Apariencia", "Biblioteca" to "Juegos", "Emuladores y apps" to "Jugar", "Pantallas y controles" to "Consola"),
         "aspecto" to mapOf("Tema" to "Estilo", "Fondo de pantalla" to "Lo que se ve", "Guardar este estilo" to "Tus estilos"),
         "colores" to mapOf("Esquinas" to "Formas", "Tono del fondo" to "Colores", "Color de la selección" to "Lo que tienes elegido"),
-        "letra" to mapOf("Tamaño del texto" to "Tamaño", "Tipo de letra" to "Letra"),
+        "letra" to mapOf("Tamaño del texto" to "Tamaño", "Tipo de letra" to "Estilo del texto"),
         "movimiento" to mapOf("Transición" to "Animaciones"),
         "imagenes" to mapOf("Cada juego se ve con" to "Juegos", "Cada consola se ve con" to "Consolas", "Título bajo la carátula" to "Títulos", "Buscar lo que falta" to "Conseguir imágenes", "Parar la búsqueda" to "Conseguir imágenes"),
         "titulo" to mapOf("Logo en lugar del título" to "Qué se ve", "Dónde" to "Cómo"),
@@ -164,7 +164,7 @@ object Paginas {
     private val dibujos = mapOf(
         "Aspecto" to Icono.PALETA, "Distribución" to Icono.COLUMNAS, "Biblioteca" to Icono.CARPETA, "Imágenes y datos" to Icono.IMAGEN, "RomM" to Icono.SERVIDOR, "Cuentas" to Icono.PERSONA, "Emuladores y apps" to Icono.DESCARGA, "Partidas" to Icono.GUARDAR,
         "PC, streaming y PS5" to Icono.MONITOR, "Intercambiar pantallas" to Icono.CAMBIO, "Pantallas y controles" to Icono.MANDO, "Al jugar" to Icono.MEDIDOR, "Tu tiempo" to Icono.RELOJ, "Al encender" to Icono.ENCENDER, "Sistema" to Icono.CHIP,
-        "Tema" to Icono.COLUMNAS, "Claro u oscuro" to Icono.SOL, "Color y selección" to Icono.GOTA, "Letra" to Icono.LETRA, "Movimiento" to Icono.MOVER, "Fondo de pantalla" to Icono.MURO, "Imágenes" to Icono.IMAGEN, "Logo y título" to Icono.LAPIZ, "En pantalla" to Icono.OJO, "Guardar este estilo" to Icono.GUARDAR, "Cargar un estilo" to Icono.CARGAR, "Volver al aspecto original" to Icono.VOLVER,
+        "Tema" to Icono.COLUMNAS, "Claro u oscuro" to Icono.SOL, "Color y selección" to Icono.GOTA, "Texto" to Icono.LETRA, "Movimiento" to Icono.MOVER, "Fondo de pantalla" to Icono.MURO, "Imágenes" to Icono.IMAGEN, "Logo y título" to Icono.LAPIZ, "En pantalla" to Icono.OJO, "Guardar este estilo" to Icono.GUARDAR, "Cargar un estilo" to Icono.CARGAR, "Volver al aspecto original" to Icono.VOLVER,
         "Jugar con" to Icono.MANDO, "Empezar de nuevo" to Icono.REFRESCAR, "Ver su ficha" to Icono.INFO, "Favorito" to Icono.ESTRELLA, "Buscar sus datos" to Icono.LUPA, "Usar de fondo de pantalla" to Icono.MURO, "Cambiar título" to Icono.LAPIZ, "Emulador para toda la consola" to Icono.CHIP, "Rendimiento" to Icono.RAYO, "Partida" to Icono.GUARDAR, "Manual y guías" to Icono.LIBRO, "Nota" to Icono.NOTA,
         "Ocultar" to Icono.OCULTAR, "Archivo" to Icono.ARCHIVO, "No es un juego" to Icono.REJILLA, "Información de la app" to Icono.INFO, "Desinstalar" to Icono.BASURA, "Modelo 3D" to Icono.CUBO, "Emulador" to Icono.MANDO, "Columnas" to Icono.COLUMNAS, "Filas" to Icono.FILAS, "Filas y columnas como las demás" to Icono.VOLVER, "Lugar en el inicio" to Icono.LISTA, "En el inicio" to Icono.OJO,
         "Abrir" to Icono.ABRIR, "Es un juego" to Icono.MANDO, "Ocultar en Apps" to Icono.OCULTAR, "Volumen" to Icono.VOLUMEN, "Actividad" to Icono.ACTIVIDAD, "Avisos" to Icono.CAMPANA, "Ajustes de Android" to Icono.ANDROID, "Suspender" to Icono.LUNA, "Ventilador" to Icono.VIENTO, "Listas en la pantalla de" to Icono.CAMBIO,
@@ -223,7 +223,7 @@ object Paginas {
                 Renglon("Tema", a.tema.nombre, a.tema.lema, cambiar = { p -> e.cambiar { copy(tema = tema.gira(p, Tema.entries)) } }),
                 claridad(e),
                 Renglon("Color y selección", a.acento.nombre, "Acento, color y forma de lo elegido, y esquinas.", abrir = ir(e, "colores")),
-                Renglon("Letra", "${a.letra} %", "Tamaño, tipo y grosor.", abrir = ir(e, "letra")),
+                Renglon("Texto", "${a.letra} %", "Tamaño, tipo y grosor.", abrir = ir(e, "letra")),
                 Renglon("Movimiento", a.transicion.nombre, "Transiciones entre pantallas y velocidad.", abrir = ir(e, "movimiento")),
                 Renglon("Fondo de pantalla", a.fondo.nombre, "Liso, con el arte del juego, una imagen o vídeo tuyos, animado o el de Android.", abrir = ir(e, "fondos")),
                 Renglon("Imágenes", a.imagenJuegos.nombre, "Carátulas, iconos, fondos y logos de juegos y consolas.", abrir = ir(e, "imagenes")),

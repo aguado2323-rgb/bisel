@@ -1572,7 +1572,6 @@ class Estado(
         descargas.pedir(r, ajustes.raices, ::avisar)
         bajados[j.id] = r.id
         avisar("Descargando ${j.titulo}")
-        pedirAvisos()
     }
 
     /** Identificador de antes y número de RomM de lo que se ha pedido descargar. */
