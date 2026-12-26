@@ -98,7 +98,7 @@ object Telemetria {
           n=${'$'}(dumpsys SurfaceFlinger --list 2>/dev/null | grep -F "${'$'}1" | sed -E 's/^ *(RequestedLayerState[{])?//; s/ parentId=.*//; s/[}]${'$'}//' | grep -vE 'Background|ActivityRecord|Bounds|Splash')
           IFS=${'$'}(printf '\nx'); IFS=${'$'}{IFS%x}
           for c in ${'$'}(echo "${'$'}n" | grep -F SurfaceView | tail -n 4) ${'$'}(echo "${'$'}n" | grep -v SurfaceView | grep -F / | tail -n 2); do
-            t=${'$'}(dumpsys SurfaceFlinger --latency "${'$'}c" 2>/dev/null | cut -f2 | tail -n 100 | grep -vE '^(0|9223372036854775807)?${'$'}')
+            t=${'$'}(dumpsys SurfaceFlinger --latency "${'$'}c" 2>/dev/null | cut -f2 | tail -n 100 | grep -E '^[0-9]{10,18}${'$'}')
             [ -n "${'$'}t" ] && { echo fotogramas; echo "${'$'}t"; break; }
           done
         fi
