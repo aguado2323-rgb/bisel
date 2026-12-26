@@ -275,6 +275,12 @@ data class Ajustes(
     val atenuar: Int = 0,
     // Letra
     val letra: Int = 100,
+    /** Lo que mide todo, en tanto por ciento: textos, menús y carátulas. */
+    val interfaz: Int = 100,
+    /** Lo mismo en la pantalla pequeña, cuando se usan las dos. */
+    val interfazChica: Int = 100,
+    /** En PC, Streaming y PS5, la foto de la consola en grande. */
+    val fotoAparatos: Boolean = true,
     val titulares: Int = 100,
     val tipografia: Tipografia = Tipografia.ARCHIVO,
     val trazo: Trazo = Trazo.NORMAL,
@@ -434,6 +440,8 @@ data class Ajustes(
         historial = historial.mapValues { (_, r) -> Registro(r.ultima, 0, r.otras + (cual to r.minutos)) }
     )
 
+    fun medida(grande: Boolean): Float = (if (grande) interfaz else interfazChica).coerceIn(INTERFAZ) / 100f
+
     /** Los mismos ajustes con el fondo que toca en cada pantalla. */
     fun para(grande: Boolean): Ajustes = fondoPequena?.takeIf { !grande }?.let { copy(fondo = it.fondo, fondoAnimado = it.animado, fondoVelo = it.velo, fondoDesenfoque = it.desenfoque) } ?: this
 
@@ -446,7 +454,7 @@ data class Ajustes(
     fun soloAspecto() = Ajustes(
         tema = tema, oscuro = oscuro, acento = acento, acentoPropio = acentoPropio, tono = tono, fondo = if (fondo == Fondo.IMAGEN) Fondo.LISO else fondo, esquinas = esquinas,
         seleccion = seleccion, seleccionPaleta = seleccionPaleta, seleccionPropia = seleccionPropia, marca = marca, grosor = grosor, aumento = aumento, atenuar = atenuar,
-        letra = letra, titulares = titulares, tipografia = tipografia, trazo = trazo, transicion = transicion, cambioArte = cambioArte, ritmo = ritmo,
+        letra = letra, interfaz = interfaz, interfazChica = interfazChica, titulares = titulares, tipografia = tipografia, trazo = trazo, transicion = transicion, cambioArte = cambioArte, ritmo = ritmo,
         fondoAnimado = fondoAnimado, fondoVelo = fondoVelo, fondoDesenfoque = fondoDesenfoque, fondoLugar = fondoLugar, fondoPequena = fondoPequena?.let { if (it.fondo == Fondo.IMAGEN) it.copy(fondo = Fondo.LISO) else it },
         imagenJuegos = imagenJuegos, imagenConsolas = imagenConsolas, fondoConsolas = fondoConsolas, sinHero = sinHero, encuadre = encuadre, logoSitio = logoSitio, logoTamano = logoTamano, logoPlaca = logoPlaca, logoDatos = logoDatos, consolaTamano = consolaTamano, consolaLogo = consolaLogo, pistasSiempre = pistasSiempre, dibujo = dibujo, logos = logos, pistas = pistas, reloj = reloj, bateria = bateria,
         columnasJuegos = columnasJuegos, filasJuegos = filasJuegos, columnasConsolas = columnasConsolas, consolasEn = consolasEn, filasConsolas = filasConsolas, desplazamiento = desplazamiento,
@@ -457,7 +465,7 @@ data class Ajustes(
     fun conAspecto(a: Ajustes) = copy(
         tema = a.tema, oscuro = a.oscuro, acento = a.acento, acentoPropio = a.acentoPropio and 0xFFFFFF, tono = a.tono, fondo = a.fondo, esquinas = a.esquinas,
         seleccion = a.seleccion, seleccionPaleta = a.seleccionPaleta, seleccionPropia = a.seleccionPropia and 0xFFFFFF, marca = a.marca, grosor = a.grosor.coerceIn(GROSOR), aumento = a.aumento.coerceIn(AUMENTO), atenuar = a.atenuar.coerceIn(ATENUAR),
-        letra = a.letra.coerceIn(LETRA), titulares = a.titulares.coerceIn(TITULARES), tipografia = a.tipografia, trazo = a.trazo, transicion = a.transicion, cambioArte = a.cambioArte, ritmo = a.ritmo,
+        letra = a.letra.coerceIn(LETRA), interfaz = a.interfaz.coerceIn(INTERFAZ), interfazChica = a.interfazChica.coerceIn(INTERFAZ), titulares = a.titulares.coerceIn(TITULARES), tipografia = a.tipografia, trazo = a.trazo, transicion = a.transicion, cambioArte = a.cambioArte, ritmo = a.ritmo,
         fondoAnimado = a.fondoAnimado, fondoVelo = a.fondoVelo.coerceIn(VELO), fondoDesenfoque = a.fondoDesenfoque.coerceIn(DESENFOQUE), fondoLugar = a.fondoLugar, fondoPequena = a.fondoPequena?.let { it.copy(velo = it.velo.coerceIn(VELO), desenfoque = it.desenfoque.coerceIn(DESENFOQUE)) },
         imagenJuegos = a.imagenJuegos, imagenConsolas = a.imagenConsolas, fondoConsolas = a.fondoConsolas, sinHero = a.sinHero, encuadre = a.encuadre, logoSitio = a.logoSitio, logoTamano = a.logoTamano.coerceIn(LOGO), logoPlaca = a.logoPlaca, logoDatos = a.logoDatos, consolaTamano = a.consolaTamano.coerceIn(LOGO), consolaLogo = a.consolaLogo.coerceIn(LOGO), pistasSiempre = a.pistasSiempre, dibujo = a.dibujo, logos = a.logos, pistas = a.pistas, reloj = a.reloj, bateria = a.bateria,
         columnasJuegos = a.columnasJuegos.coerceIn(0, 10), filasJuegos = a.filasJuegos.coerceIn(0, 10), columnasConsolas = a.columnasConsolas.coerceIn(0, 10), consolasEn = a.consolasEn, filasConsolas = a.filasConsolas.coerceIn(0, 10),
@@ -468,8 +476,9 @@ data class Ajustes(
     )
 
     companion object {
-        val LETRA = 80..130
-        val TITULARES = 60..140
+        val LETRA = 60..150
+        val INTERFAZ = 60..140
+        val TITULARES = 40..160
         val LOGO = 50..200
         val GROSOR = 1..6
         val AUMENTO = 0..15

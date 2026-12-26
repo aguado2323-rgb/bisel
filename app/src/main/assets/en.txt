@@ -1715,6 +1715,15 @@ El del sistema	Same as the system
 Idioma	Language
 El de la consola o el que elijas. Las descripciones se buscan en ese idioma.	The console's or the one you choose. Descriptions are searched in that language.
 y	and
+Foto en grande	Large photo
+La de la consola, en PC, Streaming y PS5. Sin ella queda solo el nombre.	The console’s, in PC, Streaming and PS5. Without it only the name is left.
+Cambiar esa foto	Change that photo
+También la de su casilla en el inicio. Hero la llena a pantalla completa.	Also the one on its Home tile. Hero fills the whole screen with it.
+Tamaño de la interfaz	Interface size
+Tamaño en la pequeña	Size on the small one
+Encoge o agranda todo lo de la pantalla grande: textos, menús y carátulas.	Shrinks or enlarges everything on the large screen: text, menus and covers.
+Encoge o agranda todo: textos, menús y carátulas.	Shrinks or enlarges everything: text, menus and covers.
+Lo mismo en la pantalla pequeña.	The same on the small screen.
 1 juego nuevo en Streaming	1 new game in Streaming
 {0#} juegos nuevos en Streaming	{0#} new games in Streaming
 {0} ya estaba en Streaming	{0} was already in Streaming

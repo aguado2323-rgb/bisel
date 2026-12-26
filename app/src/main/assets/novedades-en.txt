@@ -1,10 +1,5 @@
-Bisel now speaks English. It follows the console's language; change it in Settings, System, Language.
-PC, Streaming and PS5 are now three sections: GameNative and DroidDeck games, your PC's through Nightjar, Artemis or Moonlight, and PS5 through PXPlay.
-With two screens: a new game page with Play and the data first, full-screen art with the logo in the center, and settings and quick menu always on the large screen.
-Start opens the quick menu and, held, plays. Select swaps the screens. Inside a console, on the small one, L1 and R1 go to the next console.
-Games can be shown as a list, with their icon. Change it in Layout or, for one console, with Y.
-A different wallpaper on each screen. And its own size for each console's photo and logo, or a full-screen hero found with any words you like.
-The performance overlay can be touched: move it, choose it and hide it without leaving the game.
-FPS and sensors on AYN consoles are now read in a different way: most of the answer used to be lost.
-Azahar RF, Peanuts Native and Asterwake now receive games in the format they ask for. RomM data keeps itself up to date.
-Fixed the crash when changing columns while images were being searched.
+Nightjar games now reach Streaming: with “Create shortcut”, with what it exports, or with the last ones you played. Bisel was rejecting shortcuts from its newer versions.
+PXPlay widgets are now visible. Each PS5 game shows its own, waits for it to load, and lets you choose which part to press. It is in its options, PXPlay widget.
+Your PC and PS5 can have their own picture, another drawing or none: select it and press Y. The large photo can also be changed or removed.
+Interface size, from 60 to 140 %, for each screen. It shrinks text, menus and covers, so more fits. Text now goes down to 60 %.
+Any picture can be left empty.

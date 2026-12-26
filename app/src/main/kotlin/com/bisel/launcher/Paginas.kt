@@ -221,9 +221,11 @@ object Paginas {
                 Renglon("Al encender", "", "Usar Bisel como inicio y vídeo de bienvenida.", pagina = "arranque", verbo = "Abrir", abrir = ir(e, "arranque")),
                 Renglon("Sistema", BuildConfig.VERSION_NAME, "Ajustes de Android, copia de seguridad y versión.", pagina = "sistema", verbo = "Abrir", abrir = ir(e, "sistema"))
             )
-            "aspecto" -> listOf(
+            "aspecto" -> listOfNotNull(
                 Renglon("Tema", a.tema.nombre, a.tema.lema, cambiar = { p -> e.cambiar { copy(tema = tema.gira(p, Tema.entries)) } }),
                 claridad(e),
+                Renglon("Tamaño de la interfaz", "${a.interfaz} %", if (e.doble) "Encoge o agranda todo lo de la pantalla grande: textos, menús y carátulas." else "Encoge o agranda todo: textos, menús y carátulas.", repite = true, cambiar = { p -> e.cambiar { copy(interfaz = (interfaz + p * 5).coerceIn(Ajustes.INTERFAZ)) } }),
+                if (e.doble) Renglon("Tamaño en la pequeña", "${a.interfazChica} %", "Lo mismo en la pantalla pequeña.", repite = true, cambiar = { p -> e.cambiar { copy(interfazChica = (interfazChica + p * 5).coerceIn(Ajustes.INTERFAZ)) } }) else null,
                 Renglon("Color y selección", a.acento.nombre, "Acento, color y forma de lo elegido, y esquinas.", abrir = ir(e, "colores")),
                 Renglon("Texto", "${a.letra} %", "Tamaño, tipo y grosor.", abrir = ir(e, "letra")),
                 Renglon("Movimiento", a.transicion.nombre, "Transiciones entre pantallas y velocidad.", abrir = ir(e, "movimiento")),
@@ -411,6 +413,7 @@ object Paginas {
                 addAll(deApps(e, Estado.PXPLAY, "com.playstation.remoteplay"))
                 add(Renglon("Añadir un juego", if (a.juegosPs5.isEmpty()) "" else "${a.juegosPs5.size}", "PXPlay ofrece un widget por consola y por juego. Bisel los convierte en juegos con su carátula. Hace falta PXPlay 9 para los juegos.", abrir = ir(e, "widgetsPs5")))
                 add(Renglon("Escribir su dirección", "", "Si no aparece al buscarla.", abrir = { nuevoEquipo(e, true) }))
+                addAll(fotoGrande(e, "ps5"))
             }
             "widgetsPs5" -> e.widgets.de(listOf(Estado.PXPLAY)).map { w -> Renglon(e.widgets.nombre(w), "", "Android te pedirá permiso la primera vez.", id = w.provider.className, verbo = "Elegir", abrir = { e.pedirWidget(w) }) }
                 .ifEmpty { listOf(Renglon(if (e.app(Estado.PXPLAY) == null) "Falta PXPlay" else "Esta versión de PXPlay no tiene widgets", if (e.app(Estado.PXPLAY) == null) "Instalar" else "Actualizar", "Los tiene desde la 8, y los de juegos desde la 9.", abrir = ir(e, "app", Estado.PXPLAY))) }
@@ -848,6 +851,12 @@ object Paginas {
         }
     }
 
+    /** La foto grande de PC, Streaming y PS5: quitarla o poner otra. */
+    private fun fotoGrande(e: Estado, consola: String): List<Renglon> = listOfNotNull(
+        Renglon("Foto en grande", siNo(e.ajustes.fotoAparatos), "La de la consola, en PC, Streaming y PS5. Sin ella queda solo el nombre.", cambiar = { e.cambiar { copy(fotoAparatos = !fotoAparatos) } }),
+        if (e.ajustes.fotoAparatos) Renglon("Cambiar esa foto", "", "También la de su casilla en el inicio. Hero la llena a pantalla completa.", id = "fotoDe$consola", verbo = "Elegir", abrir = { e.abrirImagenes(consola) }) else null
+    )
+
     private fun delCliente(e: Estado): List<Renglon> = buildList {
         val app = e.cliente?.let(e::nombre) ?: "Nightjar"
         val nightjar = e.cliente?.paquete?.startsWith("com.butterpollo") == true
@@ -1044,6 +1053,7 @@ object Paginas {
         val puesto = hay.firstOrNull { it.paquete == e.ajustes.emuladorConsola["pc"] } ?: hay.firstOrNull()
         if (puesto != null) add(Renglon("Abrirlos con", e.nombre(puesto), "Vale para todos. En cada juego se puede elegir otra.", cambiar = { d -> e.cambiar { copy(emuladorConsola = emuladorConsola + ("pc" to puesto.gira(d, hay).paquete)) } }))
         addAll(deApps(e, "app.gamenative", "com.droiddeck.launcher", "gamehub.lite*"))
+        addAll(fotoGrande(e, "pc"))
         add(Renglon("Cómo funciona", "", "Qué hace Bisel y qué hace cada app.", verbo = "Leer", abrir = { comoFunciona(e) }))
     }
 
@@ -1056,6 +1066,7 @@ object Paginas {
         addAll(deApps(e, "com.butterpollo.client*", "com.limelight.noir*", "com.limelight").map { r -> Renglon(r.titulo, r.valor, "Ahí se empareja el PC, una sola vez.", id = r.id, verbo = r.verbo, abrir = r.abrir) })
         add(Renglon("Escribir su dirección", "", "Si no aparece al buscarlo, o si está en otra red.", abrir = { nuevoEquipo(e, false) }))
         if (e.cliente != null) add(Renglon("Traer los de ${e.nombre(e.cliente!!)}", "", "Sin contraseñas: con sus accesos directos o con lo que exporte.", id = "cliente", abrir = ir(e, "cliente")))
+        addAll(fotoGrande(e, "pc"))
     }
 
     private fun descargas(e: Estado): List<Renglon> = e.descargas.cola.map { d ->

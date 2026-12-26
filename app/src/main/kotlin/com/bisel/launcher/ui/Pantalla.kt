@@ -168,7 +168,7 @@ private fun destacado(e: Estado, v: Vista): Destacado {
             val q = f?.clave?.takeIf { it.isNotEmpty() }?.let { k -> e.ajustes.equipos.firstOrNull { it.clave == k } }
             val suyo = q?.let(e::comoJuego)?.takeIf { e.biblioteca.fichas[it.id]?.let { d -> d.fondo != null || d.logo != null } == true }
             if (f != null && suyo != null) return Destacado(f.titulo, "", "", f.detalle, juego = suyo)
-            if (f != null && f.estado != null && (f.icono == null || q != null && e.biblioteca.fichas[e.comoJuego(q).id]?.let { d -> d.portada != null || d.icono != null } == true)) return Destacado(f.titulo, detalle = f.detalle)
+            if (f != null && (!e.ajustes.fotoAparatos || f.estado != null && (f.icono == null || q != null && e.biblioteca.fichas[e.comoJuego(q).id]?.let { d -> d.portada != null || d.icono != null } == true))) return Destacado(f.titulo, detalle = f.detalle)
             if (f != null) return Destacado(f.titulo, "", "", f.detalle, esCategoria = true, consola = Consolas.porId(if (v == Vista.Ps5) "ps5" else "pc"), propia = true)
             val j = x?.let(e::comoJuego)?.takeIf { e.biblioteca.fichas[it.id]?.let { d -> d.fondo != null || d.logo != null } == true }
             Destacado(x?.nombre ?: e.pestana.nombre, if (j != null) "App" else "", juego = j)
@@ -216,7 +216,7 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
     BoxWithConstraints(Modifier.fillMaxSize().then(if (transparente) Modifier.drawBehind { drawRect(Color.Black, blendMode = BlendMode.Clear) } else Modifier.background(c.bg))) {
         val ancha = constraints.maxWidth.toFloat() / constraints.maxHeight.coerceAtLeast(1) > 1.45f
         CompositionLocalProvider(
-            LocalDensity provides Density(constraints.maxWidth / if (ancha) 960f else 560f, ajustes.letra / 100f),
+            LocalDensity provides Density(constraints.maxWidth / (if (ancha) 960f else 560f) * ajustes.medida(ancha), ajustes.letra / 100f),
             LocalColores provides c, LocalAjustes provides ajustes, LocalDatos provides estado::datos, LocalPedirHero provides estado::pedirHero,
             LocalIcono provides { p -> estado.app(p)?.let(sistema::icono) }, LocalSentido provides (estado.sentido to estado.lateral), LocalGrande provides ancha, LocalLengua provides estado.enIngles
         ) {
@@ -654,7 +654,7 @@ private fun Muestra(estado: Estado, sistema: Sistema, v: Vista, modifier: Modifi
 private fun Miniatura(estado: Estado, arriba: Boolean, lienzo: Float, contenido: @Composable () -> Unit) {
     val c = LocalColores.current
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(lienzo / (if (arriba) 540f else 488f)).redondo(8).background(c.bg).border(1.dp, c.ln, esquina(8))) {
-        CompositionLocalProvider(LocalDensity provides Density(constraints.maxWidth / lienzo, LocalDensity.current.fontScale), LocalGrande provides (lienzo > 700f), LocalAjustes provides estado.ajustes.para(arriba || !estado.doble)) { FondoPantalla(estado, arriba, true); contenido() }
+        CompositionLocalProvider(LocalDensity provides Density(constraints.maxWidth / lienzo * estado.ajustes.medida(lienzo > 700f), LocalDensity.current.fontScale), LocalGrande provides (lienzo > 700f), LocalAjustes provides estado.ajustes.para(arriba || !estado.doble)) { FondoPantalla(estado, arriba, true); contenido() }
     }
 }
 

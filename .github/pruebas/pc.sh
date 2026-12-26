@@ -29,9 +29,9 @@ sin_asistente; sleep 6
 seccion() { inicio; for _ in $(seq 1 $1); do tecla $R1; done; sleep .8; }
 seccion 1; foto p01-pc 2; tecla $ABAJO; foto p02-pc-anadir 1; tecla $A; sleep 25; foto p03-pc-encontrados 2; tecla $ARRIBA; foto p04-pc-juego 3; tecla $A; foto p05-pc-ficha 3; adb logcat -c; tecla $A; sleep 6; anota "PC: $(falso)"; abrir; sleep 2
 adb shell am force-stop com.droiddeck.launcher; seccion 1; tecla $ARRIBA; veces 6 $DER; foto p06-pc-otro 2; adb logcat -c; jugar; sleep 6; anota "PC, otro: $(falso)"; abrir; sleep 2
-seccion 2; foto p10-streaming 2; tecla $A; sleep 16; foto p11-pc-hallado 1; tecla $DER; tecla $A; sleep 1; escribir ana; tecla $START; sleep 1; escribir 'clave-1'; tecla $START; sleep 10; foto p12-streaming-juegos 3; tecla $ARRIBA; foto p13-streaming-juego 3
+seccion 2; foto p10-streaming 2; tecla $DER; tecla $A; sleep 16; foto p11-pc-hallado 1; tecla $DER; tecla $A; sleep 1; escribir ana; tecla $START; sleep 1; escribir 'clave-1'; tecla $START; sleep 10; foto p12-streaming-juegos 3; tecla $ARRIBA; foto p13-streaming-juego 3
 anota "Archivos: $(adb shell ls $R/streaming | tr '\n' ' ')"; adb logcat -c; jugar; sleep 6; anota "Streaming: $(falso 11)"; abrir; sleep 2
-seccion 2; tecla $ABAJO; tecla $IZQ $IZQ; foto p14-equipo 2; adb logcat -c; tecla $A; sleep 4; anota "Abrir PC: $(falso)"; abrir; sleep 1; seccion 2; tecla $ABAJO; tecla $IZQ $IZQ; tecla $Y; foto p15-equipo-opciones 1.5
+seccion 2; tecla $ABAJO; tecla $IZQ $IZQ $IZQ; foto p14-equipo 2; adb logcat -c; tecla $A; sleep 4; anota "Abrir PC: $(falso)"; abrir; sleep 1; seccion 2; tecla $ABAJO; tecla $IZQ $IZQ $IZQ; tecla $Y; foto p15-equipo-opciones 1.5
 # Accesos directos de Nightjar e imagen de la casilla
 adb shell cmd package set-home-activity $P/com.bisel.launcher.PrincipalActivity; adb logcat -c; adb shell am start -n com.butterpollo.client/com.bisel.falso.FalsaActivity --es acceso 0A1B2C3D-1111-2222-3333-444455556666; sleep 7; foto p16-acceso 1; anota "Acceso: $(adb logcat -d -s FALSO:I | grep -o 'acceso pedido.*' | tail -1) $(adb shell ls $R/streaming | tr '\n' ' ')"
 abrir; seccion 2; tecla $ABAJO; tecla $IZQ $IZQ $IZQ; tecla $DER; foto p17-traer 1.5; tecla $A; sleep 9; foto p18-traidos 1.5; anota "Traídos: $(adb shell ls $R/streaming | tr '\n' ' ')"
@@ -46,4 +46,7 @@ adb shell appops set $P WRITE_SETTINGS allow; inicio; tecla $START; foto p30-rap
 adb shell settings put global overlay_display_devices "1240x1080/320"; sleep 4; abrir; sleep 3; inicio; foto p40-doble 2; tecla $START; foto p41-doble-rapido 1.5; veces 3 $ABAJO; tecla $IZQ $IZQ; foto p42-brillo-abajo 1; tecla $B
 tecla $SEL; foto p44-cambiadas 2; tecla $SEL; foto p45-vuelta 2
 seccion 2; tecla $ABAJO; foto p46-doble-streaming 3; seccion 3; foto p47-doble-ps5 3
+tam() { abre_ajuste 0; veces 2 $ABAJO; veces $1 $IZQ; foto p50-tamano-$1 1.5; tecla $ABAJO; veces $1 $IZQ; inicio; foto p51-inicio-$1 3; tecla $ABAJO; tecla $A; foto p52-carpeta-$1 3; tecla $B; }
+tam 5
+adb shell settings put global overlay_display_devices none; sleep 4; abrir; sleep 2; inicio; foto p53-una 3; abre_ajuste 0; foto p54-ajustes-una 1; veces 2 $ABAJO; veces 5 $DER; veces 2 $ABAJO; tecla $A; veces 6 $IZQ; foto p55-letra-70 1; inicio; foto p56-letra-inicio 2
 kill $AN; adb shell settings put global overlay_display_devices none; fallos 1; anota "Cierres: $(grep -c 'Process: com.bisel' $S/fallos-pc-1.txt)"

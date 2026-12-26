@@ -683,13 +683,22 @@ class Estado(
     /** Las consolas van en cuadrados, y las filas que quepan. */
     val enCuadros: Boolean get() = ajustes.tema == Tema.ESCAPARATE && !enCintas && ajustes.filasConsolas == 0
 
+    /** Cuánto más cabe con la interfaz encogida, o menos si se ha agrandado. */
+    private val holgura: Float get() = 1f / ajustes.medida(!chica)
+
+    /** Lo mismo para los renglones, que además dependen de la letra. */
+    private fun renglonesEn(normales: Float) = (normales * holgura * 100 / ajustes.letra.coerceAtLeast(70)).roundToInt().coerceAtLeast(3)
+
+    /** Las columnas y filas automáticas, contando con lo que mide la interfaz. Las listas siguen teniendo una columna. */
+    private fun Pair<Int, Int>.alTamano(): Pair<Int, Int> = (if (first == 1) 1 else (first * holgura).roundToInt().coerceIn(2, 14)) to (second * holgura).roundToInt().coerceAtLeast(1)
+
     /** Las filas que dejan cada casilla con su forma cuando solo se han elegido las columnas. */
     private fun filasPara(columnas: Int, forma: Float): Int {
         // En las listas, hasta dos columnas siguen siendo renglones. A partir de ahí el nombre no cabe y se pasa a casillas.
-        if (ajustes.tema == Tema.TIPOGRAFICO || ajustes.tema == Tema.CARTEL && columnas <= 2) return (7f * 100 / ajustes.letra.coerceAtLeast(100)).roundToInt()
+        if (ajustes.tema == Tema.TIPOGRAFICO || ajustes.tema == Tema.CARTEL && columnas <= 2) return renglonesEn(7f)
         val (ancho, alto) = if (chica) 532 to 400 else if (doble) 880 to 420 else when (ajustes.tema) { Tema.CARTEL -> 372 to 400; Tema.VITRINA -> 572 to 350; Tema.PANORAMICO -> 880 to 262; else -> 880 to 270 }
-        val casilla = (ancho.toFloat() / columnas - 12) / forma + if (ajustes.titulosVisibles || ajustes.tema == Tema.PANORAMICO) 30 else 8
-        return (alto / casilla).roundToInt().coerceIn(1, 8)
+        val casilla = (ancho * holgura / columnas - 12) / forma + if (ajustes.titulosVisibles || ajustes.tema == Tema.PANORAMICO) 30 else 8
+        return (alto * holgura / casilla).roundToInt().coerceIn(1, 10)
     }
 
     private fun rejillaConsolas(): Zona {
@@ -700,7 +709,7 @@ class Estado(
             Tema.CARTEL -> 1 to 8
             Tema.PANORAMICO -> if (chica) 3 to 3 else 4 to 2
             Tema.TIPOGRAFICO -> if (chica) 2 to 4 else 1 to 8
-        }
+        }.alTamano()
         // Con menos de tres, en la pantalla de abajo cada consola ocuparía una tira entera.
         val columnas = ajustes.columnasConsolas.siNo(c).let { if (enCuadros) it.coerceAtLeast(if (chica) 3 else 5) else it }
         if (enCuadros) return Zona(Z_CONSOLAS, carpetas.size, columnas, ((if (chica) 280f else if (doble) 300f else 170f) / ((if (chica) 532f else 880f) / columnas)).toInt().coerceAtLeast(1), ajustes.desplazamiento)
@@ -717,8 +726,8 @@ class Estado(
             Tema.VITRINA -> if (ancha) 3 to 3 else caben(if (chica) 532 else 572, 180) to 2
             Tema.CARTEL, Tema.TIPOGRAFICO -> 1 to 8
             Tema.PANORAMICO -> if (chica) 3 to 3 else 4 to 2
-        }
-        if (ajustes.enLista(categoria) && ajustes.tema != Tema.CARTEL && ajustes.tema != Tema.TIPOGRAFICO) return Zona(Z_JUEGOS, total, 1, ((if (doble) 8f else if (ajustes.tema == Tema.PANORAMICO || ajustes.tema == Tema.ESCAPARATE) 5f else 7f) * 100 / ajustes.letra.coerceAtLeast(100)).roundToInt(), ajustes.desplazamiento)
+        }.alTamano()
+        if (ajustes.enLista(categoria) && ajustes.tema != Tema.CARTEL && ajustes.tema != Tema.TIPOGRAFICO) return Zona(Z_JUEGOS, total, 1, renglonesEn(if (doble) 8f else if (ajustes.tema == Tema.PANORAMICO || ajustes.tema == Tema.ESCAPARATE) 5f else 7f), ajustes.desplazamiento)
         val propia = ajustes.rejillaConsola[categoria]
         val columnas = (propia?.getOrNull(0) ?: ajustes.columnasJuegos).siNo(c)
         // Dos o tres juegos en la pantalla pequeña: una sola fila, con las carátulas grandes.
