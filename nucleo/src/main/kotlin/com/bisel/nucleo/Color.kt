@@ -37,8 +37,8 @@ object Rgb {
     /** Diferencia entre dos colores: 1 es ninguna y 21 la de negro con blanco. */
     fun contraste(a: Int, b: Int): Double { val x = luz(a); val y = luz(b); return (maxOf(x, y) + .05) / (minOf(x, y) + .05) }
 
-    /** Negro o blanco, lo que se lea mejor encima. */
-    fun encima(rgb: Int): Int = if (contraste(rgb, 0) >= contraste(rgb, 0xFFFFFF)) 0 else 0xFFFFFF
+    /** Negro o blanco, lo que se lea mejor encima. En un azul o un rojo vivos el blanco se lee mejor aunque la cuenta salga parecida. */
+    fun encima(rgb: Int): Int = if (contraste(rgb, 0xFFFFFF) >= 3.4) 0xFFFFFF else 0
 
     /** Aclara u oscurece lo justo para que se distinga del fondo. */
     fun visible(rgb: Int, fondo: Int, minimo: Double = 2.2): Int {

@@ -898,7 +898,7 @@ private fun ColumnScope.Ficha(estado: Estado, v: Vista.Ficha) {
         BotonFicha(primera, estado.seleccion(Estado.Z_ACCIONES, v) == 0, true, Modifier.widthIn(min = 168.dp, max = 300.dp)) { estado.tocar(Estado.Z_ACCIONES, 0) }
         Column(Modifier.weight(1f), Arrangement.spacedBy(1.dp)) {
             Texto(primera.detalle.ifEmpty { Consolas.porId(juego.consola)?.nombre ?: "" }, 17f, peso = 650, alto = 1.2f, lineas = 1)
-            Texto(fallo ?: if (r != null) "Está en tu RomM" else Consolas.porId(juego.consola)?.nombre ?: "", 15f, color = if (fallo != null) c.ac else c.mu, alto = 1.25f, lineas = 2)
+            Texto(fallo ?: if (r != null) "Está en tu RomM" else if (primera.detalle.isEmpty()) "" else Consolas.porId(juego.consola)?.nombre ?: "", 15f, color = if (fallo != null) c.ac else c.mu, alto = 1.25f, lineas = 2)
         }
     }
     DatosFicha(estado, juego, Modifier.weight(1f).fillMaxWidth().padding(start = 6.dp, top = 16.dp))

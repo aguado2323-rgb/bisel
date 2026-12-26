@@ -137,6 +137,9 @@ class Renglon(
 class Actividad(val cosa: Cosa, val titulo: String, val detalle: String, val parte: Float?)
 
 /** Pregunta que hay que responder antes de seguir. Empieza elegida la opción que no estropea nada. */
+/** Pasos que hay que dar en otra app. Se quedan en la pantalla libre mientras se dan. */
+class Guia(val titulo: String, val pasos: List<String>)
+
 class Dialogo(val titulo: String, val texto: String, val opciones: List<Pair<String, () -> Unit>>, /** La que sale elegida. Lo que borra o sustituye algo empieza siempre en la primera, que no hace nada. */ val empieza: Int = 0)
 
 class Aviso(val texto: String, val error: Boolean, val cuando: Long = System.currentTimeMillis())
@@ -1089,7 +1092,7 @@ class Estado(
                 }
                 val mas = juegosStreaming.size - antes
                 if (mas > 0) { avisar(if (mas == 1) "1 juego nuevo en Streaming" else "$mas juegos nuevos en Streaming"); if (vista == CLIENTE) raiz(Vista.Streaming) }
-                else if (!callado) { avisar("No hay juegos nuevos en $app"); if (vista != CLIENTE) ir(CLIENTE) }
+                else if (!callado) { avisar(if (juegosStreaming.isEmpty()) "$app aún no enseña sus juegos" else "No hay juegos nuevos en $app"); if (vista != CLIENTE) ir(CLIENTE) }
             } catch (f: Exception) {
                 if (f is kotlinx.coroutines.CancellationException) throw f
                 if (!callado) avisar(explicar(f), true)
@@ -1104,7 +1107,18 @@ class Estado(
         abrirApp(x)
     }
 
-    fun alVolverDelCliente() { if (fueAlCliente) { fueAlCliente = false; traerDeCliente(true) } }
+    fun alVolverDelCliente() { guia = null; if (fueAlCliente) { fueAlCliente = false; traerDeCliente(true) } }
+
+    /** Los pasos que se están dando en otra app. */
+    var guia by mutableStateOf<Guia?>(null)
+        private set
+
+    /** Enseña los pasos, abre el cliente y los deja a la vista en la otra pantalla. */
+    fun guiar(g: Guia) {
+        val app = cliente?.let(::nombre) ?: return avisar("Instala antes Nightjar")
+        val pasos = g.pasos.mapIndexed { i, p -> "${i + 1}.  ${com.bisel.nucleo.Textos.de(p)}" }.joinToString("\n")
+        preguntar(Dialogo(g.titulo, pasos, listOf("Cerrar" to {}, "Abrir $app" to { irAlCliente(); guia = g }), 1))
+    }
 
     fun buscarExportados(): Unit = enRed("Buscando juegos exportados") {
         val hay = withContext(Dispatchers.IO) { Exportados.buscar(sistema.volumenes()) }
@@ -1218,7 +1232,17 @@ class Estado(
         avisar("${j.titulo} quitado")
     }
 
+    /** Un juego de PS5 añadido con un widget. Los demás, como los de RomM, abren la app con la que se ve la consola. */
+    fun deWidget(j: Juego) = j.id.startsWith("ps5:")
+
+    private fun abrirPs5(j: Juego) {
+        val a = appsPs5.firstOrNull() ?: return ir(Vista.Lista("ps5"))
+        sistema.abrir(a, pantallaDe(destino(j))).onFailure { avisar("No se ha podido abrir ${a.nombre}", true) }
+            .onSuccess { cambiar { copy(historial = historial + (j.id to (historial[j.id] ?: Registro(0, 0)).copy(ultima = System.currentTimeMillis()))) } }
+    }
+
     private fun jugarPs5(j: Juego) {
+        if (!deWidget(j)) return abrirPs5(j)
         val id = j.ruta.substringAfter("widget-").toIntOrNull() ?: return
         if (lanzando) return
         lanzando = true
@@ -1240,9 +1264,9 @@ class Estado(
                 sonar(Toque.ERROR)
                 val ver = "Ver el widget" to { ir(Vista.Lista("widgetPs5", j.id)) }
                 preguntar(when (como) {
-                    Widgets.Pulsado.NO_EXISTE -> Dialogo("No se ha podido abrir", "El widget de ${j.titulo} ya no existe. Suele pasar al reinstalar PXPlay. Quítalo y vuelve a añadirlo.", listOf("Cerrar" to {}, "Quitar" to { quitarPs5(j) }))
-                    Widgets.Pulsado.VACIO -> Dialogo("El widget no ha cargado", "PXPlay no ha dibujado nada que se pueda pulsar. Ábrela una vez, mira que tu PS5 esté registrada y vuelve a probar.", listOf("Cerrar" to {}, ver), 1)
-                    else -> Dialogo("PXPlay no se ha abierto", "Bisel ha pulsado en el widget, pero no ha pasado nada. Puede que lo que abre el juego sea otra parte.", listOf("Cerrar" to {}, ver), 1)
+                    Widgets.Pulsado.NO_EXISTE -> Dialogo("No se ha podido abrir", "El widget de ${j.titulo} ya no existe. Suele pasar al reinstalar PXPlay. Quítalo y vuelve a añadirlo.", listOf("Cerrar" to {}, "Quitar" to { quitarPs5(j) }, "Abrir PXPlay" to { abrirPs5(j) }), 2)
+                    Widgets.Pulsado.VACIO -> Dialogo("El widget no ha cargado", "PXPlay no ha dibujado nada que se pueda pulsar. Ábrela una vez, mira que tu PS5 esté registrada y vuelve a probar.", listOf("Cerrar" to {}, ver, "Abrir PXPlay" to { abrirPs5(j) }), 2)
+                    else -> Dialogo("PXPlay no se ha abierto", "Bisel ha pulsado en el widget, pero no ha pasado nada. Puede que lo que abre el juego sea otra parte.", listOf("Cerrar" to {}, ver, "Abrir PXPlay" to { abrirPs5(j) }), 1)
                 })
             }
         }
@@ -1376,6 +1400,7 @@ class Estado(
 
     /** Lo que hará el botón de jugar con ese juego. */
     fun verboJugar(j: Juego): String = when {
+        j.consola == "ps5" -> "Jugar"
         j.remoto != null -> if (descargando(j)) "Descargando" else "Descargar"
         seguir(j) -> "Seguir"
         j.consola != Consolas.ANDROID && emulador(j) == null -> if (instalable(j) != null) "Instalar emulador" else "Jugar"
@@ -1449,8 +1474,10 @@ class Estado(
         val falta = instalable(j)
         add(when {
             bajando != null && bajando.fallo == null -> AccionFicha(if (bajando.hecho == 0L) "En cola" else "Bajando ${bajando.porcentaje} %", Descargas.tamano(bajando.total), bajando.porcentaje / 100f) { sonar(Toque.TOPE) }
-            j.remoto != null -> AccionFicha(if (bajando != null) "Reintentar" else "Descargar", if (bajando != null) "Se cortó" else Descargas.tamano(j.remoto!!.tamano)) { jugar(j) }
+            j.remoto != null && j.consola != "ps5" -> AccionFicha(if (bajando != null) "Reintentar" else "Descargar", if (bajando != null) "Se cortó" else Descargas.tamano(j.remoto!!.tamano)) { jugar(j) }
             j.consola == Consolas.ANDROID -> AccionFicha(if (seguir(j)) "Seguir" else "Jugar", "App instalada") { jugar(j) }
+            // Nunca hace falta un emulador: lo enseña la propia PS5.
+            j.consola == "ps5" -> AccionFicha("Jugar", if (deWidget(j)) "PXPlay" else appsPs5.firstOrNull()?.nombre ?: "Falta PXPlay") { jugar(j) }
             i != null -> AccionFicha(if (seguir(j)) "Seguir" else "Jugar", nombre(i)) { jugar(j) }
             falta != null -> AccionFicha("Instalar ${falta.nombre}", Consolas.porId(j.consola)?.corto ?: "") { ir(Vista.Lista("app", falta.paquete)) }
             else -> AccionFicha("Falta un emulador", "") { ir(Vista.Lista("apps")) }
@@ -1602,10 +1629,10 @@ class Estado(
 
     /** [seguro]: ya se ha preguntado si se puede cerrar lo que hubiera abierto. */
     fun jugar(juego: Juego, deNuevo: Boolean = false, seguro: Boolean = false) {
+        if (juego.consola == "ps5") return jugarPs5(juego)
         // Desde una lista, lo que no está en la consola se enseña antes de descargarlo.
         if (juego.remoto != null && vista !is Vista.Ficha && vista !is Vista.Info) return verFicha(juego)
         if (juego.remoto != null) { if (descargando(juego)) sonar(Toque.TOPE) else descargar(juego); return }
-        if (juego.consola == "ps5") return jugarPs5(juego)
         val suApp = if (juego.consola == Consolas.ANDROID) app(juego.ruta) ?: return avisar("${juego.titulo} ya no está instalado") else null
         val i = emulador(juego)
         if (i == null && suApp == null) {

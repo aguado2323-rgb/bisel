@@ -1232,7 +1232,7 @@ Indícala si cambiaste la carpeta dentro del emulador. Bisel busca dentro la que
 De dónde viene	Where it comes from
 No hay juegos exportados	No exported games
 GameNative y DroidDeck escriben un archivo por juego y lo mantienen al día solos. Solo hay que activarlo una vez.\n\nGameNative: en sus ajustes, Interface, Frontend Sync, elige una carpeta para cada tienda.\n\nDroidDeck: en Games, el botón de sincronizar de arriba, Frontend files, elige una carpeta.\n\nVale cualquier carpeta. Después, vuelve a buscar.	GameNative and DroidDeck write one file per game and keep it up to date by themselves. You only need to enable it once.\n\nGameNative: in its settings, Interface, Frontend Sync, choose a folder for each store.\n\nDroidDeck: in Games, the sync button at the top, Frontend files, choose a folder.\n\nAny folder works. Then search again.
-Buscar otra vez	Search again
+Buscar otra vez	Look again
 Nombre de la PS5	PS5 name
 Nombre del PC	PC name
 Dirección de {0}	Address of {0}
@@ -1715,6 +1715,26 @@ El del sistema	Same as the system
 Idioma	Language
 El de la consola o el que elijas. Las descripciones se buscan en ese idioma.	The console's or the one you choose. Descriptions are searched in that language.
 y	and
+Elige una forma. Se pueden mezclar: los repetidos no se duplican.	Pick a way. You can mix them: repeated games are not duplicated.
+Nightjar aún no enseña sus juegos	Nightjar is not sharing its games yet
+Mira de nuevo lo que haya sacado Nightjar. Al volver de Nightjar se hace solo.	Checks again for what Nightjar has shared. It happens by itself when you come back from Nightjar.
+Activa «Mostrar juegos fuera de Nightjar». Con su bloqueo por PIN puesto no funciona.	Turn on “Show games outside Nightjar”. It does not work with its PIN lock on.
+Abre los ajustes de Nightjar.	Open Nightjar’s settings.
+Unos pocos, los que Nightjar enseña en su icono. Bisel tiene que ser la pantalla de inicio.	A few, the ones Nightjar shows on its icon. Bisel has to be the home screen.
+Bisel lo guarda en Streaming al momento.	Bisel adds it to Streaming right away.
+Mantén pulsado uno y elige «Crear acceso directo».	Hold one and choose “Create shortcut”.
+Entra en tu PC, donde están sus juegos.	Open your PC, where its games are.
+Con el acceso directo de cada juego. Bisel tiene que ser la pantalla de inicio.	With each game’s shortcut. Bisel has to be the home screen.
+Vuelve a Bisel: aparecen en Streaming.	Come back to Bisel: they show up in Streaming.
+Si pregunta por ES-DE, «Omitir».	If it asks about ES-DE, choose “Skip”.
+Elige tu carpeta de ROMs.	Pick your ROMs folder.
+Baja hasta «Añadir juegos a un lanzador».	Scroll down to “Add games to a launcher”.
+Mantén pulsado tu PC y entra en «Ajustes del PC».	Hold your PC and open its settings.
+Nightjar deja un archivo por juego en tu carpeta de ROMs y Bisel los recoge. No hace falta contraseña.	Nightjar leaves one file per game in your ROMs folder and Bisel picks them up. No password needed.
+Ver cómo	See how
+Todos desde Nightjar	All of them, from Nightjar
+Bisel se la pide a Sunshine o Apollo, con el usuario y la contraseña de su página. Salen todos y la lista se actualiza sola.	Bisel asks Sunshine or Apollo for it, with the username and password of its web page. You get every game and the list stays up to date.
+La lista de tu PC	Your PC’s list
 Cargando	Charging
 Llena en	Full in
 Midiendo	Measuring

@@ -226,6 +226,7 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
                 estado.video -> Video(estado, principal)
                 // Con un juego en la otra pantalla, en esta va lo que se maneja.
                 sesion != null && estado.doble && sesion.pantalla != pantalla -> Abajo(estado, sistema, ancha, estado.vista)
+                estado.guia != null && estado.doble && pantalla != android.view.Display.DEFAULT_DISPLAY -> Pasos(estado.guia!!)
                 !estado.doble -> if (principal) { Una(estado, sistema, estado.baseDe(estado.vista)); Hoja(estado, sistema, estado.vista) }
                 estado.ajustesArriba -> if (principal) Una(estado, sistema, estado.vista) else MientrasSeAjusta(estado, sistema, estado.vista)
                 principal != ajustes.intercambiar -> Arriba(estado, sistema, estado.baseDe(estado.vista))
@@ -238,6 +239,21 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
             if (!estado.video && aqui) { estado.letra?.let { Letrero(it) }; Avisar(estado); Pregunta(estado) }
             // El arte crece en la pantalla en la que se va a jugar.
             estado.abriendo?.let { j -> if (!estado.video && (if (estado.doble) pantalla == estado.pantallaDeJuego(j) else principal)) Abriendo(j) }
+        }
+    }
+}
+
+/** Los pasos que se están dando en la app de la otra pantalla. */
+@Composable
+private fun Pasos(g: com.bisel.launcher.Guia) {
+    val c = LocalColores.current
+    Column(Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 24.dp), Arrangement.spacedBy(16.dp, Alignment.CenterVertically)) {
+        Texto(g.titulo, 27f, Modifier.padding(bottom = 6.dp), peso = 720, alto = 1.15f, lineas = 2)
+        g.pasos.forEachIndexed { i, p ->
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+                Box(Modifier.size(38.dp).background(c.ac, RoundedCornerShape(19.dp)), Alignment.Center) { Texto("${i + 1}", 18f, color = c.ao, peso = 750, lineas = 1) }
+                Texto(p, 19f, Modifier.weight(1f), peso = 600, alto = 1.3f)
+            }
         }
     }
 }

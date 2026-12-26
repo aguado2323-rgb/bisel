@@ -82,7 +82,7 @@ object Paginas {
             "equipos" -> "PC, streaming y PS5" to "Tres formas de jugar: en la consola, desde tu PC o desde tu PS5."
             "widgetsPs5" -> "Añadir un juego de PS5" to "Elige la clase de widget. PXPlay te deja luego escoger la consola o el juego."
             "widgetPs5" -> (e.porId[v.dato]?.titulo ?: "Widget de PXPlay") to "Bisel pulsa en el widget de PXPlay por ti."
-            "cliente" -> "Traer los juegos de ${e.cliente?.let(e::nombre) ?: "Nightjar"}" to "Elige una forma. Las tres se pueden mezclar: los repetidos no se duplican."
+            "cliente" -> "Traer los juegos de ${e.cliente?.let(e::nombre) ?: "Nightjar"}" to "Elige una forma. Se pueden mezclar: los repetidos no se duplican."
             "pcLocal" -> "Juegos de PC en la consola" to "Los ejecuta GameNative, DroidDeck o GameHub. Bisel los enseña con los demás y los abre directamente."
             "pcRemoto" -> "Streaming desde tu PC" to "El juego corre en tu PC, con Sunshine o Apollo, y la consola lo enseña."
             "ps5" -> "PS5" to "La PS5 tiene que tener activado el uso a distancia."
@@ -866,12 +866,19 @@ object Paginas {
     private fun delCliente(e: Estado): List<Renglon> = buildList {
         val app = e.cliente?.let(e::nombre) ?: "Nightjar"
         val nightjar = e.cliente?.paquete?.startsWith("com.butterpollo") == true
-        val inicio = if (e.esInicio) "" else "Falta Bisel como inicio"
-        add(Renglon("Buscar ahora", if (e.buscandoRed) "Buscando" else "", "Mira lo que haya exportado $app y sus accesos directos.", principal = true, verbo = "Buscar", abrir = { e.traerDeCliente() }))
-        if (nightjar) add(Renglon("Todos de una vez", "Abrir Nightjar", "En los ajustes de tu PC, «Añadir juegos a un lanzador»: elige cualquiera y tu carpeta de ROMs. Al volver, aparecen aquí y se mantienen al día.", id = "todos", verbo = "Abrir", abrir = { e.irAlCliente() }))
-        add(Renglon("Uno a uno", inicio.ifEmpty { "Abrir $app" }, "Mantén pulsado un juego y elige «Crear acceso directo». Llega a Streaming al momento. Bisel tiene que ser la pantalla de inicio.", id = "uno", verbo = "Abrir", abrir = { if (e.esInicio) e.irAlCliente() else e.sistema.abrir(android.provider.Settings.ACTION_HOME_SETTINGS) }))
-        if (nightjar) add(Renglon("Los últimos que has jugado", inicio.ifEmpty { "Abrir Nightjar" }, "En los ajustes de Nightjar, activa «Mostrar juegos fuera de Nightjar». Al volver, Bisel los recoge.", id = "ultimos", verbo = "Abrir", abrir = { if (e.esInicio) e.irAlCliente() else e.sistema.abrir(android.provider.Settings.ACTION_HOME_SETTINGS) }))
-        e.ajustes.equipos.forEachIndexed { i, q -> if (!q.ps5) add(Renglon("La lista de ${q.nombre}", "", "Se la pide a Sunshine o Apollo, con el usuario y la contraseña de su página. Después se actualiza sola.", id = "lista$i", verbo = "Traer", abrir = { e.traerDePc(i) })) }
+        val inicio = if (e.esInicio) "Ver cómo" else "Falta Bisel como inicio"
+        fun conInicio(g: Guia) = { if (e.esInicio) e.guiar(g) else e.sistema.abrir(android.provider.Settings.ACTION_HOME_SETTINGS) }
+        val clave = "Bisel se la pide a Sunshine o Apollo, con el usuario y la contraseña de su página. Salen todos y la lista se actualiza sola."
+        val pcs = e.ajustes.equipos.withIndex().filter { !it.value.ps5 }
+        if (pcs.isEmpty()) add(Renglon("La lista de tu PC", if (e.buscandoRed) "Buscando" else "", clave, id = "lista", principal = true, verbo = "Buscar", abrir = { e.buscarPc() }))
+        pcs.forEachIndexed { n, (i, q) -> add(Renglon("La lista de ${q.nombre}", "", clave, id = "lista$i", principal = n == 0, verbo = "Traer", abrir = { e.traerDePc(i) })) }
+        if (nightjar) add(Renglon("Todos desde Nightjar", "Ver cómo", "Nightjar deja un archivo por juego en tu carpeta de ROMs y Bisel los recoge. No hace falta contraseña.", id = "todos", verbo = "Abrir", abrir = { e.guiar(Guia("Todos desde Nightjar", listOf(
+            "Mantén pulsado tu PC y entra en «Ajustes del PC».", "Baja hasta «Añadir juegos a un lanzador».", "Elige tu carpeta de ROMs.", "Si pregunta por ES-DE, «Omitir».", "Vuelve a Bisel: aparecen en Streaming."))) }))
+        add(Renglon("Uno a uno", inicio, "Con el acceso directo de cada juego. Bisel tiene que ser la pantalla de inicio.", id = "uno", verbo = "Abrir", abrir = conInicio(Guia("Uno a uno", listOf(
+            "Entra en tu PC, donde están sus juegos.", "Mantén pulsado uno y elige «Crear acceso directo».", "Bisel lo guarda en Streaming al momento.")))))
+        if (nightjar) add(Renglon("Los últimos que has jugado", inicio, "Unos pocos, los que Nightjar enseña en su icono. Bisel tiene que ser la pantalla de inicio.", id = "ultimos", verbo = "Abrir", abrir = conInicio(Guia("Los últimos que has jugado", listOf(
+            "Abre los ajustes de Nightjar.", "Activa «Mostrar juegos fuera de Nightjar». Con su bloqueo por PIN puesto no funciona.", "Vuelve a Bisel: aparecen en Streaming.")))))
+        add(Renglon("Buscar otra vez", if (e.buscandoRed) "Buscando" else "", "Mira de nuevo lo que haya sacado $app. Al volver de $app se hace solo.", id = "otra", verbo = "Buscar", abrir = { e.traerDeCliente() }))
     }
 
     /** Cómo se ve el widget de un juego de PS5 y qué parte abre el juego. */
@@ -963,8 +970,8 @@ object Paginas {
             add(Renglon("Manual y guías", if (j.remoto != null) "" else e.guiasDe(j).size.let { if (it == 0) "" else it.toString() }, "PDF o texto. También se pueden leer en la pantalla libre mientras juegas.", abrir = { e.mirarGuias(j); e.ir(Vista.Lista("guias", id)) }))
             add(nota(e, id))
             add(Renglon("Ocultar", "", "Deja de verse en Bisel. El archivo no se toca.", abrir = { e.cambiar { copy(ocultos = ocultos + id) }; e.volver(); e.avisar("${j.titulo} oculto"); e.compartirPronto() }))
-            if (j.consola == "ps5") add(Renglon("Widget de PXPlay", "", "Cómo se ve y qué parte pulsa Bisel para abrirlo.", abrir = ir(e, "widgetPs5", id)))
-            if (j.consola == "ps5") add(Renglon("Quitar de Bisel", "", "El juego sigue en tu PS5 y en PXPlay.", verbo = "Quitar", abrir = { e.quitarPs5(j) }))
+            if (e.deWidget(j)) add(Renglon("Widget de PXPlay", "", "Cómo se ve y qué parte pulsa Bisel para abrirlo.", abrir = ir(e, "widgetPs5", id)))
+            if (e.deWidget(j)) add(Renglon("Quitar de Bisel", "", "El juego sigue en tu PS5 y en PXPlay.", verbo = "Quitar", abrir = { e.quitarPs5(j) }))
             else if (!android) add(Renglon("Archivo", j.ruta.substringAfterLast('/'), j.ruta))
         }
     }
