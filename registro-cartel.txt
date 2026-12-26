@@ -1,0 +1,60 @@
+12-26 16:04:30.312  8620  8620 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:04:30.394  8640  8640 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:04:30.455  8659  8659 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:04:30.524  8681  8681 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:04:30.646  8702  8702 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:04:30.706  8721  8721 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:04:30.778  8740  8740 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:04:30.862  8762  8762 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:04:31.158  8784  8784 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:04:31.410  8806  8806 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:04:31.735  8828  8828 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:04:31.952  8847  8847 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:04:36.035  2413  2427 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 16:04:39.841  8932  8932 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:04:40.246  8951  8951 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:04:40.908  8974  8974 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:04:41.209  8996  8996 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:04:42.098  7030  7038 I auncher.pruebas: Compiler allocated 5480KB to compile void kotlin.UnsignedKt.Centro(int, androidx.compose.runtime.ComposerImpl, com.bisel.launcher.Estado, com.bisel.launcher.Sistema, com.bisel.launcher.Vista, boolean)
+12-26 16:04:44.307  2413  3225 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 16:04:48.198  9163  9163 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:04:48.287  9185  9185 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:04:50.066  2413  4265 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 16:04:54.029  2413  3033 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 16:04:59.965  2413  4566 I ActivityTaskManager: START u0 {flg=0x10010000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity} from uid 10174
+12-26 16:05:00.018  2413  4566 E InputDispatcher:     displayId=0, name='7c95e6b com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity'
+12-26 16:05:00.222  2413  4566 D CoreBackPreview: Window{9597f4b u0 Splash Screen com.bisel.launcher.pruebas}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@39a6a41, mPriority=0}
+12-26 16:05:00.682  2413  4364 D CoreBackPreview: Window{a03cc9e u0 com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@54cfbe4, mPriority=0}
+12-26 16:05:00.845  2413  2430 I ActivityTaskManager: Displayed com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity: +879ms
+12-26 16:05:00.878  2413  3600 W InputManager-JNI: Input channel object '9597f4b Splash Screen com.bisel.launcher.pruebas (client)' was disposed without first being removed with the input manager!
+12-26 16:05:00.904  2413  4376 D CoreBackPreview: Window{9597f4b u0 Splash Screen com.bisel.launcher.pruebas EXITING}: Setting back callback null
+12-26 16:05:01.457  3344  3344 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.bisel.launcher.pruebas fieldId=-1 fieldName=null extras=null}, false)
+12-26 16:05:03.834  2413  3502 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 16:05:03.835  2413  3502 E InputDispatcher:     displayId=2, name='a03cc9e com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity'
+12-26 16:05:03.956  3344  3344 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.bisel.launcher.pruebas fieldId=-1 fieldName=null extras=null}, false)
+12-26 16:05:04.198  9761  9761 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:04.268  9782  9782 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:06.880  2413  3727 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 16:05:08.667  9836  9836 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:08.838  9863  9863 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:08.903  9884  9884 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:08.998  9903  9903 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:09.098  9922  9922 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:09.210  9944  9944 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:11.409  2413  2562 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 16:05:16.320 10175 10175 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:16.434 10201 10201 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:17.134  2413  4566 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 16:05:20.209 10257 10257 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:20.278 10276 10276 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:20.333 10299 10299 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:20.404 10318 10318 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:20.486 10337 10337 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:20.621 10358 10358 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:20.950  2413  3502 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 16:05:25.533 10525 10525 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:25.614 10553 10553 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:25.693 10572 10572 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:25.763 10591 10591 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-26 16:05:26.649  2413  3225 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-26 16:05:30.684  2413  3503 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0

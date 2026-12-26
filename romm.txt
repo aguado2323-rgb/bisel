@@ -1,0 +1,85 @@
+Unable to find image 'mariadb:11' locally
+11: Pulling from library/mariadb
+5cab45434614: Pulling fs layer
+127a832af67f: Pulling fs layer
+9ba0f8139104: Pulling fs layer
+b686b43e7f2a: Pulling fs layer
+7e9622735ad3: Pulling fs layer
+7bf89b66d126: Pulling fs layer
+d8188d58f580: Pulling fs layer
+973cd1c1109b: Pulling fs layer
+d8188d58f580: Download complete
+5cab45434614: Download complete
+127a832af67f: Download complete
+9ba0f8139104: Download complete
+b686b43e7f2a: Download complete
+7bf89b66d126: Download complete
+973cd1c1109b: Download complete
+90a6814b199c: Download complete
+6de3d33ae869: Download complete
+7e9622735ad3: Download complete
+b686b43e7f2a: Pull complete
+973cd1c1109b: Pull complete
+127a832af67f: Pull complete
+9ba0f8139104: Pull complete
+7bf89b66d126: Pull complete
+d8188d58f580: Pull complete
+5cab45434614: Pull complete
+7e9622735ad3: Pull complete
+Digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
+Status: Downloaded newer image for mariadb:11
+Unable to find image 'rommapp/romm:latest' locally
+latest: Pulling from rommapp/romm
+7bdf84de72ff: Pulling fs layer
+734ba49dedfd: Pulling fs layer
+02924a60c294: Pulling fs layer
+0ed08dd4b537: Pulling fs layer
+0902e70f274b: Pulling fs layer
+3d7c4eb9db04: Pulling fs layer
+ead68dfde2f2: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+7fbd0448153f: Pulling fs layer
+4f4fb700ef54: Already exists
+0ed08dd4b537: Download complete
+0902e70f274b: Download complete
+ead68dfde2f2: Download complete
+02924a60c294: Download complete
+840b370c6c69: Download complete
+7bdf84de72ff: Download complete
+44136fa355b3: Already exists
+019c9170a96c: Download complete
+3d7c4eb9db04: Download complete
+7fbd0448153f: Download complete
+734ba49dedfd: Download complete
+7fbd0448153f: Pull complete
+4f4fb700ef54: Pull complete
+0ed08dd4b537: Pull complete
+3d7c4eb9db04: Pull complete
+734ba49dedfd: Pull complete
+02924a60c294: Pull complete
+0902e70f274b: Pull complete
+ead68dfde2f2: Pull complete
+7bdf84de72ff: Pull complete
+Digest: sha256:2a25d29b01e74189b6d64565a9a71ca4c5bd578a2acf45abdc13477599da7076
+Status: Downloaded newer image for rommapp/romm:latest
+RomM 5.5.2
+usuario 201
+{"task_key":null,"task_name":"Quick Scan","task_id":"3b22b06c-9fcd-441d-8c94-0ab984a07bd8","status":"queued","created_at":"2026-12-26T15:59:41.853726+00:00","enqueued_at":"2026-12-26T15:59:41.854228+0
+busqueda 202
+juegos en RomM: 5
+Unable to find image 'dperson/samba:latest' locally
+latest: Pulling from dperson/samba
+02fdab01eee5: Pulling fs layer
+df20fa9351a1: Pulling fs layer
+cdd17995a233: Pulling fs layer
+df20fa9351a1: Download complete
+02fdab01eee5: Download complete
+cdd17995a233: Download complete
+df20fa9351a1: Pull complete
+02fdab01eee5: Pull complete
+cdd17995a233: Pull complete
+Digest: sha256:66088b78a19810dd1457a8f39340e95e663c728083efa5fe7dc0d40b2478e869
+Status: Downloaded newer image for dperson/samba:latest
+samba Up 3 seconds (health: starting)
+romm Up 18 seconds
+romm-db Up 30 seconds

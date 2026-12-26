@@ -1,0 +1,106 @@
+16:03:38
+Tasks: 356 total,   2 running, 354 sleeping,   0 stopped,   0 zombie
+  Mem:  5033956K total,  4639460K used,   394496K free,    47420K buffers
+ Swap:  3775460K total,      256K used,  3775204K free,  2938372K cached
+400%cpu  79%user  50%nice 150%sys   4%idle  11%iow   0%irq   7%sirq 100%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 2685 system       18  -2  15G 415M 301M S 60.7   8.4   0:16.64 system_server
+ 3622 u0_a135      20   0  13G 205M 131M S 32.1   4.1   0:03.85 com.google.android.inputmethod.latin
+ 6657 u0_a138      20   0  14G 146M  92M S 25.0   2.9   0:00.22 com.google.android.apps.maps
+ 4778 u0_a120      20   0  13G 188M 122M R 17.8   3.8   0:03.08 com.google.android.gms.unstable
+ 4378 u0_a115      20   0  13G 105M  53M S 14.2   2.1   0:00.89 com.google.android.as.oss
+   70 root         20   0    0    0    0 I 14.2   0.0   0:00.99 [kworker/3:1-events]
+ 3686 u0_a117      20   0  13G 177M 106M S 10.7   3.6   0:02.67 com.google.android.as
+MemTotal:        5033956 kB
+MemFree:          388700 kB
+MemAvailable:    2719268 kB
+16:03:44
+Tasks: 361 total,   2 running, 359 sleeping,   0 stopped,   0 zombie
+  Mem:  5033956K total,  4527484K used,   506472K free,    50880K buffers
+ Swap:  3775460K total,      256K used,  3775204K free,  2788764K cached
+400%cpu  77%user  39%nice 213%sys  74%idle   3%iow   0%irq   6%sirq 135%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 6754 u0_a174      10 -10  13G 286M 192M S 90.3   5.8   0:01.76 com.bisel.launcher.pruebas
+ 4778 u0_a120      20   0  13G 192M 122M S 35.4   3.8   0:04.26 com.google.android.gms.unstable
+ 2685 system       18  -2  15G 449M 342M S 29.0   9.1   0:19.09 system_server
+ 6657 u0_a138      20   0  14G 175M 117M S 25.8   3.5   0:00.86 com.google.android.apps.maps
+ 3685 u0_a171      20   0  13G 116M  67M S 16.1   2.3   0:00.75 com.google.android.providers.media.module
+ 3303 u0_a111      20   0  13G 132M  82M S 16.1   2.6   0:00.70 com.google.android.dialer
+ 7105 root         20   0  10G 4.8M 4.0M R  6.4   0.0   0:00.03 top -b -n 1 -m 7
+MemTotal:        5033956 kB
+MemFree:          506224 kB
+MemAvailable:    2684156 kB
+16:03:51
+Tasks: 362 total,   3 running, 359 sleeping,   0 stopped,   0 zombie
+  Mem:  5033956K total,  4670528K used,   363428K free,    52456K buffers
+ Swap:  3775460K total,      256K used,  3775204K free,  2806220K cached
+400%cpu  39%user  26%nice 103%sys  13%idle   6%iow   0%irq   0%sirq 213%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 6754 u0_a174      10 -10  13G 204M  93M S 32.2   4.1   0:05.67 com.bisel.launcher.pruebas
+ 2685 system       18  -2  15G 456M 331M S 29.0   9.2   0:20.85 system_server
+ 3686 u0_a117      20   0  13G 217M 108M S 19.3   4.4   0:04.64 com.google.android.as
+ 3924 u0_a120      20   0  13G 225M 145M S 16.1   4.5   0:04.24 com.google.android.gms
+ 4778 u0_a120      20   0  13G 190M 122M S  9.6   3.8   0:05.70 com.google.android.gms.unstable
+ 3099 system       20   0  13G 171M 114M S  9.6   3.4   0:01.24 com.android.settings
+ 7427 root         20   0  10G 4.8M 4.0M R  6.4   0.0   0:00.01 top -b -n 1 -m 7
+MemTotal:        5033956 kB
+MemFree:          361664 kB
+MemAvailable:    2557812 kB
+16:03:58
+Tasks: 365 total,   2 running, 363 sleeping,   0 stopped,   0 zombie
+  Mem:  5033956K total,  4700520K used,   333436K free,    54652K buffers
+ Swap:  3775460K total,      256K used,  3775204K free,  2775528K cached
+400%cpu  36%user  71%nice 100%sys  43%idle   0%iow   0%irq   0%sirq 236%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 5368 u0_a140      20   0  14G 176M 119M S 53.5   3.5   0:01.05 com.google.android.apps.photos
+ 7625 u0_a174      10 -10  14G 290M 186M S 39.2   5.8   0:02.15 com.bisel.launcher.pruebas
+ 3309 u0_a120      20   0  13G 217M 140M S 25.0   4.4   0:08.43 com.google.android.gms.persistent
+  330 system       -3  -8  11G  30M  16M S 21.4   0.6   0:07.50 android.hardware.graphics.composer@2.4-service
+ 3924 u0_a120      20   0  13G 226M 148M S 17.8   4.6   0:04.81 com.google.android.gms
+ 2685 system       18  -2  15G 416M 307M S 14.2   8.4   0:22.86 system_server
+ 4778 u0_a120      20   0  13G 193M 122M S  7.1   3.9   0:06.69 com.google.android.gms.unstable
+MemTotal:        5033956 kB
+MemFree:          333196 kB
+MemAvailable:    2498828 kB
+16:04:04
+Tasks: 363 total,   1 running, 362 sleeping,   0 stopped,   0 zombie
+  Mem:  5033956K total,  4710688K used,   323268K free,    57904K buffers
+ Swap:  3775460K total,      256K used,  3775204K free,  2630588K cached
+400%cpu  81%user 127%nice  50%sys  96%idle   0%iow   0%irq   4%sirq  42%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 7625 u0_a174      10 -10  13G 351M  91M S  142   7.1   0:07.03 com.bisel.launcher.pruebas
+ 3309 u0_a120      20   0  13G 246M 150M S  103   4.9   0:10.67 com.google.android.gms.persistent
+ 7934 root         20   0  10G 4.8M 4.0M R  7.6   0.0   0:00.01 top -b -n 1 -m 7
+ 2685 system       18  -2  15G 433M 316M S  3.8   8.8   0:24.12 system_server
+ 2617 root         20   0  10G  12M  10M S  3.8   0.2   0:00.20 netd
+  204 root         20   0    0    0    0 S  3.8   0.0   0:01.01 [jbd2/dm-34-8]
+   70 root         20   0    0    0    0 I  3.8   0.0   0:01.73 [kworker/3:1-events]
+MemTotal:        5033956 kB
+MemFree:          323268 kB
+MemAvailable:    2337288 kB
+16:04:10
+16:04:37
+16:05:03
+error: closed
+16:05:17
+adb: device 'emulator-5554' not found
+16:05:23
+adb: device 'emulator-5554' not found
+16:05:29
+adb: device 'emulator-5554' not found
+16:05:35
+adb: device 'emulator-5554' not found
+16:05:41
+adb: device 'emulator-5554' not found
+16:05:47
+adb: device 'emulator-5554' not found
+16:05:53
+adb: device 'emulator-5554' not found
+16:05:59
+adb: device 'emulator-5554' not found
+16:06:05
+adb: device 'emulator-5554' not found
+16:06:11
+adb: device 'emulator-5554' not found
+16:06:17
+adb: device 'emulator-5554' not found

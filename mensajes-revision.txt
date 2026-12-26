@@ -1,0 +1,10 @@
+--------- beginning of main
+12-26 16:02:45.818  7977  7977 I Bisel   : Libretro, Kites: GitHub no admite más consultas durante una hora
+12-26 16:03:05.155  7977  7977 I Bisel   : Libretro: GitHub no admite más consultas durante una hora
+12-26 16:03:05.155  7977  7977 I Bisel   : 4 juegos con datos nuevos
+12-26 16:03:26.626  7977  7977 I Bisel   : Hay versión nueva de PPSSPP
+12-26 16:04:56.770  7977  7977 I Bisel   : Libretro, Orbita: GitHub no admite más consultas durante una hora
+12-26 16:05:06.789  7977  7977 I Bisel   : Buscando Orbita
+12-26 16:05:08.054  7977  7977 I Bisel   : Libretro, Orbita: GitHub no admite más consultas durante una hora
+12-26 16:05:08.520  7977  7977 I Bisel   : Ningún sitio conoce Orbita. Prueba a cambiarle el título
+12-26 16:05:11.402  7977  7977 I Bisel   : Libretro, Orbita: GitHub no admite más consultas durante una hora

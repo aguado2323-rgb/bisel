@@ -1,0 +1,2 @@
+Idioma: config: mcc310-mnc260-es-rES-ldltr-sw800dp-w1280dp-h716dp-xlarge-notlong-notround-nowidecg-lowdr-land-notnight-xhdpi-finger-keysexposed-qwerty-navhidden-nonav-2560x1480-v33
+Segunda pantalla: 2

@@ -1,0 +1,320 @@
+16:03:29
+Tasks: 319 total,   8 running, 311 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4684120K used,   349844K free,    41612K buffers
+ Swap:  3775468K total,      256K used,  3775212K free,  3039504K cached
+400%cpu 119%user  46%nice 177%sys 100%idle   4%iow   0%irq   8%sirq 146%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 2413 system       18  -2  15G 438M 319M S 73.0   8.9   0:17.32 system_server
+ 3682 u0_a112      20   0  13G 188M 128M S 30.7   3.8   0:01.30 com.google.android.apps.messaging
+ 5990 u0_a131      20   0  13G 101M  56M S 23.0   2.0   0:00.03 com.google.android.apps.docs
+ 3423 u0_a117      20   0  14G 202M 128M S 23.0   4.1   0:02.80 com.google.android.as
+ 4404 u0_a115      20   0  13G 102M  53M S 15.3   2.0   0:00.81 com.google.android.as.oss
+ 4140 u0_a120      20   0  13G 200M 121M R 11.5   4.0   0:02.96 com.google.android.gms.unstable
+ 3001 u0_a120      20   0  13G 239M 156M S 11.5   4.8   0:05.55 com.google.android.gms.persistent
+MemTotal:        5033964 kB
+MemFree:          349340 kB
+MemAvailable:    2762728 kB
+16:03:36
+Tasks: 331 total,   5 running, 326 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4630540K used,   403424K free,    44720K buffers
+ Swap:  3775468K total,      256K used,  3775212K free,  2869484K cached
+400%cpu  45%user  61%nice 123%sys  65%idle   3%iow   0%irq   3%sirq 100%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 6113 u0_a174      10 -10  14G 296M 202M S 61.2   6.0   0:01.68 com.bisel.launcher.pruebas
+ 6559 u0_a138      20   0  14G 181M 113M S 41.9   3.6   0:00.79 com.google.android.apps.maps
+ 2413 system       18  -2  15G 467M 328M R 25.8   9.4   0:19.98 system_server
+ 4140 u0_a120      20   0  13G 192M 120M S 22.5   3.9   0:04.10 com.google.android.gms.unstable
+ 3423 u0_a117      20   0  14G 197M 117M S  9.6   4.0   0:03.42 com.google.android.as
+ 3001 u0_a120      20   0  13G 209M 137M R  9.6   4.2   0:06.80 com.google.android.gms.persistent
+   54 root         20   0    0    0    0 R  9.6   0.0   0:01.16 [kworker/3:1+events]
+MemTotal:        5033964 kB
+MemFree:          401660 kB
+MemAvailable:    2654980 kB
+16:03:42
+Tasks: 330 total,   3 running, 327 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4584008K used,   449956K free,    46724K buffers
+ Swap:  3775468K total,      256K used,  3775212K free,  2840424K cached
+400%cpu  41%user  24%nice 128%sys   7%idle   7%iow   0%irq   0%sirq 193%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 6113 u0_a174      10 -10  13G 206M  94M S 44.8   4.1   0:05.37 com.bisel.launcher.pruebas
+   56 root         20   0    0    0    0 S 27.5   0.0   0:00.27 [kswapd0]
+ 2413 system       18  -2  15G 426M 314M S 24.1   8.6   0:21.50 system_server
+  332 system       -3  -8  11G  31M  16M S 17.2   0.6   0:09.29 android.hardware.graphics.composer@2.4-service
+ 4140 u0_a120      20   0  13G 194M 120M R 13.7   3.9   0:05.33 com.google.android.gms.unstable
+ 3001 u0_a120      20   0  13G 207M 138M S 13.7   4.2   0:07.89 com.google.android.gms.persistent
+ 6870 root         20   0  10G 4.8M 4.0M R  6.8   0.0   0:00.01 top -b -n 1 -m 7
+MemTotal:        5033964 kB
+MemFree:          448224 kB
+MemAvailable:    2670372 kB
+16:03:49
+Tasks: 332 total,   2 running, 330 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4711692K used,   322272K free,    48820K buffers
+ Swap:  3775468K total,      256K used,  3775212K free,  2858328K cached
+400%cpu  57%user  23%nice 107%sys   7%idle   0%iow   0%irq   3%sirq 217%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 2413 system       18  -2  15G 448M 323M S 40.0   9.1   0:23.92 system_server
+ 3443 u0_a158      20   0  13G 139M  75M S 33.3   2.8   0:01.88 com.google.android.providers.media.module
+ 7030 u0_a174      10 -10  14G 303M 203M S 23.3   6.1   0:02.28 com.bisel.launcher.pruebas
+  332 system       -3  -8  11G  31M  16M S 23.3   0.6   0:10.34 android.hardware.graphics.composer@2.4-service
+ 2837 system       20   0  13G 169M 110M S 13.3   3.4   0:01.41 com.android.settings
+ 7147 u0_a170      20   0  13G 122M  74M S 10.0   2.4   0:00.17 com.google.android.permissioncontroller
+ 4889 u0_a140      20   0  14G 144M  94M S 10.0   2.9   0:00.43 com.google.android.apps.photos
+MemTotal:        5033964 kB
+MemFree:          322272 kB
+MemAvailable:    2565232 kB
+16:03:55
+Tasks: 337 total,   5 running, 332 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4730824K used,   303140K free,    51056K buffers
+ Swap:  3775468K total,      256K used,  3775212K free,  2829140K cached
+400%cpu  44%user  22%nice 100%sys  11%idle  15%iow   0%irq   4%sirq 226%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 7030 u0_a174      10 -10  14G 303M 204M S 33.3   6.1   0:04.42 com.bisel.launcher.pruebas
+ 2413 system       18  -2  15G 432M 323M S 29.6   8.7   0:24.79 system_server
+ 7221 u0_a107      20   0  13G 184M 134M S 25.9   3.7   0:00.22 com.google.android.settings.intelligence
+ 7483 root         20   0 351M 8.9M 7.5M D 14.8   0.1   0:00.00 screencap -p
+ 3001 u0_a120      20   0  13G 224M 146M R 14.8   4.5   0:10.13 com.google.android.gms.persistent
+ 4889 u0_a140      20   0  14G 175M 119M S 11.1   3.5   0:01.40 com.google.android.apps.photos
+  332 system       -3  -8  11G  31M  16M S 11.1   0.6   0:11.77 android.hardware.graphics.composer@2.4-service
+MemTotal:        5033964 kB
+MemFree:          302636 kB
+MemAvailable:    2516132 kB
+16:04:02
+Tasks: 335 total,   3 running, 332 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4674992K used,   358972K free,    53808K buffers
+ Swap:  3775468K total,      512K used,  3774956K free,  2664740K cached
+400%cpu  18%user  75%nice 114%sys  39%idle   4%iow   0%irq   4%sirq 225%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 7030 u0_a174      10 -10  13G 363M  94M S 71.4   7.3   0:11.01 com.bisel.launcher.pruebas
+ 3001 u0_a120      20   0  13G 251M 158M S 60.7   5.1   0:12.33 com.google.android.gms.persistent
+ 3852 u0_a119      20   0  30G 306M 225M R 25.0   6.2   0:03.37 com.google.android.googlequicksearchbox:search
+ 2413 system       18  -2  15G 348M 245M S 10.7   7.0   0:26.58 system_server
+ 7700 root         20   0  10G 4.8M 4.1M R  7.1   0.0   0:00.01 top -b -n 1 -m 7
+ 3396 u0_a120      20   0  13G  97M  52M S  7.1   1.9   0:00.85 com.google.process.gservices
+  332 system       -3  -8  11G  31M  16M S  7.1   0.6   0:12.08 android.hardware.graphics.composer@2.4-service
+MemTotal:        5033964 kB
+MemFree:          359228 kB
+MemAvailable:    2404340 kB
+16:04:08
+Tasks: 333 total,   1 running, 332 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4710080K used,   323884K free,    54520K buffers
+ Swap:  3775468K total,      512K used,  3774956K free,  2665804K cached
+400%cpu 108%user  58%nice  96%sys  42%idle   8%iow   0%irq   8%sirq 165%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 7030 u0_a174      10 -10  13G 325M  94M S  111   6.6   0:17.45 com.bisel.launcher.pruebas
+ 3001 u0_a120      20   0  14G 302M 204M S 42.3   6.1   0:15.98 com.google.android.gms.persistent
+ 2413 system       18  -2  15G 352M 244M S 19.2   7.1   0:28.31 system_server
+ 7831 root         20   0  10G 4.9M 4.1M R  7.6   0.0   0:00.01 top -b -n 1 -m 7
+   54 root         20   0    0    0    0 I  7.6   0.0   0:01.63 [kworker/3:1-events]
+ 3111 u0_a71       20   0  13G 106M  59M S  3.8   2.1   0:00.31 android.process.acore
+ 2351 system       -3  -8  11G  37M  23M S  3.8   0.7   0:13.02 surfaceflinger
+MemTotal:        5033964 kB
+MemFree:          323012 kB
+MemAvailable:    2369640 kB
+16:04:15
+Tasks: 335 total,   2 running, 333 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4693248K used,   340716K free,    60184K buffers
+ Swap:  3775468K total,      512K used,  3774956K free,  2509220K cached
+400%cpu 111%user  64%nice 104%sys  29%idle   7%iow   0%irq   4%sirq 139%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 7030 u0_a174      10 -10  13G 463M  95M S  100   9.4   0:24.84 com.bisel.launcher.pruebas
+ 2413 system       18  -2  15G 443M 311M S 60.7   9.0   0:30.28 system_server
+ 3001 u0_a120      20   0  13G 247M 150M R 39.2   5.0   0:18.42 com.google.android.gms.persistent
+ 3444 u0_a120      20   0  14G 292M 201M S 14.2   5.9   0:07.83 com.google.android.gms
+ 7221 u0_a107      20   0  13G 211M 147M S 10.7   4.2   0:01.55 com.google.android.settings.intelligence
+ 8002 root         20   0  10G 4.9M 4.1M R  7.1   0.1   0:00.01 top -b -n 1 -m 7
+ 3423 u0_a117      20   0  14G 187M 109M S  3.5   3.8   0:06.64 com.google.android.as
+MemTotal:        5033964 kB
+MemFree:          340216 kB
+MemAvailable:    2232260 kB
+16:04:21
+Tasks: 335 total,   5 running, 330 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4616276K used,   417688K free,    62036K buffers
+ Swap:  3775468K total,      512K used,  3774956K free,  2464884K cached
+400%cpu 132%user  79%nice 100%sys  43%idle   0%iow   0%irq   0%sirq  46%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 7030 u0_a174      10 -10  13G 453M  96M S  117   9.2   0:31.51 com.bisel.launcher.pruebas
+ 3001 u0_a120      20   0  13G 230M 150M S 64.2   4.6   0:20.64 com.google.android.gms.persistent
+ 2413 system       18  -2  15G 425M 312M R 46.4   8.6   0:32.47 system_server
+ 3444 u0_a120      20   0  14G 344M 249M R 25.0   6.9   0:08.46 com.google.android.gms
+  442 logd         30  10  10G 3.7M 3.0M R 17.8   0.0   0:06.64 logcat -f /dev/hvc1 *:V
+ 4140 u0_a120      20   0  13G 202M 121M S  7.1   4.1   0:08.40 com.google.android.gms.unstable
+ 3852 u0_a119      20   0  30G 309M 227M S  7.1   6.2   0:03.97 com.google.android.googlequicksearchbox:search
+MemTotal:        5033964 kB
+MemFree:          418556 kB
+MemAvailable:    2265180 kB
+16:04:28
+Tasks: 335 total,   2 running, 333 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4656232K used,   377732K free,    64464K buffers
+ Swap:  3775468K total,      512K used,  3774956K free,  2469788K cached
+400%cpu  62%user  62%nice 107%sys  48%idle   3%iow   0%irq   0%sirq 117%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 7030 u0_a174      10 -10  13G 403M  96M D  110   8.2   0:38.94 com.bisel.launcher.pruebas
+ 3001 u0_a120      20   0  13G 243M 151M S 44.8   4.9   0:24.23 com.google.android.gms.persistent
+ 3852 u0_a119      20   0  30G 308M 228M S 27.5   6.2   0:04.92 com.google.android.googlequicksearchbox:search
+ 2413 system       18  -2  15G 425M 312M S 10.3   8.6   0:34.10 system_server
+ 8467 root         20   0  10G 4.8M 4.0M R  6.8   0.0   0:00.01 top -b -n 1 -m 7
+ 8115 u0_a119      20   0  14G 174M 126M S  6.8   3.5   0:00.36 com.google.android.googlequicksearchbox
+ 6278 u0_a124      20   0  13G 127M  79M S  6.8   2.5   0:00.43 com.google.android.calendar
+MemTotal:        5033964 kB
+MemFree:          377480 kB
+MemAvailable:    2231248 kB
+16:04:34
+Tasks: 337 total,   4 running, 333 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4497240K used,   536724K free,    65560K buffers
+ Swap:  3775468K total,      512K used,  3774956K free,  2475672K cached
+400%cpu  27%user   9%nice  79%sys  48%idle   9%iow   0%irq   0%sirq 227%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 7030 u0_a174      10 -10  13G 231M  96M R 33.3   4.7   0:43.06 com.bisel.launcher.pruebas
+ 3001 u0_a120      20   0  13G 257M 168M S 24.2   5.2   0:26.20 com.google.android.gms.persistent
+  332 system       -3  -8  11G  31M  16M R 18.1   0.6   0:14.44 android.hardware.graphics.composer@2.4-service
+ 2413 system       18  -2  15G 348M 245M R 12.1   7.0   0:35.18 system_server
+ 8884 root         20   0  10G 4.8M 4.0M R  6.0   0.0   0:00.02 top -b -n 1 -m 7
+ 3852 u0_a119      20   0  30G 311M 228M S  6.0   6.3   0:05.27 com.google.android.googlequicksearchbox:search
+ 2329 audioserver  20   0  10G  15M  13M S  3.0   0.3   0:00.38 android.hardware.audio.service
+MemTotal:        5033964 kB
+MemFree:          536724 kB
+MemAvailable:    2396152 kB
+16:04:41
+Tasks: 335 total,   4 running, 331 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4518772K used,   515192K free,    66740K buffers
+ Swap:  3775468K total,      512K used,  3774956K free,  2480436K cached
+400%cpu  18%user   6%nice  79%sys  58%idle   0%iow   0%irq   3%sirq 236%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 7030 u0_a174      10 -10  13G 227M  94M S 30.3   4.6   0:46.06 com.bisel.launcher.pruebas
+  332 system       -3  -8  11G  31M  16M R 21.2   0.6   0:15.80 android.hardware.graphics.composer@2.4-service
+ 2413 system       18  -2  15G 362M 245M S 15.1   7.3   0:35.92 system_server
+ 3001 u0_a120      20   0  14G 285M 185M S 12.1   5.8   0:28.53 com.google.android.gms.persistent
+ 3382 u0_a114      20   0  13G 132M  76M S  9.0   2.6   0:01.39 com.google.android.apps.wellbeing
+ 9013 root         20   0  10G 4.8M 4.0M R  6.0   0.0   0:00.02 top -b -n 1 -m 7
+ 3443 u0_a158      20   0  13G 141M  78M S  3.0   2.8   0:03.39 com.google.android.providers.media.module
+MemTotal:        5033964 kB
+MemFree:          515192 kB
+MemAvailable:    2381200 kB
+16:04:47
+Tasks: 335 total,   2 running, 333 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4538524K used,   495440K free,    68484K buffers
+ Swap:  3775468K total,      512K used,  3774956K free,  2490712K cached
+400%cpu  52%user  48%nice 119%sys   4%idle  11%iow   0%irq  15%sirq 152%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 3001 u0_a120      20   0  13G 244M 151M S 59.2   4.9   0:32.40 com.google.android.gms.persistent
+ 2413 system       18  -2  15G 438M 315M S 44.4   8.8   0:37.56 system_server
+ 3813 u0_a77       20   0  13G 125M  79M S 37.0   2.5   0:00.42 android.process.media
+ 3444 u0_a120      20   0  14G 281M 198M S 18.5   5.7   0:09.99 com.google.android.gms
+   54 root         20   0    0    0    0 I 18.5   0.0   0:02.03 [kworker/3:1-events]
+  442 logd         30  10  10G 3.7M 3.0M R 14.8   0.0   0:07.40 logcat -f /dev/hvc1 *:V
+ 6812 u0_a103      20   0  13G  93M  49M S 11.1   1.8   0:00.13 com.google.android.configupdater
+MemTotal:        5033964 kB
+MemFree:          495968 kB
+MemAvailable:    2373580 kB
+16:04:54
+Tasks: 334 total,   2 running, 332 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4383416K used,   650548K free,    70136K buffers
+ Swap:  3775468K total,      512K used,  3774956K free,  2491772K cached
+400%cpu  30%user  23%nice 113%sys  30%idle  17%iow   0%irq   3%sirq 183%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 7030 u0_a174      10 -10  13G 225M  97M R 76.6   4.5   0:49.93 com.bisel.launcher.pruebas
+ 9212 u0_a120      20   0  13G 209M 139M S 36.6   4.2   0:04.92 com.google.android.gms.persistent
+ 2413 system       18  -2  15G 353M 245M S 16.6   7.1   0:39.95 system_server
+  332 system       -3  -8  11G  31M  16M S 16.6   0.6   0:16.96 android.hardware.graphics.composer@2.4-service
+ 9515 root         20   0  10G 4.9M 4.1M R  6.6   0.1   0:00.01 top -b -n 1 -m 7
+ 2352 audioserver  20   0  11G  27M  22M S  3.3   0.5   0:01.03 audioserver
+  343 system       20   0  10G 7.2M 6.0M S  3.3   0.1   0:01.49 android.hardware.sensors@2.1-service.multihal
+MemTotal:        5033964 kB
+MemFree:          650548 kB
+MemAvailable:    2533528 kB
+16:05:00
+Tasks: 334 total,   3 running, 331 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4462916K used,   571048K free,    71904K buffers
+ Swap:  3775468K total,      512K used,  3774956K free,  2494712K cached
+400%cpu  29%user  13%nice 100%sys  13%idle   3%iow   0%irq   0%sirq 242%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 2413 system       18  -2  15G 388M 275M S 38.7   7.8   0:43.13 system_server
+ 9212 u0_a120      20   0  13G 244M 162M S 25.8   4.9   0:09.56 com.google.android.gms.persistent
+ 7030 u0_a174      10 -10  14G 335M 195M S 25.8   6.8   0:51.07 com.bisel.launcher.pruebas
+ 2351 system       -3   0  11G  37M  23M S 22.5   0.7   0:13.93 surfaceflinger
+  332 system       -3  -8  11G  31M  16M R 19.3   0.6   0:17.37 android.hardware.graphics.composer@2.4-service
+ 9714 root         20   0  10G 4.8M 4.0M R  9.6   0.0   0:00.01 top -b -n 1 -m 7
+ 9293 u0_a120      20   0  14G 232M 151M S  9.6   4.7   0:02.33 com.google.android.gms
+MemTotal:        5033964 kB
+MemFree:          570796 kB
+MemAvailable:    2457932 kB
+16:05:07
+Tasks: 334 total,   3 running, 331 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4499108K used,   534856K free,    72776K buffers
+ Swap:  3775468K total,      512K used,  3774956K free,  2496452K cached
+400%cpu  50%user  23%nice  80%sys  67%idle   0%iow   0%irq   0%sirq 180%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 7030 u0_a174      10 -10  14G 350M 196M S 53.3   7.1   0:52.17 com.bisel.launcher.pruebas
+ 2413 system       18  -2  15G 388M 275M S 30.0   7.8   0:45.31 system_server
+ 9212 u0_a120      20   0  13G 235M 148M S 26.6   4.7   0:14.65 com.google.android.gms.persistent
+  332 system       -3  -8  11G  31M  16M S 20.0   0.6   0:17.71 android.hardware.graphics.composer@2.4-service
+ 2351 system       -3   0  11G  37M  23M S  6.6   0.7   0:14.11 surfaceflinger
+  331 system       20   0  10G  14M 8.7M S  6.6   0.2   0:02.97 android.hardware.graphics.allocator@3.0-service
+ 9815 root         20   0  10G 4.8M 4.0M R  3.3   0.0   0:00.02 top -b -n 1 -m 7
+MemTotal:        5033964 kB
+MemFree:          534352 kB
+MemAvailable:    2423500 kB
+16:05:14
+Tasks: 335 total,   2 running, 333 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4552140K used,   481824K free,    74348K buffers
+ Swap:  3775468K total,      512K used,  3774956K free,  2498428K cached
+400%cpu 159%user  56%nice  96%sys  48%idle   4%iow   0%irq   7%sirq  30%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 9293 u0_a120      20   0  14G 226M 151M S 70.3   4.5   0:02.95 com.google.android.gms
+ 9212 u0_a120      20   0  13G 241M 149M S 59.2   4.9   0:19.37 com.google.android.gms.persistent
+ 2413 system       18  -2  15G 391M 276M S 55.5   7.9   0:47.15 system_server
+10118 root         20   0  10G 4.8M 4.0M R  7.4   0.0   0:00.01 top -b -n 1 -m 7
+ 7030 u0_a174      10 -10  14G 357M 196M S  7.4   7.2   0:53.83 com.bisel.launcher.pruebas
+ 6812 u0_a103      20   0  13G  93M  49M S  7.4   1.8   0:00.18 com.google.android.configupdater
+ 3813 u0_a77       20   0  13G 108M  61M S  7.4   2.1   0:00.59 android.process.media
+MemTotal:        5033964 kB
+MemFree:          482224 kB
+MemAvailable:    2374300 kB
+16:05:20
+Tasks: 335 total,   1 running, 334 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4532304K used,   501660K free,    74984K buffers
+ Swap:  3775468K total,      512K used,  3774956K free,  2503052K cached
+400%cpu  38%user  19%nice  38%sys 296%idle   4%iow   0%irq   0%sirq   4%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 9212 u0_a120      20   0  13G 241M 151M S 19.2   4.9   0:22.07 com.google.android.gms.persistent
+ 3682 u0_a112      20   0  13G 196M 137M S 15.3   3.9   0:03.22 com.google.android.apps.messaging
+ 2413 system       18  -2  15G 402M 276M S 11.5   8.1   0:49.21 system_server
+ 2353 root         20   0  14G 167M 123M S  7.6   3.3   0:02.14 zygote64
+  147 logd         30  10  10G  11M 4.3M S  7.6   0.2   0:02.84 logd
+10294 root         20   0  10G 4.8M 4.0M R  3.8   0.0   0:00.01 top -b -n 1 -m 7
+ 6559 u0_a138      20   0  14G 171M 117M S  3.8   3.4   0:01.25 com.google.android.apps.maps
+MemTotal:        5033964 kB
+MemFree:          501660 kB
+MemAvailable:    2398712 kB
+16:05:26
+Tasks: 336 total,   2 running, 334 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4591540K used,   442424K free,    76576K buffers
+ Swap:  3775468K total,      512K used,  3774956K free,  2504392K cached
+400%cpu  39%user  25%nice 111%sys  32%idle  14%iow   0%irq   0%sirq 179%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 7030 u0_a174      10 -10  14G 362M 196M S 60.7   7.3   0:57.10 com.bisel.launcher.pruebas
+  332 system       -3  -8  11G  31M  16M S 25.0   0.6   0:19.23 android.hardware.graphics.composer@2.4-service
+ 9212 u0_a120      20   0  13G 239M 150M S 21.4   4.8   0:25.85 com.google.android.gms.persistent
+ 2413 system       18  -2  15G 414M 283M S 21.4   8.4   0:51.54 system_server
+ 3062 u0_a111      20   0  13G 137M  85M S 10.7   2.7   0:01.47 com.google.android.dialer
+10624 root         20   0  10G 4.7M 3.9M R  7.1   0.0   0:00.02 top -b -n 1 -m 7
+ 6905 u0_a144      20   0  14G 175M 124M S  7.1   3.5   0:00.97 com.google.android.gm
+MemTotal:        5033964 kB
+MemFree:          442200 kB
+MemAvailable:    2341776 kB
+16:05:33
+Tasks: 336 total,   1 running, 335 sleeping,   0 stopped,   0 zombie
+  Mem:  5033964K total,  4645008K used,   388956K free,    77244K buffers
+ Swap:  3775468K total,      512K used,  3774956K free,  2529116K cached
+400%cpu  63%user  37%nice 100%sys  93%idle   0%iow   0%irq   0%sirq 107%host
+  PID USER         PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ ARGS
+ 9212 u0_a120      20   0  13G 241M 152M S 55.5   4.8   0:29.20 com.google.android.gms.persistent
+ 7030 u0_a174      10 -10  14G 357M 196M S 51.8   7.2   0:58.71 com.bisel.launcher.pruebas
+ 2413 system       18  -2  15G 365M 245M S 40.7   7.4   0:53.84 system_server
+ 3443 u0_a158      20   0  13G 140M  78M S  7.4   2.8   0:03.52 com.google.android.providers.media.module
+10693 root         20   0  10G 4.9M 4.1M R  3.7   0.1   0:00.02 top -b -n 1 -m 7
+10443 u0_a112      20   0  13G 132M  83M S  3.7   2.6   0:00.19 com.google.android.apps.messaging:rcs
+ 5577 root         20   0    0    0    0 I  3.7   0.0   0:00.40 [kworker/1:3-virtio_vsock]
+MemTotal:        5033964 kB
+MemFree:          388452 kB
+MemAvailable:    2313476 kB

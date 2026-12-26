@@ -1,0 +1,9 @@
+Idioma: config: mcc310-mnc260-es-rES-ldltr-sw800dp-w1280dp-h716dp-xlarge-notlong-notround-nowidecg-lowdr-land-notnight-xhdpi-finger-keysexposed-qwerty-navhidden-nonav-2560x1480-v33
+cartel vuelta 1
+cartel vuelta 2
+cartel vuelta 3
+cartel vuelta 4
+cartel vuelta 5
+cartel vuelta 6
+cartel vuelta 7
+cartel vuelta 8

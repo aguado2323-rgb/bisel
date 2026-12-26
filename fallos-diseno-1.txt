@@ -1,0 +1,15 @@
+--------- beginning of crash
+12-26 16:07:06.858  3864  3864 E AndroidRuntime: FATAL EXCEPTION: main
+12-26 16:07:06.858  3864  3864 E AndroidRuntime: Process: com.android.systemui, PID: 3864
+12-26 16:07:06.858  3864  3864 E AndroidRuntime: java.lang.IllegalArgumentException: Unknown authority com.google.android.flipendo.api
+12-26 16:07:06.858  3864  3864 E AndroidRuntime: 	at android.content.ContentResolver.call(ContentResolver.java:2447)
+12-26 16:07:06.858  3864  3864 E AndroidRuntime: 	at com.google.android.systemui.power.PowerNotificationWarningsGoogleImpl$1.onReceive(PowerNotificationWarningsGoogleImpl.java:958)
+12-26 16:07:06.858  3864  3864 E AndroidRuntime: 	at com.android.systemui.broadcast.ActionReceiver$onReceive$1$1$1.run(ActionReceiver.kt:21)
+12-26 16:07:06.858  3864  3864 E AndroidRuntime: 	at android.os.Handler.handleCallback(Handler.java:942)
+12-26 16:07:06.858  3864  3864 E AndroidRuntime: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-26 16:07:06.858  3864  3864 E AndroidRuntime: 	at android.os.Looper.loopOnce(Looper.java:201)
+12-26 16:07:06.858  3864  3864 E AndroidRuntime: 	at android.os.Looper.loop(Looper.java:288)
+12-26 16:07:06.858  3864  3864 E AndroidRuntime: 	at android.app.ActivityThread.main(ActivityThread.java:7924)
+12-26 16:07:06.858  3864  3864 E AndroidRuntime: 	at java.lang.reflect.Method.invoke(Native Method)
+12-26 16:07:06.858  3864  3864 E AndroidRuntime: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+12-26 16:07:06.858  3864  3864 E AndroidRuntime: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:936)
