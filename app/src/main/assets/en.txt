@@ -1715,6 +1715,68 @@ El del sistema	Same as the system
 Idioma	Language
 El de la consola o el que elijas. Las descripciones se buscan en ese idioma.	The console's or the one you choose. Descriptions are searched in that language.
 y	and
+1 juego nuevo en Streaming	1 new game in Streaming
+{0#} juegos nuevos en Streaming	{0#} new games in Streaming
+{0} ya estaba en Streaming	{0} was already in Streaming
+No hay juegos nuevos en {0}	No new games in {0}
+Buscando los juegos de {0}	Looking for games in {0}
+Abre la lista de PXPlay.	Opens the list in PXPlay.
+Abrir {0}	Open {0}
+Ahora, «{0}».	Now, “{0}”.
+Aún no ha cargado	Not loaded yet
+Bisel ha pulsado en el widget, pero no ha pasado nada. Puede que lo que abre el juego sea otra parte.	Bisel pressed the widget, but nothing happened. Another part of it may be the one that opens the game.
+Bisel pulsa en el widget de PXPlay por ti.	Bisel presses the PXPlay widget for you.
+Buscar ahora	Search now
+Cargando el widget	Loading the widget
+Carátula llena su casilla, Icono cambia solo el dibujo y Hero es lo que se ve en grande. De un archivo tuyo, buscada por nombre o vacía.	Cover fills its tile, Icon changes only the drawing, and Hero is what you see full size. From your own file, searched by name, or left empty.
+Cómo se llama en Bisel.	What Bisel calls it.
+Cómo se ve y qué parte pulsa Bisel para abrirlo.	How it looks and which part Bisel presses to open it.
+Dejar vacía	Leave empty
+La automática	Automatic
+El de siempre	Default
+El widget de {0} ya no existe. Suele pasar al reinstalar PXPlay. Quítalo y vuelve a añadirlo.	The widget for {0} no longer exists. This usually happens after reinstalling PXPlay. Remove it and add it again.
+El widget no ha cargado	The widget did not load
+Ver el widget	See the widget
+Elegir otro juego o consola	Choose another game or console
+En los ajustes de Nightjar, activa «Mostrar juegos fuera de Nightjar». Al volver, Bisel los recoge.	In Nightjar settings, turn on “Show games outside Nightjar”. When you come back, Bisel picks them up.
+En los ajustes de tu PC, «Añadir juegos a un lanzador»: elige cualquiera y tu carpeta de ROMs. Al volver, aparecen aquí y se mantienen al día.	In your PC’s settings, “Add games to a launcher”: pick any of them and your ROMs folder. When you come back they appear here and stay up to date.
+Ese acceso no es de un juego	That shortcut is not for a game
+Estrella	Star
+Rayo	Lightning
+Servidor	Server
+Torre	Tower
+Sin icono	No icon
+Instala antes Nightjar	Install Nightjar first
+La lista de {0}	The list from {0}
+Llena su casilla.	Fills its tile.
+Lo que se ve en grande al ponerte encima.	What you see full size when you select it.
+Los juegos que tienes en esa app	The games you have in that app
+Los últimos que has jugado	The last ones you played
+Mantén pulsado un juego y elige «Crear acceso directo». Llega a Streaming al momento. Bisel tiene que ser la pantalla de inicio.	Hold a game and choose “Create shortcut”. It shows up in Streaming right away. Bisel has to be the Home app.
+Falta Bisel como inicio	Bisel is not Home
+Mira lo que haya exportado {0} y sus accesos directos.	Checks what {0} has exported and its shortcuts.
+Elige una forma. Las tres se pueden mezclar: los repetidos no se duplican.	Pick a way. You can mix them: repeated games are not duplicated.
+PXPlay aún no lo ha dibujado	PXPlay has not drawn it yet
+PXPlay no ha dibujado nada que se pueda pulsar. Ábrela una vez, mira que tu PS5 esté registrada y vuelve a probar.	PXPlay has not drawn anything to press. Open it once, check that your PS5 is registered, and try again.
+PXPlay no se ha abierto	PXPlay did not open
+Pide a PXPlay que lo dibuje otra vez.	Asks PXPlay to draw it again.
+Volver a cargarlo	Reload it
+Pulsa en la parte marcada.	Presses the marked part.
+Qué pulsa	What it presses
+Probar	Try it
+Se la pide a Sunshine o Apollo, con el usuario y la contraseña de su página. Después se actualiza sola.	Asks Sunshine or Apollo for it, with the user and password of their page. After that it updates by itself.
+Si no abre el juego, prueba con otra parte.	If it does not open the game, try another part.
+Si no le has puesto imagen. Sin icono, queda solo el nombre.	If you have not set a picture. With no icon, only the name is left.
+Sin contraseñas: con sus accesos directos o con lo que exporte.	No passwords: with its shortcuts or what it exports.
+Solo el dibujo de su casilla.	Only the drawing on its tile.
+Sustituye a su nombre en grande.	Replaces its name full size.
+Todo el widget	The whole widget
+Todos de una vez	All at once
+Uno a uno	One by one
+Traer los de {0}	Get the ones in {0}
+Traer los juegos de {0}	Get the games from {0}
+Vacía	Left empty
+Widget de PXPlay	PXPlay widget
 Opacidad	Background
 {0} instalado	{0} installed
 {0} quitado	{0} removed

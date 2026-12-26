@@ -877,7 +877,7 @@ object Paginas {
         )
     }
 
-    private val dibujos = listOf("" to "El de siempre", "MONITOR" to "Monitor", "TORRE" to "Torre", "SERVIDOR" to "Servidor", "MANDO" to "Mando", "CHIP" to "Chip", "RAYO" to "Rayo", "ESTRELLA" to "Estrella", "ninguno" to "Sin icono")
+    private val dibujosEquipo = listOf("" to "El de siempre", "MONITOR" to "Monitor", "TORRE" to "Torre", "SERVIDOR" to "Servidor", "MANDO" to "Mando", "CHIP" to "Chip", "RAYO" to "Rayo", "ESTRELLA" to "Estrella", "ninguno" to "Sin icono")
 
     private fun equipo(e: Estado, i: Int): List<Renglon> {
         val q = e.ajustes.equipos.getOrNull(i) ?: return emptyList()
@@ -887,9 +887,9 @@ object Paginas {
                 add(Renglon("Traer sus juegos", if (q.traidos == 0L) "" else com.bisel.nucleo.Elegir.ultimaVez(q.traidos, System.currentTimeMillis()), "Lee la lista de Sunshine o Apollo y pone cada juego en Streaming. Después se actualiza sola.", principal = true, verbo = "Traer", abrir = { e.traerDePc(i) }))
                 if (q.usuario.isNotEmpty()) add(Renglon("Usuario y contraseña", q.usuario, "Los de la página de Sunshine o Apollo de ese PC.", abrir = { cambiar { copy(usuario = "") }; e.traerDePc(i) }))
             }
-            val n = dibujos.indexOfFirst { it.first == q.icono }.coerceAtLeast(0)
+            val n = dibujosEquipo.indexOfFirst { it.first == q.icono }.coerceAtLeast(0)
             add(Renglon("Imagen", "", "Carátula llena su casilla, Icono cambia solo el dibujo y Hero es lo que se ve en grande. De un archivo tuyo, buscada por nombre o vacía.", verbo = "Elegir", abrir = { e.abrirImagenes(i) }))
-            add(Renglon("Dibujo", dibujos[n].second, "Si no le has puesto imagen. Sin icono, queda solo el nombre.", cambiar = { d -> cambiar { copy(icono = dibujos[(n + d).mod(dibujos.size)].first) } }))
+            add(Renglon("Dibujo", dibujosEquipo[n].second, "Si no le has puesto imagen. Sin icono, queda solo el nombre.", cambiar = { d -> cambiar { copy(icono = dibujosEquipo[(n + d).mod(dibujosEquipo.size)].first) } }))
             add(Renglon("Nombre", q.nombre, abrir = { e.escribir("Nombre", "Cómo se llama en Bisel.", q.nombre) { t -> if (t.isNotEmpty()) cambiar { copy(nombre = t) } } }))
             add(Renglon("Comprobar si está encendido", q.direccion, abrir = { e.probar("Preguntando a ${q.nombre}", { "${q.nombre}: ${Equipos.estado(q.equipo).nombre.lowercase()}" }) }))
             if (!q.ps5) add(Renglon("Encender", if (q.mac.isEmpty()) "Falta la dirección MAC" else "", "El PC debe tener activado el encendido por red (Wake on LAN).", abrir = { if (q.mac.isEmpty()) e.avisar("Escribe antes la dirección MAC") else e.probar("Encendiendo", { Equipos.despertar(q.equipo); "Señal enviada a ${q.nombre}" }) }))
