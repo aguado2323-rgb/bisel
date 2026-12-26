@@ -279,6 +279,7 @@ private fun Abajo(estado: Estado, sistema: Sistema, ancha: Boolean, v: Vista) {
             Cambio(v, Modifier.weight(1f).fillMaxWidth(), clave = ::claveVista) { Contenido(estado, sistema, Modifier.fillMaxSize(), it) }
             if (conPistas(estado, v, ancha)) Pistas(estado, Modifier.height(46.dp).padding(start = 4.dp), v) else Spacer(Modifier.height(14.dp))
         }
+        if (!ancha && v == estado.vista && !conPistas(estado, v, ancha)) Atajos(estado, v)
     }
 }
 
@@ -290,15 +291,21 @@ private fun conPistas(e: Estado, v: Vista, ancha: Boolean) = ancha || e.ajustes.
 private fun CabeceraVuelta(estado: Estado, v: Vista) {
     val c = LocalColores.current
     val titulo = if (v is Vista.Carpeta) Consolas.porId(v.categoria)?.nombre ?: estado.todas.firstOrNull { it.id == v.categoria }?.nombre ?: "" else estado.juegoDe(v)?.titulo ?: ""
-    Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Row(Modifier.height(34.dp).background(c.s2, RoundedCornerShape(17.dp)).toque("Volver") { estado.volver() }.padding(start = 7.dp, end = 12.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Row(Modifier.height(56.dp).toque("Volver") { estado.volver() }.padding(vertical = 10.dp).background(c.s2, RoundedCornerShape(18.dp)).padding(start = 8.dp, end = 13.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
             Box(Modifier.size(20.dp).background(c.fg.copy(alpha = .16f), RoundedCornerShape(10.dp)), Alignment.Center) { Texto(if (estado.ajustes.botonesCambiados) "A" else "B", 12f, peso = 750, alto = 1f) }
             Signo(com.bisel.launcher.Icono.ATRAS, 17.dp)
         }
-        Texto(titulo, 19f, Modifier.weight(1f), peso = 700, lineas = 1)
+        val vecinos = if (v is Vista.Carpeta) estado.carpetas.size > 1 else estado.vecinos().size > 1
+        fun lado(paso: Int) = if (v is Vista.Carpeta) estado.otraConsola(paso) else estado.vecino(paso)
+        Row(Modifier.weight(1f), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            if (vecinos) Lateral("L1") { lado(-1) }
+            Texto(titulo, 19f, Modifier.weight(1f, fill = false), peso = 700, lineas = 1)
+            if (vecinos) Lateral("R1") { lado(1) }
+        }
         if (v is Vista.Carpeta) {
-            if (estado.ajustes.tema != Tema.CARTEL && estado.ajustes.tema != Tema.TIPOGRAFICO) Box(Modifier.size(34.dp).background(c.s2, RoundedCornerShape(17.dp)).toque(if (estado.ajustes.enLista(v.categoria)) "Ver carátulas" else "Ver en lista") { estado.cambiarVista(v.categoria) }, Alignment.Center) {
-                Signo(if (estado.ajustes.enLista(v.categoria)) com.bisel.launcher.Icono.REJILLA else com.bisel.launcher.Icono.LISTA, 17.dp)
+            if (estado.ajustes.tema != Tema.CARTEL && estado.ajustes.tema != Tema.TIPOGRAFICO) Box(Modifier.size(width = 40.dp, height = 56.dp).toque(if (estado.ajustes.enLista(v.categoria)) "Ver carátulas" else "Ver en lista") { estado.cambiarVista(v.categoria) }, Alignment.Center) {
+                Box(Modifier.size(36.dp).background(c.s2, RoundedCornerShape(18.dp)), Alignment.Center) { Signo(if (estado.ajustes.enLista(v.categoria)) com.bisel.launcher.Icono.REJILLA else com.bisel.launcher.Icono.LISTA, 18.dp) }
             }
             val filtros = estado.filtros(v)
             if (filtros.isEmpty()) Texto(estado.listaJuegos(v).size.toString(), 16f, color = c.mu, peso = 600, lineas = 1)
@@ -470,6 +477,15 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
     val d = destacado(estado, v)
     val muestra = muestra(estado, v)
     Box(Modifier.fillMaxSize()) {
+        val app = if (v == Vista.Apps || v.deAparatos) estado.appsDe(v).getOrNull(estado.seleccion(Estado.Z_APPS, v)) else null
+        if (app != null) {
+            Column(Modifier.align(Alignment.Center), Arrangement.spacedBy(24.dp), Alignment.CenterHorizontally) {
+                IconoApp(sistema, app, Modifier.size(if (LocalGrande.current) 144.dp else 112.dp))
+                Titular(com.bisel.nucleo.Textos.tal(app.nombre), if (LocalGrande.current) 44f else 32f, lineas = 1)
+            }
+            Hora(estado, Modifier.padding(start = 40.dp, top = 30.dp))
+            return@Box
+        }
         if (d.juego == null && d.cuadro.consola == null) {
             if (!LocalGrande.current) Column(Modifier.fillMaxSize().padding(start = 28.dp, end = 28.dp, top = 76.dp, bottom = 28.dp), Arrangement.spacedBy(12.dp, Alignment.Bottom)) {
                 if (v is Vista.Imagenes) Prevista(estado, v, Modifier.weight(1f).fillMaxWidth())
@@ -956,7 +972,9 @@ private fun Rotulo(d: Destacado, modifier: Modifier, tam: Float, resumen: String
         val ancho = if (constraints.hasBoundedWidth) minOf(maxWidth, 430.dp) else 430.dp
         Column(if (constraints.hasFixedHeight) Modifier.fillMaxSize() else Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.Bottom)) {
             if (d.sobre.isNotEmpty() && !d.esCategoria) Texto(d.sobre, 15f, color = c.mu, peso = 600, lineas = 1)
-            Titulo(d, if (d.titulo.length > 24) tam * .75f else tam, ancho = ancho, alto = altoLogo)
+            // La palabra más larga tiene que caber entera en su línea.
+            val larga = com.bisel.nucleo.Textos.de(d.titulo).split(' ').maxOfOrNull { it.length } ?: 1
+            Titulo(d, minOf(if (d.titulo.length > 24) tam * .75f else tam, ancho.value / (larga.coerceAtLeast(1) * .64f)), ancho = ancho, alto = altoLogo)
             if (d.detalle.isNotEmpty()) Texto(d.detalle, 16f, Modifier.heightIn(min = 0.dp), alto = 1.4f, lineas = 7)
             if (d.pie.isNotEmpty()) Texto(d.pie, 15f, color = c.mu, alto = 1.4f, lineas = 4)
             if (resumen.isNotEmpty()) Texto(resumen, 15f, Modifier.padding(top = 4.dp), alto = 1.45f, lineas = 5)

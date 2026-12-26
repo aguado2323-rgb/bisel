@@ -161,7 +161,7 @@ Cuánto dura	How long it takes
 Dura	Length
 Logros	Achievements
 Estado de la partida	Save status
-Partida	Save
+Partida	Save data
 Año o fecha de salida	Year or release date
 Salió	Released
 Estudio	Studio
@@ -193,7 +193,7 @@ RomM no está conectado	RomM is not connected
 Leyendo RomM	Reading RomM
 Compatibilidad: {0}	Compatibility: {0}
 Mirando qué falta	Checking what is missing
-Datos	Data
+Datos	Details
 1 juego con datos nuevos	1 game with new data
 {0} juegos con datos nuevos	{0} games with new data
 no responde	not responding
@@ -655,7 +655,7 @@ Manual y guías	Manual and guides
 Nada que proponer	Nothing to suggest
 Ningún juego encaja con lo que pides. Prueba a cambiarlo.	No game fits what you ask for. Try changing it.
 Siguen mientras juegas.	They continue while you play.
-Avisos	Notices
+Avisos	Notifications
 Lo último que ha dicho Bisel.	The latest things Bisel has said.
 Tu tiempo	Your time
 Lo que has jugado en esta consola.	What you have played on this console.
@@ -719,7 +719,7 @@ Actualizar catálogo	Refresh catalog
 Catálogo	Catalog
 Desconectar	Disconnect
 Cuenta	Account
-Buscar versiones nuevas	Look for updates
+Buscar versiones nuevas	Check for updates
 Versiones	Versions
 Esperar antes de actualizar	Wait before updating
 Cómo se actualizan	How they are updated
@@ -736,7 +736,7 @@ Botones A y B	A and B buttons
 Mando	Controller
 Sonido y vibración	Sound and vibration
 Pantallas	Screens
-Datos sobre el juego	Data over the game
+Datos sobre el juego	Performance overlay
 Encima del juego	Over the game
 Panel en la otra pantalla	Panel on the other screen
 La otra pantalla	The other screen
@@ -914,7 +914,7 @@ Vuelven los de Bisel.	Bisel's come back.
 Poner	Set
 Pulsa para mostrarla u ocultarla. Izquierda la sube y derecha la baja.	Press to show or hide it. Left moves it up and right moves it down.
 Mostrar u ocultar	Show or hide
-Volver a buscar juegos	Look for games again
+Volver a buscar juegos	Rescan library
 Úsalo después de copiar ROMs nuevas.	Use it after copying new ROMs.
 Buscando juegos	Looking for games
 ROMs que tengas en un PC o servidor, por Samba.	ROMs on a PC or server, over Samba.
@@ -1139,7 +1139,7 @@ Foto o dibujo, fondo, logo e icono, a elegir entre lo que ofrecen tus fuentes o 
 Bajando	Downloading
 La consola girando en grande cuando te pones sobre ella.	The console spinning in large when you are on it.
 Con el que se abren sus juegos, salvo los que tengan uno propio.	What its games open with, except those with their own.
-Sus juegos se ven en	Its games are shown as
+Sus juegos se ven en	Show its games as
 La lista lleva el icono de cada juego.	The list shows each game's icon.
 Olvida los valores propios de esta consola.	Forgets this console's own values.
 Izquierda la adelanta y derecha la atrasa.	Left moves it forward and right moves it back.
@@ -1287,7 +1287,7 @@ Deja de verse en Bisel. El archivo no se toca.	It no longer appears in Bisel. Th
 Quitar de Bisel	Remove from Bisel
 El juego sigue en tu PS5 y en PXPlay.	The game stays on your PS5 and in PXPlay.
 Android tiene que dejar a Bisel cambiar ajustes del sistema.	Android must allow Bisel to change system settings.
-El suyo	Its own
+El suyo	System
 Mientras se vea Bisel en ella.	While Bisel is shown on it.
 También con Select.	Also with Select.
 En marcha	Running
@@ -1715,6 +1715,28 @@ El del sistema	Same as the system
 Idioma	Language
 El de la consola o el que elijas. Las descripciones se buscan en ese idioma.	The console's or the one you choose. Descriptions are searched in that language.
 y	and
+Opacidad	Background
+{0} instalado	{0} installed
+{0} quitado	{0} removed
+{0#} modelos	{0#} models
+{0#} consolas	{0#} consoles
+1 consola	1 console
+{0#} puntos	{0#} points
+Arrastra los datos para moverlos. Fijados, los toques pasan al juego.	Drag the readout to move it. When locked, touches go to the game.
+Plano, a color	Flat, in color
+Detallado	Detailed
+Ya existe {0}	{0} already exists
+Puedes cerrar esta página.	You can close this page.
+@1 hora	1 hour
+@{0#} horas	{0#} hours
+@hace {0} días	{0} days ago
+@hace un año	a year ago
+@hace {0} años	{0} years ago
+Lo dejaste {0}, y llevas {1}. Te queda alrededor de {2}.	Last played {0}, {1} so far. About {2} left.
+Lo dejaste {0}, y llevas {1}.	Last played {0}, {1} so far.
+Lo dejaste {0}. Te queda alrededor de {1}.	Last played {0}. About {1} left.
+Lo dejaste {0}.	Last played {0}.
+Otra consola	Other console
 Texto	Text
 Estilo del texto	Text style
 Memoria de la consola › {0}	Console storage › {0}

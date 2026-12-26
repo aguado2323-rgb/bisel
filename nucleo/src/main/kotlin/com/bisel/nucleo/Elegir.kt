@@ -67,7 +67,15 @@ object Elegir {
         return when {
             c.ultima > 0 && falta != null && falta in 1..rato.minutos -> "Con ${horas(falta)} más te lo acabas."
             c.ultima > 0 && c.dura != null && c.jugado >= c.dura -> "Ya te lo pasaste. La última vez, ${ultimaVez(c.ultima, ahora)}."
-            c.ultima > 0 -> "Lo dejaste ${ultimaVez(c.ultima, ahora)}" + (if (c.jugado > 0) ", y llevas ${horas(c.jugado)}" else "") + (falta?.takeIf { it > 0 }?.let { ". Te queda alrededor de ${horas(it)}" } ?: "") + "."
+            c.ultima > 0 -> {
+                val cuando = ultimaVez(c.ultima, ahora)
+                val queda = falta?.takeIf { it > 0 }?.let(::horas)
+                // Frases enteras: a trozos no se podrían traducir.
+                if (c.jugado > 0 && queda != null) "Lo dejaste $cuando, y llevas ${horas(c.jugado)}. Te queda alrededor de $queda."
+                else if (c.jugado > 0) "Lo dejaste $cuando, y llevas ${horas(c.jugado)}."
+                else if (queda != null) "Lo dejaste $cuando. Te queda alrededor de $queda."
+                else "Lo dejaste $cuando."
+            }
             c.dura != null && c.dura <= rato.minutos -> "Sin empezar, y cabe entero en el rato que tienes."
             c.dura != null -> "Sin empezar. Dura alrededor de ${horas(c.dura)}."
             rato == Rato.POCO && c.esDe(cortos) -> "Sin empezar, y es de partidas cortas."

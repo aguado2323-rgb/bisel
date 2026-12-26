@@ -166,11 +166,8 @@ fun BoxScope.Avisar(estado: Estado) {
     val a = estado.aviso
     var visto by remember { mutableStateOf<Aviso?>(null) }
     if (a != null) visto = a
-    // En Ajustes, abajo está la explicación de lo elegido: el aviso sale arriba, como al escribir.
-    val tecleando = estado.vista == Vista.Escribir || estado.vista == Vista.Buscar || estado.enDosPaneles(estado.vista)
-    val donde = if (tecleando) Modifier.align(Alignment.TopEnd).padding(top = 64.dp) else if (estado.enHoja(estado.vista) && !estado.doble) Modifier.align(Alignment.BottomStart).padding(start = 40.dp, bottom = 54.dp)
-        else Modifier.align(Alignment.BottomEnd).padding(bottom = 54.dp)
-    AnimatedVisibility(a != null, donde.padding(end = if (estado.doble) 14.dp else 40.dp), enter = slideInVertically(tween(160)) { if (tecleando) -it / 2 else it / 2 } + fadeIn(tween(160)), exit = fadeOut(tween(160))) {
+    // Siempre en el mismo sitio: sobre la línea de ayuda, que es lo único que se puede tapar un momento.
+    AnimatedVisibility(a != null, Modifier.align(Alignment.BottomEnd).padding(end = if (LocalGrande.current) 40.dp else 14.dp, bottom = 5.dp), enter = slideInVertically(tween(160)) { it / 2 } + fadeIn(tween(160)), exit = fadeOut(tween(160))) {
         val x = visto ?: return@AnimatedVisibility
         Row(Modifier.widthIn(max = 440.dp).background(c.fg, esquina(12)), verticalAlignment = Alignment.CenterVertically) {
             if (x.error) Box(Modifier.padding(start = 9.dp).width(4.dp).height(24.dp).background(c.ac, esquina(2)))

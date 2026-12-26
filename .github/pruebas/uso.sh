@@ -51,7 +51,7 @@ tecla $DER $DER $DER; foto 31-remoto; tecla $A; foto 32-ficha-remota 2; tecla $A
 anota "Cometa descargado: $(adb shell sha1sum $R/gba/Cometa.gba | cut -d' ' -f1) esperado $(sha1sum /tmp/romm/library/roms/gba/Cometa.gba | cut -d' ' -f1)"
 inicio
 # Buscar, PC, apps
-tecla $L1 $L1; veces 12 $X; escribir 'con'; foto 35-buscar 2
+tecla $L1 $L1; veces 22 $X; escribir 'con'; foto 35-buscar 2
 tecla $L1 $L1 $L1 $L1; foto 36-pc 3
 tecla $A; foto 37-ficha-pc 2; adb logcat -c; tecla $A; sleep 3; adb logcat -d -s FALSO:I | sed 's/.*FALSO *: //' > $S/lanzado-pc.txt; tecla 4; sleep 2
 anota "GameNative: $(grep -c 'app_id=.*Integer' $S/lanzado-pc.txt) entero, $(grep 'game_source' $S/lanzado-pc.txt)"
@@ -76,7 +76,7 @@ for _ in $(seq 1 30); do adb shell pm path org.ppsspp.ppsspp | grep -q package &
 foto 52d-instalado 3
 anota "PPSSPP instalado desde Bisel: $(adb shell dumpsys package org.ppsspp.ppsspp | grep -E 'versionName|installerPackageName' | tr -s ' \n' ' ')"
 adb shell appops set --uid org.ppsspp.ppsspp MANAGE_EXTERNAL_STORAGE allow
-inicio; tecla $R1 $R1 $R1 $R1 $R1; sleep 1; veces 12 $X; escribir 'orbita'; tecla 66; tecla $A; foto 52e-ficha 2; tecla $A; foto 52f-ppsspp-real 12
+inicio; tecla $R1 $R1 $R1 $R1 $R1; sleep 1; veces 22 $X; escribir 'orbita'; tecla 66; tecla $A; foto 52e-ficha 2; tecla $A; foto 52f-ppsspp-real 12
 anota "Delante: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | tr -s ' ')"
 adb shell am force-stop org.ppsspp.ppsspp; abrir; sleep 4; inicio
 fallos 1
@@ -90,7 +90,7 @@ veces 5 $START; foto 62-doble-inicio 5
 tecla $DER $DER; foto 63-doble-mando 2
 tecla $A $DER $A; foto 64-doble-ficha 3
 # Intercambiar pantallas está en el menú rápido
-tecla $B $B $START; tecla $ABAJO $ABAJO $ABAJO $DER; foto 65-doble-intercambio 3; tecla $IZQ $B
+tecla $B $B $START; tecla $ABAJO $ABAJO $ABAJO $A; foto 65-doble-intercambio 3; tecla $B
 abre_ajuste 0; foto 66-doble-ajustes 3
 inicio; tecla $PAG; veces 8 $DER; tecla $A $A; adb logcat -c; tecla $A; foto 67-doble-jugando 4
 adb logcat -d -s FALSO:I | sed 's/.*FALSO *: //' > $S/lanzado-doble.txt

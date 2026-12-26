@@ -167,7 +167,7 @@ private class PanelDatos(contexto: Context, private val estado: Estado, private 
         fun gira(p: Int) = estado.cambiar { copy(encima = formas[(formas.indexOf(encima) + p).mod(formas.size)]) }
         renglon("Forma", a.encima.nombre, { gira(-1) }, { gira(1) })
         renglon("Tamaño", "${a.encimaTamano} %", { estado.cambiar { copy(encimaTamano = (encimaTamano - 10).coerceIn(70, 200)) } }, { estado.cambiar { copy(encimaTamano = (encimaTamano + 10).coerceIn(70, 200)) } })
-        renglon("Fondo", if (a.encimaPlaca == 0) "No" else "${a.encimaPlaca} %", { estado.cambiar { copy(encimaPlaca = (encimaPlaca - 15).coerceIn(0, 100)) } }, { estado.cambiar { copy(encimaPlaca = (encimaPlaca + 15).coerceIn(0, 100)) } })
+        renglon("Opacidad", if (a.encimaPlaca == 0) "No" else "${a.encimaPlaca} %", { estado.cambiar { copy(encimaPlaca = (encimaPlaca - 15).coerceIn(0, 100)) } }, { estado.cambiar { copy(encimaPlaca = (encimaPlaca + 15).coerceIn(0, 100)) } })
         if (a.encima != Encima.FPS) Dato.entries.filter { it in a.encimaDatos || estado.medidor.texto(it) != null }.chunked(5).forEach { fila ->
             addView(LinearLayout(context).apply {
                 fila.forEach { d -> addView(boton(d.corto, d in a.encimaDatos) { estado.cambiar { copy(encimaDatos = if (d in encimaDatos) encimaDatos - d else encimaDatos + d) } }.apply { textSize = 12f; setPadding(dp(4), dp(9), dp(4), dp(9)) }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(5) }) }

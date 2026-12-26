@@ -137,7 +137,7 @@ class Renglon(
 class Actividad(val cosa: Cosa, val titulo: String, val detalle: String, val parte: Float?)
 
 /** Pregunta que hay que responder antes de seguir. Empieza elegida la opción que no estropea nada. */
-class Dialogo(val titulo: String, val texto: String, val opciones: List<Pair<String, () -> Unit>>)
+class Dialogo(val titulo: String, val texto: String, val opciones: List<Pair<String, () -> Unit>>, /** La que sale elegida. Lo que borra o sustituye algo empieza siempre en la primera, que no hace nada. */ val empieza: Int = 0)
 
 class Aviso(val texto: String, val error: Boolean, val cuando: Long = System.currentTimeMillis())
 
@@ -558,7 +558,7 @@ class Estado(
                 aprobacion = null
                 if (vista == APROBAR) volver()
                 sonar(Toque.ERROR)
-                preguntar(Dialogo("No se ha podido emparejar", explicar(f), listOf("Cerrar" to {}, "Otro código" to { aprobarRomm(s) })))
+                preguntar(Dialogo("No se ha podido emparejar", explicar(f), listOf("Cerrar" to {}, "Otro código" to { aprobarRomm(s) }), 1))
             }
         }
     }
@@ -668,7 +668,7 @@ class Estado(
     private fun fila(nombre: String, total: Int) = Zona(nombre, total, total.coerceAtLeast(1), 1, Desplazamiento.HORIZONTAL)
 
     /** Las listas están en la pantalla pequeña. Con las pantallas cambiadas hay casi el doble de ancho. */
-    private val chica: Boolean get() = doble && (sesion?.let { it.pantalla == Display.DEFAULT_DISPLAY } ?: !ajustes.intercambiar)
+    val chica: Boolean get() = doble && (sesion?.let { it.pantalla == Display.DEFAULT_DISPLAY } ?: !ajustes.intercambiar)
 
     private fun rejillaApps(total: Int, filas: Int) = Zona(Z_APPS, total, if (chica) 5 else 8, filas, ajustes.desplazamiento)
 
@@ -721,6 +721,8 @@ class Estado(
         if (ajustes.enLista(categoria) && ajustes.tema != Tema.CARTEL && ajustes.tema != Tema.TIPOGRAFICO) return Zona(Z_JUEGOS, total, 1, ((if (doble) 8f else if (ajustes.tema == Tema.PANORAMICO || ajustes.tema == Tema.ESCAPARATE) 5f else 7f) * 100 / ajustes.letra.coerceAtLeast(100)).roundToInt(), ajustes.desplazamiento)
         val propia = ajustes.rejillaConsola[categoria]
         val columnas = (propia?.getOrNull(0) ?: ajustes.columnasJuegos).siNo(c)
+        // Dos o tres juegos en la pantalla pequeña: una sola fila, con las carátulas grandes.
+        if (chica && ajustes.tema == Tema.ESCAPARATE && forma <= 1f && total in 1..3 && columnas == c && (propia?.getOrNull(1) ?: ajustes.filasJuegos) <= 0) return Zona(Z_JUEGOS, total, 3, 1, ajustes.desplazamiento)
         return Zona(Z_JUEGOS, total, columnas, (propia?.getOrNull(1) ?: ajustes.filasJuegos).siNo(if (columnas == c) f else filasPara(columnas, if (ajustes.tema == Tema.PANORAMICO) 1.9f else forma)), ajustes.desplazamiento)
     }
 
@@ -961,7 +963,7 @@ class Estado(
     /** Pregunta antes de algo que no tiene vuelta atrás. */
     fun preguntar(titulo: String, texto: String, si: String, no: String = "Cancelar", accion: () -> Unit) = preguntar(Dialogo(titulo, texto, listOf(no to {}, si to accion)))
 
-    fun preguntar(d: Dialogo) { dialogo = d; eleccion = 0 }
+    fun preguntar(d: Dialogo) { dialogo = d; eleccion = d.empieza }
 
     // PC, streaming y PS5
 
@@ -1018,9 +1020,9 @@ class Estado(
             copy(equipos = conocidos + nuevos.filter { (_, i) -> conocidos.none { it.uuid.equals(i.uuid, true) } }.map { (d, i) -> EquipoGuardado(i.nombre, false, d, i.mac, i.uuid) })
         }
         when {
-            hay.isEmpty() -> preguntar(Dialogo("No ha contestado ningún PC", "Tiene que estar encendido, en la misma red y con Sunshine, Apollo o Vibepollo en marcha.", listOf("Cerrar" to {}, "Escribir su dirección" to { Paginas.equipoAMano(this, false) })))
+            hay.isEmpty() -> preguntar(Dialogo("No ha contestado ningún PC", "Tiene que estar encendido, en la misma red y con Sunshine, Apollo o Vibepollo en marcha.", listOf("Cerrar" to {}, "Escribir su dirección" to { Paginas.equipoAMano(this, false) }), 1))
             nuevos.isEmpty() -> avisar("Ya tenías ${hay.joinToString(", ") { it.second.nombre }}")
-            else -> { val i = ajustes.equipos.indexOfFirst { it.uuid == nuevos.first().second.uuid }; preguntar(Dialogo("${ajustes.equipos[i].nombre} añadido", "Si quieres, Bisel trae ahora su lista de juegos y los enseña uno a uno. Hacen falta el usuario y la contraseña de la página de Sunshine o Apollo de ese PC.", listOf("Ahora no" to {}, "Traer sus juegos" to { traerDePc(i) }))) }
+            else -> { val i = ajustes.equipos.indexOfFirst { it.uuid == nuevos.first().second.uuid }; preguntar(Dialogo("${ajustes.equipos[i].nombre} añadido", "Si quieres, Bisel trae ahora su lista de juegos y los enseña uno a uno. Hacen falta el usuario y la contraseña de la página de Sunshine o Apollo de ese PC.", listOf("Ahora no" to {}, "Traer sus juegos" to { traerDePc(i) }), 1)) }
         }
         mirarEquipos(Vista.Streaming)
     }
@@ -1030,7 +1032,7 @@ class Estado(
         val nuevas = hay.filter { x -> ajustes.equipos.none { it.ps5 && it.direccion == x.direccion } }
         if (nuevas.isNotEmpty()) cambiar { copy(equipos = equipos + nuevas.map { EquipoGuardado(it.nombre, true, it.direccion) }) }
         vivos = vivos + hay.associate { it.direccion to Vivo(it.estado, it.juego) }
-        if (hay.isEmpty()) preguntar(Dialogo("No ha contestado ninguna PS5", "Tiene que estar encendida o en reposo y en la misma red. En la PS5, Ajustes, Sistema, Uso a distancia tiene que estar activado.", listOf("Cerrar" to {}, "Escribir su dirección" to { Paginas.equipoAMano(this, true) })))
+        if (hay.isEmpty()) preguntar(Dialogo("No ha contestado ninguna PS5", "Tiene que estar encendida o en reposo y en la misma red. En la PS5, Ajustes, Sistema, Uso a distancia tiene que estar activado.", listOf("Cerrar" to {}, "Escribir su dirección" to { Paginas.equipoAMano(this, true) }), 1))
         else avisar(if (nuevas.isEmpty()) "Ya tenías ${hay.joinToString(", ") { it.nombre }}" else "${nuevas.joinToString(", ") { it.nombre }}: añadida")
     }
 
@@ -1310,6 +1312,15 @@ class Estado(
         alVerFicha(j)
     }
 
+    /** Lo mismo entre consolas, desde dentro de una. Al volver, queda elegida la última que se ha visto. */
+    fun otraConsola(paso: Int) {
+        val i = carpetas.indexOfFirst { it.id == (vista as? Vista.Carpeta)?.categoria }
+        val k = carpetas.getOrNull(i + paso)?.takeIf { i >= 0 } ?: return tope(if (paso > 0) Direccion.DERECHA else Direccion.IZQUIERDA, false)
+        sitio(Vista.Inicio).elegidos[Z_CONSOLAS] = k.id to i + paso
+        sonar(Toque.SECCION)
+        cambiarVista(Vista.Carpeta(k.id), null, paso, true)
+    }
+
     private fun verFicha(j: Juego) {
         ir(Vista.Ficha(j.id))
         alVerFicha(j)
@@ -1556,7 +1567,7 @@ class Estado(
                     guardada.anterior?.let { p -> ambito.launch(Dispatchers.IO) { Consola.aplicar(p) } }
                     abriendo = null
                     sonar(Toque.ERROR)
-                    preguntar(Dialogo("No se ha podido abrir", if (i != null) "${nombre(i)} no ha aceptado ${juego.titulo}: ${it.message ?: "no dice por qué"}." else "Android no ha dejado abrir ${juego.titulo}.", listOfNotNull("Cerrar" to {}, "Reintentar" to { jugar(juego, deNuevo, true) }, if (emuladores(juego).size > 1) "Otro emulador" to { ir(Vista.Lista("juego", juego.id)) } else null)))
+                    preguntar(Dialogo("No se ha podido abrir", if (i != null) "${nombre(i)} no ha aceptado ${juego.titulo}: ${it.message ?: "no dice por qué"}." else "Android no ha dejado abrir ${juego.titulo}.", listOfNotNull("Cerrar" to {}, "Reintentar" to { jugar(juego, deNuevo, true) }, if (emuladores(juego).size > 1) "Otro emulador" to { ir(Vista.Lista("juego", juego.id)) } else null), 1))
                 }
             } finally {
                 lanzando = false
@@ -2461,7 +2472,7 @@ class Estado(
         avisar(texto)
         ambito.launch {
             withContext(Dispatchers.IO) { runCatching(tarea) }.onSuccess { avisar(it); alAcertar() }.onFailure { f ->
-                if (siFalla == null) avisar(explicar(f), true) else { sonar(Toque.ERROR); quitarAviso(); preguntar(Dialogo(siFalla, explicar(f), listOf("Cerrar" to {}, "Reintentar" to { probar(texto, tarea, siFalla, alAcertar) }))) }
+                if (siFalla == null) avisar(explicar(f), true) else { sonar(Toque.ERROR); quitarAviso(); preguntar(Dialogo(siFalla, explicar(f), listOf("Cerrar" to {}, "Reintentar" to { probar(texto, tarea, siFalla, alAcertar) }), 1)) }
             }
         }
     }

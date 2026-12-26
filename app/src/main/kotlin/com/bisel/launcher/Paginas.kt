@@ -137,7 +137,7 @@ object Paginas {
         "paquete" to mapOf("Elegir un archivo" to "Reconocer solo", "Todo son fondos" to "Decir qué contiene", "Quitar los sonidos del tema" to "Sonidos"),
         "fondos" to mapOf("Fondo distinto en cada pantalla" to "Dos pantallas", "Fondo" to "Fondo", "Fondo de la pequeña" to "Pantalla pequeña"),
         "rejillas" to mapOf("Filas del inicio" to "Inicio", "Los juegos se ven en" to "Cuadrícula", "Categorías" to "Qué aparece"),
-        "biblioteca" to mapOf("Añadir carpeta" to "Carpetas", "Orden" to "Juegos"),
+        "biblioteca" to mapOf("Volver a buscar juegos" to "Carpetas", "Orden" to "Juegos"),
         "fuentes" to mapOf("Buscar lo que falta" to "Buscar", "Parar la búsqueda" to "Buscar", "Regiones preferidas" to "Qué prefieres", "Buscar al añadir juegos" to "Automático"),
         "romm" to mapOf("Aprobar en el móvil" to "Conectar", "Actualizar catálogo" to "Catálogo", "Partidas" to "Partidas", "Desconectar" to "Cuenta"),
         "cuentas" to mapOf("RetroAchievements" to "Logros", "SteamGridDB" to "Imágenes y datos"),
@@ -312,9 +312,10 @@ object Paginas {
                 val oculta = p in a.pestanasOcultas
                 Renglon(p.nombre, if (oculta) "Oculta" else "Visible", cambiar = { e.cambiar { copy(pestanasOcultas = if (oculta) pestanasOcultas - p else pestanasOcultas + p) } })
             }
-            "biblioteca" -> a.raices.map { r -> Renglon(lugar(r), "", r, verbo = "Quitar", abrir = { quitarCarpeta(e, r) }) } + listOf(
-                Renglon("Añadir carpeta", abrir = { e.elegirCarpetaDeRoms() }),
-                Renglon("Volver a buscar juegos", if (e.buscando) "Buscando" else "${e.cuantosLocales} juegos", "Úsalo después de copiar ROMs nuevas.", abrir = { e.escanear(); e.avisar("Buscando juegos") }),
+            "biblioteca" -> listOf(
+                Renglon("Volver a buscar juegos", if (e.buscando) "Buscando" else "${e.cuantosLocales} juegos", "Úsalo después de copiar ROMs nuevas.", verbo = "Buscar", abrir = { e.escanear(); e.avisar("Buscando juegos") }),
+                Renglon("Añadir carpeta", abrir = { e.elegirCarpetaDeRoms() })
+            ) + a.raices.map { r -> Renglon(lugar(r), "Quitar", r, verbo = "Quitar", abrir = { quitarCarpeta(e, r) }) } + listOf(
                 Renglon("Copiar de una carpeta de red", e.secretos["red.direccion"].substringAfterLast('/'), "ROMs que tengas en un PC o servidor, por Samba.", abrir = { conectarRed(e) }),
                 Renglon("Orden", a.ordenJuegos.nombre, "Dentro de cada consola.", cambiar = { p -> e.cambiar { copy(ordenJuegos = ordenJuegos.gira(p, OrdenJuegos.entries)) } }),
                 Renglon("Juegos de Android", e.todas.firstOrNull { it.id == Consolas.ANDROID }?.juegos?.size?.toString() ?: "0", "Los que tienes instalados. Si falta alguno, búscalo en Apps, pulsa Y y di que es un juego.", abrir = { e.abrir(Pestana.APPS) }),
@@ -935,10 +936,11 @@ object Paginas {
     }
 
     private fun rapidos(e: Estado): List<Renglon> = buildList {
-        if (e.doble) add(Renglon("Intercambiar pantallas", "", "También con Select.", verbo = "Cambiar", abrir = { e.cambiarPantallas() }))
         add(volumen(e))
         val c = controles(e).filter { it.cambiar != null }
-        addAll(brillos(e)); addAll(c.filter { it.titulo in listOf("Rendimiento", "Ventilador") })
+        addAll(brillos(e))
+        if (e.doble) add(Renglon("Intercambiar pantallas", "", "También con Select.", verbo = "Cambiar", abrir = { e.cambiarPantallas() }))
+        addAll(c.filter { it.titulo in listOf("Rendimiento", "Ventilador") })
         val hace = e.actividades.firstOrNull()
         add(Renglon("Actividad", hace?.detalle?.substringBefore(',')?.ifEmpty { "En marcha" } ?: e.actualizador.novedades.let { if (it > 0) "$it por actualizar" else "Nada" }, parte = hace?.parte, verbo = "Abrir", abrir = ir(e, "actividad")))
         add(Renglon("Avisos", e.avisos.size.toString(), verbo = "Abrir", abrir = ir(e, "avisos")))

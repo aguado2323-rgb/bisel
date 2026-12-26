@@ -651,6 +651,10 @@ fun BoxScope.PortadaEscrita(juego: Juego, corto: String) {
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(c.s2)) {
+        // En una miniatura el título se partiría por la mitad de las palabras: basta con sus iniciales.
+        if (maxWidth < 56.dp) return@BoxWithConstraints Box(Modifier.fillMaxSize(), Alignment.Center) {
+            Texto(juego.titulo.split(' ', '-', ':').filter { it.firstOrNull()?.isLetterOrDigit() == true }.take(2).joinToString("") { it.take(1).uppercase() }, maxWidth.value * .42f, peso = 750, alto = 1f, lineas = 1)
+        }
         val tam = (maxWidth.value / 7.2f).coerceIn(11f, 24f)
         Column(Modifier.fillMaxSize().padding((tam * .7f).dp), verticalArrangement = Arrangement.SpaceBetween) {
             Texto(juego.titulo, tam, peso = 700, alto = 1.1f, juntar = -.01f, lineas = 6)
@@ -673,7 +677,7 @@ fun IconoPaquete(paquete: String, modifier: Modifier) {
 fun IconoApp(sistema: Sistema, app: AppInstalada, modifier: Modifier) {
     iconoElegido(app.paquete)?.let { return AsyncImage(it, null, modifier.redondo(12), contentScale = ContentScale.Fit) }
     val dibujo by produceState<Drawable?>(null, app.paquete) { value = withContext(Dispatchers.IO) { sistema.icono(app) } }
-    val mapa = remember(dibujo) { dibujo?.toBitmap(144, 144)?.asImageBitmap() }
+    val mapa = remember(dibujo) { dibujo?.toBitmap(288, 288)?.asImageBitmap() }
     if (mapa != null) Image(mapa, null, modifier) else Box(modifier)
 }
 
@@ -692,7 +696,10 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
         val sobran = zona.flujo == Desplazamiento.VERTICAL && zona.total > zona.porPagina
         val altoUtil = maxHeight - if (puntos) 16.dp else 0.dp
         val ladoMaximo = (maxWidth - espacio * (columnas - 1)) / columnas
-        val alto = if (cuadrada && zona.flujo == Desplazamiento.VERTICAL) minOf(ladoMaximo, altoUtil) else ((altoUtil - (if (sobran && asoma > 0.dp) asoma + espacio else 0.dp) - espacio * (filas - 1)) / filas).coerceAtLeast(20.dp)
+        // Si de la fila siguiente solo asomara una raya, las que caben se reparten ese resto.
+        val enteras = ((altoUtil + espacio) / (ladoMaximo + espacio)).toInt().coerceAtLeast(1)
+        val resto = altoUtil - (ladoMaximo + espacio) * enteras
+        val alto = if (cuadrada && zona.flujo == Desplazamiento.VERTICAL) (if (sobran && resto > 0.dp && resto < 22.dp) (altoUtil - espacio * (enteras - 1)) / enteras else minOf(ladoMaximo, altoUtil)) else ((altoUtil - (if (sobran && asoma > 0.dp) asoma + espacio else 0.dp) - espacio * (filas - 1)) / filas).coerceAtLeast(20.dp)
         val ancho = ((maxWidth - espacio * (columnas - 1)) / columnas).coerceAtLeast(20.dp)
         val separar = Arrangement.spacedBy(espacio)
         val densidad = LocalDensity.current
