@@ -330,6 +330,28 @@ object Steam : Fuente {
 
     data class Encontrado(val app: Int, val titulo: String)
 
+    /** Lo que sale en la tienda junto a un juego y no es el juego. */
+    private val noEsJuego = Regex("""\b(soundtrack|ost|artbook|art book|demo|playtest|upgrade|dlc|season pass|expansion pass|membership|bundle|wallpapers?|mod|(welcome|weapons?|skins?|costumes?|customization|cosmetics?|content|starter) pack|pack)\b""", RegexOption.IGNORE_CASE)
+    private val edicion = Regex("""[\s:,-]+(the )?(complete|definitive|deluxe|ultimate|gold|enhanced|special|legendary|anniversary|game of the year|goty|premium|standard|digital deluxe)( edition)?$|\s*[(\[].*[)\]]\s*$""", RegexOption.IGNORE_CASE)
+
+    /** Ya no se venden sueltos y la tienda no los encuentra, pero sus imágenes siguen ahí. */
+    private val retirados = mapOf("half life 2 episode one" to 380, "half life 2 episode two" to 420, "half life 2 lost coast" to 340)
+
+    /** El juego de Steam que se llama así, sin confundirlo con su banda sonora o su demo. */
+    internal fun elegir(titulo: String, l: List<Encontrado>): Encontrado? {
+        val juegos = l.filter { noEsJuego.find(it.titulo)?.let { m -> m.value.lowercase() in titulo.lowercase() } != false }
+        return Buscar.mejor(titulo, juegos) { it.titulo }
+            // "Juego" por "Juego: el subtítulo", si solo hay uno.
+            ?: juegos.filter { ':' in it.titulo && Buscar.clave(it.titulo.substringBefore(':')) == Buscar.clave(titulo) }.singleOrNull()
+    }
+
+    fun encontrar(titulo: String): Encontrado? {
+        retirados[Buscar.palabras(titulo).joinToString(" ")]?.let { return Encontrado(it, titulo) }
+        elegir(titulo, buscar(titulo))?.let { return it }
+        val corto = titulo.replace(edicion, "").trim()
+        return if (corto.length < 3 || corto == titulo.trim()) null else elegir(corto, buscar(corto))
+    }
+
     fun buscar(titulo: String): List<Encontrado> = Red.exigir("https://store.steampowered.com/api/storesearch/?" + Red.consulta("term" to titulo, "l" to "spanish", "cc" to "ES"))
         .json.en("items").lista.mapNotNull { Encontrado(it.entero("id") ?: return@mapNotNull null, it.texto("name") ?: return@mapNotNull null) }
 
@@ -350,8 +372,9 @@ object Steam : Fuente {
 
     private fun imagenesDe(app: Int): Imagenes {
         val i = runCatching { imagenes(listOf(app))[app] }.getOrNull() ?: return Imagenes(portada(app), fondo(app), logo(app))
-        // Si no dice el logo, el sitio de siempre.
-        return i.copy(fondo = i.fondo ?: fondo(app), logo = i.logo ?: logo(app))
+        // Lo que no dice, en el sitio de siempre, si está: una dirección muerta impediría buscarlo en otra parte.
+        fun si(u: String) = u.takeIf { runCatching { Red.pedir(it, "HEAD").correcta }.getOrDefault(false) }
+        return Imagenes(i.portada ?: si(portada(app)), i.fondo ?: si(fondo(app)), i.logo ?: si(logo(app)))
     }
 
     fun portada(app: Int) = "$IMAGENES/$app/library_600x900.jpg"
@@ -373,7 +396,7 @@ object Steam : Fuente {
 
     private fun sinHtml(t: String) = t.replace(Regex("<[^>]+>"), "").replace("&quot;", "\"").replace("&amp;", "&").replace("&#39;", "'").replace("&nbsp;", " ").trim()
 
-    override fun datos(consulta: Consulta): Datos? = if (consulta.steam != null) ficha(consulta.steam) else if (consulta.consola.id != "pc") null else Buscar.mejor(consulta.titulo, buscar(consulta.titulo)) { it.titulo }?.let { ficha(it.app) }
+    override fun datos(consulta: Consulta): Datos? = if (consulta.steam != null) ficha(consulta.steam) else if (consulta.consola.id != "pc") null else encontrar(consulta.titulo)?.let { ficha(it.app) }
 
     override fun opciones(consulta: Consulta): List<Datos> = if (consulta.consola.id != "pc") emptyList() else buscar(consulta.titulo).take(8).let { l ->
         val suyas = runCatching { imagenes(l.map { it.app }) }.getOrDefault(emptyMap())

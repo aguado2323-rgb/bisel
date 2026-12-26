@@ -315,7 +315,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         val hace = System.currentTimeMillis() - 10 * 86_400_000L
         val primeroRomm = a.rommPrimero
         // Primero los que están en la consola.
-        return juegos.sortedBy { it.remoto != null }.mapNotNull { j ->
+        return juegos.sortedWith(compareBy({ it.remoto != null }, { fichas[it.id] != null })).mapNotNull { j ->
             val d = fichas[j.id]
             if (modo == Busqueda.TODO) return@mapNotNull Pendiente(j, quiero.filterTo(LinkedHashSet()) { !elegida(d?.de(it), j) }, true)
             val servidor = deRomm(j)?.datos
@@ -330,9 +330,40 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         }
     }
 
+    /** Los juegos de la búsqueda en marcha. */
+    private var enCola: Set<String> = emptySet()
+    private var despues: Job? = null
+
+    private fun rezagados(juegos: List<Juego>, a: () -> Ajustes) {
+        if (juegos.isEmpty()) return
+        enCola = enCola + juegos.map { it.id }
+        ambito.launch {
+            val turno = Semaphore(2)
+            val rotas = HashMap<String, String>()
+            withContext(Dispatchers.IO) { pendientes(juegos, a(), Busqueda.NUEVOS) }.forEach { p -> launch { turno.withPermit { uno(p, a(), Busqueda.NUEVOS, rotas, HashMap()) } } }
+        }
+    }
+
+    /** Los que se están buscando ahora mismo: el mismo juego no se busca dos veces a la vez. */
+    private val enMarcha = HashSet<String>()
+
+    private suspend fun uno(p: Pendiente, a: Ajustes, modo: Busqueda, rotas: MutableMap<String, String>, seguidos: MutableMap<String, Int>): Boolean {
+        if (!enMarcha.add(p.juego.id)) return false
+        try {
+            // Puede haberse encontrado mientras esperaba su turno.
+            val q = if (modo == Busqueda.NUEVOS) withContext(Dispatchers.IO) { pendientes(listOf(p.juego), a, modo) }.firstOrNull() ?: return false else p
+            return buscarUno(q, a, modo, rotas, seguidos)
+        } finally { enMarcha.remove(p.juego.id) }
+    }
+
     /** Busca lo que le falta a cada juego y guarda las imágenes en la consola. Varios a la vez: casi todo es esperar a los sitios. */
     fun completar(juegos: List<Juego>, a: () -> Ajustes, modo: Busqueda, avisar: (String) -> Unit, alTerminar: () -> Unit = {}) {
-        if (trabajo?.isActive == true) return
+        if (trabajo?.isActive == true) {
+            // Con una búsqueda larga en marcha, lo recién añadido no espera a que termine; lo demás se deja para después.
+            if (modo == Busqueda.NUEVOS) rezagados(juegos.filter { it.id !in enCola }, a) else { despues?.cancel(); despues = ambito.launch { trabajo?.join(); completar(juegos, a, modo, avisar, alTerminar) } }
+            return
+        }
+        enCola = juegos.mapTo(HashSet()) { it.id }
         trabajo = ambito.launch {
             var nuevas = 0
             val rotas = HashMap<String, String>()
@@ -380,16 +411,18 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     }
 
     /** Lo que falta de un juego, preguntando por orden hasta tenerlo todo. Dice si ha encontrado algo. */
-    private suspend fun uno(p: Pendiente, a: Ajustes, modo: Busqueda, rotas: MutableMap<String, String>, seguidos: MutableMap<String, Int>): Boolean {
+    private suspend fun buscarUno(p: Pendiente, a: Ajustes, modo: Busqueda, rotas: MutableMap<String, String>, seguidos: MutableMap<String, Int>): Boolean {
         val j = p.juego
         var d: Datos? = null
+        // Algún sitio no ha contestado: lo que falte se vuelve a buscar mañana y no en unos días.
+        var dudoso = false
         // El hero, primero a los sitios que los tienen de verdad, vayan en el orden que vayan. Lo que den los demás queda de reserva.
         val (hero, seguro) = if (Arte.FONDO in p.artes) hero(j, a, rotas) else null to true
         val artes = if (hero == null) p.artes else p.artes - Arte.FONDO
         fun conImagenes() = artes.all { d?.de(it) != null }
         fun conTexto() = !p.texto || d.let { it != null && it.bienDescrito && it.ano != null && it.generos.isNotEmpty() && it.empresa != null }
         for (f in fuentes(a, j.consola)) {
-            if (f.id in rotas) continue
+            if (f.id in rotas) { dudoso = true; continue }
             if (conTexto() && (f.soloDatos || conImagenes())) continue
             if (conImagenes() && f.id in soloImagenes) continue
             val r = withContext(Dispatchers.IO) { runCatching { f.datos(consulta(j, titulo(j, a), artes)) } }
@@ -397,6 +430,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
                 if (e is CancellationException) throw e
                 Log.i("Bisel", "${f.nombre}, ${j.titulo}: ${e.message}")
                 val codigo = (e as? FalloRed)?.codigo
+                if (codigo != 404) dudoso = true
                 // Un sitio que no deja pasar o que no contesta no se vuelve a preguntar mil veces.
                 if (codigo in listOf(401, 403, 429)) rotas[f.id] = e.message ?: "" else if (e is java.io.IOException && codigo == null) seguidos.merge(f.id, 1, Int::plus)?.let { if (it >= 5) rotas[f.id] = "no responde" }
             }
@@ -418,7 +452,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
                 algo = true
             }
         }
-        val ahora = System.currentTimeMillis()
+        val ahora = System.currentTimeMillis() - if (dudoso) 9 * 86_400_000L else 0
         p.artes.forEach { arte -> if (arte == Arte.FONDO && !seguro && fichas[j.id]?.fondo == null) Unit else if (fichas[j.id]?.de(arte) == null) buscados[marca(j, arte.name)] = ahora else buscados.remove(marca(j, arte.name)) }
         if (p.texto) buscados[marca(j, TEXTO)] = ahora
         return algo
@@ -449,8 +483,11 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
 
     /** El hero del juego que se está mirando, si aún no se tiene. Así también lo tienen los que solo están en RomM. */
     fun pedirHero(j: Juego, a: Ajustes) {
-        if (trabajo?.isActive == true && j.remoto == null || fichas[j.id]?.fondo != null || !pidiendoHero.add(j.id)) return
+        if (!pidiendoHero.add(j.id)) return
         ambito.launch {
+            // De paso, todo lo demás que le falte y que nadie haya buscado aún.
+            withContext(Dispatchers.IO) { pendientes(listOf(j), a, Busqueda.NUEVOS) }.firstOrNull()?.let { uno(it, a, Busqueda.NUEVOS, HashMap(), HashMap()) }
+            if (fichas[j.id]?.fondo != null) return@launch
             val clave = "${j.id}|${Arte.FONDO.name}"
             val hace = System.currentTimeMillis() - 10 * 86_400_000L
             if ((buscados[clave] ?: 0) > hace || withContext(Dispatchers.IO) { Caratulas.local(j, Arte.FONDO) } != null) return@launch

@@ -362,7 +362,11 @@ private fun ColumnScope.Tiras(estado: Estado, v: Vista, ajustes: com.bisel.launc
                         else if (t.juegos != null) Cinta(estado, t.nombre, total, sel, estado.lugarEn(t.zona, v), esta, h, rotulo, { i, a -> (a - MARCO) * (t.juegos.getOrNull(i)?.let { Caratulas.proporcion(ajustes, it.consola) } ?: .7f) + MARCO }) { i, s, m ->
                             t.juegos.getOrNull(i)?.let { j -> Portada(j, s, m, conTitulo = false) { estado.tocar(t.zona, i) } }
                         }
-                        else Cinta(estado, t.nombre, total, sel, estado.lugarEn(t.zona, v), esta, h, rotulo, { _, a -> if (t.zona == Estado.Z_EQUIPOS) (if (a > 110.dp) a * 1.2f else a * (if (chicas) 1.85f else 2.5f)) else if (a > 110.dp) a * .76f else a * 1.45f }) { i, s, m ->
+                        else Cinta(estado, t.nombre, total, sel, estado.lugarEn(t.zona, v), esta, h, rotulo, { _, a ->
+                            // Al elegirla crece, pero nunca se estrecha: se veía como si la casilla se deformara.
+                            if (t.zona == Estado.Z_EQUIPOS) (if (chicas) 1.85f else 2.5f).let { k -> if (a > 110.dp) maxOf(a * 1.2f, 110.dp * k) else a * k }
+                            else if (a <= 110.dp) a * 1.45f else if (pc) maxOf(a * .76f, 110.dp * 1.45f) else a * .76f
+                        }) { i, s, m ->
                             if (t.zona == Estado.Z_EQUIPOS) estado.fichasDe(v).getOrNull(i)?.let { f -> CasillaAparato(f, s, m) { estado.tocar(t.zona, i) } }
                             else if (pc) estado.appsDe(v).getOrNull(i)?.let { app -> CasillaApp(app, s, m) { estado.tocar(t.zona, i) } } else estado.carpetas.getOrNull(i)?.let { k -> Casilla(k, s, m) { estado.tocar(t.zona, i) } }
                         }
@@ -406,10 +410,10 @@ private fun CasillaAparato(f: com.bisel.launcher.FichaAparato, elegida: Boolean,
 private fun CasillaApp(app: com.bisel.launcher.AppInstalada, elegida: Boolean, modifier: Modifier, alTocar: () -> Unit) {
     BoxWithConstraints(modifier.marco(elegida, 14).redondo(10).background(LocalColores.current.s1).toque(app.nombre, elegida, alTocar), Alignment.Center) {
         val baja = maxHeight < 110.dp
-        val lado = if (baja) maxHeight * .66f else maxWidth * .52f
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val lado = if (baja) maxHeight * .66f else minOf(maxWidth * .52f, maxHeight * .46f)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (maxHeight < 150.dp) 7.dp else 12.dp)) {
             IconoPaquete(app.paquete, Modifier.size(lado))
-            if (!baja) Texto(com.bisel.nucleo.Textos.tal(app.nombre), if (app.nombre.split(' ').any { it.length > 9 }) 13.5f else 16f, Modifier.padding(horizontal = 6.dp), peso = 650, alto = 1.15f, lineas = 2, alinear = TextAlign.Center)
+            if (!baja) Texto(com.bisel.nucleo.Textos.tal(app.nombre), if (app.nombre.split(' ').any { it.length > 13 }) 13.5f else 16f, Modifier.padding(horizontal = 6.dp), peso = 650, alto = 1.15f, lineas = 2, alinear = TextAlign.Center)
         }
     }
 }

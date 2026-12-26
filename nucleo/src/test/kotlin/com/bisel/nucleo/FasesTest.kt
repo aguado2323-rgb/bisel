@@ -859,4 +859,13 @@ class FasesTest {
         } finally { Textos.poner(false); Textos.nombres = emptySet() }
         assertEquals("Ajustes", Textos.de("Ajustes"))
     }
+
+    @Test
+    fun elegirEnSteam() {
+        fun elige(t: String, vararg l: String) = Steam.elegir(t, l.mapIndexed { i, x -> Steam.Encontrado(i, x) })?.titulo
+        assertEquals(null, elige("Half-Life 2 Episode One", "Half-Life 2: Episode One Soundtrack", "Half-Life 2: VR Mod - Episode One"))
+        assertEquals("CONTROL Resonant", elige("CONTROL Resonant", "CONTROL Resonant Demo", "CONTROL Resonant Digital Deluxe Upgrade", "CONTROL Resonant"))
+        assertEquals("DEATH STRANDING 2: ON THE BEACH", elige("Death Stranding 2", "DEATH STRANDING 2: ON THE BEACH", "DEATH STRANDING 2: ON THE BEACH - Upgrade to Digital Deluxe Edition"))
+        assertEquals("Juego: Un subtítulo largo de verdad", elige("Juego", "Juego: Un subtítulo largo de verdad"))
+    }
 }

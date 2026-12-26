@@ -567,7 +567,10 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
         if (tema == Tema.VITRINA || tema == Tema.TIPOGRAFICO) Velo(d)
         when (tema) {
             Tema.ESCAPARATE, Tema.CARTEL -> {
-                ArteGrande(d, Modifier.fillMaxSize().fundido(.32f to Color.Transparent, .72f to Color.Black), foco = .72f)
+                val franja = estado.ajustes.franja / 100f
+                ArteGrande(d, if (franja == 0f) Modifier.fillMaxSize() else Modifier.fillMaxSize().fundido(franja to Color.Transparent, franja + .3f to Color.Black), foco = .72f)
+                // El título se lee aunque el arte llegue debajo de él.
+                Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.radialGradient(0f to c.bg.copy(alpha = .92f), .5f to c.bg.copy(alpha = .66f), 1f to Color.Transparent, center = Offset(0f, size.height), radius = size.width * .6f)) })
                 Column(Modifier.align(Alignment.BottomStart).padding(40.dp).width(470.dp), Arrangement.spacedBy(12.dp)) {
                     if (d.sobre.isNotEmpty()) Texto(d.sobre, 16f, color = c.mu, peso = 600, lineas = 1)
                     Titulo(d, if (d.titulo.length > 26) 46f else 60f)
@@ -577,21 +580,34 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
                 Hora(estado, Modifier.padding(start = 40.dp, top = 30.dp))
             }
             Tema.VITRINA -> {
+                // La carátula entera, con la forma de su caja, se elija la que se elija para las listas.
+                val p = Caratulas.proporcion(estado.ajustes.copy(imagenJuegos = Arte.PORTADA, forma = com.bisel.launcher.Forma.CONSOLA), d.juego?.consola)
+                val j = d.juego?.takeIf { d.cuadro.consola == null && !d.esCategoria }
+                if (j != null) { val pedir = LocalPedirHero.current; LaunchedEffect(j.id) { delay(600); pedir(j) } }
                 if (!LocalGrande.current) Column(Modifier.align(Alignment.BottomStart).padding(24.dp), Arrangement.spacedBy(10.dp)) {
-                    val p = Caratulas.proporcion(estado.ajustes.copy(imagenJuegos = Arte.PORTADA), d.juego?.consola)
+                    if (j != null) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp), Alignment.Bottom) {
+                        ImagenJuego(j, Arte.PORTADA, Modifier.height(if (p > .9f) 190.dp else 230.dp).aspectRatio(p, matchHeightConstraintsFirst = true).redondo(12), d.otros) { PortadaEscrita(j, corto(j)) }
+                        Column(Modifier.weight(1f), Arrangement.spacedBy(9.dp)) { datosDe(estado, j, estado.ajustes.datosFicha).take(4).forEach { UnDato(it) } }
+                    } else
                     if (d.cuadro.consola != null) Box(Modifier.size(230.dp)) { ConsolaGrande(d.cuadro.consola!!, Modifier.fillMaxSize()) }
                     else if (d.juego != null) ImagenJuego(d.juego, Arte.PORTADA, Modifier.height(230.dp).aspectRatio(p, matchHeightConstraintsFirst = true).redondo(12), d.otros) { PortadaEscrita(d.juego, corto(d.juego)) }
                     Titulo(d, if (d.titulo.length > 22) 30f else 40f, 2, 380.dp, 84.dp)
-                    if (d.detalle.isNotEmpty()) Texto(d.detalle, 16f, lineas = 2)
+                    if (j != null && d.resumen.isNotEmpty()) Texto(d.resumen.replace("\n\n", " "), 15f, color = c.fg.copy(alpha = .9f), alto = 1.4f, lineas = 3)
+                    else if (d.detalle.isNotEmpty() && j == null) Texto(d.detalle, 16f, lineas = 2)
                 } else Row(Modifier.align(Alignment.BottomStart).padding(40.dp), Arrangement.spacedBy(44.dp), Alignment.Bottom) {
-                    val p = Caratulas.proporcion(estado.ajustes.copy(imagenJuegos = Arte.PORTADA), d.juego?.consola)
                     if (d.cuadro.consola != null) Box(Modifier.size(400.dp)) { ConsolaGrande(d.cuadro.consola!!, Modifier.fillMaxSize()) }
                     else if (d.juego != null) ImagenJuego(d.juego, Arte.PORTADA, (if (p > .9f) Modifier.width(380.dp) else Modifier.height(400.dp)).aspectRatio(p, matchHeightConstraintsFirst = p <= .9f).redondo(14), d.otros) { PortadaEscrita(d.juego, corto(d.juego)) }
                     Column(Modifier.weight(1f), Arrangement.spacedBy(12.dp)) {
                         if (d.sobre.isNotEmpty()) Texto(d.sobre, 16f, color = c.mu, peso = 600, lineas = 1)
-                        Titulo(d, if (d.titulo.length > 26) 42f else 56f, 4)
-                        if (d.detalle.isNotEmpty()) Texto(d.detalle, 17f, lineas = 2)
-                        if (d.pie.isNotEmpty()) Texto(d.pie, 16f, color = c.mu, lineas = 2)
+                        if (j == null) {
+                            Titulo(d, if (d.titulo.length > 26) 42f else 56f, 4)
+                            if (d.detalle.isNotEmpty()) Texto(d.detalle, 17f, lineas = 2)
+                            if (d.pie.isNotEmpty()) Texto(d.pie, 16f, color = c.mu, lineas = 2)
+                        } else {
+                            Titulo(d, if (d.titulo.length > 26) 38f else 50f, 2, 400.dp, 104.dp)
+                            DatosFicha(estado, j, Modifier.padding(top = 4.dp))
+                            if (d.resumen.isNotEmpty()) Texto(d.resumen.replace("\n\n", " "), 17f, Modifier.weight(1f, false).padding(top = 4.dp), c.fg.copy(alpha = .92f), alto = 1.42f, lineas = 5)
+                        }
                     }
                 }
                 Hora(estado, Modifier.padding(start = 40.dp, top = 30.dp))
@@ -1026,7 +1042,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
                     d.cuadro.consola?.let { ConsolaGrande(it, Modifier.fillMaxWidth().height(220.dp)) }
                     // La carátula se queda con lo que deja el rótulo, que siempre mide lo mismo: al pasar de un juego a otro no cambia de tamaño.
                     if (j != null) Box(Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp, bottom = 14.dp), Alignment.BottomStart) {
-                        ImagenJuego(j, Arte.PORTADA, Modifier.aspectRatio(Caratulas.proporcion(estado.ajustes.copy(imagenJuegos = Arte.PORTADA), j.consola), true).redondo(12), d.otros) { PortadaEscrita(j, corto(j)) }
+                        ImagenJuego(j, Arte.PORTADA, Modifier.aspectRatio(Caratulas.proporcion(estado.ajustes.copy(imagenJuegos = Arte.PORTADA, forma = com.bisel.launcher.Forma.CONSOLA), j.consola), true).redondo(12), d.otros) { PortadaEscrita(j, corto(j)) }
                     }
                     Rotulo(d, (if (j != null) Modifier.height(158.dp) else Modifier.weight(1f)).fillMaxWidth(), if (j != null) 30f else 38f, altoLogo = if (j != null) 72.dp else 110.dp)
                 }

@@ -249,10 +249,11 @@ object Paginas {
             "movimiento" -> movimiento(e)
             "fondos" -> fondos(e)
             "imagenes" -> imagenes(e)
-            "titulo" -> listOf(
+            "titulo" -> listOfNotNull(
                 Renglon("Logo en lugar del título", siNo(a.logos), "Cuando el juego o la consola lo tienen.", cambiar = { e.cambiar { copy(logos = !logos) } }),
                 Renglon("Dónde", a.logoSitio.nombre, if (!e.doble && a.tema != Tema.CARTEL && a.tema != Tema.PANORAMICO) "Con una sola pantalla, en este tema va siempre arriba: debajo están las listas." else if (a.tema == Tema.VITRINA || a.tema == Tema.TIPOGRAFICO) "Este tema no pone el arte detrás, así que tiene su propio sitio." else "Sobre el arte del juego o de la consola.", cambiar = { p -> e.cambiar { copy(logoSitio = logoSitio.gira(p, Sitio.entries)) } }),
                 Renglon("Tamaño del logo", "${a.logoTamano} %", repite = true, cambiar = { p -> e.cambiar { copy(logoTamano = (logoTamano + p * 10).coerceIn(Ajustes.LOGO)) } }),
+                Renglon("Franja oscura", if (a.franja == 0) "Sin franja" else "${a.franja} %", "Lo que se oscurece el arte por la izquierda, donde va el título. Cuanto más estrecha, más imagen se ve.", id = "franja", cambiar = { p -> e.cambiar { copy(franja = (franja + p * 5).coerceIn(0, 40)) } }).takeIf { e.doble && a.logoSitio == Sitio.TEMA },
                 Renglon("Placa detrás", siNo(a.logoPlaca), "Un recuadro liso, para que se lea sobre cualquier imagen. Sin ella se oscurece un poco el arte.", cambiar = { e.cambiar { copy(logoPlaca = !logoPlaca) } }),
                 Renglon("Datos debajo", siNo(a.logoDatos), "Cuánto has jugado o cuántos juegos hay.", cambiar = { e.cambiar { copy(logoDatos = !logoDatos) } }),
                 Renglon("En grande, de cada consola", a.fondoConsolas.nombre, "Para un hero a pantalla completa, ponte sobre la consola, pulsa Y, entra en Imágenes y elige Hero. Ahí se puede buscar con otras palabras.", cambiar = { p -> e.cambiar { copy(fondoConsolas = fondoConsolas.gira(p, FondoConsola.entries)) } }),

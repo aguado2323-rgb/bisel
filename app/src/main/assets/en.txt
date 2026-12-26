@@ -1715,6 +1715,9 @@ El del sistema	Same as the system
 Idioma	Language
 El de la consola o el que elijas. Las descripciones se buscan en ese idioma.	The console's or the one you choose. Descriptions are searched in that language.
 y	and
+Lo que se oscurece el arte por la izquierda, donde va el título. Cuanto más estrecha, más imagen se ve.	How much the art darkens on the left, where the title goes. The narrower it is, the more of the picture you see.
+Sin franja	No strip
+Franja oscura	Dark strip
 El nombre de cada juego, debajo de su imagen.	The name of each game, below its image.
 Nombre debajo	Name below
 El icono de cada juego. Si le falta, su carátula.	The icon of each game. If it is missing, its cover.
