@@ -92,7 +92,7 @@ tecla $A $DER $A; foto 64-doble-ficha 3
 # Intercambiar pantallas está en el menú rápido
 tecla $B $B $START; tecla $ABAJO $ABAJO $ABAJO $A; foto 65-doble-intercambio 3; tecla $B
 abre_ajuste 0; foto 66-doble-ajustes 3
-inicio; tecla $PAG; veces 8 $DER; tecla $A $A; adb logcat -c; tecla $A; foto 67-doble-jugando 4
+inicio; tecla $PAG; veces 8 $DER; tecla $A $A; adb logcat -c; tecla $A; foto 67-doble-jugando 4; adb shell dumpsys battery unplug; foto 67b-sin-cargador 9; adb shell dumpsys battery reset
 adb logcat -d -s FALSO:I | sed 's/.*FALSO *: //' > $S/lanzado-doble.txt
 adb shell input -d 0 keyevent 4; sleep 5; foto 68-doble-vuelta 1
 inicio; tecla $R1 $R1 $R1 $R1 $R1; escribir 'orb'; foto 69-doble-buscar 2

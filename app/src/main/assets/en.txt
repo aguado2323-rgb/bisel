@@ -1715,6 +1715,7 @@ El del sistema	Same as the system
 Idioma	Language
 El de la consola o el que elijas. Las descripciones se buscan en ese idioma.	The console's or the one you choose. Descriptions are searched in that language.
 y	and
+Cargando	Charging
 Llena en	Full in
 Midiendo	Measuring
 Nombre	Name
