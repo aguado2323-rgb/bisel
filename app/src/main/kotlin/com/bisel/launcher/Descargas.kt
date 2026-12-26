@@ -173,14 +173,14 @@ class ServicioDescargas : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val gestor = getSystemService(NotificationManager::class.java)
-        gestor.createNotificationChannel(NotificationChannel("descargas", "Descargas", NotificationManager.IMPORTANCE_LOW))
+        gestor.createNotificationChannel(NotificationChannel("descargas", com.bisel.nucleo.Textos.de("Descargas"), NotificationManager.IMPORTANCE_LOW))
         runCatching { startForeground(1, aviso("Descargando", null), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) }.onFailure { stopSelf() }
         // La descarga puede haber terminado antes de que Android arranque el servicio.
         if (!(application as BiselApp).estado.descargas.trabajando) stopSelf()
         return START_NOT_STICKY
     }
 
-    private fun aviso(texto: String, tanto: Int?): Notification = Notification.Builder(this, "descargas").setSmallIcon(R.drawable.icono_mono).setContentTitle(texto).setOngoing(true).setOnlyAlertOnce(true)
+    private fun aviso(texto: String, tanto: Int?): Notification = Notification.Builder(this, "descargas").setSmallIcon(R.drawable.icono_mono).setContentTitle(com.bisel.nucleo.Textos.de(texto)).setOngoing(true).setOnlyAlertOnce(true)
         .setProgress(100, tanto ?: 0, tanto == null).apply { if (tanto != null) setContentText("$tanto %") }.build()
 
     private var dicho = 0L

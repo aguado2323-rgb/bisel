@@ -92,7 +92,7 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
             return@Row
         }
         // Con letra grande o con todas las secciones no caben los nombres: entonces solo se lee el de la que está abierta.
-        val letras = estado.pestanas.sumOf { it.nombre.length } * 8.7f * LocalAjustes.current.letra / 100f + 76
+        val letras = estado.pestanas.sumOf { com.bisel.nucleo.Textos.de(it.nombre).length } * 8.7f * LocalAjustes.current.letra / 100f + 76
         fun caben(hueco: Int) = letras + estado.pestanas.size * (31 + hueco * 2) < 750f
         val grande = LocalGrande.current
         val hueco = if (!grande) (if (estado.pestanas.size > 6) 8 else 11) else if (caben(13)) 13 else 8

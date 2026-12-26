@@ -53,6 +53,9 @@ class BiselApp : Application(), coil.ImageLoaderFactory {
     lateinit var estado: Estado
         private set
 
+    /** Se ha cambiado el idioma de Android. */
+    override fun onConfigurationChanged(nueva: Configuration) { super.onConfigurationChanged(nueva); if (::estado.isInitialized) estado.ponerLengua() }
+
     override fun onCreate() {
         super.onCreate()
         sistema = Sistema(this)
@@ -67,6 +70,8 @@ class BiselApp : Application(), coil.ImageLoaderFactory {
         )
         estado.descargas = Descargas(this, ambito, cuentas) { d, ultima -> estado.avisar("${d.titulo} ya está en la consola"); if (ultima) estado.escanear() }
         estado.medidor = Medidor(this, ambito).apply { descarga = { estado.descargas.cola.firstOrNull { it.fallo == null }?.porcentaje }; desde = { estado.sesion?.inicio } }
+        runCatching { assets.open("en.txt").bufferedReader().useLines { com.bisel.nucleo.Textos.cargar(it) } }
+        estado.ponerLengua()
         Sonidos.preparar(this, estado)
         // Las consolas AYN anuncian así las pulsaciones de su botón propio.
         if (Consola.disponible) registerReceiver(object : BroadcastReceiver() {

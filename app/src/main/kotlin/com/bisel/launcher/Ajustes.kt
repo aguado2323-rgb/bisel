@@ -62,7 +62,10 @@ enum class Marca(val nombre: String, val lema: String) {
 
 enum class Tono(val nombre: String) { PURO("Puro"), GRIS("Gris"), FRIO("Frío"), CALIDO("Cálido") }
 
-enum class Tipografia(val nombre: String) { ARCHIVO("Archivo"), ESTRECHA("Archivo estrecha"), ANCHA("Archivo ancha"), SISTEMA("La de Android"), FIJA("De ancho fijo") }
+enum class Tipografia(val nombre: String) { ARCHIVO("La de Bisel"), ESTRECHA("La de Bisel, estrecha"), ANCHA("La de Bisel, ancha"), SISTEMA("La de Android"), FIJA("De ancho fijo") }
+
+/** El idioma de Bisel. El nombre de cada uno, en el suyo. */
+enum class Lengua(val nombre: String) { SISTEMA("El del sistema"), ESPANOL(com.bisel.nucleo.Textos.tal("Español")), INGLES(com.bisel.nucleo.Textos.tal("English")) }
 
 enum class Trazo(val nombre: String, val suma: Int) { FINO("Fino", -100), NORMAL("Normal", 0), GRUESO("Grueso", 120) }
 
@@ -149,7 +152,7 @@ enum class Bienvenida(val nombre: String) { SONIDO("Con sonido"), SILENCIO("Sin 
 /** Lo que se puede enseñar de un juego en su ficha. */
 enum class DatoFicha(val nombre: String, val corto: String) {
     DESCRIPCION("Descripción", ""), JUGADO("Tiempo jugado", "Jugado"), ULTIMA("Última vez que jugaste", "Última vez"), DURA("Cuánto dura", "Dura"), LOGROS("Logros", "Logros"), PARTIDA("Estado de la partida", "Partida"),
-    ANO("Año o fecha de salida", "Salió"), ESTUDIO("Estudio", "Estudio"), EDITORA("Editora", "Editora"), GENERO("Género", "Género"), JUGADORES("Jugadores", "Jugadores"), NOTA("Valoración", "Nota"), EDAD("Edad recomendada", "Edad"), SAGA("Saga", "Saga"),
+    ANO("Año o fecha de salida", "Salió"), ESTUDIO("Estudio", "Estudio"), EDITORA("Editora", "Editora"), GENERO("Género", "Género"), JUGADORES("Jugadores", "Jugadores"), NOTA("Valoración", "Valoración"), EDAD("Edad recomendada", "Edad"), SAGA("Saga", "Saga"),
     REGION("Región del archivo", "Región"), EMULADOR("Emulador", "Emulador"), TAMANO("Tamaño del archivo", "Ocupa");
 
     companion object { val normales = setOf(DESCRIPCION, JUGADO, ULTIMA, DURA, LOGROS, PARTIDA, ANO, ESTUDIO, GENERO, JUGADORES, NOTA) }
@@ -360,6 +363,7 @@ data class Ajustes(
     val fuentes: List<String> = listOf("romm", "steamgriddb", "screenscraper", "igdb", "libretro", "wikipedia", "libretrodb"),
     /** De más a menos preferida: carátulas, fechas y nombres de esa edición. */
     val regiones: List<Region> = Region.entries,
+    val lengua: Lengua = Lengua.SISTEMA,
     /** En qué idioma se quieren las descripciones. Si no la hay, en inglés. */
     val idioma: Idioma = Idioma.ESPANOL,
     /** Buscar también la descripción y los datos, no solo las imágenes. */

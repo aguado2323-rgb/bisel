@@ -26,6 +26,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.bisel.nucleo.Textos
 import kotlin.math.ceil
 
 enum class Encima(val nombre: String, val lema: String) {
@@ -65,7 +66,7 @@ private class VistaDatos(contexto: Context, private val estado: Estado) : View(c
         nombre.setShadowLayer(sombra, 0f, 0f, Color.BLACK)
         placa.color = Color.argb(a.encimaPlaca * 255 / 100, 0, 0, 0)
         val datos = if (a.encima == Encima.FPS) listOf(Dato.FPS) else Dato.entries.filter { it in a.encimaDatos }
-        val nuevas = datos.mapNotNull { d -> estado.medidor.texto(d)?.let { d.corto to it } }
+        val nuevas = datos.mapNotNull { d -> estado.medidor.texto(d)?.let { Textos.de(d.corto) to it } }
         trazo = if (a.encimaGrafica && a.encima != Encima.FPS) estado.medidor.trazo else emptyList()
         val cambiaTamano = nuevas.map { it.second.length } != filas.map { it.second.length } || nuevas.size != filas.size || (trazo.size > 1) != conTrazo
         conTrazo = trazo.size > 1
@@ -140,7 +141,7 @@ private class PanelDatos(contexto: Context, private val estado: Estado, private 
 
     init { orientation = VERTICAL; background = fondo(0xF2141416.toInt(), 18); setPadding(dp(16), dp(14), dp(16), dp(16)); pintar() }
 
-    private fun texto(t: String, tam: Float = 15f, c: Int = 0xFFF5F5F2.toInt(), peso: Int = 600) = TextView(context).apply { text = t; textSize = tam; typeface = letra; fontVariationSettings = "'wght' $peso"; setTextColor(c); maxLines = 1 }
+    private fun texto(t: String, tam: Float = 15f, c: Int = 0xFFF5F5F2.toInt(), peso: Int = 600) = TextView(context).apply { text = Textos.de(t); textSize = tam; typeface = letra; fontVariationSettings = "'wght' $peso"; setTextColor(c); maxLines = 1 }
 
     private fun boton(t: String, puesto: Boolean = false, orden: () -> Unit) = texto(t, 14f, if (puesto) 0xFF0A0A0B.toInt() else 0xFFF5F5F2.toInt(), 650).apply {
         gravity = Gravity.CENTER; background = fondo(if (puesto) color else 0xFF2A2A2E.toInt(), 10); setPadding(dp(12), dp(9), dp(12), dp(9)); minWidth = dp(44)
@@ -212,9 +213,9 @@ class ServicioSuperposicion : Service() {
             AJUSTAR -> if (vista != null) { abrirPanel(); return START_NOT_STICKY }
         }
         val avisos = getSystemService(NotificationManager::class.java)
-        avisos.createNotificationChannel(NotificationChannel("juego", "Datos sobre el juego", NotificationManager.IMPORTANCE_MIN))
-        val aviso = Notification.Builder(this, "juego").setSmallIcon(R.drawable.icono_mono).setContentTitle("Datos sobre el juego").setContentText("Toca para elegir qué se ve y dónde").setContentIntent(orden(AJUSTAR)).setOngoing(true)
-            .addAction(Notification.Action.Builder(null, "Ocultar", orden(OCULTAR)).build()).build()
+        avisos.createNotificationChannel(NotificationChannel("juego", Textos.de("Datos sobre el juego"), NotificationManager.IMPORTANCE_MIN))
+        val aviso = Notification.Builder(this, "juego").setSmallIcon(R.drawable.icono_mono).setContentTitle(Textos.de("Datos sobre el juego")).setContentText(Textos.de("Toca para elegir qué se ve y dónde")).setContentIntent(orden(AJUSTAR)).setOngoing(true)
+            .addAction(Notification.Action.Builder(null, Textos.de("Ocultar"), orden(OCULTAR)).build()).build()
         runCatching { startForeground(2, aviso, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) }.onFailure { stopSelf(); return START_NOT_STICKY }
         val s = estado.sesion
         if (s == null || !Settings.canDrawOverlays(this)) { stopSelf(); return START_NOT_STICKY }

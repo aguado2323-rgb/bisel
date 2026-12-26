@@ -85,7 +85,7 @@ import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlinx.coroutines.delay
 
-internal val espanol = Locale("es", "ES")
+internal val espanol: Locale get() = com.bisel.nucleo.Textos.local
 
 fun duracion(minutos: Int): String = when {
     minutos < 1 -> "menos de 1 min"
@@ -203,7 +203,7 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
         CompositionLocalProvider(
             LocalDensity provides Density(constraints.maxWidth / if (ancha) 960f else 560f, ajustes.letra / 100f),
             LocalColores provides c, LocalAjustes provides ajustes, LocalDatos provides estado::datos, LocalPedirHero provides estado::pedirHero,
-            LocalIcono provides { p -> estado.app(p)?.let(sistema::icono) }, LocalSentido provides (estado.sentido to estado.lateral), LocalGrande provides ancha
+            LocalIcono provides { p -> estado.app(p)?.let(sistema::icono) }, LocalSentido provides (estado.sentido to estado.lateral), LocalGrande provides ancha, LocalLengua provides estado.enIngles
         ) {
             val sesion = estado.sesion
             if (!estado.video) FondoPantalla(estado, principal)

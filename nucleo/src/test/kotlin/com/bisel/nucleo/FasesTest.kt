@@ -808,4 +808,27 @@ class FasesTest {
         f.writeBytes("PFS0".toByteArray() + n(2) + n(nombres.size) + n(0) + ByteArray(48) + nombres)
         assertEquals("0100F43008C44000", JuegoSwitch.numero(f.path))
     }
+
+    @Test
+    fun textosEnIngles() {
+        val f = File("../app/src/main/assets/en.txt").let { if (it.isFile) it else File("app/src/main/assets/en.txt") }
+        val hueco = Regex("""\{\d+#?}""")
+        f.readLines().filter { it.isNotEmpty() }.forEach { l -> val p = l.split('\t'); assertEquals(2, p.size, l); assertEquals(hueco.findAll(p[0]).map { it.value }.sorted().toList(), hueco.findAll(p[1]).map { it.value }.sorted().toList(), l) }
+        try {
+            f.useLines { Textos.cargar(it) }
+            Textos.nombres = setOf("Solo en casa", "Abrir la puerta de Mario")
+            Textos.poner(true)
+            fun va(es: String, en: String) = assertEquals(en, Textos.de(es), es)
+            va("Ajustes", "Settings"); va("12 juegos", "12 games"); va("1 juego", "1 game")
+            va("Seguir con Ico", "Continue with Ico"); va("Jugado ayer, 2 h 5 min", "Played yesterday, 2 h 5 min"); va("Jugado el Monday, menos de 1 min", "Played on Monday, less than 1 min")
+            va("Hay versión nueva de GameNative, Moonlight y 3 más", "New version of GameNative, Moonlight and 3 more")
+            va("Publicada: 1.2. No se puede seguir", "Published: 1.2. Cannot be followed")
+            va("Fps, temperatura del procesador, memoria en uso", "Fps, processor temperature, memory in use")
+            va("2004, Team Ico, Aventura", "2004, Team Ico, Adventure")
+            // Lo que no es de Bisel no se toca.
+            listOf("Solo en casa", "Abrir la puerta de Mario", "Ico", "/storage/emulated/0/ROMs", "Un caballero recorre un castillo enorme de la mano de una niña que no habla su idioma, y juntos buscan la salida.").forEach { va(it, it) }
+            va(Textos.tal("Español"), "Español")
+        } finally { Textos.poner(false); Textos.nombres = emptySet() }
+        assertEquals("Ajustes", Textos.de("Ajustes"))
+    }
 }

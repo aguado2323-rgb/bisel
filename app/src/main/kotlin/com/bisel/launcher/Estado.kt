@@ -33,6 +33,7 @@ import com.bisel.nucleo.Equipos
 import com.bisel.nucleo.JuegosPc
 import com.bisel.nucleo.Hallazgo
 import com.bisel.nucleo.Instalado
+import com.bisel.nucleo.Idioma
 import com.bisel.nucleo.Juego
 import com.bisel.nucleo.Origen
 import com.bisel.nucleo.Rgb
@@ -366,7 +367,7 @@ class Estado(
 
     fun app(paquete: String): AppInstalada? = apps.firstOrNull { it.paquete == paquete }
 
-    val porId by derivado { juegos.associateBy { it.id } }
+    val porId by derivado { com.bisel.nucleo.Textos.nombres = juegos.mapTo(HashSet()) { it.titulo }; juegos.associateBy { it.id } }
 
     val visibles by derivado { juegos.filter { it.id !in ajustes.ocultos } }
 
@@ -2544,6 +2545,18 @@ class Estado(
 
     /** Las fuentes de datos preguntan por estas dos cosas desde cualquier hilo. */
     private fun gustos() { Gustos.regiones = ajustes.regiones; Gustos.idioma = ajustes.idioma; biblioteca.rommManda = ajustes.rommPrimero }
+
+    /** Cambia con el idioma: quien dibuja textos lo lee para volver a dibujarlos. */
+    var enIngles by mutableStateOf(false)
+        private set
+
+    /** Español si lo está el sistema; en cualquier otro idioma, inglés. Las descripciones van con él mientras no se elijan aparte. */
+    fun ponerLengua(elegida: Boolean = false) {
+        val ingles = when (ajustes.lengua) { Lengua.SISTEMA -> android.content.res.Resources.getSystem().configuration.locales[0].language != "es"; Lengua.ESPANOL -> false; Lengua.INGLES -> true }
+        if (elegida || ingles && !ajustes.asistenteHecho) cambiar { copy(idioma = if (ingles) Idioma.INGLES else Idioma.ESPANOL) }
+        com.bisel.nucleo.Textos.poner(ingles)
+        enIngles = ingles
+    }
 
     fun cambiar(f: Ajustes.() -> Ajustes) {
         val antes = ajustes

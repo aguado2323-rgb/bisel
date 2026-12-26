@@ -19,7 +19,8 @@ L2=104; R2=105; ARRIBA=19; ABAJO=20; IZQ=21; DER=22; A=96; B=97; X=99; Y=100; L1
 adb root; sleep 3; adb wait-for-device
 # Si el Android virtual se atasca, se sigue con lo demás y queda escrito.
 ADB=$(type -P adb)
-adb() { timeout 120 "$ADB" "$@"; local r=$?; [ $r = 124 ] && echo "ATASCADO: adb $*" | cut -c1-160 >> "$S/comprobaciones-$PARTE.txt"; return $r; }
+rm -f /tmp/atascos
+adb() { [ "$(wc -l < /tmp/atascos 2>/dev/null || echo 0)" -ge 4 ] && return 124; timeout 60 "$ADB" "$@"; local r=$?; [ $r = 124 ] && echo x >> /tmp/atascos && echo "ATASCADO: adb $*" | cut -c1-160 >> "$S/comprobaciones-$PARTE.txt"; return $r; }
 adb shell wm size 1920x1080; adb shell wm density 320
 adb shell settings put system accelerometer_rotation 0
 # Al Android virtual le cuesta arrancar: que sus propios avisos no se coman pulsaciones.

@@ -1,0 +1,1719 @@
+{0} ya está en la consola	{0} is now on your console
+Bisel solo guarda accesos de Nightjar, Artemis y Moonlight	Bisel only saves shortcuts from Nightjar, Artemis and Moonlight
+PXPlay no ha abierto su lista	PXPlay did not open its list
+No hay ninguna versión para esta consola	There is no version for this console
+Sin respuesta	No answer
+El archivo descargado no es una app	The downloaded file is not an app
+El archivo es de otra app ({0})	The file belongs to another app ({0})
+no se ha podido descargar	could not be downloaded
+instalación cancelada	installation cancelled
+no es compatible con esta consola o es más antigua que la instalada	not compatible with this console, or older than the installed version
+la versión instalada tiene otra firma. Desinstálala antes (haz copia de tus partidas)	the installed version has a different signature. Uninstall it first (back up your saves)
+no hay sitio	not enough space
+Android no la ha aceptado	Android rejected it
+Escaparate	Showcase
+El arte del juego manda y se funde con el fondo.	The game art leads and blends into the background.
+Vitrina	Display case
+Carátulas grandes sobre fondo liso.	Large covers on a plain background.
+Cartel	Poster
+El arte entero, como un póster, y listas para elegir.	Full art, like a poster, with lists to choose from.
+Panorámico	Panoramic
+Todo en horizontal, con imágenes anchas.	Everything runs sideways, with wide images.
+Tipográfico	Typographic
+Sin imágenes: letra enorme y listas.	No images: huge type and lists.
+Naranja	Orange
+Rojo	Red
+Rosa	Pink
+Violeta	Violet
+Azul	Blue
+Turquesa	Turquoise
+Verde	Green
+Amarillo	Yellow
+Sin color	No color
+Propio	Custom
+Blanco o negro	White or black
+Como el acento	Same as accent
+De la paleta	From the palette
+Automática	Automatic
+Marco en las carátulas y relleno en las listas.	A frame on covers and a fill in lists.
+Marco	Frame
+Un borde alrededor.	A border around it.
+Relleno	Fill
+Una placa de color detrás.	A colored plate behind it.
+Resplandor	Glow
+Un halo suave del color elegido.	A soft halo in the chosen color.
+Línea	Line
+Una raya debajo de las carátulas y a la izquierda en las listas.	A line under covers and on the left in lists.
+Puro	Pure
+Gris	Gray
+Frío	Cool
+Cálido	Warm
+Archivo	File
+Archivo estrecha	Archivo narrow
+Archivo ancha	Archivo wide
+La de Android	Android's
+De ancho fijo	Fixed width
+Fino	Thin
+Grueso	Bold
+Fundido	Fade
+Una se desvanece mientras aparece la otra.	One fades out while the other appears.
+Deslizar	Slide
+Entra por un lado y, al volver, por el contrario.	Enters from one side and, going back, from the other.
+Subir	Rise
+La nueva sube desde abajo.	The new one comes up from below.
+Acercar	Zoom
+La nueva crece desde dentro; al volver, se aleja.	The new one grows from inside; going back, it moves away.
+Cortina	Curtain
+La nueva se descubre de lado a lado.	The new one is uncovered from side to side.
+Ninguna	None
+Cambia al instante.	Changes instantly.
+Acercar despacio	Slow zoom
+Al instante	Instant
+La propia consola	The console itself
+Solo su logo	Just its logo
+Un juego suyo	One of its games
+Carátula de un juego	Cover of a game
+Dibujo	Drawing
+Foto	Photo
+Icono	Icon
+Foto y logo	Photo and logo
+Solo el nombre	Name only
+Carátulas	Covers
+Lista	List
+Automático	Automatic
+En una fila	In a row
+En cuadrados	In squares
+Su carátula difuminada	Its blurred cover
+Los colores del juego, sin distraer.	The game's colors, without distraction.
+Una captura	A screenshot
+Una pantalla del juego, si la hay.	A screen from the game, if there is one.
+Su consola	Its console
+La foto de la consola a la que pertenece.	A photo of the console it belongs to.
+Lo decide el tema	Set by the theme
+En el centro	Center
+Abajo, en el centro	Bottom center
+Abajo a la izquierda	Bottom left
+Abajo a la derecha	Bottom right
+A la izquierda	Left side
+A la derecha	Right side
+Arriba, en el centro	Top center
+Arriba a la izquierda	Top left
+Arriba a la derecha	Top right
+Busca dónde está lo importante de la imagen.	Finds where the important part of the image is.
+Izquierda	Left
+La parte izquierda de la imagen.	The left part of the image.
+Centro	Center
+Siempre el centro.	Always the center.
+Derecha	Right
+La parte derecha de la imagen.	The right part of the image.
+Entero	Whole
+Se ve todo el ancho, con la misma imagen difuminada detrás.	Shows the full width, with the same image blurred behind.
+Favoritos	Favorites
+Los que has marcado con X.	The ones you marked with X.
+Por empezar	Not started
+Unos cuantos que aún no has abierto. Cambian cada día.	A few you have not opened yet. They change every day.
+Más jugados	Most played
+A los que has dedicado más tiempo.	The ones you have spent the most time on.
+Todos	All
+En la consola	On the console
+Jugados	Played
+Sin empezar	Not started
+Ondas	Waves
+Niebla	Mist
+Luces	Lights
+Trama	Dots
+Como la caja original	Like the original box
+Alta	Tall
+Cuadrada	Square
+Ancha	Wide
+Rectas	Straight
+Suaves	Soft
+Redondas	Round
+Liso	Plain
+Solo el color del tema.	Just the theme color.
+Arte difuminado	Blurred art
+Toma el color del juego elegido.	Takes the color of the selected game.
+Imagen o vídeo	Image or video
+Un archivo tuyo o el fondo de un juego. Admite vídeo, GIF y WebP animado.	A file of yours or the background of a game. Supports video, GIF and animated WebP.
+Animado	Animated
+Dibujado por Bisel, con el color de acento.	Drawn by Bisel, in the accent color.
+El de Android	Android's
+El fondo de pantalla de la consola, también si es animado.	The console wallpaper, animated ones too.
+Por título	By title
+Último jugado	Last played
+Más jugado	Most played
+Por año	By year
+Lentas	Slow
+Normales	Normal
+Rápidas	Fast
+Sin animaciones	No animations
+Las dos	Both
+Solo arriba	Top only
+Solo abajo	Bottom only
+Con sonido	With sound
+Sin sonido	No sound
+Descripción	Description
+Tiempo jugado	Time played
+Jugado	Played
+Última vez que jugaste	Last time you played
+Última vez	Last played
+Cuánto dura	How long it takes
+Dura	Length
+Logros	Achievements
+Estado de la partida	Save status
+Partida	Save
+Año o fecha de salida	Year or release date
+Salió	Released
+Estudio	Studio
+Editora	Publisher
+Género	Genre
+Jugadores	Players
+Valoración	Rating
+Nota	Note
+Edad recomendada	Recommended age
+Edad	Age
+Saga	Series
+Región del archivo	File region
+Región	Region
+Emulador	Emulator
+Tamaño del archivo	File size
+Ocupa	Size
+Imágenes y datos	Images and data
+Cuántos juegos lleva y cuántos le faltan.	How many games are done and how many are left.
+Descargas	Downloads
+Lo que baja de RomM o de la red, con su barra.	What is downloading from RomM or the network, with its bar.
+Emuladores y apps	Emulators and apps
+Lo que se está instalando y cuántas versiones nuevas hay.	What is being installed and how many updates there are.
+Catálogo de RomM	RomM catalog
+Mientras lee tu servidor.	While it reads your server.
+Abrir	Open
+widget {0}: {1} sitios que pulsar	widget {0}: {1} places to press
+menos de un minuto	less than a minute
+RomM no está conectado	RomM is not connected
+Leyendo RomM	Reading RomM
+Compatibilidad: {0}	Compatibility: {0}
+Mirando qué falta	Checking what is missing
+Datos	Data
+1 juego con datos nuevos	1 game with new data
+{0} juegos con datos nuevos	{0} games with new data
+no responde	not responding
+Tus juegos	Your games
+sin respuesta	no answer
+No se ha podido descargar esa imagen	That image could not be downloaded
+Ese archivo no es un modelo GLB o pasa de 80 MB	That file is not a GLB model or is over 80 MB
+Imágenes de consolas	Console images
+RetroAchievements no responde	RetroAchievements is not responding
+Fichas de Libretro	Libretro records
+Mantén Start	Hold Start
+Letra	Letter
+Volver	Back
+Menú	Menu
+Cambiar pantallas	Swap screens
+Elegir carpeta	Choose folder
+Dar permiso	Grant permission
+Ver sus juegos	See its games
+Seguir con 	Continue with 
+Sugerir juego	Suggest a game
+Opciones	Options
+Escribir	Type
+Borrar	Delete
+Espacio	Space
+Resultados	Results
+Favorito	Favorite
+Teclado	Keyboard
+Inicio	Home
+Filtro	Filter
+Elegir	Select
+Otro juego	Other game
+Poner esta	Use this one
+Otra clase	Other type
+Todos los sitios	All sources
+Entera	Whole
+Página	Page
+Tamaño	Size
+Buscar datos	Search data
+Hecho	Done
+Cancelar	Cancel
+Siguiente	Next
+Atrás	Back
+Cambiar	Change
+Otro	Another
+Volver al juego	Back to game
+Mover	Move
+Fallo en una parte nativa	Failure in a native part
+Bisel dejó de responder	Bisel stopped responding
+Android se quedó sin memoria	Android ran out of memory
+Alto	High
+Máximo	Maximum
+Silencioso	Quiet
+Deportivo	Sport
+Sí	Yes
+Rendimiento	Performance
+Más potencia gasta más batería y calienta más.	More power uses more battery and runs hotter.
+Ventilador	Fan
+Pantalla	Screen
+Imágenes por segundo de la pantalla. Con 60 dura más la batería.	Screen frames per second. The battery lasts longer at 60.
+Mando en	Controls on
+Qué pantalla recibe los botones.	Which screen receives the buttons.
+La que toques	The one you touch
+Siempre arriba	Always top
+Siempre abajo	Always bottom
+Gatillos	Triggers
+Los juegos antiguos suelen pedirlos digitales.	Old games usually want them digital.
+Analógicos	Analog
+Digitales	Digital
+Los dos	Both
+Vibración	Vibration
+Mando como ratón	Controller as mouse
+Inicio con doble pulsación	Double press for Home
+Evita salir del juego sin querer.	Avoids leaving the game by accident.
+Corriente directa	Direct power
+Enchufada, juega sin cargar la batería. La cuida en sesiones largas.	When plugged in, play without charging the battery. Takes care of it in long sessions.
+Cargar solo al 80 %	Charge only to 80 %
+Alarga la vida de la batería.	Extends battery life.
+No se ha podido descargar	Could not be downloaded
+{0} por segundo, 	{0} per second, 
+Elige antes una carpeta de ROMs	Choose a ROM folder first
+Ya hay un {0} en la carpeta de esa consola	There is already a {0} in that console's folder
+No hay sitio: hacen falta {0} y quedan {1}	Not enough space: {0} needed and {1} left
+Descargando	Downloading
+ y {0} más	 and {0} more
+Jugando	Playing
+Juegos	Games
+Buscar	Search
+Ajustes	Settings
+Oculta	Hidden
+Seguir jugando	Continue playing
+Recientes	Recent
+Código {0}	Code {0}
+El código ha caducado. Pide otro.	The code has expired. Ask for another.
+No se ha podido emparejar	Could not pair
+Cerrar	Close
+Otro código	New code
+RomM conectado	RomM connected
+Hola, {0}	Hello, {0}
+No hay nada copiado	Nothing copied
+Buscando {0}	Searching for {0}
+{0}: datos al día	{0}: data up to date
+Ningún sitio conoce {0}. Prueba a cambiarle el título	No source knows {0}. Try changing its title
+Buscando	Searching
+Buscar mis juegos	Find my games
+Los que exportan GameNative y DroidDeck	The ones GameNative and DroidDeck export
+Añadir por nombre	Add by name
+Un juego de Steam que ya tengas instalado	A Steam game you already have installed
+Añadir	Add
+Encender	Turn on
+Buscar mi PC	Find my PC
+Buscar otro PC	Find another PC
+En tu red, con Sunshine o Apollo	On your network, with Sunshine or Apollo
+Jugando a {0}	Playing {0}
+Encendido	On
+Encendida	On
+Apagado	Off
+Apagada	Off
+Jugar	Play
+Añadir un juego	Add a game
+Con los widgets de PXPlay	With the PXPlay widgets
+Buscar mi PS5	Find my PS5
+Buscar otra	Find another
+En tu red, encendida o en reposo	On your network, on or in rest mode
+Buscando PC en tu red	Looking for PCs on your network
+No ha contestado ningún PC	No PC answered
+Tiene que estar encendido, en la misma red y con Sunshine, Apollo o Vibepollo en marcha.	It must be on, on the same network and running Sunshine, Apollo or Vibepollo.
+Escribir su dirección	Type its address
+Ya tenías {0}	You already had {0}
+{0} añadido	{0} added
+Si quieres, Bisel trae ahora su lista de juegos y los enseña uno a uno. Hacen falta el usuario y la contraseña de la página de Sunshine o Apollo de ese PC.	If you want, Bisel can now fetch its list of games and show them one by one. It needs the user and password of that PC's Sunshine or Apollo page.
+Ahora no	Not now
+Traer sus juegos	Fetch its games
+Buscando PS5 en tu red	Looking for a PS5 on your network
+No ha contestado ninguna PS5	No PS5 answered
+Tiene que estar encendida o en reposo y en la misma red. En la PS5, Ajustes, Sistema, Uso a distancia tiene que estar activado.	It must be on or in rest mode and on the same network. On the PS5, Settings, System, Remote Play must be enabled.
+{0}: añadida	{0}: added
+Buscando juegos exportados	Looking for exported games
+Leyendo tus juegos	Reading your games
+Encontrados en {0}	Found in {0}
+No se ha podido abrir {0}	{0} could not be opened
+Encendiendo {0}	Turning on {0}
+{0} está encendido	{0} is on
+{0} no ha contestado. Mira que tenga activado el encendido por red	{0} did not answer. Check that wake on LAN is enabled
+{0} no ha querido abrirse	{0} would not open
+Usuario de {0}	User for {0}
+El de la página de Sunshine o Apollo de ese PC, la que se abre en https://{0}:47990.	The one for that PC's Sunshine or Apollo page, which opens at https://{0}:47990.
+Contraseña	Password
+Se guarda cifrada en esta consola y solo se envía a tu PC.	Stored encrypted on this console and only sent to your PC.
+Trayendo los juegos de {0}	Fetching games from {0}
+{0} no contesta	{0} is not answering
+¿Volver a confiar en {0}?	Trust {0} again?
+Su certificado no es el de la última vez. Es normal si has reinstalado Sunshine o Apollo. Si no lo has hecho, puede que no sea tu PC.	Its certificate is not the same as last time. That is normal if you reinstalled Sunshine or Apollo. If you did not, it may not be your PC.
+Confiar	Trust
+¿Qué juego es?	Which game is it?
+El nombre con el que lo verás en Bisel. También sirve para buscar su carátula. Si es el de la consola, por ejemplo, Mi PS5.	The name you will see in Bisel. It is also used to find its cover. If it is the console's own, for example, My PS5.
+No se ha podido abrir	Could not be opened
+El widget de {0} ya no responde. Suele pasar al reinstalar PXPlay. Quítalo y vuelve a añadirlo.	The widget for {0} no longer responds. It usually happens after reinstalling PXPlay. Remove it and add it again.
+{0} está ahora en Streaming	{0} is now in Streaming
+Esta consola tiene una sola pantalla	This console has only one screen
+Aquí no se puede mover un juego en marcha	A running game cannot be moved here
+Activa antes las dos pantallas en Ajustes, Pantallas y controles	First turn on both screens in Settings, Screens and controls
+Bisel no se ha cerrado solo	Bisel has not closed by itself
+Último cierre	Last crash
+Descargar	Download
+Seguir	Resume
+Instalar emulador	Install emulator
+Jugar con	Play with
+Solo este juego	This game only
+El habitual	The default
+Arriba	Top
+Abajo	Bottom
+En cola	Queued
+Bajando {0} %	Downloading {0} %
+Reintentar	Retry
+Se cortó	Interrupted
+App instalada	Installed app
+Instalar {0}	Install {0}
+Falta un emulador	An emulator is missing
+Quitar	Remove
+Hay que elegir	You need to choose
+¿Cancelar la descarga?	Cancel the download?
+Se borrarán los {0} de {1} que ya están en la consola.	The {0} of {1} already on the console will be deleted.
+Cancelar descarga	Cancel download
+Seguir descargando	Keep downloading
+Quitado de favoritos	Removed from favorites
+Añadido a favoritos	Added to favorites
+{0} ya no está instalado	{0} is no longer installed
+No hay ningún emulador de {0} instalado	No {0} emulator is installed
+¿Empezar {0} de nuevo?	Start {0} over?
+Lo que no hayas guardado dentro del juego se perderá.	Anything you have not saved in the game will be lost.
+Empezar de nuevo	Start over
+¿Cerrar {0}?	Close {0}?
+Cerrar y abrir {0}	Close and open {0}
+no dice por qué	does not say why
+{0} no ha aceptado {1}: {2}.	{0} did not accept {1}: {2}.
+Android no ha dejado abrir {0}.	Android did not allow {0} to open.
+Otro emulador	Another emulator
+Elige antes la carpeta donde guardas las ROMs	First choose the folder where you keep your ROMs
+Descargando {0}	Downloading {0}
+No sé de qué consola es. Ponlo en una carpeta con su nombre.	I don't know which console it is for. Put it in a folder with its name.
+Copiando {0}	Copying {0}
+Copiando {0} archivos	Copying {0} files
+No se ha podido mirar la partida: {0}	The save could not be checked: {0}
+No se puede abrir ese archivo	That file cannot be opened
+Buscando el manual	Looking for the manual
+Ninguna de tus fuentes tiene su manual	None of your sources has its manual
+Añadir una guía	Add a guide
+Un PDF o un archivo de texto. Bisel guarda una copia con el juego.	A PDF or a text file. Bisel keeps a copy with the game.
+Guía añadida	Guide added
+La consola no ha querido pausar el juego	The console would not pause the game
+Cerrar el juego	Close the game
+Android no deja cerrarlo desde aquí	Android does not allow closing it from here
+Haciendo la captura	Taking the screenshot
+No se ha podido hacer la captura	The screenshot could not be taken
+Guardada en Capturas: {0}	Saved in Screenshots: {0}
+La consola no ha querido mover el juego	The console would not move the game
+Permite a Bisel mostrarse sobre otras apps y vuelve	Allow Bisel to display over other apps and come back
+Partida sin subir: {0}	Save not uploaded: {0}
+Cierra {0} desde las apps recientes y vuelve a pulsar. Si sigue abierto, pisaría la partida.	Close {0} from recent apps and press again. If it stays open, it would overwrite the save.
+En RomM hay una partida más nueva de este juego. Está en Partida.	There is a newer save of this game in RomM. It is under Save.
+No se puede leer la carpeta	The folder cannot be read
+Consultando	Checking
+Nada más nuevo	Nothing newer
+Del 	From 
+Falta el emulador	The emulator is missing
+Sincronizando la partida	Syncing the save
+Copia recuperada	Copy restored
+Favoritos y tiempos al día	Favorites and times up to date
+Clave de Sketchfab	Sketchfab key
+Cuenta gratuita. En sketchfab.com: Settings, Password & API, API token. Desde el móvil se pega con el código.	Free account. On sketchfab.com: Settings, Password & API, API token. From your phone you can paste it with the code.
+Buscando modelos	Looking for models
+No hay modelos que se puedan bajar con ese nombre	There are no downloadable models with that name
+Bajando {0}	Downloading {0}
+Modelo puesto	Model set
+Un modelo 3D	A 3D model
+Un archivo .glb. Bisel guarda una copia.	A .glb file. Bisel keeps a copy.
+Cargar un paquete	Load a pack
+Un .zip, o cualquier archivo de la carpeta del paquete: se usa todo lo que haya con él.	A .zip, or any file from the pack's folder: everything next to it is used.
+Lo que tienes en iiSU	What you have in iiSU
+Todavía se está cargando otro paquete	Another pack is still loading
+imágenes de consolas	console images
+fondos de pantalla	wallpapers
+color de acento	accent color
+Tema de Cocoon, de {0}. 	Cocoon theme, by {0}. 
+Tema de Cocoon. 	Cocoon theme. 
+Puede traer {0}. Lo que solo entiende Cocoon, como sus marcos, no se usa.	It may include {0}. What only Cocoon understands, such as its frames, is not used.
+Solo imágenes	Images only
+Todo	Everything
+Leyendo el paquete	Reading the pack
+{0} de consolas	{0} for consoles
+Imágenes puestas: {0}	Images set: {0}
+Tema puesto	Theme set
+Ningún archivo se llama como una consola, un juego o una app de aquí	No file is named after a console, a game or an app you have here
+Vuelven los sonidos de Bisel	Bisel's sounds are back
+Modelo quitado	Model removed
+{0}: cambio hecho	{0}: changed
+Guardando	Saving
+Buscar imágenes	Search images
+Lo que quieras: el nombre de la consola en inglés, un juego, un personaje. Vacío, vuelve a las de la consola.	Anything you like: the console's name, a game, a character. Leave it empty to go back to the console's own.
+Escribe el título como aparece en la caja.	Type the title as it appears on the box.
+Una imagen tuya	An image of yours
+Bisel guarda una copia en su carpeta.	Bisel keeps a copy in its folder.
+Puesta	Set
+Vuelve la automática	Back to the automatic one
+Búsqueda de imágenes y datos terminada	Image and data search finished
+Instalando	Installing
+Buscando versiones nuevas	Looking for updates
+Ese archivo no tiene ninguna app. Tiene que ser una lista en JSON con la dirección de cada una.	That file has no apps. It must be a JSON list with the address of each one.
+1 app en la lista	1 app in the list
+{0} apps en la lista	{0} apps in the list
+{0} ya las tienes instaladas: Bisel mira ahora si hay versiones nuevas y te avisará cuando salgan.	You already have {0} installed: Bisel is checking for updates now and will tell you when they come out.
+{0} sin instalar, listas para instalarlas desde aquí.	{0} not installed, ready to install from here.
+{0} vienen de tiendas que no dejan bajar desde fuera, como APKMirror: esas no se pueden seguir.	{0} come from stores that do not allow outside downloads, such as APKMirror: those cannot be followed.
+Entendido	Got it
+Dirección de la lista	List address
+Donde tengas el JSON: GitHub, un gist o tu servidor. Bisel la vuelve a leer cada vez que busque novedades.	Wherever you keep the JSON: GitHub, a gist or your server. Bisel reads it again every time it looks for updates.
+Leyendo la lista	Reading the list
+Ahí no hay ninguna lista de apps en JSON.	There is no JSON app list there.
+Lista leída	List read
+No se ha podido leer la lista	The list could not be read
+Guardando la lista	Saving the list
+{0} apps guardadas en Bisel/apps.json	{0} apps saved in Bisel/apps.json
+Permite a Bisel instalar apps y vuelve a pulsar	Allow Bisel to install apps and press again
+Este juego no tiene imagen de fondo	This game has no background image
+Fondo de pantalla cambiado	Wallpaper changed
+Carpeta de juegos	Games folder
+Entra en la que contiene tus consolas y pulsa Usar esta carpeta.	Open the one that contains your consoles and press Use this folder.
+Carpeta de partidas	Saves folder
+el emulador	the emulator
+La que usa {0} para guardar.	The one {0} uses to save.
+Fondo de pantalla	Wallpaper
+Imagen, vídeo, GIF o WebP animado.	Image, video, GIF or animated WebP.
+Cargar un estilo	Load a style
+Los que guardas están en Bisel, estilos.	The ones you save are in Bisel, estilos.
+Recuperar los ajustes	Restore settings
+Elige el archivo ajustes.json.	Choose the file ajustes.json.
+Lista de apps	App list
+Un archivo JSON con tus apps. Vale el que exporta Bisel y también el de Obtainium.	A JSON file with your apps. The one Bisel exports works, and so does Obtainium's.
+Estilo cargado	Style loaded
+Ese archivo no es un estilo de Bisel	That file is not a Bisel style
+No se entiende ese archivo	That file could not be understood
+Hay versión nueva de 	New version of 
+{0} y {1} más	{0} and {1} more
+Buscando una versión nueva de Bisel	Looking for a new version of Bisel
+GitHub no responde. Prueba más tarde	GitHub is not responding. Try later
+Tienes la última versión de Bisel	You have the latest version of Bisel
+Ofrecida {0}	Offered {0}
+Bisel {0} ya se puede instalar	Bisel {0} is ready to install
+Tienes la {0}.	You have {0}.
+Actualizar	Update
+Permite a Bisel instalar apps y vuelve a pulsar Actualizar	Allow Bisel to install apps and press Update again
+Bisel se ha cerrado varias veces	Bisel has closed several times
+Esta vez arranca sin fondo de pantalla ni modelos 3D. Si acabas de poner uno, quítalo o cámbialo y vuelve a abrir Bisel.	This time it starts without wallpaper or 3D models. If you just set one, remove or change it and open Bisel again.
+Quitar el fondo	Remove wallpaper
+No encuentro ese servidor. Revisa la dirección y la red.	I can't find that server. Check the address and the network.
+El servidor no responde. Revisa la dirección, el puerto y que la consola esté en la misma red.	The server is not responding. Check the address, the port and that the console is on the same network.
+Android no se fía del certificado de ese servidor, lo normal si es uno propio. Usa la dirección de casa con http:// o instala tu certificado en Android.	Android does not trust that server's certificate, which is normal for a self-made one. Use your home address with http:// or install your certificate in Android.
+La conexión segura ha fallado. Si el servidor está en casa, prueba con http://	The secure connection failed. If the server is at home, try http://
+No ha funcionado	It did not work
+Ahí no están las partidas de {0}. Elige la carpeta que contiene {1}.	The {0} saves are not there. Choose the folder that contains {1}.
+Carpeta de partidas de {0} guardada	{0} saves folder stored
+Ese archivo no es una copia de los ajustes de Bisel	That file is not a copy of Bisel's settings
+No se ha podido guardar una copia de los ajustes de ahora. No se ha cambiado nada.	A copy of the current settings could not be saved. Nothing has changed.
+Ajustes recuperados. Los de antes están en Bisel/{0}	Settings restored. The previous ones are in Bisel/{0}
+Tarea fallida	Task failed
+Guía	Guide
+Imágenes por segundo	Frames per second
+Las que enseña el juego, no la pantalla.	The ones the game shows, not the screen.
+Mínimo del 1 %	1 % low
+La media del 1 % de fotogramas más lentos del último minuto. Si está muy por debajo de los FPS, hay tirones.	The average of the slowest 1 % of frames in the last minute. If it is far below the FPS, there is stutter.
+Tiempo por fotograma	Frame time
+A 60 FPS estables son 16,7 milisegundos.	At a steady 60 FPS it is 16.7 milliseconds.
+Uso del procesador	Processor usage
+Velocidad del procesador	Processor speed
+La del núcleo más rápido.	The fastest core.
+Temperatura del procesador	Processor temperature
+Sin el servicio de AYN, la de la batería.	Without the AYN service, the battery's.
+Uso de la gráfica	Graphics usage
+Velocidad de la gráfica	Graphics speed
+Temperatura de la gráfica	Graphics temperature
+T. GPU	GPU T.
+Memoria en uso	Memory in use
+De toda la consola.	Of the whole console.
+Memoria del juego	Game memory
+JUEGO	GAME
+La que ocupa el emulador.	What the emulator takes up.
+Batería	Battery
+Consumo	Power draw
+Con un + delante, está cargando.	With a + in front, it is charging.
+Batería por hora	Battery per hour
+Lo que baja en una hora al ritmo del último rato.	How much it drops in an hour at the recent pace.
+Batería que queda	Battery left
+QUEDA	LEFT
+Temperatura de la batería	Battery temperature
+T. BAT	BAT T.
+VENT	FAN
+Red	Network
+RED	NET
+Lo que se recibe. Útil al jugar por streaming.	What is being received. Useful when streaming.
+Descarga en marcha	Current download
+BAJA	DOWN
+Lo que Bisel esté trayendo de RomM mientras juegas.	What Bisel is fetching from RomM while you play.
+Tiempo jugando	Time playing
+LLEVAS	TIME
+Hora	Time
+Básico	Basic
+Completo	Full
+{0} por hora	{0} per hour
+Cuántos elementos se ven a la vez en cada fila. En Automático decide el tema.	How many items are visible in each row. In Automatic, the theme decides.
+Todo lo que se puede cambiar en Bisel.	Everything you can change in Bisel.
+Aspecto	Appearance
+Los cambios se ven al momento en la muestra.	Changes show instantly in the preview.
+Color y selección	Color and selection
+Cómo se señala lo que tienes elegido.	How the selected item is highlighted.
+Color de acento	Accent color
+Color de la selección	Selection color
+Tono, saturación y brillo. Si apenas se distinguiera del fondo, Bisel lo ajusta.	Hue, saturation and brightness. If it would barely stand out from the background, Bisel adjusts it.
+Tamaño y tipo de letra en toda la interfaz.	Size and typeface across the interface.
+Movimiento	Motion
+La muestra repite la transición elegida.	The preview repeats the chosen transition.
+Al jugar	While playing
+Datos sobre el juego y panel en la otra pantalla.	Data over the game and a panel on the other screen.
+Datos sobre el juego.	Data over the game.
+Los que no conozca tu consola no se enseñan.	The ones your console doesn't know are not shown.
+Controles de la consola	Console controls
+Los mismos que en el asistente de AYN. En pruebas.	The same ones as in the AYN assistant. Experimental.
+Fijo o animado, y distinto en cada pantalla si quieres.	Still or animated, and different on each screen if you like.
+Fijo o animado.	Still or animated.
+Imágenes	Images
+Qué se enseña de cada juego y de cada consola.	What is shown for each game and each console.
+Logo y título	Logo and title
+Dónde va y cómo se ve sobre el arte del juego.	Where it goes and how it looks over the game's art.
+En pantalla	On screen
+Lo que se ve siempre, además de tus juegos.	What is always visible besides your games.
+Distribución	Layout
+Cuántos iconos se ven y cómo se recorren.	How many icons you see and how you move through them.
+Consola	Console
+Lo que cambies aquí solo vale para ella.	What you change here applies only to it.
+Filas del inicio	Home rows
+Las que no tengan juegos no se ven.	Rows without games are not shown.
+Categorías	Categories
+Elige qué se ve en el inicio y en qué orden.	Choose what appears on Home and in what order.
+Secciones	Sections
+Lo que aparece arriba, entre L1 y R1.	What appears at the top, between L1 and R1.
+Biblioteca	Library
+Cada subcarpeta con nombre de consola se convierte en una categoría.	Each subfolder named after a console becomes a category.
+Carpeta de red	Network folder
+Ocultos	Hidden
+Elige uno para que vuelva a verse.	Choose one to show it again.
+Se pregunta a los sitios en este orden hasta tenerlo todo. Izquierda y derecha los mueven.	Sources are asked in this order until everything is found. Left and right move them.
+Tu servidor: catálogo, descargas, carátulas y partidas.	Your server: catalog, downloads, covers and saves.
+Apruébalo en el móvil	Approve it on your phone
+Apunta con la cámara, entra en RomM si te lo pide y pulsa aprobar. Bisel se conecta solo.	Point your camera at it, sign in to RomM if asked and press approve. Bisel connects by itself.
+Cuentas	Accounts
+Las claves se guardan cifradas en esta consola.	Keys are stored encrypted on this console.
+Se descargan de donde los publica cada proyecto.	They are downloaded from where each project publishes them.
+Instalada: {0}	Installed: {0}
+Sin instalar	Not installed
+Partidas conocidas	Known saves
+Qué partida corresponde a cada juego.	Which save belongs to each game.
+Partidas	Saves
+Bisel guarda en RomM lo que cambia mientras juegas y hace una copia antes de sustituir nada.	Bisel stores in RomM what changes while you play and makes a copy before replacing anything.
+PC, streaming y PS5	PC, streaming and PS5
+Tres formas de jugar: en la consola, desde tu PC o desde tu PS5.	Three ways to play: on the console, from your PC or from your PS5.
+Añadir un juego de PS5	Add a PS5 game
+Elige la clase de widget. PXPlay te deja luego escoger la consola o el juego.	Choose the kind of widget. PXPlay then lets you pick the console or the game.
+Juegos de PC en la consola	PC games on the console
+Los ejecuta GameNative, DroidDeck o GameHub. Bisel los enseña con los demás y los abre directamente.	GameNative, DroidDeck or GameHub run them. Bisel shows them with the rest and opens them directly.
+Streaming desde tu PC	Streaming from your PC
+El juego corre en tu PC, con Sunshine o Apollo, y la consola lo enseña.	The game runs on your PC, with Sunshine or Apollo, and the console shows it.
+La PS5 tiene que tener activado el uso a distancia.	The PS5 must have Remote Play enabled.
+Regiones preferidas	Preferred regions
+Con varias ediciones, se usan la carátula, el nombre y la fecha de la primera que exista. Izquierda y derecha cambian el orden.	With several editions, the cover, name and date of the first one that exists are used. Left and right change the order.
+Qué se ve de cada juego	What is shown for each game
+Lo que elijas sale en su ficha, si se sabe. En Datos está siempre todo.	What you choose appears on its page, if known. Data always has everything.
+La mosca	The badge
+Un aviso pequeño en una esquina mientras Bisel hace algo.	A small notice in a corner while Bisel is doing something.
+Imágenes hechas por la comunidad para Cocoon, iiSU y otros.	Images made by the community for Cocoon, iiSU and others.
+Modelo 3D	3D model
+Elige un modelo	Choose a model
+Los más valorados, primero.	Top rated first.
+Actualizar Bisel	Update Bisel
+Tus ajustes, favoritos y partidas se conservan.	Your settings, favorites and saves are kept.
+Lista de apps en JSON	JSON app list
+Las apps que quieres que Bisel instale y tenga al día.	The apps you want Bisel to install and keep up to date.
+Actividad	Activity
+Lo que Bisel está haciendo ahora. Sigue mientras juegas.	What Bisel is doing now. It continues while you play.
+Equipo	Device
+¿Cuál es?	Which one is it?
+El mismo que tienes instalado en GameNative, DroidDeck o GameHub.	The same one you have installed in GameNative, DroidDeck or GameHub.
+Pantallas y controles	Screens and controls
+Al encender	At startup
+Qué pasa cuando arranca la consola.	What happens when the console starts.
+Sistema	System
+Juego	Game
+Más opciones	More options
+Partida guardada	Stored save
+Manual y guías	Manual and guides
+Nada que proponer	Nothing to suggest
+Ningún juego encaja con lo que pides. Prueba a cambiarlo.	No game fits what you ask for. Try changing it.
+Siguen mientras juegas.	They continue while you play.
+Avisos	Notices
+Lo último que ha dicho Bisel.	The latest things Bisel has said.
+Tu tiempo	Your time
+Lo que has jugado en esta consola.	What you have played on this console.
+Copias	Copies
+Al recuperar una, la partida actual también se guarda aquí.	When you restore one, the current save is also stored here.
+Se aplica al abrir el juego y al salir vuelve a como estaba.	Applied when the game opens; on exit it goes back to how it was.
+Apariencia	Look
+Tema	Theme
+Estilo	Style
+Lo que se ve	What is shown
+Guardar este estilo	Save this style
+Tus estilos	Your styles
+Esquinas	Corners
+Formas	Shapes
+Tono del fondo	Background tone
+Colores	Colors
+Lo que tienes elegido	The selected item
+Tamaño del texto	Text size
+Tipo de letra	Typeface
+Transición	Transition
+Animaciones	Animations
+Cada juego se ve con	Each game is shown with
+Cada consola se ve con	Each console is shown with
+Consolas	Consoles
+Título bajo la carátula	Title under the cover
+Títulos	Titles
+Buscar lo que falta	Find what is missing
+Conseguir imágenes	Get images
+Parar la búsqueda	Stop searching
+Logo en lugar del título	Logo instead of the title
+Qué se ve	What is shown
+Dónde	Where
+Cómo	How
+Ayuda de botones	Button hints
+Siempre a la vista	Always visible
+Enseñar la mosca	Show the badge
+Aviso	Notice
+De qué avisa	What it tells you about
+Elegir un archivo	Choose a file
+Reconocer solo	Detect automatically
+Todo son fondos	All are backgrounds
+Decir qué contiene	Say what it contains
+Quitar los sonidos del tema	Remove the theme's sounds
+Sonidos	Sounds
+Fondo distinto en cada pantalla	Different wallpaper on each screen
+Dos pantallas	Two screens
+Fondo	Wallpaper type
+Fondo de la pequeña	Small screen wallpaper
+Pantalla pequeña	Small screen
+Los juegos se ven en	Games are shown as
+Cuadrícula	Grid
+Qué aparece	What appears
+Añadir carpeta	Add folder
+Carpetas	Folders
+Orden	Order
+Qué prefieres	What you prefer
+Buscar al añadir juegos	Search when games are added
+Aprobar en el móvil	Approve on your phone
+Conectar	Connect
+Actualizar catálogo	Refresh catalog
+Catálogo	Catalog
+Desconectar	Disconnect
+Cuenta	Account
+Buscar versiones nuevas	Look for updates
+Versiones	Versions
+Esperar antes de actualizar	Wait before updating
+Cómo se actualizan	How they are updated
+Desde un archivo	From a file
+Cargar	Load
+Guardar la mía	Save mine
+Compartir	Share
+Subir al terminar de jugar	Upload when you finish playing
+Ver	View
+Tres formas de jugar	Three ways to play
+Cómo funciona	How it works
+Ayuda	Help
+Botones A y B	A and B buttons
+Mando	Controller
+Sonido y vibración	Sound and vibration
+Pantallas	Screens
+Datos sobre el juego	Data over the game
+Encima del juego	Over the game
+Panel en la otra pantalla	Panel on the other screen
+La otra pantalla	The other screen
+Botón AYN	AYN button
+Consola AYN	AYN console
+Conjunto	Set
+De una vez	All at once
+Fluidez	Smoothness
+Procesador y gráfica	Processor and graphics
+Usar Bisel como inicio	Use Bisel as Home
+Vídeo de bienvenida	Welcome video
+Bienvenida	Welcome
+Repetir la configuración inicial	Repeat the initial setup
+Ajustes de Android	Android settings
+Guardar copia de los ajustes	Save a copy of the settings
+Copia de seguridad	Backup
+Qué trae esta versión	What's new in this version
+Acerca de	About
+Avisar de versiones nuevas	Tell me about updates
+Ver su ficha	See its page
+Este juego	This game
+Cómo se ve	How it looks
+Para leer	To read
+Emulador para toda la consola	Emulator for the whole console
+Toda la consola	The whole console
+Ocultar	Hide
+No es un juego	Not a game
+Columnas	Columns
+Lugar en el inicio	Place on Home
+En Bisel	In Bisel
+Información de la app	App info
+En Android	In Android
+Buscar en Sketchfab	Search Sketchfab
+Poner un modelo	Set a model
+Autor	Author
+El de ahora	The current one
+Traer de RomM	Fetch from RomM
+Copias en la consola	Copies on the console
+Volumen	Volume
+Ahora	Now
+Captura de las dos pantallas	Screenshot of both screens
+Intercambiar pantallas	Swap screens
+Claro u oscuro	Light or dark
+Volver al aspecto original	Back to the original look
+Buscar sus datos	Search its data
+Usar de fondo de pantalla	Use as wallpaper
+Cambiar título	Change title
+Desinstalar	Uninstall
+Filas	Rows
+Filas y columnas como las demás	Rows and columns like the others
+En el inicio	On Home
+Es un juego	It is a game
+Ocultar en Apps	Hide from Apps
+Suspender	Sleep
+Listas en la pantalla de	Lists on the
+Recuperar copia de los ajustes	Restore a copy of the settings
+Juegos de Android	Android games
+Copiar de una carpeta de red	Copy from a network folder
+Archivo de arriba	Top screen file
+Archivo de abajo	Bottom screen file
+Escribir su código	Type its code
+Desde una dirección	From an address
+Agrandar lo elegido	Enlarge the selected item
+Atenuar lo demás	Dim the rest
+Oscurecer	Darken
+Desenfocar	Blur
+Fondo de los datos	Data background
+Olvidar la lista cargada	Forget the loaded list
+Quitar el modelo	Remove the model
+Quitar una guía	Remove a guide
+Solo en 	Only on 
+Una consola distinta	A different console
+Tus apps	Your apps
+De dónde salen, por orden	Where they come from, in order
+Brillo	Brightness
+Tema, colores, selección, letra, transiciones, fondo de pantalla e imágenes.	Theme, colors, selection, type, transitions, wallpaper and images.
+Filas, columnas, desplazamiento, categorías y secciones.	Rows, columns, scrolling, categories and sections.
+Carpetas de ROMs, orden y juegos ocultos.	ROM folders, order and hidden games.
+De dónde salen las imágenes y las fichas.	Where images and details come from.
+Sin conectar	Not connected
+Tu servidor de juegos.	Your game server.
+RetroAchievements, SteamGridDB, IGDB y ScreenScraper.	RetroAchievements, SteamGridDB, IGDB and ScreenScraper.
+{0} por actualizar	{0} to update
+Instalar y poner al día los emuladores.	Install emulators and keep them up to date.
+Automáticas	Automatic
+A mano	Manual
+Guardarlas en RomM y seguir en otra consola.	Keep them in RomM and continue on another console.
+Juegos de PC, tu PC a distancia y tu PS5.	PC games, your PC remotely and your PS5.
+Reparto de pantallas, botones, sonido y vibración.	Screen layout, buttons, sound and vibration.
+Botones, sonido y vibración.	Buttons, sound and vibration.
+Imágenes por segundo, temperatura y consumo sobre el juego, panel en la otra pantalla y controles de la consola.	Frames per second, temperature and power draw over the game, a panel on the other screen and console controls.
+Imágenes por segundo, temperatura y consumo sobre el juego, y controles de la consola.	Frames per second, temperature and power draw over the game, and console controls.
+{0} esta semana	{0} this week
+Cuánto juegas cada día y a qué.	How much you play each day, and what.
+Usar Bisel como inicio y vídeo de bienvenida.	Use Bisel as Home, and the welcome video.
+Ajustes de Android, copia de seguridad y versión.	Android settings, backup and version.
+Acento, color y forma de lo elegido, y esquinas.	Accent, color and shape of the selected item, and corners.
+Tamaño, tipo y grosor.	Size, typeface and weight.
+Transiciones entre pantallas y velocidad.	Transitions between screens and speed.
+Liso, con el arte del juego, una imagen o vídeo tuyos, animado o el de Android.	Plain, with the game's art, an image or video of yours, animated or Android's.
+Carátulas, iconos, fondos y logos de juegos y consolas.	Covers, icons, backgrounds and logos for games and consoles.
+Dónde va, su tamaño y lo que lo acompaña.	Where it goes, its size and what goes with it.
+Ayuda de botones, reloj y batería.	Button hints, clock and battery.
+Crea un archivo en la carpeta Bisel que puedes copiar a otra consola o compartir.	Creates a file in the Bisel folder that you can copy to another console or share.
+Elige un archivo de estilo guardado antes. Solo cambia el aspecto y la distribución.	Choose a style file you saved before. Only the look and the layout change.
+Deja el aspecto y la distribución como el primer día.	Leaves the look and the layout as on day one.
+Restablecer	Reset
+¿Volver al aspecto original?	Go back to the original look?
+El de ahora se guarda antes en Bisel, estilos, por si quieres recuperarlo.	The current one is saved first in Bisel, estilos, in case you want it back.
+Volver al original	Go back
+Aspecto original	Original look
+Cuando el juego o la consola lo tienen.	When the game or the console has one.
+Con una sola pantalla, en este tema va siempre arriba: debajo están las listas.	With one screen, in this theme it always goes at the top: the lists are below.
+Este tema no pone el arte detrás, así que tiene su propio sitio.	This theme does not place the art behind, so it has its own spot.
+Sobre el arte del juego o de la consola.	Over the game or console art.
+Tamaño del logo	Logo size
+Placa detrás	Plate behind
+Un recuadro liso, para que se lea sobre cualquier imagen. Sin ella se oscurece un poco el arte.	A plain box, so it can be read over any image. Without it, the art is darkened a little.
+Datos debajo	Data below
+Cuánto has jugado o cuántos juegos hay.	How much you have played or how many games there are.
+En grande, de cada consola	Large view of each console
+Tamaño de la consola	Console size
+La foto que se ve en grande.	The photo shown in the large view.
+Tamaño de su logo	Console logo size
+El logo de la consola, aparte del de los juegos.	The console's logo, separate from the games' logos.
+La línea de abajo que dice qué hace cada botón.	The bottom line that says what each button does.
+Ayuda en las listas	Hints in lists
+Con dos pantallas, también en el inicio, en las consolas y en la ficha. Sin ella, ese sitio es para las carátulas.	With two screens, also on Home, in consoles and on the game page. Without them, that space goes to the covers.
+Reloj	Clock
+El aviso pequeño que dice qué está haciendo Bisel y cuánto le falta.	The small notice that says what Bisel is doing and how much is left.
+Aunque la quites, todo sigue estando en Start, Actividad.	Even if you remove it, everything is still under Start, Activity.
+A tu gusto	Custom
+Un punto de partida. Debajo se quita o se pone cada dato.	A starting point. Below, each item can be added or removed.
+Gráfica de fotogramas	Frame graph
+Una línea con lo que tarda cada uno. Recta, va fluido; cada pico es un tirón.	A line with how long each frame takes. Flat means smooth; each spike is a stutter.
+Android no deja saberlo en este aparato.	Android does not allow knowing it on this device.
+Ahora: {0}.	Now: {0}.
+Además de Seguir jugando y Consolas. En el tema Escaparate.	Besides Continue playing and Consoles. In the Showcase theme.
+Filtros en cada consola	Filters in each console
+Todos, jugados, favoritos y sin empezar, con L2 y R2.	All, played, favorites and not started, with L2 and R2.
+La lista lleva el icono de cada juego. Para una sola consola, ponte encima y pulsa Y.	The list shows each game's icon. For a single console, go to it and press Y.
+Columnas de juegos	Game columns
+Filas de juegos	Game rows
+El resto se alcanza desplazando.	Scroll to reach the rest.
+Consolas en Escaparate	Consoles in Showcase
+En automático, en cuadrados.	Automatic: in squares.
+En automático, en una fila.	Automatic: in a row.
+Columnas de consolas	Console columns
+Filas de consolas	Console rows
+Desplazamiento	Scrolling
+En vertical, en horizontal o pasando páginas enteras.	Vertical, horizontal or by whole pages.
+Qué consolas se ven y en qué orden.	Which consoles appear and in what order.
+Quita las pestañas que no uses.	Remove the tabs you don't use.
+Solo en {0}	Only on {0}
+Como las demás	Like the others
+Filas y columnas propias para esta consola.	Its own rows and columns for this console.
+Modelos hechos por gente, con su autor y su licencia. Hace falta una cuenta gratuita.	Models made by people, with their author and license. A free account is needed.
+Buscar con otras palabras	Search with other words
+En inglés salen más.	You get more results in English.
+Buscar un modelo	Find a model
+Por ejemplo, {0} slim console.	For example, {0} slim console.
+Un modelo que tengas en la consola.	A model you have on the console.
+Vuelve la foto.	Back to the photo.
+Temas de Cocoon, paquetes de iiSU y colecciones sueltas. Bisel mira qué es cada imagen.	Cocoon themes, iiSU packs and loose collections. Bisel works out what each image is.
+Está en esta consola. Se copia a Bisel sin tocar el original.	It is on this console. It is copied to Bisel without touching the original.
+Usar	Use
+Si Bisel no acierta: lo que se ve en grande. Valen los animados en GIF o WebP.	If Bisel gets it wrong: what is shown large. Animated GIF or WebP files work.
+Todo son fotos de consolas	All are console photos
+La imagen de su casilla en el inicio.	The image of its tile on Home.
+Todo son iconos	All are icons
+De consolas, y también de las apps y los juegos que se llamen igual.	For consoles, and also for apps and games with the same name.
+Todo son logos	All are logos
+Sustituyen al nombre en grande.	They replace the name in large.
+Vuelven los de Bisel.	Bisel's come back.
+Poner	Set
+Pulsa para mostrarla u ocultarla. Izquierda la sube y derecha la baja.	Press to show or hide it. Left moves it up and right moves it down.
+Mostrar u ocultar	Show or hide
+Volver a buscar juegos	Look for games again
+Úsalo después de copiar ROMs nuevas.	Use it after copying new ROMs.
+Buscando juegos	Looking for games
+ROMs que tengas en un PC o servidor, por Samba.	ROMs on a PC or server, over Samba.
+Dentro de cada consola.	Within each console.
+Los que tienes instalados. Si falta alguno, búscalo en Apps, pulsa Y y di que es un juego.	The ones you have installed. If one is missing, find it in Apps, press Y and mark it as a game.
+Juegos y apps que has escondido.	Games and apps you have hidden.
+No hay ninguno	There are none
+Para ocultar un juego, abre su ficha y entra en Más opciones.	To hide a game, open its page and go to More options.
+De qué edición se prefieren la carátula, el nombre y la fecha.	Which edition is preferred for the cover, name and date.
+Idioma de las descripciones	Description language
+Si un juego no la tiene en este idioma, se usa la que haya en inglés.	If a game has none in this language, the English one is used.
+Descripción, género, jugadores, duración, logros y más.	Description, genre, players, length, achievements and more.
+Al encontrar juegos nuevos, busca sus imágenes y sus datos sin preguntar.	When new games are found, their images and data are searched without asking.
+Buscar descripciones	Search descriptions
+Además de las imágenes: el texto, el estudio, el género, los jugadores y la fecha.	Besides images: text, studio, genre, players and date.
+Buscar todo otra vez	Search everything again
+Para aplicar otra región u otro idioma a lo que ya tenías. Las imágenes que hayas elegido a mano no se tocan.	To apply another region or language to what you already had. Images you chose by hand are not touched.
+¿Buscar todo otra vez?	Search everything again?
+Se vuelven a pedir las imágenes y los datos de {0} juegos. Puede tardar un buen rato; mientras, se puede jugar. Lo que elegiste a mano se queda como está.	Images and data for {0} games will be requested again. It may take quite a while; you can play in the meantime. What you chose by hand stays as it is.
+Buscar todo	Search everything
+No usar	Don't use
+Falta la cuenta	Account missing
+Usar o no	Use or not
+La usan ScreenScraper, Libretro y Wikidata. RomM y SteamGridDB no distinguen ediciones.	Used by ScreenScraper, Libretro and Wikidata. RomM and SteamGridDB don't tell editions apart.
+Poner la primera	Put first
+Renglones de la descripción	Description lines
+Entera se lee siempre en Datos.	The full text is always in Data.
+Actualizar 1 app	Update 1 app
+Actualizar las {0}	Update all {0}
+{0} en cola	{0} queued
+Se instalan de una en una. Puedes seguir usando la consola.	They install one at a time. You can keep using the console.
+Pregunta a cada proyecto por su última versión.	Asks each project for its latest version.
+Ningún proyecto ha respondido. Revisa la conexión.	No project answered. Check the connection.
+Todo está al día	Everything is up to date
+. {0} sin datos	. {0} without data
+Carga desde un archivo o una dirección las apps que quieras seguir, o guarda las tuyas.	Load from a file or an address the apps you want to follow, or save yours.
+Hay {0}	{0} available
+Fijada	Pinned
+Sin datos	No data
+Al día	Up to date
+Publicada: {0}	Published: {0}
+No se puede seguir	Cannot be followed
+Viene de {0}, que no deja bajar apps desde fuera. Busca si el proyecto publica en GitHub o en F-Droid.	It comes from {0}, which does not allow downloading apps from outside. See if the project publishes on GitHub or F-Droid.
+{0} días	{0} days
+Ignora lo publicado hace menos de esos días, por si sale con fallos.	Ignores anything published within that many days, in case it has bugs.
+Bisel mira dos veces al día y lo dice con la mosca.	Bisel checks twice a day and tells you with the badge.
+Un .json que tengas en la consola: en Descargas, en la tarjeta o donde lo hayas copiado.	A .json on the console: in Downloads, on the card or wherever you copied it.
+Un JSON en GitHub, en un gist o en tu servidor. Si añades apps a la lista, Bisel se entera solo.	A JSON on GitHub, in a gist or on your server. If you add apps to the list, Bisel finds out by itself.
+Crea Bisel/apps.json con todo lo que sigue Bisel, para llevarlo a otra consola.	Creates Bisel/apps.json with everything Bisel follows, to take to another console.
+Qué tiene que llevar	What it must contain
+Leer	Read
+El archivo JSON	The JSON file
+Una lista "apps" y, de cada una, "id" (el paquete), "name" y "url" (GitHub, GitLab, Codeberg, F-Droid, IzzyOnDroid, una web o un .apk directo). Es el mismo formato que exporta Obtainium, así que ese archivo también vale tal cual, con sus filtros.	An "apps" list and, for each one, "id" (the package), "name" and "url" (GitHub, GitLab, Codeberg, F-Droid, IzzyOnDroid, a website or a direct .apk). It is the same format Obtainium exports, so that file works as is, filters included.
+No desinstala nada. Bisel vuelve a seguir solo las que ya conoce.	Uninstalls nothing. Bisel goes back to following only the ones it already knows.
+Olvidar	Forget
+¿Olvidar la lista cargada?	Forget the loaded list?
+No se desinstala nada: esas apps dejan de aparecer aquí.	Nothing is uninstalled: those apps just stop appearing here.
+Si en RomM hay una más nueva, no la sustituye: te pregunta en la ficha del juego.	If there is a newer one in RomM, it does not replace it: it asks you on the game's page.
+Compartir favoritos y tiempos	Share favorites and times
+Lleva favoritos, tiempo jugado y títulos a tus otras consolas con Bisel. Necesita un RomM reciente.	Takes favorites, time played and titles to your other consoles with Bisel. Needs a recent RomM.
+Leer carpetas protegidas	Read protected folders
+En pruebas. Usa el servicio de AYN para llegar a las partidas que Eden, Peanuts o ARMSX3 guardan en Android/data.	Experimental. Uses the AYN service to reach the saves that Eden, Peanuts or ARMSX3 keep in Android/data.
+Juegos cuya partida ya sabe localizar Bisel.	Games whose save Bisel can already find.
+Por elegir	To choose
+{0}: {1}. Pulsa para olvidarla si no es la suya; no se borra nada y se vuelve a reconocer al jugar.	{0}: {1}. Press to forget it if it is not the right one; nothing is deleted and it is recognized again when you play.
+¿Olvidar esta partida?	Forget this save?
+No se borra: solo deja de estar unida a este juego. Se vuelve a reconocer al jugar.	It is not deleted: it just stops being linked to this game. It is recognized again when you play.
+Olvidada	Forgotten
+Todavía no hay ninguna	There are none yet
+Aparecen al volver de un juego en el que has guardado.	They appear when you come back from a game where you saved.
+Corren en la propia consola, con GameNative, DroidDeck o GameHub. Aquí los añades a Bisel.	They run on the console itself, with GameNative, DroidDeck or GameHub. Add them to Bisel here.
+Corren en tu PC y la consola los enseña, con Moonlight o Nightjar.	They run on your PC and the console shows them, with Moonlight or Nightjar.
+Uso a distancia, con PXPlay o la app de PlayStation.	Remote Play, with PXPlay or the PlayStation app.
+Qué hace Bisel y qué hace cada app.	What Bisel does and what each app does.
+Tiene que estar encendida o en reposo, en la misma red.	It must be on or in rest mode, on the same network.
+Ver cómo está y abrirla.	See how it is doing and open it.
+PXPlay ofrece un widget por consola y por juego. Bisel los convierte en juegos con su carátula. Hace falta PXPlay 9 para los juegos.	PXPlay offers a widget per console and per game. Bisel turns them into games with their cover. Games need PXPlay 9.
+Si no aparece al buscarla.	If it does not appear when searching.
+Android te pedirá permiso la primera vez.	Android will ask for permission the first time.
+Falta PXPlay	PXPlay is missing
+Esta versión de PXPlay no tiene widgets	This version of PXPlay has no widgets
+Instalar	Install
+Los tiene desde la 8, y los de juegos desde la 9.	It has them since version 8, and the ones for games since 9.
+No hay resultados	No results
+Solo una	Only one
+Con una sola, la otra queda libre para otra app.	With only one, the other is free for another app.
+Controles	Controls
+En qué pantalla están las listas. Se cambia en cualquier momento con Select. Los ajustes y el menú rápido salen siempre en la grande.	Which screen the lists are on. Change it any time with Select. Settings and the quick menu always open on the large one.
+B acepta	B accepts
+A acepta	A accepts
+Cámbialo si tu consola los tiene al revés.	Change it if your console has them swapped.
+Escribir desde el móvil	Type from your phone
+Al escribir sale un código para abrir el teclado en tu móvil. Cómodo con las claves largas.	When typing, a code appears to open the keyboard on your phone. Handy for long keys.
+A sobre un juego	A on a game
+Abrir su ficha	Open its page
+En Seguir jugando siempre juega. Las opciones están en Y.	In Continue playing it always plays. Options are on Y.
+Al moverse, aceptar, volver y llegar al final.	When moving, accepting, going back and reaching the end.
+Puesto	Set
+La consola arranca en Bisel y el botón de inicio vuelve aquí.	The console starts in Bisel and the Home button comes back here.
+Se ve una vez al encender la consola. Cualquier botón lo salta.	Shown once when the console turns on. Any button skips it.
+Ver el vídeo	Watch the video
+Para usar el tuyo, guárdalo como Bisel/bienvenida.mp4.	To use your own, save it as Bisel/bienvenida.mp4.
+Se descarga e instala desde aquí, sin salir de la consola.	Downloaded and installed from here, without leaving the console.
+Todo menos las claves de tus cuentas, en la carpeta Bisel.	Everything except your account keys, in the Bisel folder.
+Copia guardada en Bisel/ajustes.json	Copy saved to Bisel/ajustes.json
+Elige el archivo ajustes.json. Los actuales se guardan antes en la carpeta Bisel.	Choose the file ajustes.json. The current settings are first saved in the Bisel folder.
+Ninguno	None
+Si Bisel se cierra solo, aquí queda el motivo. Hazle una foto y con eso se arregla.	If Bisel closes by itself, the reason is kept here. Take a photo of it and that is enough to fix it.
+Código abierto, GPL-3.0. github.com/aguado2323-rgb/bisel	Open source, GPL-3.0. github.com/aguado2323-rgb/bisel
+Se borra la copia de Bisel.	Bisel's copy is deleted.
+¿Quitar {0}?	Remove {0}?
+Se borra el archivo de la carpeta de Bisel.	The file is deleted from Bisel's folder.
+No queda ninguna	None left
+Recuperar	Restore
+¿Recuperar esta copia?	Restore this copy?
+Sustituye la partida de ahora, que también se guarda como copia.	It replaces the current save, which is also kept as a copy.
+Todavía no hay copias	There are no copies yet
+Se crean solas antes de sustituir una partida.	They are created automatically before a save is replaced.
+Por páginas	By pages
+Oscuro	Dark
+Claro	Light
+Negro OLED	OLED black
+En puro, el negro apaga los píxeles de la pantalla OLED.	In pure mode, black turns off the pixels of the OLED screen.
+Acento	Accent
+El color de lo que destaca: favoritos, avisos y el título en Tipográfico.	The color of what stands out: favorites, notices and the title in Typographic.
+Ajustar el acento	Adjust the accent
+Mezcla el color a tu gusto o escribe su código.	Mix the color to your taste or type its code.
+El de aquello que tienes elegido.	The color of the selected item.
+Ajustar la selección	Adjust the selection
+Forma de señalarlo	How it is marked
+Grosor	Thickness
+Del marco, la línea o el resplandor.	Of the frame, line or glow.
+Lo demás se ve un poco más pequeño.	Everything else looks a little smaller.
+Lima	Lime
+Esmeralda	Emerald
+Celeste	Sky blue
+Tono	Hue
+Izquierda y derecha recorren todos los colores.	Left and right run through all the colors.
+Saturación	Saturation
+Menos es más gris.	Less is grayer.
+Menos es más oscuro.	Less is darker.
+Seis letras y números, como FF7033.	Six letters and numbers, like FF7033.
+Código del color	Color code
+Ese código no es de un color	That is not a color code
+Partir de la paleta	Start from the palette
+Copia el siguiente color de la lista para ajustarlo.	Copies the next color in the list so you can adjust it.
+De menús, listas y avisos.	For menus, lists and notices.
+Tamaño de los títulos	Title size
+El nombre grande del juego, la consola o la página.	The large name of the game, console or page.
+Trazo	Weight
+Al cambiar de juego	When changing game
+Cómo pasa la imagen grande de un juego al siguiente.	How the large image goes from one game to the next.
+Velocidad	Speed
+De transiciones y desplazamientos.	For transitions and scrolling.
+Cada una con su tipo de fondo, su archivo y lo que se oscurece.	Each one with its own wallpaper type, file and darkening.
+También puedes abrir las opciones de un juego y usar su imagen.	You can also open a game's options and use its image.
+Archivo de la pequeña	Small screen file
+El mismo	The same
+Animación	Animation
+Se detiene mientras juegas y con el ahorro de batería.	It stops while you play and with battery saver.
+Elegir en Android	Choose in Android
+Abre el selector de fondos de la consola.	Opens the console's wallpaper picker.
+Más, para que el texto se lea mejor encima.	More makes the text on top easier to read.
+Se ve en	Shown on
+El de la grande	The large screen's
+Animación de la pequeña	Small screen animation
+Oscurecer la pequeña	Darken the small screen
+Desenfocar la pequeña	Blur the small screen
+Si a un juego le falta esa imagen, se usa su carátula.	If a game lacks that image, its cover is used.
+Forma de las carátulas	Cover shape
+La caja original cambia con cada consola: cuadrada en PS1, alta en Switch, ancha en Super Nintendo.	The original box changes with each console: square on PS1, tall on Switch, wide on Super Nintendo.
+Encuadre del hero	Hero framing
+ Para uno solo, ponte encima y pulsa Y.	 For a single one, go to it and press Y.
+Si un juego no tiene hero	If a game has no hero
+Para cambiar la de una sola, ponte encima y pulsa Y.	To change a single one, go to it and press Y.
+Lo que se ve detrás al ponerte sobre ella. Si le pones un modelo 3D, sale girando.	What is shown behind when you are on it. If you set a 3D model, it spins.
+Estilo del dibujo	Drawing style
+Son los iconos libres de RetroArch.	These are RetroArch's free icons.
+Temas de Cocoon, paquetes de iiSU y colecciones con un archivo por consola. También GIF animados.	Cocoon themes, iiSU packs and collections with one file per console. Animated GIFs too.
+De dónde salen	Where they come from
+Orden de las fuentes y cuentas.	Order of the sources, and accounts.
+Falta un permiso	A permission is missing
+Dar	Grant
+Android tiene que dejar a Bisel mostrarse sobre otras apps.	Android must allow Bisel to display over other apps.
+Qué datos	Which data
+Rincón	Corner
+Donde lo dejaste	Where you left it
+Se toca	Touchable
+Mientras juegas, toca los datos para abrir sus opciones o arrástralos a otro sitio. Si dices que no, los toques pasan al juego.	While playing, tap the data to open its options or drag it elsewhere. If you say no, touches go to the game.
+En qué pantalla	Which screen
+En la otra	On the other one
+En la del juego	On the game's
+Una placa negra detrás, más o menos transparente.	A black plate behind it, more or less transparent.
+Sobre los FPS	About FPS
+Las imágenes por segundo, la gráfica y el ventilador solo se pueden leer con el servicio de las consolas AYN. Aquí verás el resto.	Frames per second, graphics and fan can only be read with the service of AYN consoles. You will see the rest here.
+Con el juego en una pantalla, la otra enseña datos, controles y logros.	With the game on one screen, the other shows data, controls and achievements.
+Lleva los mandos al panel	Moves the controls to the panel
+Sin cambiar	Unchanged
+Durante un juego pasa los botones de una pantalla a otra. En pruebas: si usas otro asistente, él también lo recibe.	During a game it moves the buttons from one screen to the other. Experimental: if you use another assistant, it receives it too.
+Rendimiento, ventilador, hercios, carga, gatillos y brillo de cada pantalla.	Performance, fan, hertz, charging, triggers and brightness of each screen.
+Preguntando a la consola	Asking the console
+Brillo de arriba	Top brightness
+Brillo de abajo	Bottom brightness
+Volumen de abajo	Bottom volume
+Se guarda en la carpeta de capturas de Android.	Saved in Android's screenshots folder.
+Pasar el juego a la otra pantalla	Move the game to the other screen
+Se leen aquí, con el juego en marcha, y recuerdan la página.	Read them here with the game running; they remember the page.
+Pausar el juego	Pause the game
+Lo congela sin cerrarlo: deja de gastar y de calentar. En pruebas.	Freezes it without closing it: it stops using power and heating up. Experimental.
+Guarda antes la partida dentro del juego.	Save inside the game first.
+Memoria de la consola	Console storage
+Tarjeta {0}	Card {0}
+Fotos y capturas	Photos and screenshots
+Vídeos	Videos
+Carpeta Bisel	Bisel folder
+Usar esta carpeta	Use this folder
+Leyendo la carpeta	Reading the folder
+Aquí no hay nada	There is nothing here
+Busco archivos 	Looking for files 
+Ver toda la consola	See the whole console
+Foto o dibujo, fondo, logo e icono, a elegir entre lo que ofrecen tus fuentes o un archivo tuyo.	Photo or drawing, background, logo and icon, chosen from what your sources offer or a file of yours.
+Bajando	Downloading
+La consola girando en grande cuando te pones sobre ella.	The console spinning in large when you are on it.
+Con el que se abren sus juegos, salvo los que tengan uno propio.	What its games open with, except those with their own.
+Sus juegos se ven en	Its games are shown as
+La lista lleva el icono de cada juego.	The list shows each game's icon.
+Olvida los valores propios de esta consola.	Forgets this console's own values.
+Izquierda la adelanta y derecha la atrasa.	Left moves it forward and right moves it back.
+Oculta, sus juegos siguen saliendo al buscar.	When hidden, its games still appear in search.
+Ya no está instalada	No longer installed
+Icono, portada, fondo y logo, de SteamGridDB y los demás sitios o de un archivo tuyo.	Icon, cover, background and logo, from SteamGridDB and the other sources or from a file of yours.
+Los juegos salen en la categoría Android, con carátula, tiempo jugado y favoritos.	Games appear in the Android category, with cover, time played and favorites.
+Para volver a verla, Ajustes, Biblioteca, Ocultos.	To see it again: Settings, Library, Hidden.
+Los permisos y el almacenamiento, en los ajustes de Android.	Permissions and storage, in Android settings.
+Android pide confirmación.	Android asks for confirmation.
+El servidor y la carpeta compartida, por ejemplo 192.168.1.20/juegos	The server and the shared folder, for example 192.168.1.20/games
+Falta el nombre de la carpeta compartida	The shared folder name is missing
+Usuario	User
+Déjalo vacío si la carpeta es pública.	Leave it empty if the folder is public.
+Para {0}	For {0}
+Copiar los {0} archivos	Copy the {0} files
+Se guarda en la carpeta de su consola.	Saved in its console's folder.
+Cambiar de carpeta de red	Change network folder
+Las carátulas y fichas que ya tiene tu servidor.	The covers and details your server already has.
+Carátulas verticales y fondos anchos. Clave gratuita. La mejor opción para Switch.	Vertical covers and wide backgrounds. Free key. The best option for Switch.
+Fichas en español. Pide cuenta y, además, una clave de desarrollador.	Details in several languages. Needs an account and also a developer key.
+Fichas completas. Pide una aplicación gratuita de Twitch.	Full details. Needs a free Twitch application.
+Sin cuenta. Descripción en tu idioma, estudio, género y fecha. No tiene carátulas.	No account. Description in your language, studio, genre and date. No covers.
+Sin cuenta. Género, estudio, año y jugadores de las consolas de cartucho y de PSP.	No account. Genre, studio, year and players for cartridge consoles and PSP.
+Sin cuenta. Carátulas de las consolas clásicas; no tiene Switch.	No account. Covers for classic consoles; no Switch.
+Ver juegos sin descargar	Show games not downloaded
+Aparece en cada consola, más apagado, y se descarga desde su ficha.	They appear in each console, dimmed, and are downloaded from their page.
+Olvida el servidor. No borra juegos ni partidas.	Forgets the server. Does not delete games or saves.
+¿Desconectar RomM?	Disconnect RomM?
+Los juegos que no estén en la consola dejarán de verse. No se borra ningún juego ni ninguna partida.	Games that are not on the console will no longer appear. No game or save is deleted.
+RomM desconectado	RomM disconnected
+Dirección de RomM	RomM address
+La misma que usas en el navegador, por ejemplo 192.168.1.20:8080 o romm.midominio.es	The same one you use in the browser, for example 192.168.1.20:8080 or romm.mydomain.com
+Buscando RomM	Looking for RomM
+RomM {0} encontrado	RomM {0} found
+No encuentro RomM	I can't find RomM
+Lo más cómodo. Aquí sale un código, lo abres con la cámara del móvil, entras en RomM y pulsas aprobar. No hay que copiar ninguna clave.	The easiest way. A code appears here, you open it with your phone's camera, sign in to RomM and press approve. No key to copy.
+Con una clave o un código	With a key or a code
+En RomM: tu usuario, Tokens de API de cliente, crear token. Vale pegar la clave entera, que empieza por rmm_, o el código de ocho letras de Emparejar dispositivo.	In RomM: your user, Client API tokens, create token. You can paste the whole key, which starts with rmm_, or the eight-letter code from Pair device.
+Clave o código de RomM	RomM key or code
+La clave entera, que empieza por rmm_, o el código de ocho letras, que solo dura un minuto.	The whole key, which starts with rmm_, or the eight-letter code, which only lasts a minute.
+Conectando	Connecting
+RomM no ha dejado entrar	RomM did not let us in
+Con usuario y contraseña	With user and password
+Bisel la cambia por una clave propia que puedes anular desde RomM. La contraseña no se guarda si tu versión lo admite.	Bisel swaps it for its own key, which you can revoke from RomM. The password is not stored if your version supports it.
+Usuario de RomM	RomM user
+El mismo con el que entras en la web.	The same one you use on the website.
+Contraseña de RomM	RomM password
+Pidiendo un código a RomM	Asking RomM for a code
+Código	Code
+Si la cámara no lo abre, entra en {0}/pair/device desde el móvil y escribe el código.	If the camera does not open it, go to {0}/pair/device on your phone and type the code.
+Usar una clave	Use a key
+Vuelve atrás para elegir otra forma de entrar.	Go back to choose another way to sign in.
+Conectada	Connected
+Tu usuario y la clave web de retroachievements.org, en Ajustes, Claves. Puedes copiarla en el navegador y pegarla aquí.	Your user and the web key from retroachievements.org, in Settings, Keys. You can copy it in the browser and paste it here.
+La clave está en tu perfil de steamgriddb.com, en Preferencias, API.	The key is in your steamgriddb.com profile, under Preferences, API.
+Para los modelos 3D de las consolas. La clave está en tu perfil: Settings, Password & API.	For the consoles' 3D models. The key is in your profile: Settings, Password & API.
+Clave quitada	Key removed
+Guardada	Saved
+Crea una aplicación en dev.twitch.tv y copia el identificador y el secreto.	Create an application at dev.twitch.tv and copy the ID and the secret.
+Identificador de Twitch	Twitch client ID
+Secreto de Twitch	Twitch secret
+Comprobando IGDB	Checking IGDB
+IGDB conectado	IGDB connected
+Tu cuenta de screenscraper.fr.	Your screenscraper.fr account.
+Usuario de ScreenScraper	ScreenScraper user
+Contraseña de ScreenScraper	ScreenScraper password
+Guardada. Falta la clave de desarrollador	Saved. The developer key is missing
+ScreenScraper: desarrollador	ScreenScraper: developer
+Sin ella el sitio no responde. Se pide gratis en su foro, para el programa "bisel".	Without it the site does not answer. Ask for it free on their forum, for the program "bisel".
+Identificador de desarrollador	Developer ID
+Clave de desarrollador	Developer key
+Usuario de RetroAchievements	RetroAchievements user
+Clave web	Web key
+La clave web de tu página de ajustes, no la contraseña.	The web key from your settings page, not the password.
+Comprobando	Checking
+RetroAchievements conectado: {0} puntos	RetroAchievements connected: {0} points
+Clave de SteamGridDB	SteamGridDB key
+Son 32 letras y números.	It is 32 letters and numbers.
+SteamGridDB conectado	SteamGridDB connected
+Para ajustarla por dentro.	To set it up from inside.
+Volver a instalar	Install again
+Android pide confirmación la primera vez. Si la versión instalada viene de otro sitio con otra firma, no se puede sustituir.	Android asks for confirmation the first time. If the installed version comes from elsewhere with another signature, it cannot be replaced.
+Buscar versión nueva	Look for a new version
+Hay una versión nueva	There is a new version
+Está al día	It is up to date
+Quedarse en esta versión	Stay on this version
+Deja de avisar de versiones nuevas de esta app.	Stops telling you about new versions of this app.
+Indícala si cambiaste la carpeta dentro del emulador. Bisel busca dentro la que tiene las partidas.	Set it if you changed the folder inside the emulator. Bisel looks inside for the one with the saves.
+De dónde viene	Where it comes from
+No hay juegos exportados	No exported games
+GameNative y DroidDeck escriben un archivo por juego y lo mantienen al día solos. Solo hay que activarlo una vez.\n\nGameNative: en sus ajustes, Interface, Frontend Sync, elige una carpeta para cada tienda.\n\nDroidDeck: en Games, el botón de sincronizar de arriba, Frontend files, elige una carpeta.\n\nVale cualquier carpeta. Después, vuelve a buscar.	GameNative and DroidDeck write one file per game and keep it up to date by themselves. You only need to enable it once.\n\nGameNative: in its settings, Interface, Frontend Sync, choose a folder for each store.\n\nDroidDeck: in Games, the sync button at the top, Frontend files, choose a folder.\n\nAny folder works. Then search again.
+Buscar otra vez	Search again
+Nombre de la PS5	PS5 name
+Nombre del PC	PC name
+Dirección de {0}	Address of {0}
+La IP en tu red, por ejemplo 192.168.1.30	Its IP on your network, for example 192.168.1.30
+Lee la lista de Sunshine o Apollo y pone cada juego en Streaming. Después se actualiza sola.	Reads the Sunshine or Apollo list and puts each game in Streaming. After that it updates by itself.
+Traer	Fetch
+Usuario y contraseña	User and password
+Los de la página de Sunshine o Apollo de ese PC.	The ones for that PC's Sunshine or Apollo page.
+Comprobar si está encendido	Check whether it is on
+Preguntando a {0}	Asking {0}
+Falta la dirección MAC	The MAC address is missing
+El PC debe tener activado el encendido por red (Wake on LAN).	The PC must have Wake on LAN enabled.
+Escribe antes la dirección MAC	Type the MAC address first
+Encendiendo	Turning on
+Señal enviada a {0}	Signal sent to {0}
+Encender y jugar	Turn on and play
+PXPlay la despierta al conectar.	PXPlay wakes it when connecting.
+Cambiar dirección	Change address
+Dirección MAC	MAC address
+Sin escribir	Not set
+Doce letras y números, por ejemplo A0:B1:C2:D3:E4:F5.	Twelve letters and numbers, for example A0:B1:C2:D3:E4:F5.
+MAC de {0}	MAC of {0}
+Esa dirección MAC no es válida	That MAC address is not valid
+Tendrás que escribir otra vez su dirección si lo vuelves a añadir.	You will have to type its address again if you add it back.
+Juego de PC	PC game
+Escribe el nombre como aparece en Steam.	Type the name as it appears on Steam.
+Buscando en Steam	Searching Steam
+Añadiendo {0}	Adding {0}
+{0} está ahora en PC	{0} is now in PC
+. Se abre con {0}	. Opens with {0}
+Solo en este juego.	Only for this game.
+El habitual de {0}.	The default for {0}.
+El primero de los instalados.	The first one installed.
+Cierra la partida que hay abierta y arranca el juego desde el principio.	Closes the open session and starts the game from the beginning.
+Empezar	Start
+Datos, logros y partida.	Data, achievements and save.
+Imágenes, descripción y ficha otra vez, con tus regiones y tu idioma.	Images, description and details again, with your regions and language.
+Carátula, fondo, logo e icono, a elegir entre lo que ofrecen tus fuentes o un archivo tuyo.	Cover, background, logo and icon, chosen from what your sources offer or a file of yours.
+Como los demás	Like the others
+Qué parte se ve cuando la imagen no cabe entera.	Which part is shown when the whole image does not fit.
+Pone su imagen ancha detrás de todo el launcher.	Puts its wide image behind the whole launcher.
+Título	Title
+Solo cambia cómo se ve en Bisel.	Only changes how it looks in Bisel.
+Lo pasa a la sección Apps.	Moves it to the Apps section.
+{0} está ahora en Apps	{0} is now in Apps
+Sin cambios	No changes
+Usa el emulador de este juego en todos los de {0}.	Uses this game's emulator for all {0} games.
+{0} es ahora el habitual	{0} is now the default
+Conecta RomM para guardarla en tu servidor.	Connect RomM to keep it on your server.
+PDF o texto. También se pueden leer en la pantalla libre mientras juegas.	PDF or text. You can also read them on the free screen while you play.
+Deja de verse en Bisel. El archivo no se toca.	It no longer appears in Bisel. The file is not touched.
+Quitar de Bisel	Remove from Bisel
+El juego sigue en tu PS5 y en PXPlay.	The game stays on your PS5 and in PXPlay.
+Android tiene que dejar a Bisel cambiar ajustes del sistema.	Android must allow Bisel to change system settings.
+El suyo	Its own
+Mientras se vea Bisel en ella.	While Bisel is shown on it.
+También con Select.	Also with Select.
+En marcha	Running
+Nada	Nothing
+Ahora, {0}	Now, {0}
+Parar	Stop
+Búsqueda parada. Sigue cuando quieras en Imágenes y datos	Search stopped. Continue whenever you like in Images and data
+1 app por actualizar	1 app to update
+{0} apps por actualizar	{0} apps to update
+Bisel no está haciendo nada	Bisel is not doing anything
+Aquí salen las descargas de RomM, la búsqueda de imágenes y las apps por actualizar.	RomM downloads, image searches and apps to update appear here.
+Avisos anteriores	Earlier notices
+Ahora, {0}.	Now, {0}.
+Quedan {0}.	{0} left.
+Imágenes, descripción y datos de los juegos que no los tengan. Se guardan en la consola.	Images, description and data for games that lack them. Stored on the console.
+Actualizar a la {0}	Update to {0}
+Bisel se cierra un momento y vuelve a abrirse. La primera vez, Android pide confirmación.	Bisel closes for a moment and opens again. The first time, Android asks for confirmation.
+Qué trae	What's in it
+Bisel también mira solo cada pocas horas.	Bisel also checks by itself every few hours.
+De Bisel y de las demás apps.	For Bisel and the other apps.
+Tienes la	You have
+Qué trajo esta versión.	What this version brought.
+Bisel no ejecuta juegos de PC: los abre en la app que sí lo hace.\n\n1. Instalas GameNative, DroidDeck o GameHub y, dentro de ella, tu juego de Steam.\n2. Aquí buscas ese juego por su nombre. Bisel guarda en ROMs/steam un archivo pequeño con el número que tiene en Steam.\n3. Al pulsar Jugar, le pasa ese número a la app y el juego arranca sin más menús.\n\nGameNative y DroidDeck también saben crear esos archivos: si exportas ahí tus juegos, aparecen solos.	Bisel does not run PC games: it opens them in the app that does.\n\n1. Install GameNative, DroidDeck or GameHub and, inside it, your Steam game.\n2. Find that game here by name. Bisel saves a small file in ROMs/steam with its Steam number.\n3. When you press Play, it passes that number to the app and the game starts with no more menus.\n\nGameNative and DroidDeck can also create those files: if you export your games there, they appear by themselves.
+Instalada	Installed
+Los que exportan GameNative y DroidDeck, estén en la carpeta que estén.	The ones GameNative and DroidDeck export, whatever folder they are in.
+Cómo exportarlos	How to export them
+Se activa una vez en cada app y luego va solo.	Enable it once in each app and then it works by itself.
+Búscalo por su nombre, como sale en Steam. Tiene que estar ya instalado dentro de GameNative, DroidDeck o GameHub.	Find it by name, as it appears on Steam. It must already be installed in GameNative, DroidDeck or GameHub.
+Primero, la app	First, the app
+Los juegos de PC los ejecuta otra app, y aún no tienes ninguna. GameNative es libre y entra con tu cuenta de Steam.	PC games are run by another app, and you don't have any yet. GameNative is free software and signs in with your Steam account.
+Instalar GameNative	Install GameNative
+Abrirlos con	Open them with
+Vale para todos. En cada juego se puede elegir otra.	Applies to all. You can choose another one in each game.
+Encendido, en la misma red y con Sunshine, Apollo o Vibepollo.	On, on the same network and with Sunshine, Apollo or Vibepollo.
+Traer sus juegos, encenderlo y cambiar sus datos.	Fetch its games, turn it on and change its details.
+Abrir los juegos con	Open games with
+El PC tiene que estar emparejado en esa app.	The PC must be paired in that app.
+El PC tiene que estar emparejado en ella.	The PC must be paired in it.
+Ahí se empareja el PC, una sola vez.	That is where the PC is paired, just once.
+Si no aparece al buscarlo, o si está en otra red.	If it does not appear when searching, or if it is on another network.
+Sin dar la contraseña	Without giving the password
+Nightjar puede escribir él los juegos y mantenerlos al día.	Nightjar can write the games itself and keep them up to date.
+Desde Nightjar	From Nightjar
+1. En Nightjar, abre una vez la lista de juegos del PC.\n2. En los ajustes de ese PC, Add games to a launcher, elige cualquiera de la lista.\n3. Elige la carpeta de tus ROMs. Nightjar crea dentro una llamada butterpollo.\n4. Aquí, pulsa Buscar. Desde entonces se actualiza solo.	1. In Nightjar, open the PC's game list once.\n2. In that PC's settings, Add games to a launcher, choose any from the list.\n3. Choose your ROMs folder. Nightjar creates one called butterpollo inside it.\n4. Here, press Search. From then on it updates by itself.
+No hay descargas	There are no downloads
+Lo que bajes de RomM o de una carpeta de red aparece aquí.	Whatever you download from RomM or a network folder appears here.
+Sin avisos	No notices
+Por dónde ibas o qué te falta. Se ve en la ficha del juego.	Where you were or what you have left. Shown on the game's page.
+Por dónde ibas o qué te falta.	Where you were or what you have left.
+Sin abrir	Not opened
+Página {0} de {1}	Page {0} of {1}
+Buscar el manual	Find the manual
+En tu RomM y, con cuenta, en ScreenScraper.	In your RomM and, with an account, on ScreenScraper.
+Un PDF o un archivo de texto que tengas en la consola.	A PDF or a text file you have on the console.
+También con X.	Also with X.
+Buscar otro	Find another
+Tengo	I have
+Me apetece	I feel like
+De	From
+Todas las consolas	All consoles
+Últimos 7 días	Last 7 days
+Últimos 30 días	Last 30 days
+Desde siempre	All time
+Periodo	Period
+En total, {0}.	{0} in total.
+Nada todavía	Nothing yet
+Se apunta solo al volver de cada juego.	It is recorded when you come back from each game.
+Mirando la partida	Checking the save
+Lo que había antes de cada cambio. Bisel conserva las diez últimas de cada emulador.	What was there before each change. Bisel keeps the last ten for each emulator.
+No se puede sincronizar	It cannot be synced
+En RomM hay otra partida más nueva que la que conoce esta consola. 	RomM has another save, newer than the one this console knows. 
+Sustituye la partida de esta consola. Antes guarda una copia. Cierra el emulador para que no la pise al salir.	Replaces this console's save. A copy is made first. Close the emulator so it does not overwrite it on exit.
+¿Traer la partida de RomM?	Fetch the save from RomM?
+Sustituye la de esta consola. Antes se guarda una copia, que puedes recuperar en Copias.	It replaces the one on this console. A copy is made first, which you can restore from Copies.
+Subir a RomM	Upload to RomM
+Guarda la partida de esta consola como la más reciente. RomM conserva las anteriores.	Stores this console's save as the most recent. RomM keeps the previous ones.
+Vale para todos los juegos.	Applies to all games.
+Usar en toda la consola	Use for the whole console
+Vale para los juegos de {0} que no tengan uno propio.	Applies to {0} games without one of their own.
+Guardado para {0}	Saved for {0}
+Nombre del estilo	Style name
+Se guarda en Bisel/estilos.	Saved in Bisel/estilos.
+Guardado en Bisel/estilos	Saved in Bisel/estilos
+Tarjeta	Card
+¿Quitar esta carpeta de Bisel?	Remove this folder from Bisel?
+{0}. Sus juegos dejarán de verse aquí. No se borra ningún archivo.	{0}. Its games will no longer appear here. No file is deleted.
+Hola	Hello
+Vamos a dejar Bisel a tu gusto. Son un par de minutos y todo se puede cambiar después en Ajustes.	Let's set Bisel up the way you like. It takes a couple of minutes and everything can be changed later in Settings.
+Tus archivos	Your files
+Bisel necesita acceso a los archivos para encontrar tus ROMs, sus carátulas y las partidas.	Bisel needs file access to find your ROMs, their covers and your saves.
+Elige la carpeta que contiene tus consolas. Cada subcarpeta (ps2, switch, 3ds) será una categoría.	Choose the folder that contains your consoles. Each subfolder (ps2, switch, 3ds) becomes a category.
+Tu servidor	Your server
+Si usas RomM, verás también los juegos que no has descargado, con sus carátulas.	If you use RomM, you will also see the games you have not downloaded, with their covers.
+Tus emuladores	Your emulators
+Con qué se abre cada consola. Cambia con izquierda y derecha.	What each console opens with. Change it with left and right.
+Tu estilo	Your style
+Prueba temas y colores. La muestra enseña tus juegos con cada cambio.	Try themes and colors. The preview shows your games with each change.
+Arriba se ve el arte del juego y abajo están las listas. Select las intercambia.	The game's art is on top and the lists are below. Select swaps them.
+Logros y carátulas	Achievements and covers
+Son opcionales. Sin cuentas, Bisel usa RomM y las miniaturas de Libretro.	They are optional. Without accounts, Bisel uses RomM and Libretro's thumbnails.
+Con Bisel como inicio, la consola arranca aquí con un vídeo corto.	With Bisel as Home, the console starts here with a short video.
+Listo	All set
+A abre lo elegido y Start, el menú rápido. Si mantienes Start, juegas sin pasar por la ficha. L1 y R1 cambian de sección.	A opens the selected item and Start opens the quick menu. Hold Start to play without going through the game's page. L1 and R1 change section.
+Saltar todo	Skip all
+Acceso a los archivos	File access
+Concedido	Granted
+En la pantalla de Android baja hasta el interruptor, púlsalo con A y vuelve con B.	On the Android screen, go down to the switch, press it with A and come back with B.
+Añadir otra	Add another
+No uso RomM	I don't use RomM
+Falta emulador	Emulator missing
+El color de lo que destaca.	The color of what stands out.
+En Ajustes, Aspecto, hay mucho más para tocar.	There is much more to adjust in Settings, Appearance.
+Conectado	Connected
+Imprescindible para las carátulas de Switch si no usas RomM.	Essential for Switch covers if you don't use RomM.
+Buscar imágenes al añadir juegos	Search images when games are added
+Entrar en Bisel	Enter Bisel
+Falta el emulador.	The emulator is missing.
+{0} guarda todos los juegos en la misma tarjeta de memoria. Copiarla pisaría las partidas de otros juegos, así que Bisel no la toca.	{0} keeps all games on the same memory card. Copying it would overwrite the saves of other games, so Bisel leaves it alone.
+Bisel todavía no sabe separar las partidas de {0}, así que no las toca.	Bisel cannot separate {0} saves yet, so it leaves them alone.
+Conecta RomM para guardar las partidas en tu servidor.	Connect RomM to keep saves on your server.
+Este juego no está en tu RomM con el mismo nombre de archivo.	This game is not in your RomM with the same file name.
+La carpeta de partidas que elegiste para {0} ya no está. Cámbiala en Emuladores y apps.	The saves folder you chose for {0} is gone. Change it in Emulators and apps.
+Bisel aún no sabe en qué carpeta guarda {0} este juego. Juega una vez desde aquí, guarda dentro del juego y vuelve. También puedes indicarla en Emuladores y apps.	Bisel doesn't know yet which folder {0} uses for this game. Play once from here, save inside the game and come back. You can also set it in Emulators and apps.
+{0} guarda en una carpeta protegida de Android. Puedes permitirlo en Ajustes, Partidas.	{0} saves in a folder protected by Android. You can allow it in Settings, Saves.
+No encuentro la carpeta de partidas de {0}. Si guarda en Android/data, Android no deja leerla. Si está en otro sitio, indícalo en Emuladores y apps.	I can't find the {0} saves folder. If it saves in Android/data, Android does not allow reading it. If it is elsewhere, set it in Emulators and apps.
+La partida ocupa demasiado para sincronizarla	The save is too large to sync
+No se ha podido leer la partida actual para guardar una copia	The current save could not be read to make a copy
+En {0} hay otra partida con ese nombre y puede ser de otra consola. Juega una vez desde Bisel para saber cuál es.	There is another save with that name in {0} and it may be from another console. Play once from Bisel to find out which one it is.
+La partida no ha quedado bien escrita. Tienes la anterior en Copias en la consola.	The save was not written correctly. The previous one is under Copies on the console.
+No encuentro la carpeta de partidas	I can't find the saves folder
+RomM no tiene partida de este juego guardada con {0}	RomM has no save of this game made with {0}
+Bisel aún no sabe cuál es la partida de este juego. Juega una vez desde aquí, guarda dentro del juego y vuelve.	Bisel doesn't know yet which save belongs to this game. Play once from here, save inside the game and come back.
+Esa partida es de otro emulador	That save is from another emulator
+Esa partida es de otro juego ({0})	That save is from another game ({0})
+Partida traída de RomM	Save fetched from RomM
+Todavía no hay partida de este juego en esta consola	There is no save of this game on this console yet
+Hay una partida con ese nombre en {0}, pero puede ser de otra consola. Juega una vez desde Bisel para saber cuál es.	There is a save with that name in {0}, but it may be from another console. Play once from Bisel to find out which one it is.
+Partida guardada en RomM	Save stored in RomM
+La partida ya está al día	The save is already up to date
+En RomM hay otra partida más nueva. Elige cuál quieres en la ficha del juego, en Partida.	There is another, newer save in RomM. Choose which one you want on the game's page, under Save.
+Lo guardado en RomM no se entiende. No se ha cambiado nada.	What is stored in RomM could not be understood. Nothing has changed.
+Otra consola está guardando a la vez. Se intentará más tarde.	Another console is saving at the same time. It will be tried later.
+No se puede abrir {0}	{0} cannot be opened
+Versión 	Version 
+El juego se ve limpio.	The game is shown clean.
+Solo FPS	FPS only
+Un número en una esquina.	A number in a corner.
+Una línea	A line
+Los datos elegidos, en fila.	The chosen data, in a row.
+Una columna	A column
+Los datos elegidos, uno debajo de otro y con su nombre.	The chosen data, one below another and with names.
+Forma	Shape
+Otra pantalla	Other screen
+Fijar	Lock
+Soltar	Unlock
+Toca para elegir qué se ve y dónde	Tap to choose what you see and where
+Datos de Bisel	Bisel data
+Opciones de los datos	Data options
+Configuración inicial	Initial setup
+Para encontrar tus ROMs y sus carátulas, Bisel necesita acceso a los archivos.	To find your ROMs and their covers, Bisel needs access to your files.
+La primera vez puede tardar un poco.	The first time may take a while.
+Todo está oculto	Everything is hidden
+En Ajustes, Distribución, Categorías, puedes volver a mostrar tus consolas.	In Settings, Layout, Categories, you can show your consoles again.
+No hay juegos todavía	No games yet
+En RomM	In RomM
+Juegos en la consola	Games on the console
+Juegos en tu PC	Games on your PC
+Juegos de PS5	PS5 games
+Añadir juegos	Add games
+Tus PC	Your PCs
+Tu PS5	Your PS5
+Título o iniciales	Title or initials
+Empieza a escribir. Con las iniciales también vale: gta, mgs, ff10.	Start typing. Initials work too: gta, mgs, ff10.
+No hay ningún juego que se llame así.	No game has that name.
+Consultando logros	Checking achievements
+RetroAchievements a veces tarda unos segundos.	RetroAchievements sometimes takes a few seconds.
+Sin logros	No achievements
+RetroAchievements todavía no tiene logros para este juego.	RetroAchievements has no achievements for this game yet.
+Conseguido	Unlocked
+Imagen	Image
+Pregunto a cada sitio.	Asking each source.
+Pregunto a cada sitio por "{0}".	Asking each source for "{0}".
+No hay imágenes	No images
+Conecta más fuentes en Ajustes, Cuentas, o pon una imagen tuya.	Connect more sources in Settings, Accounts, or use an image of yours.
+Prueba con otro título, conecta más fuentes en Ajustes, Cuentas, o pon una imagen tuya.	Try another title, connect more sources in Settings, Accounts, or use an image of yours.
+Buscar otra cosa	Search something else
+Buscar otro título	Search another title
+Volver a la automática	Back to automatic
+Desde las 	Since 
+Mínimo 1 %	1 % low
+Fotograma	Frame
+CPU, reloj	CPU, clock
+CPU, grados	CPU, degrees
+GPU, reloj	GPU, clock
+GPU, grados	GPU, degrees
+Memoria	Memory
+Del juego	Of the game
+Queda	Left
+Bat., grados	Bat., degrees
+Descarga	Download
+Está en tu RomM	It is in your RomM
+Menú rápido	Quick menu
+Abriendo	Opening
+Abriendo la página	Opening the page
+Página {0}	Page {0}
+Menos	Less
+Más	More
+menos de 1 min	less than 1 min
+En RomM, sin descargar	In RomM, not downloaded
+Jugado {0}, {1}	Played {0}, {1}
+Nota: {0}	Note: {0}
+Último: {0}	Last: {0}
+Paso {0} de {1}	Step {0} of {1}
+En todos tus juegos, también los de RomM.	In all your games, RomM's too.
+La foto o el dibujo de su casilla en el inicio.	The photo or drawing of its tile on Home.
+La que se ve en las rejillas.	The one shown in grids.
+La imagen ancha que se ve detrás o arriba.	The wide image shown behind or on top.
+Sustituye al título en grande.	Replaces the title in large.
+La versión pequeña, en las listas y pestañas.	The small version, in lists and tabs.
+Cuadrado. Para las rejillas de iconos.	Square. For icon grids.
+Ver carátulas	View covers
+Ver en lista	View as list
+O escríbelo en tu móvil: abre la cámara y apunta aquí. Tiene que estar en la misma red.	Or type it on your phone: open the camera and point it here. It must be on the same network.
+Está	Location
+En GameNative	In GameNative
+Hay otra	There is another
+{0} más	{0} more
+Has jugado	You have played
+Lo último	Latest
+Tu nota: {0}	Your note: {0}
+Todavía no hay descripción. Bisel está buscando.	There is no description yet. Bisel is searching.
+Ningún sitio tiene su descripción. Con X se vuelve a buscar; si el nombre del archivo es raro, cambia antes el título en Opciones.	No source has its description. Press X to search again; if the file name is odd, change the title first in Options.
+Fuente: {0}	Source: {0}
+Nota: 	Note: 
+Saltar	Skip
+Eso no es un archivo JSON	That is not a JSON file
+El certificado del PC ha cambiado	The PC's certificate has changed
+El PC no acepta ese usuario o esa contraseña. Son los de la página de Sunshine o Apollo	The PC does not accept that user or password. They are the ones for the Sunshine or Apollo page
+El PC ha contestado con un error ({0})	The PC answered with an error ({0})
+El PC no ha dado su lista de juegos	The PC did not give its game list
+Funciona	Works
+A algunos les va	Works for some
+Falla la primera vez, luego va	Fails the first time, then works
+Recién arreglado	Just fixed
+Seguramente no funciona	Probably does not work
+No funciona	Does not work
+Enviado. Ya lo tienes en la consola.	Sent. It is now on your console.
+<p>Puedes cerrar esta página.</p>	You can close this page.
+Un rato	A while
+Una hora	An hour
+Toda la tarde	All afternoon
+Lo que sea	Anything
+Seguir algo	Continue something
+Empezar algo	Start something
+Algo olvidado	Something forgotten
+hace {0} días	{0} days ago
+hace un año	a year ago
+hace {0} años	{0} years ago
+Con {0} más te lo acabas.	With {0} more you will finish it.
+Ya te lo pasaste. La última vez, {0}.	You already finished it. Last time, {0}.
+Lo dejaste {0}	You left it {0}
+. Te queda alrededor de {0}	. You have around {0} left
+Sin empezar, y cabe entero en el rato que tienes.	Not started, and it fits in the time you have.
+Sin empezar. Dura alrededor de {0}.	Not started. It takes around {0}.
+Sin empezar, y es de partidas cortas.	Not started, and made for short sessions.
+Es uno de tus favoritos y aún no lo has empezado.	It is one of your favorites and you have not started it yet.
+Está sin empezar.	Not started yet.
+{0} no contiene el número del juego	{0} does not contain the game's number
+Número de juego no válido	Game number not valid
+{0} abre los juegos que ha preparado él, y por el nombre de este no se sabe cuál es. Ponle su número entre corchetes, o en {1} ve a Settings, Library, Add folder, Frontend y elige tu carpeta de Switch	{0} opens the games it has prepared itself, and this one's name does not say which it is. Put its number in brackets, or in {1} go to Settings, Library, Add folder, Frontend and choose your Switch folder
+{0} no dice en qué PC está el juego	{0} does not say which PC the game is on
+RetroArch no tiene núcleo para {0}	RetroArch has no core for {0}
+En reposo	In rest mode
+Apagado o sin conexión	Off or not connected
+La dirección MAC no es válida	The MAC address is not valid
+Twitch no ha dado acceso a IGDB	Twitch did not give access to IGDB
+1 o más	1 or more
+ScreenScraper no acepta la cuenta	ScreenScraper does not accept the account
+Has gastado las consultas de hoy en ScreenScraper	You have used up today's ScreenScraper requests
+GitHub no admite más consultas durante una hora	GitHub allows no more requests for an hour
+{0} años	{0} years
+RetroAchievements no reconoce ese usuario	RetroAchievements does not recognize that user
+España	Spain
+Europa	Europe
+Mundo	World
+Estados Unidos	United States
+Japón	Japan
+Reino Unido	United Kingdom
+Francia	France
+Alemania	Germany
+Italia	Italy
+Brasil	Brazil
+Corea	Korea
+Español	Spanish
+Inglés	English
+Francés	French
+Alemán	German
+Italiano	Italian
+Portugués	Portuguese
+Carátula	Cover
+Clásico	Classic
+De líneas	Outline
+Píxeles	Pixels
+El buscador de Wikimedia está saturado. Prueba dentro de un rato.	Wikimedia's search is overloaded. Try again in a while.
+El paquete contiene rutas no válidas	The package contains invalid paths
+El paquete es demasiado grande	The package is too large
+Esa partida no la guardó Bisel	That save was not made by Bisel
+La partida del servidor está vacía	The save on the server is empty
+Abre el juego una vez en esta consola para que el emulador cree su carpeta, y vuelve a intentarlo.	Open the game once on this console so the emulator creates its folder, and try again.
+El paquete contiene archivos que no son de este juego	The package contains files that are not from this game
+No se ha podido guardar la copia de seguridad	The backup could not be saved
+No se puede leer la partida	The save cannot be read
+No se ha podido devolver la partida a su sitio. Está en {0}	The save could not be put back in place. It is in {0}
+No se puede escribir en la carpeta de partidas	The saves folder cannot be written to
+No hay sitio para la partida	There is no space for the save
+El emulador no deja cambiar la partida. Ciérralo y vuelve a intentarlo.	The emulator does not allow changing the save. Close it and try again.
+No se puede escribir {0}	{0} cannot be written
+La consola no ha respondido	The console did not respond
+La consola no ha podido copiar las partidas	The console could not copy the saves
+Texto demasiado largo para el código	Text too long for the code
+La respuesta no se entiende	The answer could not be understood
+Demasiadas consultas en una hora. Prueba más tarde.	Too many requests in an hour. Try later.
+Usuario o clave incorrectos	Wrong user or key
+El servidor no da permiso para eso	The server does not give permission for that
+No existe en el servidor	It does not exist on the server
+Hay una versión más reciente en el servidor	There is a more recent version on the server
+El archivo es demasiado grande para el servidor	The file is too large for the server
+Demasiadas peticiones seguidas, prueba más tarde	Too many requests in a row, try later
+El servidor ha fallado ({0})	The server failed ({0})
+El servidor ha respondido {0}	The server answered {0}
+La descarga anterior no se podía continuar. Vuelve a intentarlo.	The previous download could not be resumed. Try again.
+Descarga cancelada	Download cancelled
+La descarga se ha cortado	The download was interrupted
+No se puede guardar {0}	{0} cannot be saved
+Dirección no válida	Invalid address
+El servidor redirige a otra dirección: revisa si es http o https	The server redirects to another address: check whether it is http or https
+Demasiadas redirecciones	Too many redirects
+La respuesta es demasiado grande	The answer is too large
+Tu versión de RomM no guarda ajustes de aplicaciones	Your version of RomM does not store app settings
+Falta la dirección del servidor	The server address is missing
+En {0} contesta una página web, no RomM. Si tienes una pantalla de acceso delante (Cloudflare, Authelia), usa la dirección de casa, con su puerto.	A web page answers at {0}, not RomM. If you have a login screen in front (Cloudflare, Authelia), use your home address, with its port.
+{0} al buscar RomM en {1}	{0} when looking for RomM at {1}
+En {0} responde algo, pero no es RomM	Something answers at {0}, but it is not RomM
+Ha contestado una página web en vez de RomM. Puede haber una pantalla de acceso delante del servidor.	A web page answered instead of RomM. There may be a login screen in front of the server.
+{0}. RomM dice: {1}	{0}. RomM says: {1}
+Tu RomM es la versión {0} y las claves llegaron con la 4.8. Actualízalo o entra con usuario y contraseña.	Your RomM is version {0} and keys arrived with 4.8. Update it or sign in with user and password.
+Eso no parece un código de RomM: son ocho letras y números. La clave entera empieza por rmm_.	That does not look like a RomM code: it is eight letters and numbers. The whole key starts with rmm_.
+RomM no reconoce ese código. Solo dura un minuto y se usa una vez: genera otro, o pega la clave entera, que no caduca.	RomM does not recognize that code. It lasts one minute and is used once: generate another, or paste the whole key, which does not expire.
+RomM ha bloqueado los intentos un minuto. Espera y prueba otra vez.	RomM has blocked attempts for a minute. Wait and try again.
+RomM no ha devuelto la clave	RomM did not return the key
+RomM no acepta esa clave. Puede estar mal copiada, revocada o caducada.	RomM does not accept that key. It may be miscopied, revoked or expired.
+La clave funciona, pero le falta el permiso {0}. En RomM, crea otra con todos los permisos de lectura y los de tus partidas (assets y roms.user).	The key works, but it lacks the {0} permission. In RomM, create another with all read permissions and those for your saves (assets and roms.user).
+Lo has rechazado en RomM.	You rejected it in RomM.
+Tu versión de RomM todavía no deja aprobar desde el móvil. Usa una clave, o usuario y contraseña.	Your version of RomM cannot approve from the phone yet. Use a key, or user and password.
+RomM no ha dado ningún código	RomM did not give any code
+RomM no acepta ese usuario y contraseña. Si entras con Google, Authentik u otra cuenta externa, usa una clave o apruébalo desde el móvil.	RomM does not accept that user and password. If you sign in with Google, Authentik or another external account, use a key or approve it from your phone.
+Has entrado, pero RomM no ha dado una clave para Bisel{0}	You are in, but RomM did not give Bisel a key{0}
+Wikidata no responde	Wikidata is not responding
+videojuego de 	video game by 
+Plataformas	Platformer
+Aventura	Adventure
+Rol	Role-playing
+Deportes	Sports
+Acción	Action
+Carreras	Racing
+Estrategia	Strategy
+Puzles	Puzzle
+Varios	Various
+Lucha	Fighting
+Disparos	Shooter
+Simulación	Simulation
+Recopilatorio	Compilation
+Yo contra el barrio	Beat 'em up
+Tablero	Board game
+Música	Music
+Música y baile	Music and dance
+Cartas	Cards
+Cartas y tablero	Cards and board
+Educativo	Educational
+Naves	Shoot 'em up
+Caza y pesca	Hunting and fishing
+Preguntas	Quiz
+Azar	Gambling
+Pensar	Brain games
+Estrategia por turnos	Turn-based strategy
+Estrategia en tiempo real	Real-time strategy
+Táctico	Tactical
+Novela visual	Visual novel
+Aventura gráfica	Graphic adventure
+Independiente	Indie
+Aventura de acción	Action adventure
+Terror	Horror
+Sigilo	Stealth
+Disparos en tercera persona	Third-person shooter
+Disparos en primera persona	First-person shooter
+Ese modelo no se puede bajar en formato GLB	That model cannot be downloaded as GLB
+El paquete está vacío	The pack is empty
+El paquete está dañado	The pack is damaged
+1 juego	1 game
+{0#} juegos	{0#} games
+1 resultado	1 result
+{0#} resultados	{0#} results
+1 disco	1 disc
+{0#} discos	{0#} discs
+1 más	1 more
+@hoy	today
+@ayer	yesterday
+@hace 1 semana	1 week ago
+@hace {0} semanas	{0} weeks ago
+@hace 1 mes	1 month ago
+@hace {0} meses	{0} months ago
+@el {0}	on {0}
+@en {0} de {1}	in {0} {1}
+@en {0}	in {0}
+hoy	today
+ayer	yesterday
+hace 1 semana	1 week ago
+hace {0} semanas	{0} weeks ago
+{0#} de {1#}	{0#} of {1#}
+{0#} de {1#}, {2#} de {3#} puntos	{0#} of {1#}, {2#} of {3#} points
+La de Bisel	Bisel's
+La de Bisel, estrecha	Bisel's, narrow
+La de Bisel, ancha	Bisel's, wide
+El del sistema	Same as the system
+Idioma	Language
+El de la consola o el que elijas. Las descripciones se buscan en ese idioma.	The console's or the one you choose. Descriptions are searched in that language.
+y	and
+Enviar a la consola	Send to the console
+Para un hero a pantalla completa, ponte sobre la consola, pulsa Y, entra en Imágenes y elige Hero. Ahí se puede buscar con otras palabras.	For a full-screen hero, go to the console, press Y, open Images and choose Hero. You can search there with other words.

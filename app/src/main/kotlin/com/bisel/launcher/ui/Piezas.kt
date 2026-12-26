@@ -189,6 +189,8 @@ fun colores(a: Ajustes): Colores {
 
 val LocalColores = staticCompositionLocalOf { Oled }
 val LocalAjustes = staticCompositionLocalOf { Ajustes() }
+/** Al cambiar, se vuelven a dibujar todos los textos. */
+val LocalLengua = staticCompositionLocalOf { false }
 /** Se está dibujando en la pantalla grande, de 960 puntos, y no en la pequeña. */
 val LocalGrande = staticCompositionLocalOf { true }
 
@@ -231,7 +233,7 @@ fun Texto(
     val a = LocalAjustes.current
     val trazo = (peso + a.trazo.suma).coerceIn(300, 850)
     BasicText(
-        text = texto,
+        text = com.bisel.nucleo.Textos.de(texto),
         modifier = modifier,
         style = TextStyle(
             color = color, fontSize = tam.sp, fontFamily = familia(a.tipografia, trazo, ancho), fontWeight = FontWeight(trazo), lineHeight = (tam * alto).sp,
@@ -250,7 +252,7 @@ fun Titular(texto: String, tam: Float, modifier: Modifier = Modifier, color: Col
 fun Modifier.toque(etiqueta: String, elegido: Boolean = false, alTocar: () -> Unit): Modifier = this
     .semantics {
         role = Role.Button
-        contentDescription = etiqueta
+        contentDescription = com.bisel.nucleo.Textos.de(etiqueta)
         selected = elegido
         onClick { alTocar(); true }
     }

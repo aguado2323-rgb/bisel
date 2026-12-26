@@ -245,7 +245,7 @@ object Paginas {
                 Renglon("Tamaño del logo", "${a.logoTamano} %", repite = true, cambiar = { p -> e.cambiar { copy(logoTamano = (logoTamano + p * 10).coerceIn(Ajustes.LOGO)) } }),
                 Renglon("Placa detrás", siNo(a.logoPlaca), "Un recuadro liso, para que se lea sobre cualquier imagen. Sin ella se oscurece un poco el arte.", cambiar = { e.cambiar { copy(logoPlaca = !logoPlaca) } }),
                 Renglon("Datos debajo", siNo(a.logoDatos), "Cuánto has jugado o cuántos juegos hay.", cambiar = { e.cambiar { copy(logoDatos = !logoDatos) } }),
-                Renglon("En grande, de cada consola", a.fondoConsolas.nombre, "Para un hero a pantalla completa, ponte sobre la consola, pulsa Y, entra en Imágenes y elige Fondo. Ahí se puede buscar con otras palabras.", cambiar = { p -> e.cambiar { copy(fondoConsolas = fondoConsolas.gira(p, FondoConsola.entries)) } }),
+                Renglon("En grande, de cada consola", a.fondoConsolas.nombre, "Para un hero a pantalla completa, ponte sobre la consola, pulsa Y, entra en Imágenes y elige Hero. Ahí se puede buscar con otras palabras.", cambiar = { p -> e.cambiar { copy(fondoConsolas = fondoConsolas.gira(p, FondoConsola.entries)) } }),
                 Renglon("Tamaño de la consola", "${a.consolaTamano} %", "La foto que se ve en grande.", repite = true, cambiar = { p -> e.cambiar { copy(consolaTamano = (consolaTamano + p * 10).coerceIn(Ajustes.LOGO)) } }),
                 Renglon("Tamaño de su logo", "${a.consolaLogo} %", "El logo de la consola, aparte del de los juegos.", repite = true, cambiar = { p -> e.cambiar { copy(consolaLogo = (consolaLogo + p * 10).coerceIn(Ajustes.LOGO)) } })
             )
@@ -431,6 +431,7 @@ object Paginas {
                 Renglon("Repetir la configuración inicial", abrir = { e.raiz(Vista.Asistente(0)) })
             )
             "sistema" -> listOf(
+                Renglon("Idioma", a.lengua.nombre, "El de la consola o el que elijas. Las descripciones se buscan en ese idioma.", cambiar = { p -> e.cambiar { copy(lengua = lengua.gira(p, Lengua.entries)) }; e.ponerLengua(true) }),
                 Renglon("Actualizar Bisel", e.bisel?.let { b -> if (b.nueva) "Hay ${b.ultima?.version?.removePrefix("v")}" else if (b.ultima != null) "Al día" else BuildConfig.VERSION_NAME } ?: "", "Se descarga e instala desde aquí, sin salir de la consola.", principal = e.bisel?.nueva == true, abrir = ir(e, "bisel")),
                 Renglon("Ajustes de Android", abrir = { e.sistema.abrir(Settings.ACTION_SETTINGS) }),
                 Renglon("Guardar copia de los ajustes", "", "Todo menos las claves de tus cuentas, en la carpeta Bisel.", abrir = {
@@ -1140,7 +1141,7 @@ object Paginas {
         val p = pasos(e).getOrNull(paso) ?: return emptyList()
         fun seguir(texto: String = "Siguiente") = Renglon(texto, principal = true, abrir = { siguiente(e, paso) })
         return when (p.id) {
-            "hola" -> listOf(seguir("Empezar"), Renglon("Saltar todo", "", abrir = { e.cambiar { copy(asistenteHecho = true) }; e.raiz(Vista.Inicio); if (e.ajustes.caratulasSolas) e.completarImagenes() }))
+            "hola" -> listOf(seguir("Empezar"), Renglon("Saltar todo", "", abrir = { e.cambiar { copy(asistenteHecho = true) }; e.raiz(Vista.Inicio); if (e.ajustes.caratulasSolas) e.completarImagenes() }), Renglon("Idioma", e.ajustes.lengua.nombre, cambiar = { p -> e.cambiar { copy(lengua = lengua.gira(p, Lengua.entries)) }; e.ponerLengua(true) }))
             "permiso" -> if (e.acceso) listOf(seguir(), Renglon("Acceso a los archivos", "Concedido")) else listOf(Renglon("Dar permiso", "", if (Consola.disponible) "" else "En la pantalla de Android baja hasta el interruptor, púlsalo con A y vuelve con B.", principal = true, abrir = { e.darAcceso() }), seguir("Ahora no"))
             "carpetas" -> listOf(seguir()) + a.raices.map { r -> Renglon(lugar(r), "", verbo = "Quitar", abrir = { quitarCarpeta(e, r) }) } +
                 listOf(Renglon(if (a.raices.isEmpty()) "Elegir carpeta" else "Añadir otra", if (e.buscando) "Buscando" else "${e.cuantosLocales} juegos", abrir = { e.elegirCarpetaDeRoms() }))

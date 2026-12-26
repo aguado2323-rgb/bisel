@@ -43,7 +43,7 @@ enum class Conjunto(val nombre: String, val datos: Set<Dato>) {
     TODO("Todo", Dato.entries.toSet())
 }
 
-private val espanol = java.util.Locale("es", "ES")
+private val espanol get() = com.bisel.nucleo.Textos.local
 
 /**
  * Mide una vez por segundo mientras alguien mira. Con el servicio de AYN lo sabe todo; en otros aparatos,

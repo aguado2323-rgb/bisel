@@ -35,7 +35,7 @@ class Sistema(val contexto: Context) {
     val version: String = BuildConfig.VERSION_NAME
 
     /** Lo que trae esta versión de Bisel. */
-    fun novedades(): String = runCatching { contexto.assets.open("novedades.txt").bufferedReader().use { it.readText() } }.getOrDefault("")
+    fun novedades(): String = runCatching { contexto.assets.open(if (com.bisel.nucleo.Textos.ingles) "novedades-en.txt" else "novedades.txt").bufferedReader().use { it.readText() } }.getOrDefault("")
 
     fun apps(): List<AppInstalada> {
         val consulta = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
