@@ -1,7 +1,2 @@
-Temas: catorce, inspirados en videojuegos y consolas. Cada uno trae su fondo para la pantalla grande y para la pequeña, sus colores, su letra y sus formas. Están en Ajustes, Aspecto, Tema, y «Sin tema» lo deja todo como estaba.
-Los juegos de Nightjar entran en Streaming: con «Crear acceso directo», con lo que exporta o con los últimos que has jugado. Bisel rechazaba los accesos de sus versiones nuevas.
-Los widgets de PXPlay se ven. Cada juego de PS5 enseña el suyo, espera a que cargue y deja elegir qué parte pulsa. Está en sus opciones, Widget de PXPlay.
-Tu PC y tu PS5 pueden tener imagen propia, otro dibujo o ninguno: ponte encima y pulsa Y. La foto grande también se puede cambiar o quitar.
-Tamaño de la interfaz, de 60 a 140 %, para cada pantalla, en Aspecto, Texto y tamaño. El texto baja ahora hasta el 60 %.
-En Vitrina, la carátula del juego elegido se ve en grande a la izquierda.
-Cualquier imagen se puede dejar vacía. Lo que antes se llamaba Tema (Escaparate, Vitrina, Cartel) ahora se llama Formato.
+El panel de la segunda pantalla dice cuánta batería queda, en horas y minutos, al ritmo del juego que tienes puesto. Enchufada, lo que tarda en llenarse.
+El reloj y la batería caben con cualquier letra.

@@ -803,13 +803,15 @@ private fun PanelJuego(estado: Estado) {
         }
         // Los que se hayan elegido en Ajustes y, si son pocos, los que más se miran. En dos filas caben ocho.
         val elegidos = Dato.entries.filter { it in estado.ajustes.encimaDatos && it != Dato.FPS && it != Dato.HORA && it != Dato.SESION }
-        val fichas = (elegidos + listOf(Dato.GRADOS, Dato.CPU, Dato.GPU, Dato.VATIOS, Dato.MEMORIA, Dato.BATERIA)).distinct().filter { m.texto(it) != null }.take(if (elegidos.size > 4) 8 else 4)
+        // La última es siempre el tiempo de batería, debajo de su tanto por ciento.
+        val fichas = (elegidos + listOf(Dato.GRADOS, Dato.CPU, Dato.GPU, Dato.VATIOS, Dato.MEMORIA, Dato.BATERIA)).distinct().filter { it != Dato.RESTA && m.texto(it) != null }.take(if (elegidos.size > 4) 7 else 3) + Dato.RESTA
         if (estado.ajustes.encimaGrafica && m.trazo.size > 1) TrazoFotogramas(m.trazo, Modifier.fillMaxWidth().height(34.dp))
         fichas.chunked(4).forEach { fila -> Row(Modifier.fillMaxWidth().height(if (fichas.size > 4) 60.dp else 72.dp), Arrangement.spacedBy(8.dp)) {
             fila.forEach { d ->
                 Column(Modifier.weight(1f).fillMaxHeight().background(c.s1, esquina(10)).padding(horizontal = 11.dp, vertical = 8.dp), Arrangement.SpaceBetween) {
-                    Texto(breve(d), 14f, color = c.mu, peso = 600, lineas = 1)
-                    Texto(m.conUnidad(d) ?: "", 18f, peso = 700, alto = 1.1f, lineas = 1)
+                    val (nombre, valor) = if (d == Dato.RESTA) m.autonomia() else breve(d) to (m.conUnidad(d) ?: "")
+                    Texto(nombre, 14f, color = c.mu, peso = 600, lineas = 1)
+                    Texto(valor, if (valor.length > 9) 16f else 18f, peso = 700, alto = 1.1f, lineas = 1)
                     val parte = m.parte(d)
                     Box(Modifier.fillMaxWidth().height(3.dp).background(if (parte != null) c.ln else Color.Transparent, CircleShape)) { if (parte != null) Box(Modifier.fillMaxWidth(parte).fillMaxHeight().background(c.ac, CircleShape)) }
                 }

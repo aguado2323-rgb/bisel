@@ -1,7 +1,2 @@
-Themes: fourteen, inspired by games and consoles. Each has its own wallpaper for the large and the small screen, plus colors, font and shapes. They are in Settings, Appearance, Theme, and “No theme” puts everything back.
-Nightjar games now reach Streaming: with “Create shortcut”, with what it exports, or with the last ones you played. Bisel was rejecting shortcuts from its newer versions.
-PXPlay widgets are now visible. Each PS5 game shows its own, waits for it to load, and lets you choose which part to press. It is in its options, PXPlay widget.
-Your PC and PS5 can have their own picture, another drawing or none: select it and press Y. The large photo can also be changed or removed.
-Interface size, from 60 to 140 %, for each screen, in Appearance, Text and size. Text now goes down to 60 %.
-In Display case, the cover of the selected game shows large on the left.
-Any picture can be left empty. What used to be called Theme (Showcase, Display case, Poster) is now called Format.
+The second-screen panel now says how much battery is left, in hours and minutes, at the pace of the game you are playing. When plugged in, how long until it is full.
+The clock and battery fit with any font.

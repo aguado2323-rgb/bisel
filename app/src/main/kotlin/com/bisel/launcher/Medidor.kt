@@ -57,10 +57,15 @@ class Medidor(private val contexto: Context, private val ambito: CoroutineScope)
     var resta by mutableStateOf<Int?>(null)
         private set
 
+    /** Enchufada, lo que tarda en llenarse. Cero: aún no lo sabe Android. Nulo: no está enchufada. */
+    var llena by mutableStateOf<Int?>(null)
+        private set
+
     private var trabajo: Job? = null
     private val miran = HashSet<String>()
     private var paquete: String? = null
     private var media = 0.0
+    private var muestras = 0
     private val fotogramas = Fotogramas()
     private var cuentas: Pair<Long, Long>? = null
     private var recibido = 0L to 0L
@@ -82,6 +87,7 @@ class Medidor(private val contexto: Context, private val ambito: CoroutineScope)
         miran += quien
         if (trabajo?.isActive == true) return
         media = 0.0
+        muestras = 0
         cuentas = null
         recibido = 0L to 0L
         trabajo = ambito.launch {
@@ -89,8 +95,12 @@ class Medidor(private val contexto: Context, private val ambito: CoroutineScope)
                 val m = withContext(Dispatchers.IO) { runCatching { leer() }.getOrDefault(Medidas()) }
                 medidas = m
                 trazo = fotogramas.trazo(90)
-                m.vatios?.takeIf { it > .3 }?.let { v -> media = if (media == 0.0) v else media * .97 + v * .03 }
-                resta = cuantoQueda(m)
+                // Primero, la media de todo lo medido; después, la de los dos últimos minutos: un pico no mueve la cuenta.
+                m.vatios?.takeIf { it > .3 }?.let { v -> muestras++; media += (v - media) / muestras.coerceAtMost(120) }
+                val r = cuantoQueda(m)
+                // Los minutos no bailan a cada segundo.
+                if (r == null || resta == null || muestras < 10 || muestras % 20 == 0) resta = r
+                llena = if (enchufada) withContext(Dispatchers.IO) { runCatching { (bateria.computeChargeTimeRemaining() / 60_000).toInt() }.getOrDefault(0).coerceAtLeast(0) } else null
                 delay(1_000)
             }
         }
@@ -103,6 +113,8 @@ class Medidor(private val contexto: Context, private val ambito: CoroutineScope)
 
     private val bateria by lazy { contexto.getSystemService(BatteryManager::class.java) }
 
+    @Volatile private var enchufada = false
+
     private fun leer(): Medidas {
         val salida = Consola.medir(contexto, paquete)
         val deServicio = salida?.let(Telemetria::leer) ?: Medidas()
@@ -113,7 +125,7 @@ class Medidor(private val contexto: Context, private val ambito: CoroutineScope)
         val red = recibido.takeIf { it.second > 0 && bajado.first >= it.first }?.let { ((bajado.first - it.first) * 1e9 / (bajado.second - it.second)).toLong() }
         recibido = bajado
         val estado = contexto.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-        val enchufada = (estado?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+        enchufada = (estado?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
         val memoria = ActivityManager.MemoryInfo().also { contexto.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
         val vatios = deServicio.vatios ?: run {
             val mv = estado?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) ?: 0
@@ -158,6 +170,11 @@ class Medidor(private val contexto: Context, private val ambito: CoroutineScope)
         return (v / (carga / 1e6 * 3.87 * 100 / lleva) * 100).toInt().takeIf { it in 1..200 }
     }
 
+    private fun horasYMinutos(t: Int) = if (t >= 60) "${t / 60} h ${t % 60} min" else "$t min"
+
+    /** Nombre y valor de la batería que queda o, enchufada, de lo que falta para llenarse. */
+    fun autonomia(): Pair<String, String> = llena?.let { if (it > 0) "Llena en" to horasYMinutos(it) else "Queda" to "Cargando" } ?: ("Queda" to (resta?.let(::horasYMinutos) ?: "Midiendo"))
+
     /** Con su unidad, para leerlo suelto y no en una fila de datos. */
     fun conUnidad(d: Dato): String? = texto(d)?.let { t -> when (d) { Dato.VATIOS -> "$t W"; Dato.RELOJ -> "$t GHz"; Dato.RELOJ_GPU -> "$t MHz"; Dato.MILIS -> "$t ms"; Dato.GASTO -> "$t por hora"; else -> t } }
 
@@ -181,7 +198,7 @@ class Medidor(private val contexto: Context, private val ambito: CoroutineScope)
             Dato.SESION -> desde()?.let { t -> ((System.currentTimeMillis() - t) / 60_000).let { if (it >= 60) "${it / 60} h ${it % 60}" else "$it min" } }
             Dato.VATIOS -> m.vatios?.let { if (it < 0) "+%.1f".format(espanol, -it) else "%.1f".format(espanol, it) }
             Dato.BATERIA -> m.bateria?.let { "$it %" }
-            Dato.RESTA -> resta?.let { if (it >= 60) "${it / 60} h ${it % 60} min" else "$it min" }
+            Dato.RESTA -> resta?.let(::horasYMinutos)
             Dato.MEMORIA -> m.memoria?.let { "%.1f GB".format(espanol, it) }
             Dato.VENTILADOR -> m.ventilador?.let { "$it %" }
             Dato.HORA -> java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("H:mm"))
