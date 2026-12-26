@@ -79,6 +79,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -154,15 +155,16 @@ import kotlinx.coroutines.withContext
 
 /**
  * Fondo, dos superficies, texto, texto apagado, línea, acento y texto sobre el color del texto. [ao] es lo
- * que se lee sobre el acento; [se] y [so], la selección y lo que se lee encima.
+ * que se lee sobre el acento; [se] y [so], la selección y lo que se lee encima. [gr] es lo que va mal: errores, borrar
+ * y batería baja. Nunca es el acento, que el usuario puede poner verde.
  */
 data class Colores(
     val bg: Color, val s1: Color, val s2: Color, val fg: Color, val mu: Color, val ln: Color, val ac: Color, val on: Color,
-    val ao: Color = on, val se: Color = fg, val so: Color = on
+    val ao: Color = on, val se: Color = fg, val so: Color = on, val gr: Color = Color(0xFFFF6B60)
 )
 
 val Oled = Colores(Color.Black, Color(0xFF121214), Color(0xFF1E1E21), Color(0xFFF5F5F2), Color(0xFFA5A5A1), Color(0xFF2B2B2E), Color(0xFFFF7033), Color.Black)
-val Claro = Colores(Color(0xFFF7F7F5), Color.White, Color(0xFFE8E8E4), Color(0xFF131314), Color(0xFF5C5C58), Color(0xFFD8D8D3), Color(0xFFB53C06), Color.White)
+val Claro = Colores(Color(0xFFF7F7F5), Color.White, Color(0xFFE8E8E4), Color(0xFF131314), Color(0xFF5C5C58), Color(0xFFD8D8D3), Color(0xFFB53C06), Color.White, gr = Color(0xFFB3261E))
 
 private fun rgb(c: Color) = c.toArgb() and 0xFFFFFF
 private fun color(rgb: Int) = Color(0xFF000000 or rgb.toLong())
@@ -302,6 +304,17 @@ private fun Modifier.halo(color: Color, forma: Shape, radio: Dp): Modifier = dra
     val trazo = Path().apply { addOutline(forma.createOutline(dentro, layoutDirection, this@drawWithCache)); translate(Offset(margen, margen)) }
     val luz = Paint().apply { this.color = color }.also { it.asFrameworkPaint().maskFilter = BlurMaskFilter(radio.toPx(), BlurMaskFilter.Blur.NORMAL) }
     onDrawBehind { drawIntoCanvas { it.drawPath(trazo, luz); it.drawPath(trazo, luz) } }
+}
+
+/**
+ * Lleva el color del fondo justo detrás de un texto que va sobre una imagen, con el borde deshecho para que no se vea
+ * una placa. Así se lee sobre cualquier arte sin apagar el resto.
+ */
+fun Modifier.respaldo(fondo: Color, fuerza: Float, aire: Dp = 14.dp): Modifier = if (fuerza <= 0f) this else drawWithCache {
+    val a = aire.toPx()
+    val forma = Path().apply { addRoundRect(RoundRect(-a, -a * .6f, size.width + a, size.height + a * .6f, CornerRadius(a))) }
+    val tinta = Paint().apply { color = fondo.copy(alpha = fuerza) }.also { it.asFrameworkPaint().maskFilter = BlurMaskFilter(a, BlurMaskFilter.Blur.NORMAL) }
+    onDrawBehind { drawIntoCanvas { it.drawPath(forma, tinta) } }
 }
 
 /** Fondo de un renglón de una lista. [base] es el que tiene cuando no está elegido. */

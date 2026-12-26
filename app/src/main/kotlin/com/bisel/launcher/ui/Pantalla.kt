@@ -398,7 +398,7 @@ private fun ArteGrande(d: Destacado, modifier: Modifier = Modifier.fillMaxSize()
 
 /** El título en letra o, si lo hay y se quiere, el logo del juego o de la consola. */
 @Composable
-private fun Titulo(d: Destacado, tam: Float, lineas: Int = 3, ancho: Dp = 430.dp, alto: Dp = 128.dp, modifier: Modifier = Modifier, h: Float = -1f, /** Hasta dónde puede crecer el logo sin salirse de su hueco. */ tope: Float = 2f) {
+private fun Titulo(d: Destacado, tam: Float, lineas: Int = 3, ancho: Dp = 430.dp, alto: Dp = 128.dp, modifier: Modifier = Modifier, h: Float = -1f, /** Hasta dónde puede crecer el logo sin salirse de su hueco. */ tope: Float = 2f, /** Cuánto fondo lleva detrás el título escrito. */ respaldo: Float = 0f) {
     val quien = d.delLogo?.takeIf { LocalAjustes.current.logos }
     val logo = quien?.let { logoDe(it) }
     val desde = remember(quien?.clave) { android.os.SystemClock.uptimeMillis() }
@@ -409,7 +409,8 @@ private fun Titulo(d: Destacado, tam: Float, lineas: Int = 3, ancho: Dp = 430.dp
     LaunchedEffect(quien?.clave, logo != null) { if (logo != null) { if (escrito) delay((250 - (android.os.SystemClock.uptimeMillis() - desde)).coerceAtLeast(0)); dibujado = true } }
     val paso by animateFloatAsState(if (dibujado && logo != null) 1f else 0f, tween(if (escrito) 120 else 0), label = "logo")
     Box(modifier, BiasAlignment(h, 1f)) {
-        if (paso < 1f) Titular(d.titulo, tam, Modifier.alpha(if (!escrito) 0f else 1f - paso), lineas = lineas, alinear = alineado(h))
+        val visto = if (!escrito) 0f else 1f - paso
+        if (paso < 1f) Titular(d.titulo, tam, Modifier.respaldo(LocalColores.current.bg, respaldo * visto, 24.dp).alpha(visto), lineas = lineas, alinear = alineado(h))
         if (logo != null && dibujado) {
             val s = logo.intrinsicSize
             val forma = if (s.width > 0 && s.height > 0) s.width / s.height else 2f
@@ -424,7 +425,8 @@ private fun alineado(h: Float) = if (h < 0) TextAlign.Start else if (h > 0) Text
 
 /** Dónde va el título cuando se pone sobre el arte, o nulo si el tema lo coloca aparte. */
 private fun sitioDe(a: com.bisel.launcher.Ajustes, d: Destacado, conDos: Boolean = false): Sitio? {
-    val s = if (a.logoSitio != Sitio.TEMA) a.logoSitio else if (a.tema == Tema.CARTEL || conDos && a.tema == Tema.ESCAPARATE) Sitio.CENTRO else return null
+    // Escaparate deja el arte limpio: el título va abajo, donde ya van los de las consolas, y no tapa la cara de nadie.
+    val s = if (a.logoSitio != Sitio.TEMA) a.logoSitio else if (a.tema == Tema.CARTEL) Sitio.CENTRO else if (conDos && a.tema == Tema.ESCAPARATE) Sitio.ABAJO else return null
     // En el centro taparía la propia consola.
     val foto = d.cuadro.consola?.let { a.fondoConsolas != com.bisel.launcher.FondoConsola.LOGO && Caratulas.elegidaConsola(it.id, Arte.FONDO) == null } == true
     return if (foto && s.h == 0f && s.v == 0f) Sitio.ABAJO else s
@@ -438,7 +440,7 @@ private fun ArteConTitulo(d: Destacado, s: Sitio, tam: Float, ancho: Dp, alto: D
     Box(Modifier.fillMaxSize()) {
         ArteGrande(d, lado = if (d.cuadro.consola == null) 1f else -s.h, foco = .5f - s.h * .14f)
         if (!a.logoPlaca) Box(Modifier.fillMaxSize().background(when {
-            s.v > 0 -> Brush.verticalGradient(.42f to Color.Transparent, 1f to c.bg.copy(alpha = .9f))
+            s.v > 0 -> Brush.verticalGradient(.4f to Color.Transparent, .72f to c.bg.copy(alpha = .56f), 1f to c.bg.copy(alpha = .92f))
             s.v < 0 -> Brush.verticalGradient(0f to c.bg.copy(alpha = .9f), .58f to Color.Transparent)
             s.h < 0 -> Brush.horizontalGradient(0f to c.bg.copy(alpha = .82f), .62f to Color.Transparent)
             s.h > 0 -> Brush.horizontalGradient(.38f to Color.Transparent, 1f to c.bg.copy(alpha = .82f))
@@ -449,9 +451,11 @@ private fun ArteConTitulo(d: Destacado, s: Sitio, tam: Float, ancho: Dp, alto: D
                 .then(if (a.logoPlaca) Modifier.background(c.bg.copy(alpha = .94f), RoundedCornerShape(18.dp)).padding(horizontal = 28.dp, vertical = 20.dp) else Modifier),
             Arrangement.spacedBy(10.dp), BiasAlignment.Horizontal(s.h)
         ) {
-            Titulo(d, if (d.titulo.length > 26) tam * .72f else tam, 2, ancho, alto, h = s.h)
+            // A media altura el arte apenas se oscurece: cada texto lleva detrás lo que le falta.
+            val respaldo = if (a.logoPlaca || s.v != 0f) 0f else .5f
+            Titulo(d, if (d.titulo.length > 26) tam * .72f else tam, 2, ancho, alto, h = s.h, respaldo = respaldo * .8f)
             val datos = listOf(d.detalle, d.pie).filter { it.isNotEmpty() }.joinToString("  ·  ")
-            if (a.logoDatos && datos.isNotEmpty()) Texto(datos, 16f, Modifier.widthIn(max = ancho), c.fg.copy(alpha = .88f), peso = 550, lineas = 2, alinear = alineado(s.h))
+            if (a.logoDatos && datos.isNotEmpty()) Texto(datos, 16f, Modifier.widthIn(max = ancho).respaldo(c.bg, respaldo), c.fg.copy(alpha = .92f), peso = 550, lineas = 2, alinear = alineado(s.h))
         }
     }
 }
@@ -841,7 +845,7 @@ private fun FichaUna(estado: Estado, v: Vista.Ficha, d: Destacado) {
         Titulo(d, if (d.titulo.length > 26) 38f else 50f, 2, 400.dp, if (estado.ajustes.lineasResumen > 3) 78.dp else 100.dp, Modifier.padding(top = 6.dp))
         val nota = estado.ajustes.notas[j.id]
         val fallo = j.remoto?.let { estado.descargas.de(it)?.fallo }
-        if (fallo != null || nota != null) Texto(fallo ?: "Nota: $nota", 16f, Modifier.width(600.dp).padding(top = 10.dp), if (fallo != null) c.ac else c.fg.copy(alpha = .9f), 600, alto = 1.4f, lineas = 2)
+        if (fallo != null || nota != null) Texto(fallo ?: "Nota: $nota", 16f, Modifier.width(600.dp).padding(top = 10.dp), if (fallo != null) c.gr else c.fg.copy(alpha = .9f), 600, alto = 1.4f, lineas = 2)
         if (d.resumen.isNotEmpty() && DatoFicha.DESCRIPCION in estado.ajustes.datosFicha) Texto(d.resumen.replace("\n\n", " "), 16f, Modifier.width(620.dp).padding(top = 10.dp), c.fg.copy(alpha = .9f), alto = 1.4f, lineas = estado.ajustes.lineasResumen - if (nota != null) 1 else 0)
         DatosFicha(estado, j, Modifier.padding(top = 16.dp).heightIn(min = 46.dp))
         Row(Modifier.padding(top = 18.dp, bottom = 10.dp).fillMaxWidth().height(62.dp), Arrangement.spacedBy(2.dp)) {

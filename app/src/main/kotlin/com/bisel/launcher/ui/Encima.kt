@@ -170,7 +170,8 @@ fun BoxScope.Avisar(estado: Estado) {
     AnimatedVisibility(a != null, Modifier.align(Alignment.BottomEnd).padding(end = if (LocalGrande.current) 40.dp else 14.dp, bottom = 5.dp), enter = slideInVertically(tween(160)) { it / 2 } + fadeIn(tween(160)), exit = fadeOut(tween(160))) {
         val x = visto ?: return@AnimatedVisibility
         Row(Modifier.widthIn(max = 440.dp).background(c.fg, esquina(12)), verticalAlignment = Alignment.CenterVertically) {
-            if (x.error) Box(Modifier.padding(start = 9.dp).width(4.dp).height(24.dp).background(c.ac, esquina(2)))
+            // El aviso va al revés que la pantalla, así que el color también es el del otro tema.
+            if (x.error) Box(Modifier.padding(start = 9.dp).width(4.dp).height(24.dp).background(if (LocalAjustes.current.oscuro) Claro.gr else Oled.gr, esquina(2)))
             Texto(x.texto, 16f, Modifier.padding(horizontal = 16.dp, vertical = 12.dp), c.on, peso = 600, lineas = 4)
         }
     }
@@ -212,7 +213,7 @@ fun Modifier.cede(estado: Estado): Modifier {
     }
 }
 
-/** Batería dibujada: llena según la carga, con un rayo si está enchufada y en el color de acento cuando queda poca. */
+/** Batería dibujada: llena según la carga, con un rayo si está enchufada y en rojo cuando queda poca. */
 @Composable
 fun Bateria(carga: Int, enchufada: Boolean, modifier: Modifier = Modifier) {
     val c = LocalColores.current
@@ -222,7 +223,7 @@ fun Bateria(carga: Int, enchufada: Boolean, modifier: Modifier = Modifier) {
         drawRoundRect(c.mu, Offset(u * .75f, u * .75f), Size(cuerpo.width - 1.5f * u, cuerpo.height - 1.5f * u), CornerRadius(3 * u), Stroke(1.5f * u))
         drawRoundRect(c.mu, Offset(cuerpo.width + .8f * u, 3.8f * u), Size(1.8f * u, 4.4f * u), CornerRadius(u))
         val dentro = (cuerpo.width - 6 * u) * carga.coerceIn(4, 100) / 100f
-        drawRoundRect(if (carga <= 15 && !enchufada) c.ac else c.fg, Offset(3 * u, 3 * u), Size(dentro, cuerpo.height - 6 * u), CornerRadius(1.4f * u))
+        drawRoundRect(if (carga <= 15 && !enchufada) c.gr else c.fg, Offset(3 * u, 3 * u), Size(dentro, cuerpo.height - 6 * u), CornerRadius(1.4f * u))
         if (enchufada) {
             val x = cuerpo.width / 2; val y = size.height / 2
             val rayo = Path().apply { moveTo(x + 1.2f * u, y - 5.2f * u); lineTo(x - 3.4f * u, y + .9f * u); lineTo(x - .3f * u, y + .9f * u); lineTo(x - 1.2f * u, y + 5.2f * u); lineTo(x + 3.4f * u, y - .9f * u); lineTo(x + .3f * u, y - .9f * u); close() }
@@ -255,7 +256,7 @@ fun SinRed() {
         val g = 1.7.dp.toPx()
         val x = size.width / 2; val y = size.height * .92f
         listOf(.3f, .62f, .94f).forEach { r -> val w = size.height * r; drawArc(c.mu, 225f, 90f, false, Offset(x - w, y - w), Size(w * 2, w * 2), style = Stroke(g, cap = StrokeCap.Round)) }
-        drawLine(c.ac, Offset(size.width * .1f, 0f), Offset(size.width * .9f, size.height), g, StrokeCap.Round)
+        drawLine(c.gr, Offset(size.width * .1f, 0f), Offset(size.width * .9f, size.height), g, StrokeCap.Round)
     }
 }
 
