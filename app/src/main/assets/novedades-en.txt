@@ -1,1 +1,2 @@
 In the Display case format, the cover reaches the top. Change its size in Settings, Appearance, Logo and title.
+With the screens swapped, the logo and details sit to the right of the cover.

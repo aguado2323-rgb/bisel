@@ -598,16 +598,26 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
                 val j = d.juego?.takeIf { d.cuadro.consola == null && !d.esCategoria }
                 if (j != null) { val pedir = LocalPedirHero.current; LaunchedEffect(j.id) { delay(600); pedir(j) } }
                 if (!LocalGrande.current) {
-                    Column(Modifier.align(Alignment.BottomStart).padding(24.dp), Arrangement.spacedBy(10.dp)) {
-                        if (j != null) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.Bottom) {
-                            ImagenJuego(j, Arte.PORTADA, Modifier.height((if (p > .9f) 190.dp else 230.dp) * (estado.ajustes.caratulaTamano / 100f)).aspectRatio(p, matchHeightConstraintsFirst = true).redondo(12), d.otros) { PortadaEscrita(j, corto(j)) }
-                            Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) { datosDe(estado, j, estado.ajustes.datosFicha).take(4).forEach { UnDato(it) } }
-                        } else
+                    if (j != null) Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 68.dp, bottom = 24.dp), Arrangement.spacedBy(12.dp)) {
+                        // El logo y los datos van a la derecha de la carátula; debajo de las dos cosas, solo la descripción.
+                        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), Alignment.BottomStart) {
+                            val ancho = minOf(maxHeight * (estado.ajustes.caratulaTamano / 100f) * p, maxWidth * .46f)
+                            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.Bottom) {
+                                ImagenJuego(j, Arte.PORTADA, Modifier.width(ancho).aspectRatio(p).redondo(12), d.otros) { PortadaEscrita(j, corto(j)) }
+                                Column(Modifier.weight(1f), Arrangement.spacedBy(12.dp)) {
+                                    Titulo(d, if (d.titulo.length > 22) 28f else 34f, 3, 260.dp, 96.dp)
+                                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                                    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Arrangement.spacedBy(8.dp), maxLines = 4) { datosDe(estado, j, estado.ajustes.datosFicha).take(6).forEach { UnDato(it) } }
+                                }
+                            }
+                        }
+                        // Reserva su sitio aunque falte, para que la carátula no cambie de tamaño de un juego a otro.
+                        Texto(d.resumen.replace("\n\n", " "), 16f, Modifier.heightIn(min = 68.dp), alto = 1.4f, lineas = 3)
+                    } else Column(Modifier.align(Alignment.BottomStart).padding(24.dp), Arrangement.spacedBy(10.dp)) {
                         if (d.cuadro.consola != null) Box(Modifier.size(230.dp)) { ConsolaGrande(d.cuadro.consola!!, Modifier.fillMaxSize()) }
                         else if (d.juego != null) ImagenJuego(d.juego, Arte.PORTADA, Modifier.height(230.dp).aspectRatio(p, matchHeightConstraintsFirst = true).redondo(12), d.otros) { PortadaEscrita(d.juego, corto(d.juego)) }
                         Titulo(d, if (d.titulo.length > 22) 30f else 40f, 2, 380.dp, 84.dp)
-                        if (j != null && d.resumen.isNotEmpty()) Texto(d.resumen.replace("\n\n", " "), 16f, alto = 1.4f, lineas = 3)
-                        else if (d.detalle.isNotEmpty() && j == null) Texto(d.detalle, 16f, lineas = 2)
+                        if (d.detalle.isNotEmpty()) Texto(d.detalle, 16f, lineas = 2)
                     }
                     Hora(estado, Modifier.padding(start = 40.dp, top = 30.dp))
                 } else BoxWithConstraints(Modifier.fillMaxSize()) {
