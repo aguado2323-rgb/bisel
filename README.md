@@ -80,6 +80,8 @@ Carátula, fondo, logo e icono de cada juego, y foto, dibujo, logo o fondo de ca
 - Qué se ve de cada juego y de cada consola, y la forma de las carátulas.
 - Juegos en carátulas o en lista con su icono, para todas las consolas o para una sola.
 - Interfaz en español o en inglés; sigue el idioma de la consola.
+- Catorce temas inspirados en videojuegos y consolas, con un fondo para cada pantalla.
+- Tamaño de la interfaz por pantalla, de 60 a 140 %.
 - Filas, columnas y desplazamiento, para todas las consolas o para una sola.
 - Qué categorías y secciones se ven y en qué orden.
 - Vídeo de bienvenida al encender. Para usar el tuyo, guárdalo como `Bisel/bienvenida.mp4`.

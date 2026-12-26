@@ -264,9 +264,9 @@ fun Hora(estado: Estado, modifier: Modifier = Modifier) {
     if (!a.reloj && !a.bateria && estado.conRed) return
     Row(modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         if (!estado.conRed) SinRed()
-        if (a.reloj) Texto(datos.first, 16f, peso = 600)
+        if (a.reloj) Texto(datos.first, 16f, peso = 600, lineas = 1)
         if (a.bateria) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Texto("${datos.second} %", 15f, color = LocalColores.current.mu, peso = 500)
+            Texto("${datos.second} %", 15f, color = LocalColores.current.mu, peso = 500, lineas = 1)
             Bateria(datos.second, datos.third)
         }
     }

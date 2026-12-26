@@ -36,7 +36,7 @@ For now only the test build is published. It is signed with a public key (`app/p
 - **Emulators.** Installs and updates them from each project's own releases. Your own app list loads from an Obtainium-style JSON file.
 - **While playing.** A performance overlay you can move, adjust and hide in the game, and a companion panel on the second screen with manuals, notes and achievements.
 - **RetroAchievements**, play time, and game suggestions.
-- **Looks.** Five themes, OLED black or light, accent colors, transitions, still or animated wallpapers (a different one on each screen), covers or list, rows and columns.
+- **Looks.** Fourteen themes inspired by games and consoles, each with a wallpaper per screen, five layouts, interface size per screen, OLED black or light, accent colors, transitions, still or animated wallpapers (a different one on each screen), covers or list, rows and columns.
 
 ## Build
 
