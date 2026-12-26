@@ -231,6 +231,12 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
         Fila(z, sel, if (estado.enCuadros) 88.dp else if (!LocalGrande.current) 126.dp else 122.dp) { i, m -> estado.filaReciente.getOrNull(i)?.let { Portada(it, i == sel, m, conTitulo = false) { estado.tocar(Estado.Z_RECIENTES, i) } } }
         Spacer(Modifier.height(10.dp))
     }
+    zonas.de(Estado.Z_FAVORITOS)?.let { z ->
+        if (estado.doble) Texto("Favoritos", 16f, Modifier.padding(bottom = 4.dp), c.mu, peso = 600)
+        val sel = estado.seleccion(Estado.Z_FAVORITOS, v)
+        Fila(z, sel, if (estado.enCuadros) 88.dp else if (!LocalGrande.current) 126.dp else 122.dp) { i, m -> estado.filaFavoritos.getOrNull(i)?.let { Portada(it, i == sel, m, conTitulo = false) { estado.tocar(Estado.Z_FAVORITOS, i) } } }
+        Spacer(Modifier.height(10.dp))
+    }
     zonas.de(Estado.Z_FICHAS)?.let { z ->
         val sel = estado.seleccion(Estado.Z_FICHAS, v)
         Fila(z, sel, 46.dp) { i, m ->

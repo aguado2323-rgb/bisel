@@ -1715,6 +1715,8 @@ El del sistema	Same as the system
 Idioma	Language
 El de la consola o el que elijas. Las descripciones se buscan en ese idioma.	The console's or the one you choose. Descriptions are searched in that language.
 y	and
+Aún no hay ninguno. Pulsa X sobre un juego para marcarlo y aparecerá en el inicio.	There are none yet. Press X on a game to mark it and it will show up on the home screen.
+Los que marcas con X. Si ocultas Seguir jugando, ocupan su sitio arriba; si no, salen entre tus consolas.	The ones you mark with X. If you hide Continue playing, they take its place at the top; otherwise they show up among your consoles.
 Elige una forma. Se pueden mezclar: los repetidos no se duplican.	Pick a way. You can mix them: repeated games are not duplicated.
 Nightjar aún no enseña sus juegos	Nightjar is not sharing its games yet
 Mira de nuevo lo que haya sacado Nightjar. Al volver de Nightjar se hace solo.	Checks again for what Nightjar has shared. It happens by itself when you come back from Nightjar.

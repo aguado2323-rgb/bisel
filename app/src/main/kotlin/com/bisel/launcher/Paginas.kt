@@ -283,7 +283,7 @@ object Paginas {
                 Renglon("Columnas de juegos", auto(a.columnasJuegos), columnas, cambiar = { p -> e.cambiar { copy(columnasJuegos = vuelta(columnasJuegos, p)) } }),
                 Renglon("Filas de juegos", auto(a.filasJuegos), "El resto se alcanza desplazando.", cambiar = { p -> e.cambiar { copy(filasJuegos = vuelta(filasJuegos, p)) } }),
                 Renglon("Consolas en Escaparate", a.consolasEn.nombre, if (e.doble) "En automático, en cuadrados." else "En automático, en una fila.", cambiar = { p -> e.cambiar { copy(consolasEn = consolasEn.gira(p, Colocacion.entries)) } }),
-                Renglon("Columnas de consolas", auto(a.columnasConsolas), columnas, cambiar = { p -> e.cambiar { copy(columnasConsolas = vuelta(columnasConsolas, p).let { n -> if (!e.enCuadros || n == 0) n else (if (e.doble) 3 else 5).let { min -> if (n >= min) n else if (p > 0) min else 0 } }) } }),
+                Renglon("Columnas de consolas", auto(a.columnasConsolas), columnas, cambiar = { p -> e.cambiar { copy(columnasConsolas = vuelta(columnasConsolas, p)) } }),
                 Renglon("Filas de consolas", auto(a.filasConsolas), cambiar = { p -> e.cambiar { copy(filasConsolas = vuelta(filasConsolas, p)) } }),
                 Renglon("Desplazamiento", nombre(a.desplazamiento), "En vertical, en horizontal o pasando páginas enteras.", cambiar = { p -> e.cambiar { copy(desplazamiento = desplazamiento.gira(p, Desplazamiento.entries)) } }),
                 Renglon("Categorías", "${e.categoriasVisibles.size} de ${e.todas.size}", "Qué consolas se ven y en qué orden.", abrir = ir(e, "categorias")),
@@ -310,9 +310,18 @@ object Paginas {
             }
             "modelos" -> e.modelos.map { m -> Renglon(m.nombre, if (m.tamano > 0) Descargas.tamano(m.tamano) else "", "${m.autor}. ${m.licencia}.", imagen = m.miniatura, id = m.id, verbo = "Poner", abrir = { if (e.bajandoModelo == null) e.ponerModelo(v.dato, m) }) }
             "categorias" -> e.todas.map { c ->
+                val lema = if (c.id == Estado.FAVORITOS && a.tema == Tema.ESCAPARATE && !e.enCintas) "Los que marcas con X. Si ocultas Seguir jugando, ocupan su sitio arriba; si no, salen entre tus consolas." else "Pulsa para mostrarla u ocultarla. Izquierda la sube y derecha la baja."
                 val oculta = c.id in a.ocultas
-                Renglon(c.nombre, if (oculta) "Oculta" else "Visible", "Pulsa para mostrarla u ocultarla. Izquierda la sube y derecha la baja.",
+                Renglon(c.nombre, if (oculta) "Oculta" else "Visible", lema,
                     cambiar = { p -> moverCategoria(e, c.id, p) }, mueve = true, id = c.id, verbo = "Mostrar u ocultar", abrir = { e.cambiar { copy(ocultas = if (oculta) ocultas - c.id else ocultas + c.id) } })
+            }.let { l ->
+                // Antes de marcar el primero también se tiene que poder elegir.
+                if (e.todas.isEmpty() || e.todas.any { it.id == Estado.FAVORITOS }) l else {
+                    val oculta = Estado.FAVORITOS in a.ocultas
+                    val f = Renglon("Favoritos", if (oculta) "Oculta" else "Visible", "Aún no hay ninguno. Pulsa X sobre un juego para marcarlo y aparecerá en el inicio.", id = Estado.FAVORITOS, verbo = "Mostrar u ocultar",
+                        cambiar = { e.cambiar { copy(ocultas = if (oculta) ocultas - Estado.FAVORITOS else ocultas + Estado.FAVORITOS) } })
+                    (if (e.todas.first().id == Estado.RECIENTES) 1 else 0).let { n -> l.take(n) + f + l.drop(n) }
+                }
             }
             "pestanas" -> Pestana.entries.filter { it != Pestana.JUEGOS && it != Pestana.AJUSTES && it != Pestana.JUGANDO }.map { p ->
                 val oculta = p in a.pestanasOcultas

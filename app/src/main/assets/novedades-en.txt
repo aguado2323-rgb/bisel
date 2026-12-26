@@ -1,2 +1,6 @@
-The second-screen panel now says how much battery is left, in hours and minutes, at the pace of the game you are playing. When plugged in, how long until it is full.
-The clock and battery fit with any font.
+The second screen panel shows how much battery is left, in hours and minutes, at the pace of the game you are playing. While charging, how long until full.
+PS5 games no longer ask for an emulator: their page opens PXPlay.
+Getting the games from Nightjar explains each way step by step, and the steps stay on the other screen while you follow them.
+The console columns you choose are always respected, also with the screens swapped.
+Favorites is always in Categories and can take the place of Continue playing.
+Text on bright colors is easier to read.

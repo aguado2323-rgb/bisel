@@ -408,11 +408,14 @@ class Estado(
     val categoriasVisibles by derivado { todas.filter { it.id !in ajustes.ocultas } }
 
     /** En Escaparate, lo reciente tiene su propia fila y no se repite entre las consolas. */
-    val carpetas by derivado { if (ajustes.tema == Tema.ESCAPARATE) categoriasVisibles.filter { it.id != RECIENTES && !(it.id == FAVORITOS && enCintas && FilaInicio.FAVORITOS in ajustes.filasInicio) } else categoriasVisibles }
+    val carpetas by derivado { if (ajustes.tema == Tema.ESCAPARATE) categoriasVisibles.filter { it.id != RECIENTES && !(it.id == FAVORITOS && (enCintas && FilaInicio.FAVORITOS in ajustes.filasInicio || favoritosArriba)) } else categoriasVisibles }
 
     val filaReciente by derivado { if (ajustes.tema == Tema.ESCAPARATE && RECIENTES !in ajustes.ocultas) recientes else emptyList() }
 
-    val filaFavoritos by derivado { if (FilaInicio.FAVORITOS !in ajustes.filasInicio) emptyList() else ordenar(visibles.filter { it.id in ajustes.favoritos }).take(TOPE_FILA) }
+    /** Con las consolas en cuadrícula solo cabe una fila encima. Si no es la de Seguir jugando, es la de favoritos. */
+    val favoritosArriba: Boolean get() = ajustes.tema == Tema.ESCAPARATE && !enCintas && filaReciente.isEmpty() && filaFavoritos.isNotEmpty()
+
+    val filaFavoritos by derivado { if (FilaInicio.FAVORITOS !in ajustes.filasInicio || FAVORITOS in ajustes.ocultas) emptyList() else ordenar(visibles.filter { it.id in ajustes.favoritos }).take(TOPE_FILA) }
 
     /** El mismo día salen los mismos; al siguiente, otros. */
     val filaEmpezar by derivado {
@@ -636,8 +639,8 @@ class Estado(
 
     fun zonas(v: Vista = vista): List<Zona> = when (v) {
         Vista.Inicio -> when {
-            carpetas.isEmpty() && filaReciente.isEmpty() -> emptyList()
-            ajustes.tema == Tema.ESCAPARATE -> listOf(fila(Z_RECIENTES, filaReciente.size), rejillaConsolas()) + if (enCintas) listOf(fila(Z_FAVORITOS, filaFavoritos.size), fila(Z_EMPEZAR, filaEmpezar.size), fila(Z_MAS_JUGADOS, filaMas.size)) else emptyList()
+            carpetas.isEmpty() && filaReciente.isEmpty() && !favoritosArriba -> emptyList()
+            ajustes.tema == Tema.ESCAPARATE -> listOf(fila(Z_RECIENTES, filaReciente.size)) + (if (favoritosArriba) listOf(fila(Z_FAVORITOS, filaFavoritos.size)) else emptyList()) + rejillaConsolas() + if (enCintas) listOf(fila(Z_FAVORITOS, filaFavoritos.size), fila(Z_EMPEZAR, filaEmpezar.size), fila(Z_MAS_JUGADOS, filaMas.size)) else emptyList()
             ajustes.tema == Tema.VITRINA -> listOf(fila(Z_FICHAS, carpetas.size), rejillaJuegos(listaJuegos(v).size, carpetas.getOrNull(ficha)?.id))
             else -> listOf(rejillaConsolas())
         }
@@ -684,7 +687,12 @@ class Estado(
     }
 
     /** Las consolas van en cuadrados, y las filas que quepan. */
-    val enCuadros: Boolean get() = ajustes.tema == Tema.ESCAPARATE && !enCintas && ajustes.filasConsolas == 0
+    val enCuadros: Boolean get() = ajustes.tema == Tema.ESCAPARATE && !enCintas && ajustes.filasConsolas == 0 && (ajustes.columnasConsolas == 0 || ladoCuadro(ajustes.columnasConsolas) <= altoCuadros)
+
+    private fun ladoCuadro(columnas: Int) = (if (chica) 532f else 880f) / columnas
+
+    /** Lo que queda para las consolas debajo de la fila de arriba, si la hay. Con tan pocas columnas que un cuadrado no cabe, se usan casillas altas. */
+    private val altoCuadros: Float get() = if (filaReciente.isNotEmpty() || favoritosArriba) (if (chica) 280f else if (doble) 300f else 178f) else (if (chica) 370f else if (doble) 390f else 262f)
 
     /** Cuánto más cabe con la interfaz encogida, o menos si se ha agrandado. */
     private val holgura: Float get() = 1f / ajustes.medida(!chica)
@@ -713,9 +721,8 @@ class Estado(
             Tema.PANORAMICO -> if (chica) 3 to 3 else 4 to 2
             Tema.TIPOGRAFICO -> if (chica) 2 to 4 else 1 to 8
         }.alTamano()
-        // Con menos de tres, en la pantalla de abajo cada consola ocuparía una tira entera.
-        val columnas = ajustes.columnasConsolas.siNo(c).let { if (enCuadros) it.coerceAtLeast(if (chica) 3 else 5) else it }
-        if (enCuadros) return Zona(Z_CONSOLAS, carpetas.size, columnas, ((if (chica) 280f else if (doble) 300f else 170f) / ((if (chica) 532f else 880f) / columnas)).toInt().coerceAtLeast(1), ajustes.desplazamiento)
+        val columnas = ajustes.columnasConsolas.siNo(c)
+        if (enCuadros) return Zona(Z_CONSOLAS, carpetas.size, columnas, (altoCuadros / ladoCuadro(columnas)).toInt().coerceAtLeast(1), ajustes.desplazamiento)
         return Zona(Z_CONSOLAS, carpetas.size, columnas, ajustes.filasConsolas.siNo(if (columnas == c) f else filasPara(columnas, if (ajustes.tema == Tema.PANORAMICO) 1.6f else .9f)), ajustes.desplazamiento)
     }
 
