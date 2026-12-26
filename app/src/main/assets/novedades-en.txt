@@ -1,7 +1,1 @@
-PC, Streaming and PS5 choose how their games look: squares, covers, logos, heroes or icons. It is in Settings, Layout, inside each section.
-In a grid you can also choose whether they show their name below.
-New Steam games now find their cover. If it is still missing, their hero is used with the name on top.
-Newly added games look for their images right away, even while another search is running. Whatever failed because a site did not answer is tried again the next day.
-In the Display case format, the whole cover is visible, with the game details and description next to it.
-The dark strip on the left is narrower and can be adjusted in Appearance, next to the logo.
-The apps in PC, Streaming and PS5 no longer change shape when selected.
+In the Display case format, the cover reaches the top. Change its size in Settings, Appearance, Logo and title.

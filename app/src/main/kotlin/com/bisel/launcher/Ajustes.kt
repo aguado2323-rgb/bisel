@@ -368,6 +368,8 @@ data class Ajustes(
     /** Tamaño, en la pantalla grande, de la foto de cada consola y de su logo. */
     val consolaTamano: Int = 100,
     val consolaLogo: Int = 100,
+    /** Alto de la carátula en grande del formato Vitrina, en tanto por ciento de lo que cabe. */
+    val caratulaTamano: Int = 100,
     /** Cuánto se oscurece por la izquierda el arte de la pantalla grande, en tanto por ciento del ancho. */
     val franja: Int = 20,
     val dibujo: Dibujo = Dibujo.PLANO,
@@ -542,7 +544,7 @@ data class Ajustes(
         seleccion = seleccion, seleccionPaleta = seleccionPaleta, seleccionPropia = seleccionPropia, marca = marca, grosor = grosor, aumento = aumento, atenuar = atenuar,
         lamina = lamina, letra = letra, interfaz = interfaz, interfazChica = interfazChica, titulares = titulares, tipografia = tipografia, trazo = trazo, transicion = transicion, cambioArte = cambioArte, ritmo = ritmo,
         fondoAnimado = fondoAnimado, fondoVelo = fondoVelo, fondoDesenfoque = fondoDesenfoque, fondoLugar = fondoLugar, fondoPequena = fondoPequena?.let { if (it.fondo == Fondo.IMAGEN) it.copy(fondo = Fondo.LISO) else it },
-        imagenJuegos = imagenJuegos, imagenConsolas = imagenConsolas, fondoConsolas = fondoConsolas, sinHero = sinHero, encuadre = encuadre, logoSitio = logoSitio, logoTamano = logoTamano, logoPlaca = logoPlaca, logoDatos = logoDatos, consolaTamano = consolaTamano, consolaLogo = consolaLogo, franja = franja, pistasSiempre = pistasSiempre, dibujo = dibujo, logos = logos, pistas = pistas, reloj = reloj, bateria = bateria, wifi = wifi, bluetooth = bluetooth,
+        imagenJuegos = imagenJuegos, imagenConsolas = imagenConsolas, fondoConsolas = fondoConsolas, sinHero = sinHero, encuadre = encuadre, logoSitio = logoSitio, logoTamano = logoTamano, logoPlaca = logoPlaca, logoDatos = logoDatos, consolaTamano = consolaTamano, consolaLogo = consolaLogo, franja = franja, caratulaTamano = caratulaTamano, pistasSiempre = pistasSiempre, dibujo = dibujo, logos = logos, pistas = pistas, reloj = reloj, bateria = bateria, wifi = wifi, bluetooth = bluetooth,
         columnasJuegos = columnasJuegos, filasJuegos = filasJuegos, columnasConsolas = columnasConsolas, consolasEn = consolasEn, filasConsolas = filasConsolas, desplazamiento = desplazamiento,
         forma = forma, titulosVisibles = titulosVisibles, rejillaConsola = rejillaConsola, secciones = secciones, vistaJuegos = vistaJuegos, vistaConsola = vistaConsola, ocultas = ocultas, ordenCategorias = ordenCategorias, ordenJuegos = ordenJuegos,
         pestanasOcultas = pestanasOcultas, filasInicio = filasInicio, filtros = filtros
@@ -553,7 +555,7 @@ data class Ajustes(
         seleccion = a.seleccion, seleccionPaleta = a.seleccionPaleta, seleccionPropia = a.seleccionPropia and 0xFFFFFF, marca = a.marca, grosor = a.grosor.coerceIn(GROSOR), aumento = a.aumento.coerceIn(AUMENTO), atenuar = a.atenuar.coerceIn(ATENUAR),
         lamina = a.lamina, letra = a.letra.coerceIn(LETRA), interfaz = a.interfaz.coerceIn(INTERFAZ), interfazChica = a.interfazChica.coerceIn(INTERFAZ), titulares = a.titulares.coerceIn(TITULARES), tipografia = a.tipografia, trazo = a.trazo, transicion = a.transicion, cambioArte = a.cambioArte, ritmo = a.ritmo,
         fondoAnimado = a.fondoAnimado, fondoVelo = a.fondoVelo.coerceIn(VELO), fondoDesenfoque = a.fondoDesenfoque.coerceIn(DESENFOQUE), fondoLugar = a.fondoLugar, fondoPequena = a.fondoPequena?.let { it.copy(velo = it.velo.coerceIn(VELO), desenfoque = it.desenfoque.coerceIn(DESENFOQUE)) },
-        imagenJuegos = a.imagenJuegos, franja = a.franja.coerceIn(0, 40), imagenConsolas = a.imagenConsolas, fondoConsolas = a.fondoConsolas, sinHero = a.sinHero, encuadre = a.encuadre, logoSitio = a.logoSitio, logoTamano = a.logoTamano.coerceIn(LOGO), logoPlaca = a.logoPlaca, logoDatos = a.logoDatos, consolaTamano = a.consolaTamano.coerceIn(LOGO), consolaLogo = a.consolaLogo.coerceIn(LOGO), pistasSiempre = a.pistasSiempre, dibujo = a.dibujo, logos = a.logos, pistas = a.pistas, reloj = a.reloj, bateria = a.bateria, wifi = a.wifi, bluetooth = a.bluetooth,
+        imagenJuegos = a.imagenJuegos, franja = a.franja.coerceIn(0, 40), caratulaTamano = a.caratulaTamano.coerceIn(CARATULA), imagenConsolas = a.imagenConsolas, fondoConsolas = a.fondoConsolas, sinHero = a.sinHero, encuadre = a.encuadre, logoSitio = a.logoSitio, logoTamano = a.logoTamano.coerceIn(LOGO), logoPlaca = a.logoPlaca, logoDatos = a.logoDatos, consolaTamano = a.consolaTamano.coerceIn(LOGO), consolaLogo = a.consolaLogo.coerceIn(LOGO), pistasSiempre = a.pistasSiempre, dibujo = a.dibujo, logos = a.logos, pistas = a.pistas, reloj = a.reloj, bateria = a.bateria, wifi = a.wifi, bluetooth = a.bluetooth,
         columnasJuegos = a.columnasJuegos.coerceIn(0, 10), filasJuegos = a.filasJuegos.coerceIn(0, 10), columnasConsolas = a.columnasConsolas.coerceIn(0, 10), consolasEn = a.consolasEn, filasConsolas = a.filasConsolas.coerceIn(0, 10),
         desplazamiento = a.desplazamiento, forma = a.forma, titulosVisibles = a.titulosVisibles,
         secciones = a.secciones.mapValues { (_, s) -> s.copy(columnas = s.columnas.coerceIn(0, 10), filas = s.filas.coerceIn(0, 10), tamano = s.tamano.coerceIn(Seccion.TAMANO)) },
@@ -567,6 +569,7 @@ data class Ajustes(
         val INTERFAZ = 60..140
         val TITULARES = 40..160
         val LOGO = 50..200
+        val CARATULA = 40..100
         val GROSOR = 1..6
         val AUMENTO = 0..15
         val ATENUAR = 0..70

@@ -63,6 +63,7 @@ Un estado nunca se distingue solo por el color: lleva también forma, icono o pa
 - **A media altura:** el arte se oscurece poco y cada texto lleva detrás `respaldo()`, muy suave, y un `cerco` pegado a las letras. Nada de placas ni manchas que se vean.
 - En Escaparate con dos pantallas el título va **abajo**, como el de las consolas: así no tapa caras y no salta de sitio al pasar de una consola a un juego.
 - Donde el título va a la izquierda sin `ArteConTitulo` (PC, Streaming y PS5 con los formatos Vitrina, Panorámico y Tipográfico), el arte se funde desde `franja` (20 % del ancho de serie, ajustable de 0 a 40) y lleva el mismo degradado de abajo.
+- En Vitrina, la carátula ocupa todo el alto entre los márgenes (`caratulaTamano`, de 40 a 100 %) y como mucho media pantalla de ancho. Si llega hasta la hora, la hora se pone a su derecha.
 - En los degradados sobre el arte, **dos tramos como mucho**. Con tres, el Android virtual se cerraba al abrir Ajustes con el tema Cartel. En la Thor no se ha comprobado.
 
 ## 4. Letra
@@ -188,7 +189,8 @@ Ningún cambio visual está terminado sin capturas **miradas** una a una. Que co
 | Color, foco, letra, movimiento, fondos | `temas` | `d01` a `d18`, `e02`, `e03`, `f01` a `f16` |
 | Rejillas y formas | `formas`, `columnas` | `g02`, `g03`, `k1` a `k11` |
 | PC, Streaming, PS5 | `secciones`, `pc` | `s02`, `s06`, `s13`, `s16`, `s17` |
-| Imagen por sección, Vitrina, franja oscura | `artes` | `t02` a `t06` y `t10` a `t14` |
+| Imagen por sección, franja oscura | `artes` | `t02` a `t06`, `t13` y `t14` |
+| Vitrina y el tamaño de su carátula | `vitrina` | todas: `v*` |
 | Selector de imágenes | `aspecto`, `secciones` | `c11` a `c21`, `s20` |
 | Mientras se juega | `uso`, `revision` | `67-doble-jugando`, `r76` a `r76c` |
 

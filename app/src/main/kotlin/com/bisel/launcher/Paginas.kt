@@ -44,7 +44,10 @@ object Paginas {
     fun conMuestra(v: Vista): Boolean = v is Vista.Lista && (v.id in listOf("rejillas", "categorias", "pestanas", "filasInicio", "seccion") || secciones[v.id] == "aspecto")
 
     /** Lo que enseña esa muestra: el inicio o la sección que se está cambiando. */
-    fun enMuestra(e: Estado, v: Vista): Vista = if (v is Vista.Lista && v.id == "seccion") e.vistaDe(Pestana.valueOf(v.dato)) else Vista.Inicio
+    fun enMuestra(e: Estado, v: Vista): Vista = if (v is Vista.Lista && v.id == "seccion") e.vistaDe(Pestana.valueOf(v.dato))
+        // En Vitrina, un juego: es donde se ven la carátula y el logo que se están cambiando.
+        else if (v is Vista.Lista && v.id == "titulo" && e.ajustes.tema == Tema.VITRINA) e.carpetas.firstOrNull { it.juegos.isNotEmpty() }?.let { Vista.Carpeta(it.id) } ?: Vista.Inicio
+        else Vista.Inicio
 
     /** Título grande y texto de cada página. */
     fun rotulo(e: Estado, v: Vista): Pair<String, String> = when (v) {
@@ -253,6 +256,7 @@ object Paginas {
                 Renglon("Logo en lugar del título", siNo(a.logos), "Cuando el juego o la consola lo tienen.", cambiar = { e.cambiar { copy(logos = !logos) } }),
                 Renglon("Dónde", a.logoSitio.nombre, if (!e.doble && a.tema != Tema.CARTEL && a.tema != Tema.PANORAMICO) "Con una sola pantalla, en este tema va siempre arriba: debajo están las listas." else if (a.tema == Tema.VITRINA || a.tema == Tema.TIPOGRAFICO) "Este tema no pone el arte detrás, así que tiene su propio sitio." else "Sobre el arte del juego o de la consola.", cambiar = { p -> e.cambiar { copy(logoSitio = logoSitio.gira(p, Sitio.entries)) } }),
                 Renglon("Tamaño del logo", "${a.logoTamano} %", repite = true, cambiar = { p -> e.cambiar { copy(logoTamano = (logoTamano + p * 10).coerceIn(Ajustes.LOGO)) } }),
+                Renglon("Tamaño de la carátula", "${a.caratulaTamano} %", "Al 100 % ocupa todo el alto de la pantalla.", id = "caratula", repite = true, cambiar = { p -> e.cambiar { copy(caratulaTamano = (caratulaTamano + p * 5).coerceIn(Ajustes.CARATULA)) } }).takeIf { a.tema == Tema.VITRINA },
                 Renglon("Franja oscura", if (a.franja == 0) "Sin franja" else "${a.franja} %", "Lo que se oscurece el arte por la izquierda, donde va el título. Cuanto más estrecha, más imagen se ve.", id = "franja", cambiar = { p -> e.cambiar { copy(franja = (franja + p * 5).coerceIn(0, 40)) } }).takeIf { e.doble && a.logoSitio == Sitio.TEMA && a.tema != Tema.ESCAPARATE && a.tema != Tema.CARTEL },
                 Renglon("Placa detrás", siNo(a.logoPlaca), "Un recuadro liso, para que se lea sobre cualquier imagen. Sin ella se oscurece un poco el arte.", cambiar = { e.cambiar { copy(logoPlaca = !logoPlaca) } }),
                 Renglon("Datos debajo", siNo(a.logoDatos), "Cuánto has jugado o cuántos juegos hay.", cambiar = { e.cambiar { copy(logoDatos = !logoDatos) } }),

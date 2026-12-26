@@ -1922,3 +1922,5 @@ Mayús	Shift
 Pegar	Paste
 Enviar a la consola	Send to the console
 Para un hero a pantalla completa, ponte sobre la consola, pulsa Y, entra en Imágenes y elige Hero. Ahí se puede buscar con otras palabras.	For a full-screen hero, go to the console, press Y, open Images and choose Hero. You can search there with other words.
+Tamaño de la carátula	Cover size
+Al 100 % ocupa todo el alto de la pantalla.	At 100% it takes up the full height of the screen.

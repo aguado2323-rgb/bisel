@@ -1,7 +1,1 @@
-PC, Streaming y PS5 eligen cómo se ven sus juegos: cuadrados, carátulas, logos, heros o iconos. Está en Ajustes, Distribución, dentro de cada sección.
-En cuadrícula también se elige si llevan el nombre debajo.
-Los juegos nuevos de Steam ya encuentran su carátula. Si aun así falta, se usa su hero con el nombre encima.
-Los juegos recién añadidos buscan sus imágenes al momento, aunque haya otra búsqueda en marcha. Lo que falló porque un sitio no contestaba se repite al día siguiente.
-En el formato Vitrina, la carátula se ve entera y a su lado salen los datos del juego y su descripción.
-La franja oscura de la izquierda es más estrecha y se ajusta en Aspecto, junto al logo.
-Las apps de PC, Streaming y PS5 ya no se deforman al elegirlas.
+En el formato Vitrina, la carátula llega hasta arriba. Su tamaño se cambia en Ajustes, Aspecto, Logo y título.
