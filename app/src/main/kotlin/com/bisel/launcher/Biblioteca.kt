@@ -291,7 +291,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     /** Las imágenes que el aspecto elegido va a enseñar. */
     fun artes(a: Ajustes): Set<Arte> = buildSet {
         add(Arte.PORTADA); add(Arte.FONDO)
-        if (a.logos || a.imagenJuegos == Arte.LOGO) add(Arte.LOGO)
+        if (a.logos || a.ensena(Arte.LOGO)) add(Arte.LOGO)
         if (a.conIconos) add(Arte.ICONO)
     }
 
@@ -299,6 +299,9 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         val archivo = if (j.consola == Consolas.ANDROID) "" else j.ruta.substringAfterLast('/').let { if (j.remoto?.varios == false || j.remoto == null && File(j.ruta).isFile) it.substringBeforeLast('.') else it }
         return Consulta(titulo, Consolas.porId(j.consola)!!, archivo, if (archivo.isEmpty()) 0 else File(j.ruta).length(), artes, if (j.consola == "pc") runCatching { com.bisel.nucleo.JuegosPc.deSteam(j.ruta, File(j.ruta).readText()) }.getOrNull() else null)
     }
+
+    /** Lo que se buscó sin éxito no se repite en unos días. En PC las carátulas llevan otra marca: antes no se encontraban las de los juegos nuevos de Steam. */
+    private fun marca(j: Juego, que: String) = if (j.consola == "pc" && que == Arte.PORTADA.name) "${j.id}|2$que" else "${j.id}|$que"
 
     private class Pendiente(val juego: Juego, val artes: Set<Arte>, val texto: Boolean)
 
@@ -316,7 +319,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
             val d = fichas[j.id]
             if (modo == Busqueda.TODO) return@mapNotNull Pendiente(j, quiero.filterTo(LinkedHashSet()) { !elegida(d?.de(it), j) }, true)
             val servidor = deRomm(j)?.datos
-            fun toca(que: String) = modo == Busqueda.FALTAN || (buscados["${j.id}|$que"] ?: 0) < hace
+            fun toca(que: String) = modo == Busqueda.FALTAN || (buscados[marca(j, que)] ?: 0) < hace
             val faltas = quiero.filterTo(LinkedHashSet()) { arte -> d?.de(arte) == null && Caratulas.local(j, arte) == null && toca(arte.name) }
             // Con la carátula ya puesta por otro lado y sin nada más que buscar, no hace falta la ficha. El hero se busca siempre: RomM no suele tenerlo.
             if (primeroRomm) faltas.removeAll { it != Arte.FONDO && servidor?.de(it) != null }
@@ -416,8 +419,8 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
             }
         }
         val ahora = System.currentTimeMillis()
-        p.artes.forEach { arte -> if (arte == Arte.FONDO && !seguro && fichas[j.id]?.fondo == null) Unit else if (fichas[j.id]?.de(arte) == null) buscados["${j.id}|${arte.name}"] = ahora else buscados.remove("${j.id}|${arte.name}") }
-        if (p.texto) buscados["${j.id}|$TEXTO"] = ahora
+        p.artes.forEach { arte -> if (arte == Arte.FONDO && !seguro && fichas[j.id]?.fondo == null) Unit else if (fichas[j.id]?.de(arte) == null) buscados[marca(j, arte.name)] = ahora else buscados.remove(marca(j, arte.name)) }
+        if (p.texto) buscados[marca(j, TEXTO)] = ahora
         return algo
     }
 
@@ -524,7 +527,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         val c = Consolas.porId(id) ?: return emptyList()
         return reunir(buildList {
             fuentes(a, id).filter { !it.soloDatos && it.id != Steam.id }.forEach { f -> add(f.nombre to { f.imagenes(Consulta(texto, c, artes = setOf(arte)), arte) }) }
-            if (arte == Arte.FONDO || arte == Arte.LOGO || arte == Arte.PORTADA) add("Steam" to { Steam.buscar(texto).take(6).map { Hallazgo(if (arte == Arte.FONDO) Steam.fondo(it.app) else if (arte == Arte.LOGO) Steam.logo(it.app) else Steam.portada(it.app), "Steam", it.titulo) }.filter { h -> runCatching { Red.pedir(h.url, "HEAD").correcta }.getOrDefault(false) } })
+            if (arte == Arte.FONDO || arte == Arte.LOGO || arte == Arte.PORTADA) add("Steam" to { Steam.buscar(texto).take(6).let { l -> val suyas = runCatching { Steam.imagenes(l.map { it.app }) }.getOrDefault(emptyMap()); l.map { x -> val i = suyas[x.app]; Hallazgo(if (arte == Arte.FONDO) i?.fondo ?: Steam.fondo(x.app) else if (arte == Arte.LOGO) i?.logo ?: Steam.logo(x.app) else i?.portada ?: Steam.portada(x.app), "Steam", x.titulo) } }.filter { h -> runCatching { Red.pedir(h.url, "HEAD").correcta }.getOrDefault(false) } })
             add("Wikimedia" to { Commons.libre(texto, arte) })
         }, alLlegar)
     }
@@ -582,7 +585,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     /** Vuelve a la imagen que encuentre Bisel. */
     suspend fun quitar(j: Juego, arte: Arte) {
         withContext(Dispatchers.IO) { Caratulas.propias(j, arte).listFiles()?.filter { esSuya(it.name, j.nombreArchivo) }?.forEach { it.delete() } }
-        buscados.remove("${j.id}|${arte.name}")
+        buscados.remove(marca(j, arte.name))
         fichas[j.id]?.let { poner(j, it.poner(arte, null)) }
     }
 

@@ -1715,6 +1715,18 @@ El del sistema	Same as the system
 Idioma	Language
 El de la consola o el que elijas. Las descripciones se buscan en ese idioma.	The console's or the one you choose. Descriptions are searched in that language.
 y	and
+El nombre de cada juego, debajo de su imagen.	The name of each game, below its image.
+Nombre debajo	Name below
+El icono de cada juego. Si le falta, su carátula.	The icon of each game. If it is missing, its cover.
+La imagen ancha de cada juego. Si le falta, su carátula.	The wide image of each game. If it is missing, its cover.
+Solo el logo de cada juego. Si le falta, su nombre escrito.	Just the logo of each game. If it is missing, its name in writing.
+La carátula entera, más alta que ancha.	The whole cover, taller than wide.
+La carátula recortada en un cuadrado.	The cover cropped to a square.
+Lo que esté puesto en Aspecto, Imágenes.	Whatever is set in Appearance, Images.
+Iconos	Icons
+Heros	Heroes
+Cuadrados	Squares
+Imagen de los juegos	Game artwork
 Vuelve al reparto automático.	Goes back to the automatic layout.
 Como venía	Back to default
 Las tres se ven igual	All three look the same

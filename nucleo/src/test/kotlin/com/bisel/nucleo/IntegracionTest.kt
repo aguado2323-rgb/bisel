@@ -94,6 +94,13 @@ class IntegracionTest {
         probar("Libretro") { Libretro().datos(Consulta("Gran Turismo 4", ps2, "Gran Turismo 4 (Europe)"))!!.also { assertTrue(Red.pedir(it.portada!!).correcta) }.portada!! }
         probar("Libretro por título") { Libretro().datos(Consulta("Final Fantasy VII", Consolas.porId("psx")!!, "ff7"))!!.portada!! }
         probar("Steam") { Steam.buscar("Hades").first().let { s -> assertTrue(Red.pedir(Steam.portada(s.app)).correcta); Steam.ficha(s.app).toString().take(200) } }
+        probar("Steam, juegos nuevos") {
+            listOf("CONTROL Resonant", "Forza Horizon 6", "Death Stranding 2", "Half-Life 2 Episode One", "Crimson Desert").joinToString("; ") { t ->
+                val d = Steam.datos(Consulta(t, Consolas.porId("pc")!!, t))
+                "$t: " + (d?.let { x -> listOf(x.portada, x.fondo, x.logo).joinToString(" ") { u -> if (u == null) "-" else "${Red.pedir(u).correcta} ${u.substringAfter("apps/")}" } } ?: "no está")
+            }
+        }
+        println("Datos de Steam: " + Red.pedir("https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?" + Red.consulta("input_json" to """{"ids":[{"appid":220}],"context":{"language":"spanish","country_code":"ES"},"data_request":{"include_assets":true}}""")).cuerpo.decodeToString().take(1500))
         // Imágenes de consolas: qué archivos escogidos existen y qué dibujos responden.
         Consolas.todas.forEach { c ->
             listOf(Arte.PORTADA to Commons.fotos, Arte.LOGO to Commons.logos).forEach { (arte, lista) ->

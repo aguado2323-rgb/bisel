@@ -1,2 +1,3 @@
-PC, Streaming and PS5 have their own layout in Settings, Layout: in a row or in a grid, columns, rows, size, what is visible and in which order.
-In English, a game named like one of Bisel’s own words keeps its name.
+PC, Streaming and PS5 choose how their games look: squares, covers, logos, heroes or icons. It is in Settings, Layout, inside each section.
+In a grid you can also choose whether they show their name below.
+New Steam games now find their cover. If it is still missing, their hero is used with the name on top.

@@ -695,10 +695,12 @@ object Paginas {
         val suyos = when (p) { Pestana.PC -> "Añadir juegos"; Pestana.STREAMING -> "Tus PC"; else -> "Tu PS5" }
         return buildList {
             add(Renglon("Los juegos se ven en", if (s.cuadros) "Cuadrícula" else "Una fila", "La cuadrícula enseña más juegos a la vez.", cambiar = { pon(s.copy(cuadros = !s.cuadros)) }))
+            add(Renglon("Imagen de los juegos", s.arte.nombre, s.arte.lema, id = "arte", cambiar = { d -> pon(s.copy(arte = s.arte.gira(d, ArteSeccion.entries))) }))
             if (s.cuadros) {
                 add(Renglon("Columnas", auto(s.columnas), "Cuántos juegos se ven a la vez en cada fila.", cambiar = { d -> pon(s.copy(columnas = vuelta(s.columnas, d))) }))
                 add(Renglon("Filas", auto(s.filas), "El resto se alcanza desplazando.", cambiar = { d -> pon(s.copy(filas = vuelta(s.filas, d))) }))
             } else add(Renglon("Tamaño", "${s.tamano} %", "Con las carátulas más pequeñas caben más y se ven más filas.", cambiar = { d -> pon(s.copy(tamano = (s.tamano + d * 10).coerceIn(Seccion.TAMANO))) }))
+            if (s.cuadros) add(Renglon("Nombre debajo", when (s.nombres) { null -> "Como los demás"; else -> siNo(s.nombres) }, "El nombre de cada juego, debajo de su imagen.", id = "nombres", cambiar = { d -> pon(s.copy(nombres = s.nombres.gira(d, listOf(null, true, false)))) }))
             add(Renglon("Enseñar «$suyos»", siNo(s.aparatos), "Sin juegos se ve siempre, para poder añadirlos.", id = "aparatos", cambiar = { pon(s.copy(aparatos = !s.aparatos)) }))
             if (s.aparatos) add(Renglon("Qué va primero", if (s.aparatosAntes) suyos else "Los juegos", cambiar = { pon(s.copy(aparatosAntes = !s.aparatosAntes)) }))
             add(Renglon("Enseñar sus apps", siNo(s.apps), "Aunque las quites, siguen en la sección Apps.", cambiar = { pon(s.copy(apps = !s.apps)) }))

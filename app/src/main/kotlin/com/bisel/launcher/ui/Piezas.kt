@@ -663,6 +663,16 @@ fun BoxScope.PortadaEscrita(juego: Juego, corto: String) {
             Texto(juego.titulo, tam, peso = 700, alto = 1.1f, lineas = 2)
         }
     }
+    // Sin carátula pero con hero: un trozo del hero con el nombre encima dice más que una tarjeta gris.
+    val hero = LocalDatos.current(juego)?.fondo
+    if (hero != null) return BoxWithConstraints(Modifier.fillMaxSize().background(c.s2)) {
+        ImagenJuego(juego, Arte.FONDO, Modifier.fillMaxSize())
+        if (maxWidth >= 56.dp) {
+            val tam = (maxWidth.value / 8f).coerceIn(11f, 21f)
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.35f to Color.Transparent, 1f to Color.Black.copy(alpha = .85f))))
+            Texto(juego.titulo, tam, Modifier.align(Alignment.BottomStart).padding((tam * .7f).dp), Color.White, peso = 700, alto = 1.1f, juntar = -.01f, lineas = 3)
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxSize().background(c.s2)) {
         // En una miniatura el título se partiría por la mitad de las palabras: basta con sus iniciales.
         if (maxWidth < 56.dp) return@BoxWithConstraints Box(Modifier.fillMaxSize(), Alignment.Center) {

@@ -1,2 +1,3 @@
-PC, Streaming y PS5 tienen su propia distribución en Ajustes, Distribución: en fila o en cuadrícula, columnas, filas, tamaño, qué se ve y en qué orden.
-En inglés, un juego que se llame como una palabra de Bisel conserva su nombre.
+PC, Streaming y PS5 eligen cómo se ven sus juegos: cuadrados, carátulas, logos, heros o iconos. Está en Ajustes, Distribución, dentro de cada sección.
+En cuadrícula también se elige si llevan el nombre debajo.
+Los juegos nuevos de Steam ya encuentran su carátula. Si aun así falta, se usa su hero con el nombre encima.

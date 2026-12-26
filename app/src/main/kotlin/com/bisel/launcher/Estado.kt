@@ -730,7 +730,7 @@ class Estado(
     fun vistaDe(p: Pestana): Vista = when (p) { Pestana.STREAMING -> Vista.Streaming; Pestana.PS5 -> Vista.Ps5; else -> Vista.Pc }
 
     private fun rejillaSeccion(v: Vista, total: Int, s: Seccion): Zona {
-        val forma = Caratulas.proporcion(ajustes, if (v == Vista.Ps5) "ps5" else "pc")
+        val forma = Caratulas.proporcion(ajustes.para(s), if (v == Vista.Ps5) "ps5" else "pc")
         // Debajo asoma siempre la fila siguiente.
         val (ancho, alto) = if (chica) 532f to 250f else if (doble) 880f to 290f else 880f to 138f
         val columnas = s.columnas.siNo((ancho / (alto / (if (doble) 2 else 1) * forma)).roundToInt().coerceIn(2, 10))
@@ -2763,7 +2763,7 @@ class Estado(
         almacen.guardar(ajustes)
         gustos()
         recolocar()
-        if (!antes.conIconos && ajustes.conIconos && ajustes.caratulasSolas) completarImagenes(Busqueda.FALTAN)
+        if (ajustes.caratulasSolas && Arte.entries.any { !antes.ensena(it) && ajustes.ensena(it) && it in biblioteca.artes(ajustes) } || !antes.conIconos && ajustes.conIconos && ajustes.caratulasSolas) completarImagenes(Busqueda.FALTAN)
         if (antes.dosPantallas != ajustes.dosPantallas) revisarPantallas?.invoke()
         if (antes.imagenConsolas != ajustes.imagenConsolas || (!antes.logos && ajustes.logos)) biblioteca.completarConsolas(juegos, ajustes)
     }

@@ -111,18 +111,32 @@ enum class Encuadre(val nombre: String, val lema: String, val sesgo: Float = 0f)
     DERECHA("Derecha", "La parte derecha de la imagen.", 1f), ENTERO("Entero", "Se ve todo el ancho, con la misma imagen difuminada detrás.")
 }
 
-/** Un juego de PS5 que se abre con un widget de PXPlay. */
+/** Con qué imagen y con qué forma se ven los juegos de una sección. */
+enum class ArteSeccion(val nombre: String, val lema: String, val arte: Arte? = null, val forma: Forma? = null) {
+    IGUAL("Como los demás", "Lo que esté puesto en Aspecto, Imágenes."),
+    CUADRADOS("Cuadrados", "La carátula recortada en un cuadrado.", Arte.PORTADA, Forma.CUADRADA),
+    CARATULAS("Carátulas", "La carátula entera, más alta que ancha.", Arte.PORTADA, Forma.ALTA),
+    LOGOS("Logos", "Solo el logo de cada juego. Si le falta, su nombre escrito.", Arte.LOGO),
+    HEROS("Heros", "La imagen ancha de cada juego. Si le falta, su carátula.", Arte.FONDO),
+    ICONOS("Iconos", "El icono de cada juego. Si le falta, su carátula.", Arte.ICONO, Forma.CUADRADA)
+}
+
+/** Cómo se reparte PC, Streaming o PS5. */
 @Serializable
 data class Seccion(
     /** Los juegos, en cuadrícula en vez de en una fila. */
     val cuadros: Boolean = false, val columnas: Int = 0, val filas: Int = 0,
     /** El alto de la fila, en tanto por ciento de lo que cabe. */
     val tamano: Int = 100,
-    val aparatos: Boolean = true, val apps: Boolean = true, val aparatosAntes: Boolean = false
+    val aparatos: Boolean = true, val apps: Boolean = true, val aparatosAntes: Boolean = false,
+    val arte: ArteSeccion = ArteSeccion.IGUAL,
+    /** El nombre debajo de cada juego. Nulo: como en el resto. */
+    val nombres: Boolean? = null
 ) {
     companion object { val TAMANO = 50..100 }
 }
 
+/** Un juego de PS5 que se abre con un widget de PXPlay. */
 @Serializable
 data class JuegoPs5(val widget: Int, val nombre: String, /** Qué parte del widget se pulsa. -1: la que parezca de jugar. */ val toque: Int = -1)
 
@@ -509,7 +523,14 @@ data class Ajustes(
     fun enLista(consola: String?): Boolean = tema == Tema.CARTEL || tema == Tema.TIPOGRAFICO || (vistaConsola[consola] ?: vistaJuegos) == VistaJuegos.LISTA
 
     /** En alguna parte hacen falta los iconos de los juegos. */
-    val conIconos: Boolean get() = imagenJuegos == Arte.ICONO || vistaJuegos == VistaJuegos.LISTA || VistaJuegos.LISTA in vistaConsola.values
+    /** Estos ajustes tal como los ve una sección con su propia imagen. */
+    fun para(s: Seccion): Ajustes = if (s.arte == ArteSeccion.IGUAL && s.nombres == null) this else
+        copy(imagenJuegos = s.arte.arte ?: imagenJuegos, forma = s.arte.forma ?: forma, titulosVisibles = s.nombres ?: titulosVisibles)
+
+    /** Alguna parte de Bisel enseña los juegos con esa imagen. */
+    fun ensena(arte: Arte): Boolean = imagenJuegos == arte || secciones.values.any { it.arte.arte == arte }
+
+    val conIconos: Boolean get() = ensena(Arte.ICONO) || vistaJuegos == VistaJuegos.LISTA || VistaJuegos.LISTA in vistaConsola.values
 
     /** El aspecto, sin nada personal, para guardarlo o pasárselo a alguien. */
     fun soloAspecto() = Ajustes(

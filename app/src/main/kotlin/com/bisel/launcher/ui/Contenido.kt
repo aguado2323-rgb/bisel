@@ -308,6 +308,14 @@ private class Tira(val zona: String, val nombre: String, val juegos: List<Juego>
  */
 @Composable
 private fun ColumnScope.Cintas(estado: Estado, v: Vista) {
+    val a = LocalAjustes.current
+    val s = estado.seccionDe(v)
+    val suyos = if (v.deAparatos) remember(a, s) { a.para(s) } else a
+    CompositionLocalProvider(LocalAjustes provides suyos) { Tiras(estado, v, suyos) }
+}
+
+@Composable
+private fun ColumnScope.Tiras(estado: Estado, v: Vista, ajustes: com.bisel.launcher.Ajustes) {
     val zonas = estado.zonas(v)
     // PC, Streaming y PS5 usan lo mismo, con sus juegos, sus aparatos y sus apps.
     val pc = v.deAparatos
@@ -350,7 +358,7 @@ private fun ColumnScope.Cintas(estado: Estado, v: Vista) {
                             }
                             Rejilla(zonas.first { it.nombre == t.zona }, sel, 6.dp, Modifier.height(h).fillMaxWidth()) { i, m -> t.juegos.getOrNull(i)?.let { j -> Portada(j, i == sel, m) { estado.tocar(t.zona, i) } } }
                         }
-                        else if (t.juegos != null) Cinta(estado, t.nombre, total, sel, estado.lugarEn(t.zona, v), esta, h, rotulo, { i, a -> (a - MARCO) * (t.juegos.getOrNull(i)?.let { Caratulas.proporcion(estado.ajustes, it.consola) } ?: .7f) + MARCO }) { i, s, m ->
+                        else if (t.juegos != null) Cinta(estado, t.nombre, total, sel, estado.lugarEn(t.zona, v), esta, h, rotulo, { i, a -> (a - MARCO) * (t.juegos.getOrNull(i)?.let { Caratulas.proporcion(ajustes, it.consola) } ?: .7f) + MARCO }) { i, s, m ->
                             t.juegos.getOrNull(i)?.let { j -> Portada(j, s, m, conTitulo = false) { estado.tocar(t.zona, i) } }
                         }
                         else Cinta(estado, t.nombre, total, sel, estado.lugarEn(t.zona, v), esta, h, rotulo, { _, a -> if (t.zona == Estado.Z_EQUIPOS) (if (a > 110.dp) a * 1.2f else a * (if (chicas) 1.85f else 2.5f)) else if (a > 110.dp) a * .76f else a * 1.45f }) { i, s, m ->

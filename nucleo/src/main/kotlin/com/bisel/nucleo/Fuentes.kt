@@ -333,15 +333,36 @@ object Steam : Fuente {
     fun buscar(titulo: String): List<Encontrado> = Red.exigir("https://store.steampowered.com/api/storesearch/?" + Red.consulta("term" to titulo, "l" to "spanish", "cc" to "ES"))
         .json.en("items").lista.mapNotNull { Encontrado(it.entero("id") ?: return@mapNotNull null, it.texto("name") ?: return@mapNotNull null) }
 
+    /** Dónde están las imágenes de un juego. Las de los juegos nuevos llevan una clave en la dirección y no se pueden adivinar. */
+    data class Imagenes(val portada: String?, val fondo: String?, val logo: String?)
+
+    fun imagenes(apps: List<Int>): Map<Int, Imagenes> = apps.distinct().chunked(40).fold(emptyMap()) { todas, unas -> todas + leerImagenes(
+        Red.exigir("https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?" + Red.consulta("input_json" to
+            """{"ids":[${unas.joinToString(",") { "{\"appid\":$it}" }}],"context":{"language":"${steam[Gustos.idioma] ?: "english"}","country_code":"ES"},"data_request":{"include_assets":true}}""")).json) }
+
+    internal fun leerImagenes(j: JsonElement): Map<Int, Imagenes> = j.en("response").en("store_items").lista.mapNotNull { x ->
+        val app = x.entero("appid") ?: x.entero("id") ?: return@mapNotNull null
+        val a = x.en("assets")
+        val base = a.texto("asset_url_format") ?: return@mapNotNull null
+        fun de(vararg que: String) = que.firstNotNullOfOrNull { a.texto(it)?.takeIf(String::isNotBlank) }?.let { "https://shared.steamstatic.com/store_item_assets/" + base.replace("\${FILENAME}", it) }
+        app to Imagenes(de("library_capsule_2x", "library_capsule"), de("library_hero_2x", "library_hero"), de("library_logo_2x", "library_logo", "logo_2x", "logo"))
+    }.toMap()
+
+    private fun imagenesDe(app: Int): Imagenes {
+        val i = runCatching { imagenes(listOf(app))[app] }.getOrNull() ?: return Imagenes(portada(app), fondo(app), logo(app))
+        // Si no dice el logo, el sitio de siempre.
+        return i.copy(fondo = i.fondo ?: fondo(app), logo = i.logo ?: logo(app))
+    }
+
     fun portada(app: Int) = "$IMAGENES/$app/library_600x900.jpg"
     fun fondo(app: Int) = "$IMAGENES/$app/library_hero.jpg"
     fun logo(app: Int) = "$IMAGENES/$app/logo.png"
 
     /** El hero de un juego de consola que también está en Steam. El título tiene que ser el mismo: a Steam no se le puede decir la consola. */
-    fun hero(titulo: String): String? = Buscar.mejor(titulo, buscar(titulo), .95) { it.titulo }?.let { fondo(it.app) }
+    fun hero(titulo: String): String? = Buscar.mejor(titulo, buscar(titulo), .95) { it.titulo }?.let { imagenesDe(it.app).fondo }
 
     fun ficha(app: Int): Datos {
-        val base = Datos(portada = portada(app), fondo = fondo(app), fuente = id, logo = logo(app))
+        val base = imagenesDe(app).let { Datos(portada = it.portada, fondo = it.fondo, fuente = id, logo = it.logo) }
         val d = runCatching { Red.exigir("https://store.steampowered.com/api/appdetails?appids=$app&l=${steam[Gustos.idioma]}").json.en(app.toString()).en("data") }.getOrNull() ?: return base
         return base.copy(
             titulo = d.texto("name"), resumen = d.texto("short_description")?.let(::sinHtml), generos = d.en("genres").lista.mapNotNull { it.texto("description") }.take(3),
@@ -354,7 +375,10 @@ object Steam : Fuente {
 
     override fun datos(consulta: Consulta): Datos? = if (consulta.steam != null) ficha(consulta.steam) else if (consulta.consola.id != "pc") null else Buscar.mejor(consulta.titulo, buscar(consulta.titulo)) { it.titulo }?.let { ficha(it.app) }
 
-    override fun opciones(consulta: Consulta): List<Datos> = if (consulta.consola.id != "pc") emptyList() else buscar(consulta.titulo).take(8).map { Datos(titulo = it.titulo, portada = portada(it.app), fondo = fondo(it.app), fuente = id, logo = logo(it.app)) }
+    override fun opciones(consulta: Consulta): List<Datos> = if (consulta.consola.id != "pc") emptyList() else buscar(consulta.titulo).take(8).let { l ->
+        val suyas = runCatching { imagenes(l.map { it.app }) }.getOrDefault(emptyMap())
+        l.map { x -> (suyas[x.app] ?: Imagenes(portada(x.app), fondo(x.app), logo(x.app))).let { Datos(titulo = x.titulo, portada = it.portada, fondo = it.fondo ?: fondo(x.app), fuente = id, logo = it.logo ?: logo(x.app)) } }
+    }
 }
 
 data class Logro(val id: Int, val titulo: String, val descripcion: String, val puntos: Int, val insignia: String, /** Marca de tiempo, o cero si está pendiente. */ val conseguido: Long, val dificil: Boolean)
