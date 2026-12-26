@@ -557,6 +557,9 @@ fun ArteVivo(cuadro: Cuadro, modifier: Modifier = Modifier, contentScale: Conten
     }
     Box(modifier.clipToBounds()) {
         val ultima = capas.last()
+        // Si la nueva tarda en llegar, la anterior se va: el arte de otra consola junto a este nombre confunde.
+        val queda = remember(ultima) { Animatable(1f) }
+        LaunchedEffect(ultima) { delay(500); if (ultima.hay == null) queda.animateTo(0f, tween(220)) }
         capas.forEach { capa ->
             key(capa) {
                 val paso = remember { Animatable(if (capas.size == 1) 1f else 0f) }
@@ -571,7 +574,7 @@ fun ArteVivo(cuadro: Cuadro, modifier: Modifier = Modifier, contentScale: Conten
                     capa.cuadro,
                     Modifier.fillMaxSize().graphicsLayer {
                         // Si el juego nuevo no tiene imagen, la anterior tiene que irse igualmente.
-                        alpha = if (capa === ultima) paso.value else if (ultima.hay == false) 0f else 1f
+                        alpha = if (capa === ultima) paso.value else if (ultima.hay == false) 0f else queda.value
                         if (a.cambioArte == CambioArte.DESLIZAR) translationX = (1f - paso.value) * size.width * .09f
                         scaleX = zoom.value
                         scaleY = zoom.value

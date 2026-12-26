@@ -1,5 +1,7 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/logo-oscuro.svg"><img src="docs/logo.svg" alt="Bisel" height="72"></picture>
 
+Español · [English](README.en.md)
+
 Launcher para consolas portátiles Android, pensado para la AYN Thor (dos pantallas) y la AYN Odin 3 Portal (una). Se maneja entero con el mando: no hace falta tocar la pantalla para nada.
 
 ![Inicio de Bisel: lo último que has jugado y tus consolas](docs/inicio.webp)
@@ -17,11 +19,11 @@ De momento se publica la edición de pruebas. Va firmada con una clave pública 
 | Botón | Qué hace |
 |---|---|
 | A, B | Abrir y volver. En Seguir jugando, A juega directamente |
-| Start | Jugar, o seguir con lo último de esa consola |
+| Start | Menú rápido: volumen, brillo, rendimiento y actividad. Mantenido, juega, o sigue con lo último de esa consola |
 | Y | Opciones del juego, la consola o la app |
 | X | Favorito. Sobre una consola, te sugiere un juego |
-| Select | Menú rápido: volumen, brillo, rendimiento y actividad |
-| L1, R1 | Cambiar de sección o, en una ficha, de juego |
+| Select | Con dos pantallas, las cambia de sitio. Con una, menú rápido |
+| L1, R1 | Cambiar de sección; en una ficha, de juego; dentro de una consola en la pantalla pequeña, de consola |
 | L2, R2 | Filtrar dentro de una consola: todos, jugados, favoritos, sin empezar |
 | Stick derecho | Página arriba y abajo, y salto de letra a los lados |
 
@@ -57,13 +59,13 @@ Carátula, fondo, logo e icono de cada juego, y foto, dibujo, logo o fondo de ca
 
 **RetroAchievements.** Progreso y logros pendientes de cada juego.
 
-**PC y PS5.** Los juegos de PC los ejecuta GameNative, DroidDeck o GameHub. Bisel los busca en Steam por su nombre, guarda su número en `ROMs/steam` y se lo pasa a esa app al pulsar Jugar. Para el streaming, comprueba si el PC o la PS5 están encendidos, despierta el PC por red y abre Moonlight, Nightjar o PXPlay.
+**PC, Streaming y PS5.** Una sección para cada uno. Los juegos de PC los ejecuta GameNative, DroidDeck o GameHub. Bisel los busca en Steam por su nombre, guarda su número en `ROMs/steam` y se lo pasa a esa app al pulsar Jugar. Para el streaming, comprueba si el PC o la PS5 están encendidos, despierta el PC por red y abre el juego en Nightjar, Artemis, Moonlight o PXPlay.
 
 **Emuladores al día.** Instala y actualiza los emuladores desde donde los publica cada proyecto. Se puede fijar una versión y esperar unos días antes de actualizar. Las apps que quieras seguir se cargan de una lista en JSON, desde un archivo o una dirección; el formato es el de Obtainium. Lee GitHub, GitLab, Codeberg, F-Droid, IzzyOnDroid, webs y APK directos.
 
-**La mosca.** Un aviso pequeño en una esquina con lo que Bisel tiene en marcha y su barra: imágenes y datos, descargas de RomM, instalaciones y versiones nuevas. Pulsa Select, Actividad, para verlo todo.
+**La mosca.** Un aviso pequeño en una esquina con lo que Bisel tiene en marcha y su barra: imágenes y datos, descargas de RomM, instalaciones y versiones nuevas. Pulsa Start, Actividad, para verlo todo.
 
-**Dos pantallas.** Arriba, el arte del juego; abajo, las listas. Se pueden intercambiar y cada juego puede abrirse en la que quieras.
+**Dos pantallas.** Arriba, el arte del juego; abajo, las listas. Los ajustes salen arriba, con la muestra de lo que cambias abajo. Se pueden intercambiar con Select y cada juego puede abrirse en la que quieras.
 
 
 ## Personalizar
@@ -76,6 +78,8 @@ Carátula, fondo, logo e icono de cada juego, y foto, dibujo, logo o fondo de ca
 - Seis transiciones entre pantallas, cuatro cambios de arte y su velocidad.
 - Fondo de pantalla fijo o animado: una imagen, un GIF o un vídeo tuyos, cinco animaciones propias, el arte del juego o el fondo de Android. Distinto en cada pantalla si quieres.
 - Qué se ve de cada juego y de cada consola, y la forma de las carátulas.
+- Juegos en carátulas o en lista con su icono, para todas las consolas o para una sola.
+- Interfaz en español o en inglés; sigue el idioma de la consola.
 - Filas, columnas y desplazamiento, para todas las consolas o para una sola.
 - Qué categorías y secciones se ven y en qué orden.
 - Vídeo de bienvenida al encender. Para usar el tuyo, guárdalo como `Bisel/bienvenida.mp4`.

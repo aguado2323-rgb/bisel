@@ -792,6 +792,22 @@ class FasesTest {
     }
 
     @Test
+    fun recortarBlanco() {
+        // Un cuadro azul con una ventana blanca dentro, sobre papel blanco.
+        val n = 40
+        fun foto() = IntArray(n * n) { i -> val x = i % n; val y = i / n; if (x in 10..29 && y in 10..29 && !(x in 16..23 && y in 16..23)) 0xFF2060C0.toInt() else 0xFFFFFFFF.toInt() }
+        val px = foto()
+        assertTrue(Recorte.quitarBlanco(px, n, n))
+        assertEquals(0, px[0]); assertEquals(0xFF2060C0.toInt(), px[12 * n + 12]); assertEquals(0xFFFFFFFF.toInt(), px[20 * n + 20])
+        // Ya recortada, o sin papel blanco, no se toca.
+        assertTrue(!Recorte.quitarBlanco(px, n, n))
+        val oscura = IntArray(n * n) { 0xFF101010.toInt() }
+        assertTrue(!Recorte.quitarBlanco(oscura, n, n) && oscura.all { it == 0xFF101010.toInt() })
+        // Una consola blanca se perdería entera.
+        assertTrue(!Recorte.quitarBlanco(IntArray(n * n) { 0xFFFFFFFF.toInt() }, n, n))
+    }
+
+    @Test
     fun switchPreparado() {
         val emus = Emuladores.leer(File("../app/src/main/assets/emuladores.json").let { if (it.isFile) it else File("app/src/main/assets/emuladores.json") }.readText())
         fun pedir(id: String, paquete: String, consola: String, ruta: String) = Emuladores.orden(Instalado(emus.first { it.id == id }, paquete), Juego(ruta, "x", consola, ruta)).let { it.actividad + " " + it.extras }

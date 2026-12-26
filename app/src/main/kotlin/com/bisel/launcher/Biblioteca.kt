@@ -711,6 +711,8 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     /** Fotos y logos de las consolas que hay en la biblioteca, si el aspecto los usa. Una vez descargados no se vuelven a pedir. */
     private suspend fun completarConsolas(ids: List<String>, a: Ajustes) {
         val clases = buildList { if (a.imagenConsolas.conFoto) add(Arte.PORTADA); if (a.imagenConsolas.conLogo || a.logos) add(Arte.LOGO) }
+        // Las que se bajaron antes de saber quitarles el blanco.
+        if (withContext(Dispatchers.IO) { ids.count { id -> runCatching { sinBlanco(File(Caratulas.carpetaConsola(id), Arte.PORTADA.carpeta)) }.getOrDefault(false) } } > 0) leerConsolas()
         val faltan = clases.flatMap { arte -> ids.mapNotNull { Consolas.porId(it) }.filter { Caratulas.autoConsola(it.id, arte) == null && Caratulas.elegidaConsola(it.id, arte) == null }.map { it to arte } }
         if (faltan.isEmpty()) return
         paso = "Imágenes de consolas"
@@ -723,10 +725,30 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
                     val datos = Red.exigir(h.url, espera = 30_000).cuerpo
                     f.parentFile?.mkdirs()
                     f.writeBytes(datos)
+                    if (arte == Arte.PORTADA) { File(f.parentFile, ".sinblanco").delete(); sinBlanco(f.parentFile!!) }
                 }
             }
         }
         leerConsolas()
+    }
+
+    /** Si la foto que se descargó sola viene sobre un papel blanco, lo recorta. Se mira una vez. */
+    private fun sinBlanco(carpeta: File): Boolean {
+        val visto = File(carpeta, ".sinblanco")
+        val f = carpeta.listFiles()?.firstOrNull { it.name.startsWith("auto.") && it.extension.lowercase() in listOf("png", "jpg", "jpeg", "webp") } ?: return false
+        if (visto.exists()) return false
+        val m = BitmapFactory.decodeFile(f.path) ?: return false
+        val px = IntArray(m.width * m.height)
+        m.getPixels(px, 0, m.width, 0, 0, m.width, m.height)
+        val hecho = com.bisel.nucleo.Recorte.quitarBlanco(px, m.width, m.height)
+        if (hecho) {
+            val nueva = File(carpeta, "recorte.tmp")
+            nueva.outputStream().use { android.graphics.Bitmap.createBitmap(px, m.width, m.height, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            f.delete()
+            nueva.renameTo(File(carpeta, "auto.png"))
+        }
+        visto.writeText("")
+        return hecho
     }
 
     /** Al cambiar el aspecto a uno que enseña consolas, se traen sus imágenes sin esperar a la próxima búsqueda. */

@@ -279,7 +279,7 @@ private fun Abajo(estado: Estado, sistema: Sistema, ancha: Boolean, v: Vista) {
             Cambio(v, Modifier.weight(1f).fillMaxWidth(), clave = ::claveVista) { Contenido(estado, sistema, Modifier.fillMaxSize(), it) }
             if (conPistas(estado, v, ancha)) Pistas(estado, Modifier.height(46.dp).padding(start = 4.dp), v) else Spacer(Modifier.height(14.dp))
         }
-        if (!ancha && v == estado.vista && !conPistas(estado, v, ancha)) Atajos(estado, v)
+        if (!ancha && v == estado.vista && v !is Vista.Ficha && !conPistas(estado, v, ancha)) Atajos(estado, v)
     }
 }
 
