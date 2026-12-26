@@ -867,7 +867,7 @@ object Paginas {
         val app = e.cliente?.let(e::nombre) ?: "Nightjar"
         val nightjar = e.cliente?.paquete?.startsWith("com.butterpollo") == true
         val inicio = if (e.esInicio) "Ver cómo" else "Falta Bisel como inicio"
-        fun conInicio(g: Guia) = { if (e.esInicio) e.guiar(g) else e.sistema.abrir(android.provider.Settings.ACTION_HOME_SETTINGS) }
+        fun conInicio(g: Guia): () -> Unit = { if (e.esInicio) e.guiar(g) else e.sistema.abrir(android.provider.Settings.ACTION_HOME_SETTINGS).let { } }
         val clave = "Bisel se la pide a Sunshine o Apollo, con el usuario y la contraseña de su página. Salen todos y la lista se actualiza sola."
         val pcs = e.ajustes.equipos.withIndex().filter { !it.value.ps5 }
         if (pcs.isEmpty()) add(Renglon("La lista de tu PC", if (e.buscandoRed) "Buscando" else "", clave, id = "lista", principal = true, verbo = "Buscar", abrir = { e.buscarPc() }))
