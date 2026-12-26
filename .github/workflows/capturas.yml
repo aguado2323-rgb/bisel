@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [secciones]
+        parte: [diseno, secciones, revision]
     env:
       BISEL_CAPTURAS: "1"
     steps:
