@@ -772,7 +772,7 @@ private fun ColumnScope.Imagenes(estado: Estado, v: Vista.Imagenes) {
     }
     val pie = estado.seleccion(Estado.Z_PIE, v)
     Row(Modifier.fillMaxWidth().height(54.dp).padding(top = 4.dp)) {
-        listOf(if (v.deConsola) "Buscar otra cosa" else "Buscar otro título", "Elegir un archivo", "Dejar vacía", "La automática").forEachIndexed { i, t -> Pulsador(t, i == pie, false, Modifier.weight(1f)) { estado.tocar(Estado.Z_PIE, i) } }
+        listOf(if (v.deConsola || v.id.startsWith("android:equipo")) "Buscar otra cosa" else "Buscar otro título", "Elegir un archivo", "Dejar vacía", "La automática").forEachIndexed { i, t -> Pulsador(t, i == pie, false, Modifier.weight(1f)) { estado.tocar(Estado.Z_PIE, i) } }
     }
 }
 

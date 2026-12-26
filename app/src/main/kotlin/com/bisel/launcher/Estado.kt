@@ -1055,7 +1055,7 @@ class Estado(
     fun abrirImagenes(i: Int) {
         val q = ajustes.equipos.getOrNull(i) ?: return
         val con = if (q.clave.isNotEmpty()) q else q.copy(clave = "equipo${System.currentTimeMillis()}").also { n -> cambiar { copy(equipos = equipos.mapIndexed { k, x -> if (k == i) n else x }) } }
-        consulta = if (q.ps5) "PlayStation 5" else "Steam"
+        consulta = ""
         verImagenes(Vista.Imagenes(comoJuego(con).id, false, Arte.PORTADA), true)
     }
 
@@ -2235,7 +2235,9 @@ class Estado(
             delay(if (nueva) 0 else 250)
             val sumar: (List<Hallazgo>) -> Unit = { l -> todosHallazgos = (todosHallazgos + l).distinctBy { it.url }.sortedBy { it.fuente.endsWith(CAPTURA) } }
             try {
-                val fallos = if (v.deConsola) (if (consulta.isBlank()) biblioteca.imagenesConsola(v.id, v.arte, ajustes, visibles, sumar) else biblioteca.imagenesPorTexto(v.id, v.arte, consulta, ajustes, sumar)) else juegoDe(v)?.let { biblioteca.imagenes(it, v.arte, consulta, ajustes, sumar) } ?: emptyList()
+                // Un PC o una PS5 tuyos: sin buscar nada, las imágenes de esa consola.
+                val equipo = ajustes.equipos.firstOrNull { it.clave.isNotEmpty() && v.id.endsWith(":" + it.clave) }?.let { if (it.ps5) "ps5" else "pc" }
+                val fallos = if (equipo != null) (if (consulta.isBlank()) biblioteca.imagenesConsola(equipo, v.arte, ajustes, visibles, sumar) else biblioteca.imagenesPorTexto(equipo, v.arte, consulta, ajustes, sumar)) else if (v.deConsola) (if (consulta.isBlank()) biblioteca.imagenesConsola(v.id, v.arte, ajustes, visibles, sumar) else biblioteca.imagenesPorTexto(v.id, v.arte, consulta, ajustes, sumar)) else juegoDe(v)?.let { biblioteca.imagenes(it, v.arte, consulta, ajustes, sumar) } ?: emptyList()
                 fallos.firstOrNull()?.let(::avisar)
             } finally {
                 if (vista == v) buscandoImagenes = false
@@ -2259,7 +2261,7 @@ class Estado(
 
     /** Los tres botones de abajo del selector de imágenes. */
     private fun pieImagenes(v: Vista.Imagenes, i: Int) = when (i) {
-        0 -> if (v.deConsola) escribir("Buscar imágenes", "Lo que quieras: el nombre de la consola en inglés, un juego, un personaje. Vacío, vuelve a las de la consola.", consulta) { t -> consulta = t; verImagenes(v) } else escribir("Buscar imágenes", "Escribe el título como aparece en la caja.", consulta) { t -> consulta = t.ifEmpty { juegoDe(v)?.titulo ?: "" }; verImagenes(v) }
+        0 -> if (v.deConsola || v.id.startsWith("${Consolas.ANDROID}:equipo")) escribir("Buscar imágenes", "Lo que quieras: el nombre de la consola en inglés, un juego, un personaje. Vacío, vuelve a las de la consola.", consulta) { t -> consulta = t; verImagenes(v) } else escribir("Buscar imágenes", "Escribe el título como aparece en la caja.", consulta) { t -> consulta = t.ifEmpty { juegoDe(v)?.titulo ?: "" }; verImagenes(v) }
         1 -> explorar(Exploracion("Una imagen tuya", "Bisel guarda una copia en su carpeta.", IMAGENES) { f -> cambiarImagen(v, "Puesta") { j -> if (j == null) biblioteca.propiaConsola(v.id, v.arte, f) else biblioteca.propia(j, v.arte, f) } })
         2 -> cambiarImagen(v, "Vacía") { j ->
             val nada = withContext(Dispatchers.IO) { File(sistema.contexto.cacheDir, "vacia.png").also { f -> f.outputStream().use { android.graphics.Bitmap.createBitmap(48, 48, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } } }

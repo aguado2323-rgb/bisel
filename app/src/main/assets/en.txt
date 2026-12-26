@@ -1715,6 +1715,7 @@ El del sistema	Same as the system
 Idioma	Language
 El de la consola o el que elijas. Las descripciones se buscan en ese idioma.	The console's or the one you choose. Descriptions are searched in that language.
 y	and
+Nombre	Name
 Temas	Themes
 Fondo, colores, letra y formas de una vez. El formato no cambia, y lo que no te guste se retoca después.	Wallpaper, colors, font and shapes in one go. The format stays the same, and you can adjust anything afterwards.
 Texto y tamaño	Text and size
