@@ -106,13 +106,17 @@ object Consola {
         return ejecutar("am display move-stack $tarea $pantalla && echo si")?.endsWith("si") == true
     }
 
+    /**
+     * Del texto que escribe la orden, el servicio solo entrega el primer renglón. Por eso se manda todo en uno,
+     * con un carácter que no usa nadie en el sitio de cada salto.
+     */
     private fun ejecutar(orden: String): String? {
         val s = servicio ?: return null
         val datos = Parcel.obtain()
         val respuesta = Parcel.obtain()
         return try {
-            datos.writeStringArray(arrayOf(orden, "1"))
-            if (!s.transact(0, datos, respuesta, 0)) null else respuesta.createByteArray()?.toString(Charsets.UTF_8)?.trim()?.takeIf { it != "null" }
+            datos.writeStringArray(arrayOf("( $orden ) 2>/dev/null | tr '\\n' '\\001'; echo", "1"))
+            if (!s.transact(0, datos, respuesta, 0)) null else respuesta.createByteArray()?.toString(Charsets.UTF_8)?.replace('\u0001', '\n')?.trim()?.takeIf { it != "null" }
         } catch (_: Exception) {
             null
         } finally {

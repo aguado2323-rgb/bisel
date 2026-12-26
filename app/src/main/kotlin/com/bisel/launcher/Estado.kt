@@ -3,7 +3,6 @@ package com.bisel.launcher
 import android.os.SystemClock
 import android.util.Log
 import android.view.Display
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -343,7 +342,7 @@ class Estado(
     // Biblioteca
 
     /** Todo: lo que hay en la consola y, si se quiere, lo de RomM que no está. */
-    val juegos by derivedStateOf {
+    val juegos by derivado {
         val base = (if (ajustes.rommSinDescargar) locales + biblioteca.remotos(locales) else locales) + deAndroid + dePs5
         base.map { j -> ajustes.titulos[j.id]?.let { j.copy(titulo = it) } ?: j }
     }
@@ -351,32 +350,32 @@ class Estado(
     val cuantosLocales: Int get() = locales.size
 
     /** Los emuladores y las apps de PC también se declaran como juegos: aquí no cuentan. */
-    private val noSonJuegos by derivedStateOf {
+    private val noSonJuegos by derivado {
         apps.filter { a -> catalogo.any { e -> e.paquetes.any { Emuladores.coincide(it, a.paquete) } } || Sistema.paquetesPc.any { Emuladores.coincide(it, a.paquete) } || a.paquete in otrasApps }.mapTo(HashSet()) { it.paquete }
     }
 
     fun esJuego(a: AppInstalada): Boolean = ajustes.juegosAndroid[a.paquete] ?: (a.juego && a.paquete !in noSonJuegos)
 
-    private val dePs5 by derivedStateOf { ajustes.juegosPs5.map { Juego("ps5:${it.widget}", it.nombre, "ps5", "widget-${it.widget}") } }
+    private val dePs5 by derivado { ajustes.juegosPs5.map { Juego("ps5:${it.widget}", it.nombre, "ps5", "widget-${it.widget}") } }
 
     /** Los juegos instalados en Android, como los de una consola más. */
-    private val deAndroid by derivedStateOf { apps.filter(::esJuego).map { Juego("${Consolas.ANDROID}:${it.paquete}", it.nombre, Consolas.ANDROID, it.paquete) } }
+    private val deAndroid by derivado { apps.filter(::esJuego).map { Juego("${Consolas.ANDROID}:${it.paquete}", it.nombre, Consolas.ANDROID, it.paquete) } }
 
     /** Lo demás: la sección Apps. */
-    val soloApps by derivedStateOf { apps.filter { !esJuego(it) && it.paquete !in ajustes.appsOcultas } }
+    val soloApps by derivado { apps.filter { !esJuego(it) && it.paquete !in ajustes.appsOcultas } }
 
     fun app(paquete: String): AppInstalada? = apps.firstOrNull { it.paquete == paquete }
 
-    val porId by derivedStateOf { juegos.associateBy { it.id } }
+    val porId by derivado { juegos.associateBy { it.id } }
 
-    val visibles by derivedStateOf { juegos.filter { it.id !in ajustes.ocultos } }
+    val visibles by derivado { juegos.filter { it.id !in ajustes.ocultos } }
 
-    val recientes by derivedStateOf {
+    val recientes by derivado {
         ajustes.historial.entries.sortedByDescending { it.value.ultima }.mapNotNull { porId[it.key] }.filter { it.remoto == null && it.id !in ajustes.ocultos }.take(24)
     }
 
     /** Todas las categorías con contenido, incluidas las ocultas, en el orden elegido. */
-    val todas by derivedStateOf {
+    val todas by derivado {
         val porConsola = visibles.groupBy { it.consola }
         val base = buildList {
             if (recientes.isNotEmpty()) add(Categoria(RECIENTES, "Seguir jugando", "Recientes", recientes))
@@ -400,24 +399,24 @@ class Estado(
         return js.sortedWith(compareBy<Juego> { it.remoto != null }.then(c))
     }
 
-    val categoriasVisibles by derivedStateOf { todas.filter { it.id !in ajustes.ocultas } }
+    val categoriasVisibles by derivado { todas.filter { it.id !in ajustes.ocultas } }
 
     /** En Escaparate, lo reciente tiene su propia fila y no se repite entre las consolas. */
-    val carpetas by derivedStateOf { if (ajustes.tema == Tema.ESCAPARATE) categoriasVisibles.filter { it.id != RECIENTES && !(it.id == FAVORITOS && enCintas && FilaInicio.FAVORITOS in ajustes.filasInicio) } else categoriasVisibles }
+    val carpetas by derivado { if (ajustes.tema == Tema.ESCAPARATE) categoriasVisibles.filter { it.id != RECIENTES && !(it.id == FAVORITOS && enCintas && FilaInicio.FAVORITOS in ajustes.filasInicio) } else categoriasVisibles }
 
-    val filaReciente by derivedStateOf { if (ajustes.tema == Tema.ESCAPARATE && RECIENTES !in ajustes.ocultas) recientes else emptyList() }
+    val filaReciente by derivado { if (ajustes.tema == Tema.ESCAPARATE && RECIENTES !in ajustes.ocultas) recientes else emptyList() }
 
-    val filaFavoritos by derivedStateOf { if (FilaInicio.FAVORITOS !in ajustes.filasInicio) emptyList() else ordenar(visibles.filter { it.id in ajustes.favoritos }).take(TOPE_FILA) }
+    val filaFavoritos by derivado { if (FilaInicio.FAVORITOS !in ajustes.filasInicio) emptyList() else ordenar(visibles.filter { it.id in ajustes.favoritos }).take(TOPE_FILA) }
 
     /** El mismo día salen los mismos; al siguiente, otros. */
-    val filaEmpezar by derivedStateOf {
+    val filaEmpezar by derivado {
         if (FilaInicio.EMPEZAR !in ajustes.filasInicio) emptyList() else {
             val dia = java.time.LocalDate.now().toEpochDay()
             visibles.filter { it.remoto == null && it.id !in ajustes.historial && it.consola != Consolas.ANDROID }.sortedBy { (it.id.hashCode() * 31L + dia * 7_919L).hashCode() * -1_640_531_527 }.take(TOPE_FILA)
         }
     }
 
-    val filaMas by derivedStateOf { if (FilaInicio.MAS !in ajustes.filasInicio) emptyList() else visibles.filter { (ajustes.historial[it.id]?.total ?: 0) > 0 }.sortedByDescending { ajustes.historial[it.id]?.total ?: 0 }.take(TOPE_FILA) }
+    val filaMas by derivado { if (FilaInicio.MAS !in ajustes.filasInicio) emptyList() else visibles.filter { (ajustes.historial[it.id]?.total ?: 0) > 0 }.sortedByDescending { ajustes.historial[it.id]?.total ?: 0 }.take(TOPE_FILA) }
 
     /** Qué parte de los juegos de una consola se está viendo. Al entrar en otra, todos. */
     var filtro by mutableStateOf(Filtro.TODOS)
@@ -459,21 +458,21 @@ class Estado(
 
     private fun appsDe(paquetes: List<String>) = apps.filter { a -> paquetes.any { Emuladores.coincide(it, a.paquete) } }.sortedBy { a -> paquetes.indexOfFirst { Emuladores.coincide(it, a.paquete) } }
 
-    val appsPc by derivedStateOf { appsDe(Sistema.locales) }
-    val appsStreaming by derivedStateOf { appsDe(Sistema.streaming) }
-    val appsPs5 by derivedStateOf { appsDe(Sistema.ps5) }
+    val appsPc by derivado { appsDe(Sistema.locales) }
+    val appsStreaming by derivado { appsDe(Sistema.streaming) }
+    val appsPs5 by derivado { appsDe(Sistema.ps5) }
 
     private fun porUso(js: List<Juego>) = js.sortedWith(compareByDescending<Juego> { ajustes.historial[it.id]?.ultima ?: 0L }.thenBy { Escaner.claveOrden(it.titulo) })
 
-    val juegosPc by derivedStateOf { porUso(visibles.filter { it.consola == "pc" && !JuegosPc.esStreaming(it.ruta) }) }
-    val juegosStreaming by derivedStateOf { porUso(visibles.filter { it.consola == "pc" && JuegosPc.esStreaming(it.ruta) }) }
-    val juegosPs5 by derivedStateOf { porUso(visibles.filter { it.consola == "ps5" }) }
+    val juegosPc by derivado { porUso(visibles.filter { it.consola == "pc" && !JuegosPc.esStreaming(it.ruta) }) }
+    val juegosStreaming by derivado { porUso(visibles.filter { it.consola == "pc" && JuegosPc.esStreaming(it.ruta) }) }
+    val juegosPs5 by derivado { porUso(visibles.filter { it.consola == "ps5" }) }
 
     fun juegosDe(v: Vista) = when (v) { Vista.Streaming -> juegosStreaming; Vista.Ps5 -> juegosPs5; else -> juegosPc }
 
     fun appsDe(v: Vista) = when (v) { Vista.Pc -> appsPc; Vista.Streaming -> appsStreaming; Vista.Ps5 -> appsPs5; else -> soloApps }
 
-    val pestanas by derivedStateOf { Pestana.entries.filter { if (it == Pestana.JUGANDO) acompana && ajustes.panelJuego else it == Pestana.JUEGOS || it == Pestana.AJUSTES || it !in ajustes.pestanasOcultas } }
+    val pestanas by derivado { Pestana.entries.filter { if (it == Pestana.JUGANDO) acompana && ajustes.panelJuego else it == Pestana.JUEGOS || it == Pestana.AJUSTES || it !in ajustes.pestanasOcultas } }
 
     val pestana: Pestana
         get() = if (vista != VISTA_JUEGO && Paginas.seccionDe(vista) != null) Pestana.AJUSTES else when (vista) {
@@ -498,7 +497,7 @@ class Estado(
     var teclado by mutableStateOf(0)
         private set
 
-    val encontrados by derivedStateOf { Buscar.filtrar(texto, visibles) }
+    val encontrados by derivado { Buscar.filtrar(texto, visibles) }
 
     fun escribir(titulo: String, explicacion: String, valor: String = "", secreto: Boolean = false, alTerminar: (String) -> Unit) {
         escritura = Escritura(titulo, explicacion, secreto, vista, alTerminar)
@@ -621,11 +620,11 @@ class Estado(
 
     /** Imágenes que han ofrecido los sitios para la vista Imágenes, y si alguno falta por responder. */
     private var todosHallazgos by mutableStateOf<List<Hallazgo>>(emptyList())
-    val hallazgos by derivedStateOf { if (sitio.isEmpty()) todosHallazgos else todosHallazgos.filter { it.fuente.startsWith(sitio) } }
+    val hallazgos by derivado { if (sitio.isEmpty()) todosHallazgos else todosHallazgos.filter { it.fuente.startsWith(sitio) } }
     var buscandoImagenes by mutableStateOf(false)
         private set
 
-    private val propios by derivedStateOf { Paginas.renglones(this, vista) }
+    private val propios by derivado { Paginas.renglones(this, vista) }
 
     fun renglones(v: Vista = vista): List<Renglon> = if (v == vista) propios else Paginas.renglones(this, v)
 
@@ -1179,7 +1178,7 @@ class Estado(
         private set
     var enRapido by mutableStateOf(0)
         private set
-    val renglonesRapido by derivedStateOf { if (rapido) Paginas.rapido(this) else emptyList() }
+    val renglonesRapido by derivado { if (rapido) Paginas.rapido(this) else emptyList() }
 
     fun abrirRapido() { enRapido = 0; rapido = true; sonar(Toque.ACEPTAR); leerControles() }
 
@@ -1989,7 +1988,7 @@ class Estado(
     /** Sitio del que se quieren ver las imágenes. Vacío: todos. */
     var sitio by mutableStateOf("")
         private set
-    val sitios by derivedStateOf { todosHallazgos.map { it.fuente.substringBefore(',') }.distinct() }
+    val sitios by derivado { todosHallazgos.map { it.fuente.substringBefore(',') }.distinct() }
 
     fun otroSitio(paso: Int) {
         val l = listOf("") + sitios
@@ -2152,7 +2151,7 @@ class Estado(
     // Lo que está haciendo Bisel
 
     /** Lo que hay en marcha, primero lo que más se espera. */
-    val actividades by derivedStateOf {
+    val actividades by derivado {
         buildList {
             val bajando = descargas.cola.filter { it.fallo == null }
             bajando.firstOrNull()?.let { d -> add(Actividad(Cosa.DESCARGAS, d.titulo + if (bajando.size > 1) " y ${bajando.size - 1} más" else "", listOf("${d.porcentaje} %", descargas.ritmo(d)).filter { it.isNotEmpty() }.joinToString(", "), d.porcentaje / 100f)) }
@@ -2166,7 +2165,7 @@ class Estado(
     }
 
     /** Lo que enseña la mosca, según lo elegido. */
-    val enMosca by derivedStateOf { if (!ajustes.mosca) emptyList() else actividades.filter { it.cosa in ajustes.moscaCosas } }
+    val enMosca by derivado { if (!ajustes.mosca) emptyList() else actividades.filter { it.cosa in ajustes.moscaCosas } }
     val porActualizar: Int get() = if (ajustes.mosca && Cosa.APPS in ajustes.moscaCosas) actualizador.novedades else 0
 
     /** Lee una lista de apps en JSON y la suma a lo que ya sigue Bisel. */

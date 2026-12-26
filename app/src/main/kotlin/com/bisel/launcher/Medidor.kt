@@ -64,6 +64,7 @@ class Medidor(private val contexto: Context, private val ambito: CoroutineScope)
     private val fotogramas = Fotogramas()
     private var cuentas: Pair<Long, Long>? = null
     private var recibido = 0L to 0L
+    private var compuestos = 0L to 0L
 
     /** Milisegundos de los últimos fotogramas, para dibujarlos. */
     var trazo by mutableStateOf<List<Float>>(emptyList())
@@ -119,7 +120,12 @@ class Medidor(private val contexto: Context, private val ambito: CoroutineScope)
             val ua = bateria.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
             if (mv <= 0 || ua == Long.MIN_VALUE || ua == 0L) null else abs(ua / (if (abs(ua) < 20_000) 1e3 else 1e6) * mv / 1e3)
         }
+        // Si la capa del juego no dice cuándo dibuja, vale lo que compone la consola entera.
+        val total = (deServicio.cuadros ?: 0L) to System.nanoTime()
+        val deTodo = compuestos.takeIf { it.first > 0 && total.first >= it.first && total.second > it.second }?.let { Math.round((total.first - it.first) * 1e9 / (total.second - it.second)).toInt() }?.takeIf { it <= 250 }
+        compuestos = total
         return deServicio.copy(
+            fps = deServicio.fps?.takeIf { it > 0 } ?: deTodo ?: deServicio.fps,
             // Sin acceso al procesador queda la de la batería, que es la única que Android enseña.
             grados = deServicio.grados ?: estado?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0)?.takeIf { it > 0 }?.let { it / 10 },
             cpuMhz = deServicio.cpuMhz ?: nucleos.mapNotNull { leer("$it/cpufreq/scaling_cur_freq") }.maxOrNull()?.let { (it / 1000).toInt() },

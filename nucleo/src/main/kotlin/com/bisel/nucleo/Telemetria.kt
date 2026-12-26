@@ -27,7 +27,9 @@ data class Medidas(
     /** Lo que se recibe por la red, en bytes por segundo. */
     val red: Long? = null,
     /** Cuentas del procesador desde que se encendió: ocupado y total. Para saber el uso hacen falta dos medidas. */
-    val cuentas: Pair<Long, Long>? = null
+    val cuentas: Pair<Long, Long>? = null,
+    /** Fotogramas que ha compuesto la consola desde que se encendió, en todas sus pantallas. */
+    val cuadros: Long? = null
 )
 
 /**
@@ -90,11 +92,15 @@ object Telemetria {
         echo "procesador ${'$'}(head -n1 /proc/stat | cut -c5-)"
         b=/sys/class/power_supply/battery; l corriente ${'$'}b/current_now; l tension ${'$'}b/voltage_now
         l ventilador /sys/class/gpio5_pwm2/speed
+        echo "cuadros ${'$'}(service call SurfaceFlinger 1013 2>/dev/null | grep -oE '[0-9a-f]{8}' | head -n1)"
         if [ -n "${'$'}1" ]; then
           p=${'$'}(pidof "${'$'}1" 2>/dev/null | cut -d' ' -f1); [ -n "${'$'}p" ] && echo "ocupa ${'$'}(grep VmRSS /proc/${'$'}p/status 2>/dev/null)"
-          c=${'$'}(dumpsys SurfaceFlinger --list 2>/dev/null | grep -F "${'$'}1" | grep -E 'SurfaceView' | grep -vE 'Background|bbq|Bounds' | tail -n1)
-          [ -z "${'$'}c" ] && c=${'$'}(dumpsys SurfaceFlinger --list 2>/dev/null | grep -F "${'$'}1" | grep -F '/' | grep -vE 'Background|ActivityRecord|Bounds|Splash' | tail -n1)
-          [ -n "${'$'}c" ] && { echo fotogramas; dumpsys SurfaceFlinger --latency "${'$'}c" 2>/dev/null | tail -n 127; }
+          n=${'$'}(dumpsys SurfaceFlinger --list 2>/dev/null | grep -F "${'$'}1" | sed -E 's/^ *(RequestedLayerState[{])?//; s/ parentId=.*//; s/[}]${'$'}//' | grep -vE 'Background|ActivityRecord|Bounds|Splash')
+          IFS=${'$'}(printf '\nx'); IFS=${'$'}{IFS%x}
+          for c in ${'$'}(echo "${'$'}n" | grep -F SurfaceView | tail -n 4) ${'$'}(echo "${'$'}n" | grep -v SurfaceView | grep -F / | tail -n 2); do
+            t=${'$'}(dumpsys SurfaceFlinger --latency "${'$'}c" 2>/dev/null | cut -f2 | tail -n 100 | grep -vE '^(0|9223372036854775807)?${'$'}')
+            [ -n "${'$'}t" ] && { echo fotogramas; echo "${'$'}t"; break; }
+          done
         fi
     """.trimIndent()
 
@@ -111,6 +117,7 @@ object Telemetria {
             vatios = n("tension")?.let { t -> corriente?.let { kotlin.math.abs(it / 1e6 * t / 1e6) } },
             miliamperios = corriente?.let { kotlin.math.abs(it / 1000).toInt() },
             gradosGpu = zonas(datos).filter { it.first.startsWith("gpu") }.maxOfOrNull { it.second },
+            cuadros = m["cuadros"]?.toLongOrNull(16),
             memoriaJuego = n("ocupa")?.takeIf { it > 0 }?.let { it / 1e6 },
             cuentas = m["procesador"]?.trim()?.split(Regex("\\s+"))?.mapNotNull { it.toLongOrNull() }?.takeIf { it.size >= 7 }?.take(8)?.let { l -> l.sum() - l[3] - l[4] to l.sum() }
         )
@@ -124,7 +131,7 @@ object Telemetria {
     fun tiempos(salida: String): List<Long> = salida.lines().let { l -> l.indexOf("fotogramas").let { i -> if (i < 0) emptyList() else l.drop(i + 1) } }.let(::tiempos)
 
     private fun tiempos(renglones: List<String>): List<Long> =
-        renglones.mapNotNull { it.trim().split(Regex("\\s+")).takeIf { p -> p.size == 3 }?.get(1)?.toLongOrNull() }.filter { it in 1 until Long.MAX_VALUE }.sorted()
+        renglones.mapNotNull { it.trim().split(Regex("\\s+")).let { p -> if (p.size == 3) p[1] else p.singleOrNull() }?.toLongOrNull() }.filter { it in 1 until Long.MAX_VALUE }.sorted()
 
     /** La más caliente de las del procesador. Las que no tienen sensor devuelven valores absurdos. */
     private fun grados(l: List<String>): Int? {

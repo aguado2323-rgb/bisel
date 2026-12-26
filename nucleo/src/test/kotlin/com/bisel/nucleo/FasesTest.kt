@@ -634,6 +634,7 @@ class FasesTest {
         assertEquals(30, Telemetria.fps((1..40).map { "0 ${it * 33_333_333L} 0" }))
         assertNull(Telemetria.leer("").fps)
         assertEquals(Medidas(), Telemetria.leer("ruido\n\nzona x"))
+        assertEquals(60 to 0x1a2bL, Telemetria.leer("cuadros 00001a2b\nfotogramas\n" + (0..60).joinToString("\n") { (5_000_000_000L + it * 16_666_667L).toString() }).let { it.fps to it.cuadros })
         assertTrue("SurfaceFlinger --latency \"$" + "c\"" in Telemetria.guion)
     }
 
