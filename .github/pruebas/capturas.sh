@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Lo que comparten las pruebas en el Android virtual: preparar la biblioteca, instalar y manejar la app
-# solo con botones. Uso: capturas.sh uso | aspecto | temas | revision
+# solo con botones. Uso: capturas.sh uso | aspecto | temas | revision | diseno
+# En español, salvo que BISEL_IDIOMA diga otra cosa (en-US): Bisel sigue el idioma del sistema.
 PARTE=$1
 P=com.bisel.launcher.pruebas
 S=capturas; mkdir -p $S; : > $S/comprobaciones-$1.txt
@@ -21,6 +22,13 @@ adb root; sleep 3; adb wait-for-device
 ADB=$(type -P adb)
 rm -f /tmp/atascos
 adb() { [ "$(wc -l < /tmp/atascos 2>/dev/null || echo 0)" -ge 4 ] && return 124; timeout 60 "$ADB" "$@"; local r=$?; [ $r = 124 ] && echo x >> /tmp/atascos && echo "ATASCADO: adb $*" | cut -c1-160 >> "$S/comprobaciones-$PARTE.txt"; return $r; }
+IDIOMA=${BISEL_IDIOMA:-es-ES}
+if [ "$(adb shell getprop persist.sys.locale)" != "$IDIOMA" ]; then
+  # Android solo lee el idioma al arrancar: se reinicia lo de encima, sin apagar la máquina virtual.
+  adb shell "setprop persist.sys.locale $IDIOMA; setprop sys.boot_completed 0; stop; sleep 2; start"
+  for _ in $(seq 1 60); do sleep 2; [ "$(adb shell getprop sys.boot_completed)" = 1 ] && adb shell ls /sdcard/Download >/dev/null 2>&1 && break; done; sleep 6
+fi
+anota "Idioma: $(adb shell am get-config | head -1)"
 adb shell wm size 1920x1080; adb shell wm density 320
 adb shell settings put system accelerometer_rotation 0
 # Al Android virtual le cuesta arrancar: que sus propios avisos no se coman pulsaciones.
