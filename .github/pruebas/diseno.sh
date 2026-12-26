@@ -32,13 +32,13 @@ adb push /tmp/blanco.png "$M/psvita/fanart/Un nombre bastante largo para que ocu
 sin_asistente; tecla $A; foto y00-carpeta 3; inicio
 
 adb shell settings put global overlay_display_devices "1240x1080/320"; sleep 4
-ver() { pon "$2"; tecla $A; sleep 1; foto y-$1-1blanco 3; tecla $DER; foto y-$1-2negro 3; tecla $DER; foto y-$1-3largo 3; }
+ver() { local s=${3:-$DER}; pon "$2"; tecla $A; sleep 1; foto y-$1-1blanco 3; tecla $s; foto y-$1-2negro 3; tecla $s; foto y-$1-3largo 3; }
 ver tema-oscuro '{"tema":"ESCAPARATE","oscuro":true,"acento":"VERDE","logoSitio":"TEMA"}'
 ver tema-claro '{"oscuro":false}'
 ver centro-oscuro '{"oscuro":true,"logoSitio":"CENTRO"}'
 ver centro-claro '{"oscuro":false}'
 ver izquierda-oscuro '{"oscuro":true,"logoSitio":"IZQUIERDA"}'
-ver cartel-oscuro '{"logoSitio":"TEMA","tema":"CARTEL"}'
+ver cartel-oscuro '{"logoSitio":"TEMA","tema":"CARTEL"}' $ABAJO
 adb shell settings put global overlay_display_devices none; sleep 3
 
 # Con el acento en verde, lo que va mal tiene que verse rojo.

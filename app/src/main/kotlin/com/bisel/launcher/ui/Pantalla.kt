@@ -410,7 +410,7 @@ private fun Titulo(d: Destacado, tam: Float, lineas: Int = 3, ancho: Dp = 430.dp
     val paso by animateFloatAsState(if (dibujado && logo != null) 1f else 0f, tween(if (escrito) 120 else 0), label = "logo")
     Box(modifier, BiasAlignment(h, 1f)) {
         val visto = if (!escrito) 0f else 1f - paso
-        if (paso < 1f) Titular(d.titulo, tam, Modifier.respaldo(LocalColores.current.bg, respaldo * visto, 24.dp).alpha(visto), lineas = lineas, alinear = alineado(h))
+        if (paso < 1f) Titular(d.titulo, tam, Modifier.respaldo(LocalColores.current.bg, respaldo * visto, 44.dp).alpha(visto), lineas = lineas, alinear = alineado(h), cerco = if (respaldo > 0f) 14.dp else 0.dp)
         if (logo != null && dibujado) {
             val s = logo.intrinsicSize
             val forma = if (s.width > 0 && s.height > 0) s.width / s.height else 2f
@@ -452,10 +452,10 @@ private fun ArteConTitulo(d: Destacado, s: Sitio, tam: Float, ancho: Dp, alto: D
             Arrangement.spacedBy(10.dp), BiasAlignment.Horizontal(s.h)
         ) {
             // A media altura el arte apenas se oscurece: cada texto lleva detrás lo que le falta.
-            val respaldo = if (a.logoPlaca || s.v != 0f) 0f else .5f
-            Titulo(d, if (d.titulo.length > 26) tam * .72f else tam, 2, ancho, alto, h = s.h, respaldo = respaldo * .8f)
+            val respaldo = if (a.logoPlaca || s.v != 0f) 0f else .34f
+            Titulo(d, if (d.titulo.length > 26) tam * .72f else tam, 2, ancho, alto, h = s.h, respaldo = respaldo)
             val datos = listOf(d.detalle, d.pie).filter { it.isNotEmpty() }.joinToString("  ·  ")
-            if (a.logoDatos && datos.isNotEmpty()) Texto(datos, 16f, Modifier.widthIn(max = ancho).respaldo(c.bg, respaldo), c.fg.copy(alpha = .92f), peso = 550, lineas = 2, alinear = alineado(s.h))
+            if (a.logoDatos && datos.isNotEmpty()) Texto(datos, 16f, Modifier.widthIn(max = ancho).respaldo(c.bg, respaldo, 30.dp), if (respaldo > 0f) c.fg else c.fg.copy(alpha = .92f), peso = if (respaldo > 0f) 650 else 550, lineas = 2, alinear = alineado(s.h), cerco = if (respaldo > 0f) 7.dp else 0.dp)
         }
     }
 }

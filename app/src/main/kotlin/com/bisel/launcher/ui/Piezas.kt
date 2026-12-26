@@ -87,6 +87,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.asImageBitmap
@@ -230,7 +231,9 @@ fun Texto(
     alto: Float = 1.3f,
     juntar: Float = 0f,
     lineas: Int = Int.MAX_VALUE,
-    alinear: TextAlign = TextAlign.Start
+    alinear: TextAlign = TextAlign.Start,
+    /** Un cerco difuso del color del fondo, para lo que va sobre una imagen. */
+    cerco: Dp = 0.dp
 ) {
     val a = LocalAjustes.current
     val trazo = (peso + a.trazo.suma).coerceIn(300, 850)
@@ -239,7 +242,8 @@ fun Texto(
         modifier = modifier,
         style = TextStyle(
             color = color, fontSize = tam.sp, fontFamily = familia(a.tipografia, trazo, ancho), fontWeight = FontWeight(trazo), lineHeight = (tam * alto).sp,
-            letterSpacing = (if (a.tipografia == Tipografia.FIJA) 0f else juntar).em, fontFeatureSettings = "tnum", textAlign = alinear
+            letterSpacing = (if (a.tipografia == Tipografia.FIJA) 0f else juntar).em, fontFeatureSettings = "tnum", textAlign = alinear,
+            shadow = if (cerco > 0.dp) Shadow(LocalColores.current.bg, Offset.Zero, with(LocalDensity.current) { cerco.toPx() }) else null
         ),
         maxLines = lineas,
         overflow = TextOverflow.Ellipsis
@@ -247,8 +251,8 @@ fun Texto(
 }
 
 @Composable
-fun Titular(texto: String, tam: Float, modifier: Modifier = Modifier, color: Color = LocalColores.current.fg, lineas: Int = 3, alinear: TextAlign = TextAlign.Start) =
-    Texto(texto, tam * LocalAjustes.current.titulares / 100f, modifier, color, peso = 700, ancho = 108, alto = 1.02f, juntar = -.02f, lineas = lineas, alinear = alinear)
+fun Titular(texto: String, tam: Float, modifier: Modifier = Modifier, color: Color = LocalColores.current.fg, lineas: Int = 3, alinear: TextAlign = TextAlign.Start, cerco: Dp = 0.dp) =
+    Texto(texto, tam * LocalAjustes.current.titulares / 100f, modifier, color, peso = 700, ancho = 108, alto = 1.02f, juntar = -.02f, lineas = lineas, alinear = alinear, cerco = cerco)
 
 /** Un toque que no roba el foco del mando. */
 fun Modifier.toque(etiqueta: String, elegido: Boolean = false, alTocar: () -> Unit): Modifier = this
@@ -307,10 +311,10 @@ private fun Modifier.halo(color: Color, forma: Shape, radio: Dp): Modifier = dra
 }
 
 /**
- * Lleva el color del fondo justo detrás de un texto que va sobre una imagen, con el borde deshecho para que no se vea
- * una placa. Así se lee sobre cualquier arte sin apagar el resto.
+ * Oscurece un poco, o aclara en el tema claro, lo que hay detrás de un texto que va sobre una imagen. Es muy ancho y muy
+ * suave para que no se note dónde empieza: lo que remata las letras es su cerco.
  */
-fun Modifier.respaldo(fondo: Color, fuerza: Float, aire: Dp = 14.dp): Modifier = if (fuerza <= 0f) this else drawWithCache {
+fun Modifier.respaldo(fondo: Color, fuerza: Float, aire: Dp): Modifier = if (fuerza <= 0f) this else drawWithCache {
     val a = aire.toPx()
     val forma = Path().apply { addRoundRect(RoundRect(-a, -a * .6f, size.width + a, size.height + a * .6f, CornerRadius(a))) }
     val tinta = Paint().apply { color = fondo.copy(alpha = fuerza) }.also { it.asFrameworkPaint().maskFilter = BlurMaskFilter(a, BlurMaskFilter.Blur.NORMAL) }
