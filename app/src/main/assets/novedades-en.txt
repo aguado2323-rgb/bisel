@@ -4,3 +4,4 @@ Getting the games from Nightjar explains each way step by step, and the steps st
 The console columns you choose are always respected, also with the screens swapped.
 Favorites is always in Categories and can take the place of Continue playing.
 Text on bright colors is easier to read.
+A console image can also be picked from the ones in your games: it used to say “Invalid address”.

@@ -4,3 +4,4 @@ Traer los juegos de Nightjar explica cada forma paso a paso, y los pasos se qued
 Las columnas de consolas que elijas se respetan siempre, también con las pantallas cambiadas.
 Favoritos está siempre en Categorías y puede ocupar el sitio de Seguir jugando.
 Se lee mejor el texto sobre los colores vivos.
+La imagen de una consola se puede elegir también entre las de tus juegos: antes decía «Dirección no válida».

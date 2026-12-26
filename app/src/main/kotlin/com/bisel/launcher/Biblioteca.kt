@@ -599,7 +599,10 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         poner(j, (fichas[j.id] ?: Datos()).poner(arte, destino))
     }
 
-    suspend fun elegirConsola(id: String, arte: Arte, h: Hallazgo) = ponerConsola(id, arte, extension(h.url)) { Red.exigir(h.url, espera = 30_000).cuerpo }
+    suspend fun elegirConsola(id: String, arte: Arte, h: Hallazgo) = ponerConsola(id, arte, extension(h.url)) { deDonde(h.url) }
+
+    /** Las imágenes de tus propios juegos ya están en la consola: se copian en vez de pedirse. */
+    private fun deDonde(url: String): ByteArray = if (url.startsWith("file://")) File(url.removePrefix("file://")).readBytes() else Red.exigir(url, espera = 30_000).cuerpo
 
     suspend fun propiaConsola(id: String, arte: Arte, f: File) = ponerConsola(id, arte, f.extension.lowercase()) { f.readBytes() }
 
