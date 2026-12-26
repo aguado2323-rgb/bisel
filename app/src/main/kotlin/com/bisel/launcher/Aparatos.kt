@@ -185,7 +185,7 @@ object Exportados {
 }
 
 /** Una parte de un widget que se puede pulsar. */
-class Toque(val texto: String, val marco: android.graphics.Rect, val pulsar: () -> Boolean)
+class ParteWidget(val texto: String, val marco: android.graphics.Rect, val pulsar: () -> Boolean)
 
 /**
  * Widgets de otras apps usados como accesos. PXPlay pone así cada consola y cada juego: Bisel los tiene colgados sin que
@@ -213,7 +213,7 @@ class Widgets(private val app: Context) {
     private val carpeta = File(app.filesDir, "widgets").apply { mkdirs() }
     private val vivos = mutableMapOf<Int, AppWidgetHostView>()
     /** Lo que se puede pulsar en cada uno. */
-    val toques = mutableStateMapOf<Int, List<Toque>>()
+    val toques = mutableStateMapOf<Int, List<ParteWidget>>()
 
     /** El widget que se está añadiendo. No lo guarda la actividad porque la pantalla de PXPlay puede hacer que se cierre. */
     var nuevo = 0
@@ -317,8 +317,8 @@ class Widgets(private val app: Context) {
         return l.distinct().joinToString(", ").take(48)
     }
 
-    private fun partes(v: AppWidgetHostView): List<Toque> {
-        val todas = ArrayList<Toque>()
+    private fun partes(v: AppWidgetHostView): List<ParteWidget> {
+        val todas = ArrayList<ParteWidget>()
         fun mira(x: View, dx: Int, dy: Int) {
             if (x.visibility != View.VISIBLE || x.width <= 0 || x.height <= 0) return
             val m = android.graphics.Rect(dx + x.left, dy + x.top, dx + x.right, dy + x.bottom)
@@ -326,11 +326,11 @@ class Widgets(private val app: Context) {
             if (x is AdapterView<*>) {
                 if (x.onItemClickListener != null) for (n in 0 until x.childCount) {
                     val h = x.getChildAt(n)
-                    todas += Toque(textos(h), android.graphics.Rect(m.left + h.left, m.top + h.top, m.left + h.right, m.top + h.bottom)) { val en = x.getPositionForView(h); x.performItemClick(h, en, x.getItemIdAtPosition(en)) }
+                    todas += ParteWidget(textos(h), android.graphics.Rect(m.left + h.left, m.top + h.top, m.left + h.right, m.top + h.bottom)) { val en = x.getPositionForView(h); x.performItemClick(h, en, x.getItemIdAtPosition(en)) }
                 }
                 return
             }
-            if (x.isClickable && x.hasOnClickListeners()) todas += Toque(textos(x), m) { x.performClick() }
+            if (x.isClickable && x.hasOnClickListeners()) todas += ParteWidget(textos(x), m) { x.performClick() }
             if (x is ViewGroup) for (n in 0 until x.childCount) mira(x.getChildAt(n), m.left - x.scrollX, m.top - x.scrollY)
         }
         for (n in 0 until v.childCount) mira(v.getChildAt(n), 0, 0)
@@ -338,8 +338,8 @@ class Widgets(private val app: Context) {
     }
 
     /** La parte que parece abrir el juego: un botón de jugar o, si no lo hay, lo más grande que no sea otra cosa. */
-    fun laDeJugar(l: List<Toque>): Int {
-        fun area(t: Toque) = t.marco.width().toLong() * t.marco.height()
+    fun laDeJugar(l: List<ParteWidget>): Int {
+        fun area(t: ParteWidget) = t.marco.width().toLong() * t.marco.height()
         val n = l.indices.filter { jugar.containsMatchIn(l[it].texto) && !otraCosa.containsMatchIn(l[it].texto) }.minByOrNull { area(l[it]) }
         return n ?: l.indices.filterNot { otraCosa.containsMatchIn(l[it].texto) }.maxByOrNull { area(l[it]) } ?: l.indices.maxByOrNull { area(l[it]) } ?: -1
     }
