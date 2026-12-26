@@ -321,6 +321,7 @@ abstract class Base : ComponentActivity() {
         super.onResume()
         ocultarBarras()
         estado.alVolver(miPantalla)
+        if (miPantalla == Display.DEFAULT_DISPLAY) estado.alVolverDelCliente()
     }
 
     override fun onPause() {
@@ -362,7 +363,7 @@ class AccesoActivity : android.app.Activity() {
         val p = getSystemService(android.content.pm.LauncherApps::class.java).getPinItemRequest(intent)
         val s = p?.takeIf { it.isValid && it.requestType == android.content.pm.LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT }?.shortcutInfo
         val estado = (application as BiselApp).estado
-        if (s != null && estado.guardarAcceso(s.`package`, s.id, s.shortLabel?.toString().orEmpty())) p.accept() else estado.avisar("Bisel solo guarda accesos de Nightjar, Artemis y Moonlight")
+        if (s != null && estado.guardarAcceso(s.`package`, s.id, s.shortLabel?.toString().orEmpty())) p.accept()
         finish()
     }
 }
@@ -381,25 +382,30 @@ class PrincipalActivity : Base() {
         }
     }
 
-    override fun onStart() { super.onStart(); estado.widgets.escuchar(true) }
+    override fun onStart() { super.onStart(); estado.widgets.escuchar(true); estado.widgets.mantener(estado.ajustes.juegosPs5.map { it.widget }) }
 
     override fun onStop() { super.onStop(); estado.widgets.escuchar(false); Arranque.bien(this) }
 
-    private var widgetNuevo = 0
-    private var widgetDe: android.appwidget.AppWidgetProviderInfo? = null
-    private val unirWidget = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r -> if (r.resultCode == RESULT_OK) configurarWidget() else estado.widgets.quitar(widgetNuevo) }
+    private val unirWidget = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r -> if (r.resultCode == RESULT_OK) configurarWidget() else dejarWidget() }
 
     /** Si el widget tiene su propia pantalla para elegir el juego, se abre; si no, ya está. */
     private fun configurarWidget() {
-        if (widgetDe?.configure == null) return estado.widgetListo(widgetNuevo)
-        runCatching { estado.widgets.configurar(this, widgetNuevo, CONFIGURAR) }.onFailure { estado.widgets.quitar(widgetNuevo); estado.avisar("PXPlay no ha abierto su lista", true) }
+        val w = estado.widgets
+        if (w.info(w.nuevo)?.configure == null) return estado.widgetListo(w.nuevo)
+        runCatching { w.configurar(this, w.nuevo, CONFIGURAR) }.onFailure { android.util.Log.w("Bisel", "configurar widget", it); dejarWidget(); estado.avisar("PXPlay no ha abierto su lista", true) }
     }
+
+    private fun dejarWidget() { estado.widgets.let { if (!it.repite) it.quitar(it.nuevo) } }
 
     @Deprecated("Android solo avisa por aquí de los widgets")
     override fun onActivityResult(peticion: Int, resultado: Int, datos: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(peticion, resultado, datos)
-        if (peticion == CONFIGURAR) if (resultado == RESULT_OK) estado.widgetListo(widgetNuevo) else estado.widgets.quitar(widgetNuevo)
+        if (peticion != CONFIGURAR) return
+        // Si Android cerró Bisel mientras tanto, el número lo trae la respuesta.
+        if (estado.widgets.nuevo == 0) estado.widgets.nuevo = datos?.getIntExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, 0) ?: 0
+        if (estado.widgets.nuevo == 0) return
+        if (resultado == RESULT_OK) estado.widgetListo(estado.widgets.nuevo) else dejarWidget()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -409,11 +415,14 @@ class PrincipalActivity : Base() {
         if (Arranque.seguro && savedInstanceState == null) estado.contarCierres()
         estado.verVideo = { estado.video = true }
         estado.pedirWidget = { i ->
-            widgetDe = i
-            widgetNuevo = estado.widgets.nuevo()
-            if (estado.widgets.unir(widgetNuevo, i)) configurarWidget()
-            else unirWidget.launch(Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_BIND).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, widgetNuevo).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, i.provider))
+            val w = estado.widgets
+            w.nuevoDe = i
+            w.repite = false
+            w.nuevo = w.reservar()
+            if (w.unir(w.nuevo, i)) configurarWidget()
+            else unirWidget.launch(Intent(android.appwidget.AppWidgetManager.ACTION_APPWIDGET_BIND).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, w.nuevo).putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, i.provider))
         }
+        estado.repetirWidget = { id -> estado.widgets.nuevo = id; estado.widgets.repite = true; configurarWidget() }
         estado.revisarPantallas = ::asegurarSecundaria
         if (savedInstanceState == null && intent.hasCategory(Intent.CATEGORY_HOME)) estado.alEncender()
         estado.pedirAcceso = {

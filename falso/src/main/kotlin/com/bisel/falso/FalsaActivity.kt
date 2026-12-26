@@ -1,7 +1,11 @@
 package com.bisel.falso
 
 import android.app.Activity
+import android.content.Intent
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
 import android.graphics.Color
+import android.graphics.drawable.Icon
 import android.os.Bundle
 import android.util.Log
 import android.widget.TextView
@@ -22,6 +26,15 @@ class FalsaActivity : Activity() {
             n
         }
         lineas.forEach { Log.i("FALSO", it) }
+        intent.getStringExtra("acceso")?.let(::accesos)
         setContentView(TextView(this).apply { text = lineas.joinToString("\n"); textSize = 20f; setPadding(40, 40, 40, 40); setTextColor(Color.WHITE); setBackgroundColor(0xFF204060.toInt()) })
+    }
+
+    /** Lo que hace Nightjar: los últimos juegos en su icono y un acceso directo que se crea a mano. */
+    private fun accesos(pc: String) {
+        val m = getSystemService(ShortcutManager::class.java)
+        fun uno(id: String, nombre: String) = ShortcutInfo.Builder(this, id).setShortLabel(nombre).setIcon(Icon.createWithResource(this, android.R.drawable.sym_def_app_icon)).setIntent(Intent(this, FalsaActivity::class.java).setAction("ACCESO")).build()
+        m.dynamicShortcuts = listOf(uno("recent:$pc:app:99999999-aaaa-bbbb-cccc-000000000001", "Prey (2017)"), uno("recent:${pc}777", "Hollow Knight"), uno(pc, "Torre"))
+        window.decorView.postDelayed({ Log.i("FALSO", "acceso pedido=" + m.requestPinShortcut(uno("$pc:app:99999999-aaaa-bbbb-cccc-000000000002", "Balatro (Torre)"), null)) }, 1_500)
     }
 }

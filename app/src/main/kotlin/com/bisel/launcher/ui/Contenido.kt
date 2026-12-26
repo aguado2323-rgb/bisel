@@ -347,13 +347,22 @@ private fun ColumnScope.Cintas(estado: Estado, v: Vista) {
 private fun CasillaAparato(f: com.bisel.launcher.FichaAparato, elegida: Boolean, modifier: Modifier, alTocar: () -> Unit) {
     val c = LocalColores.current
     val punto = when (f.estado) { null -> null; com.bisel.nucleo.EstadoEquipo.ENCENDIDO -> Color(0xFF3FBF6A); com.bisel.nucleo.EstadoEquipo.REPOSO -> Color(0xFFE0A030); else -> c.mu.copy(alpha = .5f) }
+    val suyo = if (f.clave.isEmpty()) null else LocalDatos.current(Juego("${Consolas.ANDROID}:${f.clave}", "", Consolas.ANDROID, f.clave))
+    val portada = suyo?.portada?.takeIf { it.startsWith("/") }?.let { java.io.File(it) }
+    val propio = suyo?.icono?.takeIf { it.startsWith("/") }?.let { java.io.File(it) }
     BoxWithConstraints(modifier.marco(elegida, 14).redondo(10).background(c.s1).toque(f.titulo + " " + f.detalle, elegida, alTocar)) {
-        if (maxHeight < 110.dp) Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-            Signo(f.icono, 22.dp, if (f.estado != null) c.fg else c.ac)
+        if (portada != null) {
+            // Con imagen propia, la casilla es la imagen: el nombre va debajo, sobre un velo.
+            AsyncImage(portada, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(.45f to Color.Transparent, 1f to Color.Black.copy(alpha = .82f))))
+            if (punto != null) Box(Modifier.align(Alignment.TopEnd).padding(12.dp).size(12.dp).background(punto, CircleShape))
+            Texto(f.titulo, if (maxHeight < 110.dp) 15f else 20f, Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp, vertical = 9.dp), Color.White, peso = 700, lineas = 1)
+        } else if (maxHeight < 110.dp) Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            if (propio != null) AsyncImage(propio, null, Modifier.size(30.dp).redondo(6), contentScale = ContentScale.Fit) else if (f.icono != null) Signo(f.icono, 22.dp, if (f.estado != null) c.fg else c.ac)
             Texto(f.titulo, 15f, Modifier.weight(1f), peso = 650, alto = 1.15f, lineas = 2)
             if (punto != null) Box(Modifier.size(9.dp).background(punto, CircleShape))
         } else Column(Modifier.fillMaxSize().padding(18.dp), Arrangement.SpaceBetween) {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Signo(f.icono, 38.dp, if (f.estado != null) c.fg else c.ac); if (punto != null) Box(Modifier.size(12.dp).background(punto, CircleShape)) }
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { if (propio != null) AsyncImage(propio, null, Modifier.size(64.dp).redondo(8), contentScale = ContentScale.Fit) else if (f.icono != null) Signo(f.icono, 38.dp, if (f.estado != null) c.fg else c.ac) else Spacer(Modifier.size(1.dp)); if (punto != null) Box(Modifier.size(12.dp).background(punto, CircleShape)) }
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Texto(f.titulo, 20f, peso = 700, alto = 1.12f, lineas = 2)
                 if (f.detalle.isNotEmpty() && (elegida || f.estado != null)) Texto(f.detalle, 15f, color = c.mu, alto = 1.25f, lineas = if (this@BoxWithConstraints.maxHeight < 170.dp) 1 else 2)
@@ -763,7 +772,7 @@ private fun ColumnScope.Imagenes(estado: Estado, v: Vista.Imagenes) {
     }
     val pie = estado.seleccion(Estado.Z_PIE, v)
     Row(Modifier.fillMaxWidth().height(54.dp).padding(top = 4.dp)) {
-        listOf(if (v.deConsola) "Buscar otra cosa" else "Buscar otro título", "Elegir un archivo", "Volver a la automática").forEachIndexed { i, t -> Pulsador(t, i == pie, false, Modifier.weight(1f)) { estado.tocar(Estado.Z_PIE, i) } }
+        listOf(if (v.deConsola) "Buscar otra cosa" else "Buscar otro título", "Elegir un archivo", "Dejar vacía", "La automática").forEachIndexed { i, t -> Pulsador(t, i == pie, false, Modifier.weight(1f)) { estado.tocar(Estado.Z_PIE, i) } }
     }
 }
 

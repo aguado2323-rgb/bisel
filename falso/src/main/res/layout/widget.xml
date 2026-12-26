@@ -1,4 +1,5 @@
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
-    <TextView android:id="@+id/juego" android:layout_width="match_parent" android:layout_height="match_parent" android:text="Juego" />
-    <TextView android:id="@+id/despertar" android:layout_width="60dp" android:layout_height="30dp" android:layout_gravity="end" android:text="Despertar" />
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/todo" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#FF1B3A8C">
+    <TextView android:id="@+id/nombre" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_margin="18dp" android:textColor="#FFFFFFFF" android:textSize="28sp" android:text="Loading" />
+    <TextView android:id="@+id/jugar" android:visibility="invisible" android:layout_width="120dp" android:layout_height="48dp" android:layout_margin="18dp" android:layout_gravity="bottom" android:gravity="center" android:background="#FFFFFFFF" android:textColor="#FF101010" android:text="Play" />
+    <TextView android:id="@+id/despertar" android:visibility="invisible" android:layout_width="120dp" android:layout_height="48dp" android:layout_margin="18dp" android:layout_gravity="bottom|end" android:gravity="center" android:background="#40FFFFFF" android:textColor="#FFFFFFFF" android:text="Wake up" />
 </FrameLayout>

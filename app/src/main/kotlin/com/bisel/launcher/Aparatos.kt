@@ -1,17 +1,26 @@
 package com.bisel.launcher
 
 import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
+import android.content.pm.LauncherApps
+import android.graphics.Bitmap
 import android.net.Uri
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
 import android.util.Log
+import android.util.SizeF
 import android.view.View
 import android.view.ViewGroup
+import android.widget.AdapterView
+import android.widget.RemoteViews
+import android.widget.TextView
+import androidx.compose.runtime.mutableStateMapOf
 import com.bisel.nucleo.Anfitrion
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Emuladores
@@ -34,8 +43,8 @@ import kotlinx.coroutines.withContext
 
 /** Una casilla de PC, Streaming o PS5 que no es un juego ni una app: un aparato o algo que hacer. */
 class FichaAparato(
-    val id: String, val titulo: String, val detalle: String, val icono: Icono, /** Verde, ámbar o apagado. Nulo: no es un aparato. */ val estado: EstadoEquipo? = null, val verbo: String = "Abrir",
-    /** Página con lo demás que se puede hacer. */ val pagina: Vista? = null, val orden: () -> Unit
+    val id: String, val titulo: String, val detalle: String, /** Nulo: sin dibujo. */ val icono: Icono?, /** Verde, ámbar o apagado. Nulo: no es un aparato. */ val estado: EstadoEquipo? = null, val verbo: String = "Abrir",
+    /** Página con lo demás que se puede hacer. */ val pagina: Vista? = null, /** De quién son las imágenes que se le hayan puesto. */ val clave: String = "", val orden: () -> Unit
 )
 
 /** Lo último que se sabe de un aparato. */
@@ -121,6 +130,45 @@ object Exportados {
         return juegos.size
     }
 
+    /** Guarda juegos sueltos, los de los accesos directos. Devuelve cuántos no estaban. */
+    fun anadir(raiz: File, juegos: List<EntradaStreaming>, yaHay: List<File>): Int {
+        val carpeta = File(raiz, "streaming").apply { mkdirs() }
+        val puestos = (yaHay + carpeta.listFiles().orEmpty()).filter { it.extension.equals("art", true) }.distinctBy { it.path }.mapNotNull { f -> runCatching { EntradaStreaming.leer(f.readText()) }.getOrNull() }.toMutableList()
+        var nuevos = 0
+        juegos.forEach { j ->
+            if (puestos.any { it.mismaApp(j) }) return@forEach
+            val nombre = Romm.nombreSeguro(j.app.replace('/', ' ').replace('\\', ' '))
+            // El mismo juego en dos PC son dos archivos.
+            val f = generateSequence(1) { it + 1 }.map { n -> File(carpeta, if (n == 1) "$nombre.art" else "$nombre ($n).art") }.first { !it.exists() }
+            f.writeText(j.texto())
+            puestos += j
+            nuevos++
+        }
+        return nuevos
+    }
+
+    /** Los juegos que otra app ofrece como accesos directos. Android solo los deja ver a la pantalla de inicio. */
+    fun accesos(contexto: Context, paquetes: List<String>): List<EntradaStreaming> {
+        val l = contexto.getSystemService(LauncherApps::class.java)
+        if (!l.hasShortcutHostPermission()) return emptyList()
+        return paquetes.flatMap { p ->
+            val pregunta = LauncherApps.ShortcutQuery().setPackage(p).setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
+            runCatching { l.getShortcuts(pregunta, android.os.Process.myUserHandle()) }.getOrNull().orEmpty().mapNotNull { com.bisel.nucleo.AccesoStreaming.leer(it.id, it.shortLabel?.toString().orEmpty()) }
+        }
+    }
+
+    /** La carátula de un juego suelto, si el cliente de streaming la tiene. */
+    fun caratula(contexto: Context, e: EntradaStreaming, clientes: List<String>) {
+        val f = File(Biblioteca.publica, "media/pc/${Arte.PORTADA.carpeta}/${Romm.nombreSeguro(e.app.replace('/', ' ').replace('\\', ' '))}.png")
+        if (f.exists()) return
+        clientes.firstNotNullOfOrNull { p ->
+            listOfNotNull(e.uuid, e.id).firstNotNullOfOrNull { id ->
+                val u = Uri.Builder().scheme("content").authority("poster.$p").appendPath("boxart").appendPath(e.equipo).appendPath(id).build()
+                runCatching { contexto.contentResolver.openInputStream(u)?.use { it.readBytes() } }.getOrNull()?.takeIf { it.size > 2_000 }
+            }
+        }?.let { f.parentFile?.mkdirs(); f.writeBytes(it) }
+    }
+
     /** Las carátulas que ya tiene guardadas el cliente de streaming. */
     fun caratulas(contexto: Context, q: EquipoGuardado, apps: List<com.bisel.nucleo.AppAnfitrion>, clientes: List<String>) {
         apps.filter { it.id != null && !it.auxiliar }.forEach { a ->
@@ -136,15 +184,51 @@ object Exportados {
     fun raiz(a: Ajustes): File = a.raices.firstOrNull()?.let(::File) ?: File(Environment.getExternalStorageDirectory(), "ROMs")
 }
 
+/** Una parte de un widget que se puede pulsar. */
+class Toque(val texto: String, val marco: android.graphics.Rect, val pulsar: () -> Boolean)
+
 /**
- * Widgets de otras apps usados como accesos. PXPlay pone así cada consola y cada juego: Bisel guarda el widget y, al
- * abrir el juego, pulsa en él. El widget no se llega a ver.
+ * Widgets de otras apps usados como accesos. PXPlay pone así cada consola y cada juego: Bisel los tiene colgados sin que
+ * se vean, guarda una foto de cada uno y, al abrir el juego, pulsa en él.
  */
 class Widgets(private val app: Context) {
-    private val host = AppWidgetHost(app, 1977)
+    enum class Pulsado { SI, VACIO, NO_EXISTE }
+
+    companion object {
+        /** Cómo se ve cada widget, por su número. */
+        val fotos = mutableStateMapOf<Int, File>()
+        private val jugar = Regex("""\b(play|jugar|start|iniciar|launch|connect|conectar|stream|transmitir)\b""", RegexOption.IGNORE_CASE)
+        private val otraCosa = Regex("""\b(wake|despertar|activar|standby|reposo|rest|refresh|actualizar|settings|ajustes|configur\w*)\b""", RegexOption.IGNORE_CASE)
+        private val relleno = Regex("""widget|loading|cargando|pxplay|psplay|^\W*$""", RegexOption.IGNORE_CASE)
+    }
+
+    private inner class Colgado(c: Context) : AppWidgetHostView(c) {
+        override fun updateAppWidget(vistas: RemoteViews?) { super.updateAppWidget(vistas); if (appWidgetId > 0) mirar(appWidgetId) }
+    }
+
+    private val host = object : AppWidgetHost(app, 1977) {
+        override fun onCreateView(c: Context, id: Int, i: AppWidgetProviderInfo?): AppWidgetHostView = Colgado(c)
+    }
     private val gestor get() = AppWidgetManager.getInstance(app)
-    /** Dónde se cuelga el widget para poder pulsarlo. Lo pone la actividad principal. */
+    private val carpeta = File(app.filesDir, "widgets").apply { mkdirs() }
+    private val vivos = mutableMapOf<Int, AppWidgetHostView>()
+    /** Lo que se puede pulsar en cada uno. */
+    val toques = mutableStateMapOf<Int, List<Toque>>()
+
+    /** El widget que se está añadiendo. No lo guarda la actividad porque la pantalla de PXPlay puede hacer que se cierre. */
+    var nuevo = 0
+    var nuevoDe: AppWidgetProviderInfo? = null
+    /** Se está cambiando lo que abre uno que ya estaba. */
+    var repite = false
+
+    /** Dónde se cuelgan los widgets. Lo pone la actividad principal. */
     var sitio: ViewGroup? = null
+        set(v) { vivos.values.forEach { (it.parent as? ViewGroup)?.removeView(it) }; vivos.clear(); field = v }
+
+    init {
+        // La última foto de cada uno, para no esperar a que vuelvan a cargar.
+        carpeta.listFiles().orEmpty().sortedBy { it.lastModified() }.forEach { f -> f.name.substringBefore('-').toIntOrNull()?.let { fotos[it] = f } }
+    }
 
     fun escuchar(si: Boolean) { runCatching { if (si) host.startListening() else host.stopListening() } }
 
@@ -152,36 +236,139 @@ class Widgets(private val app: Context) {
 
     fun nombre(i: AppWidgetProviderInfo): String = i.loadLabel(app.packageManager)
 
-    fun nuevo(): Int = host.allocateAppWidgetId()
+    fun reservar(): Int = host.allocateAppWidgetId()
 
-    fun quitar(id: Int) { runCatching { host.deleteAppWidgetId(id) } }
+    fun quitar(id: Int) {
+        vivos.remove(id)?.let { v -> (v.parent as? ViewGroup)?.removeView(v) }
+        toques.remove(id); fotos.remove(id)
+        carpeta.listFiles().orEmpty().filter { it.name.startsWith("$id-") }.forEach { it.delete() }
+        runCatching { host.deleteAppWidgetId(id) }
+    }
 
     fun unir(id: Int, i: AppWidgetProviderInfo): Boolean = runCatching { gestor.bindAppWidgetIdIfAllowed(id, i.provider) }.getOrDefault(false)
 
-    fun configurar(a: android.app.Activity, id: Int, peticion: Int) = host.startAppWidgetConfigureActivityForResult(a, id, 0, peticion, null)
+    fun configurar(a: android.app.Activity, id: Int, peticion: Int) {
+        // Desde Android 14, quien abre la pantalla de otra app tiene que decir que lo permite.
+        val o = if (android.os.Build.VERSION.SDK_INT >= 34) android.app.ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle() else null
+        host.startAppWidgetConfigureActivityForResult(a, id, 0, peticion, o)
+    }
 
-    fun paquete(id: Int): String? = gestor.getAppWidgetInfo(id)?.provider?.packageName
+    fun info(id: Int): AppWidgetProviderInfo? = gestor.getAppWidgetInfo(id)
 
-    /** Pulsa en el widget. Falso si ya no existe o no tiene nada que pulsar. */
-    fun pulsar(id: Int): Boolean {
-        val info = gestor.getAppWidgetInfo(id) ?: return false
-        val en = sitio ?: return false
-        val v = host.createView(en.context, id, info)
-        val ancho = 900
-        val alto = 600
+    /** Cuelga los que falten y los deja cargando. */
+    fun mantener(ids: List<Int>) { ids.forEach { runCatching { viva(it) }.onFailure { f -> Log.w("Bisel", "widget", f) } } }
+
+    private fun viva(id: Int): AppWidgetHostView? {
+        vivos[id]?.let { return it }
+        val en = sitio ?: return null
+        val i = info(id) ?: return null
+        val d = en.resources.displayMetrics.density
+        val ancho = (i.minWidth / d).coerceIn(320f, 480f)
+        val alto = (i.minHeight / d).coerceIn(180f, 320f)
+        val v = host.createView(en.context, id, i)
+        vivos[id] = v
         v.visibility = View.INVISIBLE
-        en.addView(v, ViewGroup.LayoutParams(ancho, alto))
-        v.measure(View.MeasureSpec.makeMeasureSpec(ancho, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(alto, View.MeasureSpec.EXACTLY))
-        v.layout(0, 0, ancho, alto)
-        val todos = ArrayList<View>()
-        fun mira(x: View) { if (x.isClickable && x.hasOnClickListeners() && x.width > 0) todos += x; if (x is ViewGroup) for (n in 0 until x.childCount) mira(x.getChildAt(n)) }
-        for (n in 0 until v.childCount) mira(v.getChildAt(n))
-        // Lo más grande es el juego o la consola; lo pequeño, botones como el de despertarla.
-        val cual = todos.maxByOrNull { it.width.toLong() * it.height }
-        Log.i("Bisel", "widget $id: ${todos.size} sitios que pulsar")
-        val hecho = cual?.performClick() == true
-        en.postDelayed({ runCatching { en.removeView(v) } }, 1_500)
-        return hecho
+        en.addView(v, ViewGroup.LayoutParams((ancho * d).toInt(), (alto * d).toInt()))
+        // Hay widgets que no se dibujan hasta saber cuánto sitio tienen.
+        v.updateAppWidgetSize(Bundle(), listOf(SizeF(ancho, alto)))
+        mirar(id)
+        return v
+    }
+
+    /** Pide a la app que lo dibuje otra vez. */
+    fun recargar(id: Int) {
+        vivos.remove(id)?.let { v -> (v.parent as? ViewGroup)?.removeView(v) }
+        val v = viva(id) ?: return
+        val d = v.resources.displayMetrics.density
+        v.postDelayed({ v.updateAppWidgetSize(Bundle(), listOf(SizeF(v.width / d - 1, v.height / d))) }, 300)
+    }
+
+    /** Las imágenes de un widget llegan después que él: se mira varias veces. */
+    private fun mirar(id: Int) { sitio?.let { en -> listOf(350L, 1_500L, 5_000L).forEach { t -> en.postDelayed({ runCatching { retratar(id) }.onFailure { Log.w("Bisel", "foto del widget $id", it) } }, t) } } }
+
+    private fun retratar(id: Int) {
+        val v = vivos[id] ?: return
+        if (v.width <= 0 || v.height <= 0) return
+        toques[id] = partes(v)
+        // Como imagen grabada: así entran también los mapas de bits que viven en la tarjeta gráfica.
+        val p = android.graphics.Picture()
+        v.draw(p.beginRecording(v.width, v.height))
+        p.endRecording()
+        val m = Bitmap.createBitmap(p).let { if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it }
+        val px = IntArray(m.width * m.height)
+        m.getPixels(px, 0, m.width, 0, 0, m.width, m.height)
+        if (px.all { it == px[0] }) return
+        val f = File(carpeta, "$id-${Integer.toHexString(px.contentHashCode())}.png")
+        if (fotos[id] == f && f.exists()) return
+        val antes = carpeta.listFiles().orEmpty().filter { it.name.startsWith("$id-") && it != f }
+        f.outputStream().use { m.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        fotos[id] = f
+        antes.forEach { it.delete() }
+    }
+
+    private fun textos(v: View): String {
+        val l = ArrayList<String>()
+        fun lee(x: View) {
+            if (x.visibility != View.VISIBLE && x !is AppWidgetHostView) return
+            (x.contentDescription ?: (x as? TextView)?.text)?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { l += it }
+            if (x is ViewGroup) for (n in 0 until x.childCount) lee(x.getChildAt(n))
+        }
+        lee(v)
+        return l.distinct().joinToString(", ").take(48)
+    }
+
+    private fun partes(v: AppWidgetHostView): List<Toque> {
+        val todas = ArrayList<Toque>()
+        fun mira(x: View, dx: Int, dy: Int) {
+            if (x.visibility != View.VISIBLE || x.width <= 0 || x.height <= 0) return
+            val m = android.graphics.Rect(dx + x.left, dy + x.top, dx + x.right, dy + x.bottom)
+            // Una lista de juegos o consolas: se pulsa en cada elemento.
+            if (x is AdapterView<*>) {
+                if (x.onItemClickListener != null) for (n in 0 until x.childCount) {
+                    val h = x.getChildAt(n)
+                    todas += Toque(textos(h), android.graphics.Rect(m.left + h.left, m.top + h.top, m.left + h.right, m.top + h.bottom)) { val en = x.getPositionForView(h); x.performItemClick(h, en, x.getItemIdAtPosition(en)) }
+                }
+                return
+            }
+            if (x.isClickable && x.hasOnClickListeners()) todas += Toque(textos(x), m) { x.performClick() }
+            if (x is ViewGroup) for (n in 0 until x.childCount) mira(x.getChildAt(n), m.left - x.scrollX, m.top - x.scrollY)
+        }
+        for (n in 0 until v.childCount) mira(v.getChildAt(n), 0, 0)
+        return todas
+    }
+
+    /** La parte que parece abrir el juego: un botón de jugar o, si no lo hay, lo más grande que no sea otra cosa. */
+    fun laDeJugar(l: List<Toque>): Int {
+        fun area(t: Toque) = t.marco.width().toLong() * t.marco.height()
+        val n = l.indices.filter { jugar.containsMatchIn(l[it].texto) && !otraCosa.containsMatchIn(l[it].texto) }.minByOrNull { area(l[it]) }
+        return n ?: l.indices.filterNot { otraCosa.containsMatchIn(l[it].texto) }.maxByOrNull { area(l[it]) } ?: l.indices.maxByOrNull { area(l[it]) } ?: -1
+    }
+
+    /** El nombre que pone el widget: su texto más grande. */
+    suspend fun titulo(id: Int): String {
+        repeat(12) {
+            val l = ArrayList<TextView>()
+            fun mira(x: View) { if (x is TextView && x.visibility == View.VISIBLE && x.text.length in 2..60 && !relleno.containsMatchIn(x.text)) l += x; if (x is ViewGroup) for (n in 0 until x.childCount) mira(x.getChildAt(n)) }
+            viva(id)?.let(::mira)
+            l.filterNot { jugar.containsMatchIn(it.text) && it.text.length < 12 || otraCosa.containsMatchIn(it.text) }.maxByOrNull { it.textSize }?.let { return it.text.toString().trim() }
+            delay(200)
+        }
+        return ""
+    }
+
+    /** Pulsa en el widget. Si aún está cargando, le da unos segundos. */
+    suspend fun pulsar(id: Int, toque: Int): Pulsado {
+        if (info(id) == null) return Pulsado.NO_EXISTE
+        repeat(30) {
+            val l = viva(id)?.let(::partes).orEmpty()
+            val cual = l.getOrNull(toque) ?: l.getOrNull(laDeJugar(l))
+            if (cual != null) {
+                Log.i("Bisel", "widget $id: ${l.size} sitios que pulsar, «${cual.texto}»")
+                if (cual.pulsar()) return Pulsado.SI
+            }
+            delay(200)
+        }
+        return Pulsado.VACIO
     }
 }
 

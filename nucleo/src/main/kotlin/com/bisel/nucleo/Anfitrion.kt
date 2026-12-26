@@ -154,6 +154,24 @@ data class EntradaStreaming(val equipo: String, val nombreEquipo: String, val ap
     }
 }
 
+/** Los accesos directos que crean Nightjar, Artemis y Moonlight. Su identificador dice de qué PC y de qué juego son. */
+object AccesoStreaming {
+    // Nightjar añade el puerto al PC si no es el de siempre, y marca con «recent:» los últimos que se han jugado.
+    private val forma = Regex("""^(recent:)?([0-9a-fA-F-]{36})(#[0-9]{1,5})?(?::app:([^:]+)|:id:(-?[0-9]+)|(-?[0-9]+))$""")
+
+    /** Nulo si no es un juego: el acceso a un PC entero, o el de Continuar. */
+    fun leer(id: String, nombre: String): EntradaStreaming? {
+        val (reciente, pc, puerto, uuid, num, viejo) = forma.find(id)?.destructured ?: return null
+        // Un número pegado al puerto sería el puerto, no un juego.
+        if (puerto.isNotEmpty() && viejo.isNotEmpty()) return null
+        // «Hades (Torre)» en los que se crean a mano. En los recientes, el paréntesis es del propio título.
+        val conPc = reciente.isEmpty() && nombre.endsWith(")") && " (" in nombre
+        val titulo = if (conPc) nombre.substringBeforeLast(" (") else nombre
+        if (titulo.isBlank()) return null
+        return EntradaStreaming(pc + puerto, if (conPc) nombre.substringAfterLast(" (").removeSuffix(")") else "", titulo.trim(), num.ifEmpty { viejo }.ifEmpty { null }, uuid.ifEmpty { null })
+    }
+}
+
 /** Cómo va cada juego de PC en GameNative, según lo que votan quienes lo usan. Datos públicos de GameNative/gamenative-compat. */
 object Compatibilidad {
     const val DIRECCION = "https://raw.githubusercontent.com/GameNative/gamenative-compat/HEAD/data/worklist.json"

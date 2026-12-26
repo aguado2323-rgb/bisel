@@ -59,6 +59,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import coil.compose.AsyncImage
 import com.bisel.launcher.Caratulas
 import com.bisel.launcher.DatoFicha
@@ -159,6 +164,11 @@ private fun destacado(e: Estado, v: Vista): Destacado {
         // Una app con imágenes propias se ve como un juego.
         Vista.Pc, Vista.Streaming, Vista.Ps5, Vista.Apps -> e.appsDe(v).getOrNull(e.seleccion(Estado.Z_APPS, v)).let { x ->
             val f = e.fichasDe(v).getOrNull(e.seleccion(Estado.Z_EQUIPOS, v))
+            // Un PC o una PS5 con imágenes propias se ve con ellas; sin icono, solo con su nombre.
+            val q = f?.clave?.takeIf { it.isNotEmpty() }?.let { k -> e.ajustes.equipos.firstOrNull { it.clave == k } }
+            val suyo = q?.let(e::comoJuego)?.takeIf { e.biblioteca.fichas[it.id]?.let { d -> d.fondo != null || d.logo != null } == true }
+            if (f != null && suyo != null) return Destacado(f.titulo, "", "", f.detalle, juego = suyo)
+            if (f != null && f.estado != null && (f.icono == null || q != null && e.biblioteca.fichas[e.comoJuego(q).id]?.let { d -> d.portada != null || d.icono != null } == true)) return Destacado(f.titulo, detalle = f.detalle)
             if (f != null) return Destacado(f.titulo, "", "", f.detalle, esCategoria = true, consola = Consolas.porId(if (v == Vista.Ps5) "ps5" else "pc"), propia = true)
             val j = x?.let(e::comoJuego)?.takeIf { e.biblioteca.fichas[it.id]?.let { d -> d.fondo != null || d.logo != null } == true }
             Destacado(x?.nombre ?: e.pestana.nombre, if (j != null) "App" else "", juego = j)
@@ -172,7 +182,12 @@ private fun destacado(e: Estado, v: Vista): Destacado {
 
 private fun esTiempo(v: Vista) = v is Vista.Lista && v.id == "tiempo"
 
-private fun ayuda(v: Vista.Imagenes) = when (v.arte) {
+private fun ayuda(v: Vista.Imagenes) = if (v.id.startsWith("android:equipo")) when (v.arte) {
+    Arte.PORTADA -> "Llena su casilla."
+    Arte.FONDO -> "Lo que se ve en grande al ponerte encima."
+    Arte.LOGO -> "Sustituye a su nombre en grande."
+    Arte.ICONO -> "Solo el dibujo de su casilla."
+} else when (v.arte) {
     Arte.PORTADA -> if (v.deConsola) "La foto o el dibujo de su casilla en el inicio." else "La que se ve en las rejillas."
     Arte.FONDO -> "La imagen ancha que se ve detrás o arriba."
     Arte.LOGO -> "Sustituye al título en grande."
@@ -861,12 +876,34 @@ private fun DosPaneles(estado: Estado, sistema: Sistema, v: Vista) {
                     if (esTiempo(pagina)) Barras(estado, Modifier.width(300.dp).height(110.dp))
                 }
                 (pagina as? Vista.Lista)?.takeIf { it.id == "color" }?.let { Paleta(estado, it.dato) }
+                (pagina as? Vista.Lista)?.takeIf { it.id == "widgetPs5" }?.let { RetratoWidget(estado, it.dato, Modifier.padding(bottom = 12.dp).height(170.dp)) }
                 if (lista.isNotEmpty()) Lista(lista, sel, Modifier.weight(1f).fillMaxWidth().let { if (dentro && v == estado.vista) it.cede(estado) else it }, alCambiar = if (dentro) estado::tocarValor else null) { i -> if (dentro) estado.tocar(Estado.Z_RENGLONES, i) else estado.aceptar() }
             }
         }
         val r = if (dentro) lista.getOrNull(sel) else hermanos.getOrNull(abierto)
         Explica(r?.explicacion.orEmpty().ifEmpty { if (dentro) Paginas.rotulo(estado, pagina).second else "" }, Modifier.fillMaxWidth().height(50.dp).padding(start = 306.dp))
     }
+}
+
+/** El widget de un juego de PS5, con la parte que se va a pulsar señalada. */
+@Composable
+private fun RetratoWidget(estado: Estado, id: String, modifier: Modifier) {
+    val c = LocalColores.current
+    val g = estado.ajustes.juegosPs5.firstOrNull { "ps5:${it.widget}" == id } ?: return
+    val foto = com.bisel.launcher.Widgets.fotos[g.widget]
+    val l = estado.widgets.toques[g.widget].orEmpty()
+    val t = l.getOrNull(if (g.toque in l.indices) g.toque else estado.widgets.laDeJugar(l))
+    if (foto == null) return Box(modifier.fillMaxWidth().background(c.s1, esquina(12)), Alignment.Center) { Texto("PXPlay aún no lo ha dibujado", 16f, color = c.mu) }
+    val medida = remember(foto) { android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { android.graphics.BitmapFactory.decodeFile(foto.path, it) } }
+    val w = medida.outWidth.coerceAtLeast(1).toFloat()
+    val h = medida.outHeight.coerceAtLeast(1).toFloat()
+    Box(modifier.aspectRatio(w / h, true).background(c.s1, esquina(12)).drawWithContent {
+        drawContent()
+        if (t != null) {
+            val p = 1.5.dp.toPx()
+            drawRoundRect(c.ac, Offset(t.marco.left / w * size.width + p, t.marco.top / h * size.height + p), Size(t.marco.width() / w * size.width - p * 2, t.marco.height() / h * size.height - p * 2), CornerRadius(8.dp.toPx()), Stroke(3.dp.toPx()))
+        }
+    }) { coil.compose.AsyncImage(foto, null, Modifier.fillMaxSize().redondo(12), contentScale = ContentScale.FillBounds) }
 }
 
 /** Lo que queda entre la barra de secciones y la ayuda de botones. */

@@ -113,7 +113,7 @@ enum class Encuadre(val nombre: String, val lema: String, val sesgo: Float = 0f)
 
 /** Un juego de PS5 que se abre con un widget de PXPlay. */
 @Serializable
-data class JuegoPs5(val widget: Int, val nombre: String)
+data class JuegoPs5(val widget: Int, val nombre: String, /** Qué parte del widget se pulsa. -1: la que parezca de jugar. */ val toque: Int = -1)
 
 /** Las filas del inicio, además de Seguir jugando y Consolas. */
 enum class FilaInicio(val nombre: String, val lema: String) {
@@ -196,7 +196,9 @@ data class Partida(
 data class EquipoGuardado(
     val nombre: String, val ps5: Boolean, val direccion: String, val mac: String = "",
     /** El que usan Nightjar, Artemis y Moonlight para reconocer al PC. */ val uuid: String = "", val usuario: String = "", /** Del certificado de su página. */ val huella: String = "",
-    /** Cuándo se trajeron sus juegos. */ val traidos: Long = 0
+    /** Cuándo se trajeron sus juegos. */ val traidos: Long = 0,
+    /** Con qué nombre se guardan sus imágenes. Vacío: no tiene. */ val clave: String = "",
+    /** El dibujo de su casilla: el nombre de un [Icono], «ninguno», o vacío para el de siempre. */ val icono: String = ""
 ) {
     val equipo get() = Equipo(nombre, if (ps5) Equipo.Tipo.PS5 else Equipo.Tipo.PC, direccion, mac)
 }

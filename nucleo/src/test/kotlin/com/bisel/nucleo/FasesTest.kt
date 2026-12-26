@@ -792,6 +792,17 @@ class FasesTest {
     }
 
     @Test
+    fun accesosDeStreaming() {
+        val pc = "0A1B2C3D-1111-2222-3333-444455556666"
+        val app = "99999999-aaaa-bbbb-cccc-dddddddddddd"
+        assertEquals(EntradaStreaming(pc, "Torre", "Hades", "123456"), AccesoStreaming.leer(pc + "123456", "Hades (Torre)"))
+        assertEquals(EntradaStreaming(pc, "Torre", "Hades", null, app), AccesoStreaming.leer("$pc:app:$app", "Hades (Torre)"))
+        assertEquals(EntradaStreaming("$pc#48989", "Torre", "Hades", "-77"), AccesoStreaming.leer("$pc#48989:id:-77", "Hades (Torre)"))
+        assertEquals(EntradaStreaming(pc, "", "Prey (2017)", null, app), AccesoStreaming.leer("recent:$pc:app:$app", "Prey (2017)"))
+        listOf(pc, "$pc#48989", "$pc:continue", "otra cosa").forEach { assertEquals(null, AccesoStreaming.leer(it, "Torre")) }
+    }
+
+    @Test
     fun recortarBlanco() {
         // Un cuadro azul con una ventana blanca dentro, sobre papel blanco.
         val n = 40

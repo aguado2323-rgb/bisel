@@ -653,6 +653,16 @@ fun BoxScope.PortadaEscrita(juego: Juego, corto: String) {
             if (conTitulo) Texto(juego.titulo, tam, peso = 650, alto = 1.1f, lineas = 2, alinear = TextAlign.Center)
         }
     }
+    // Sin carátula, un juego de PS5 enseña su widget.
+    val widget = if (juego.consola == "ps5") com.bisel.launcher.Widgets.fotos[juego.ruta.substringAfter("widget-").toIntOrNull() ?: -1] else null
+    if (widget != null) return BoxWithConstraints(Modifier.fillMaxSize().background(c.s2)) {
+        val tam = (maxWidth.value / 9f).coerceIn(11f, 20f)
+        if (maxWidth < 90.dp || maxHeight < 90.dp) AsyncImage(widget, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else Column(Modifier.fillMaxSize().padding((tam * .6f).dp), Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
+            AsyncImage(widget, null, Modifier.fillMaxWidth().weight(1f, false).redondo(8), contentScale = ContentScale.Fit)
+            Texto(juego.titulo, tam, peso = 700, alto = 1.1f, lineas = 2)
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxSize().background(c.s2)) {
         // En una miniatura el título se partiría por la mitad de las palabras: basta con sus iniciales.
         if (maxWidth < 56.dp) return@BoxWithConstraints Box(Modifier.fillMaxSize(), Alignment.Center) {
@@ -806,4 +816,4 @@ fun Modifier.redondo(r: Int) = clip(esquina(r))
 
 /** El icono que se le ha puesto a mano a una app. */
 @Composable
-private fun iconoElegido(paquete: String): java.io.File? = LocalDatos.current(Juego("${Consolas.ANDROID}:$paquete", "", Consolas.ANDROID, paquete))?.icono?.takeIf { it.startsWith("/") }?.let { java.io.File(it) }
+internal fun iconoElegido(paquete: String): java.io.File? = LocalDatos.current(Juego("${Consolas.ANDROID}:$paquete", "", Consolas.ANDROID, paquete))?.icono?.takeIf { it.startsWith("/") }?.let { java.io.File(it) }
