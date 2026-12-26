@@ -440,7 +440,7 @@ private fun ArteConTitulo(d: Destacado, s: Sitio, tam: Float, ancho: Dp, alto: D
     Box(Modifier.fillMaxSize()) {
         ArteGrande(d, lado = if (d.cuadro.consola == null) 1f else -s.h, foco = .5f - s.h * .14f)
         if (!a.logoPlaca) Box(Modifier.fillMaxSize().background(when {
-            s.v > 0 -> Brush.verticalGradient(.4f to Color.Transparent, .72f to c.bg.copy(alpha = .56f), 1f to c.bg.copy(alpha = .92f))
+            s.v > 0 -> Brush.verticalGradient(.34f to Color.Transparent, 1f to c.bg.copy(alpha = .92f))
             s.v < 0 -> Brush.verticalGradient(0f to c.bg.copy(alpha = .9f), .58f to Color.Transparent)
             s.h < 0 -> Brush.horizontalGradient(0f to c.bg.copy(alpha = .82f), .62f to Color.Transparent)
             s.h > 0 -> Brush.horizontalGradient(.38f to Color.Transparent, 1f to c.bg.copy(alpha = .82f))
