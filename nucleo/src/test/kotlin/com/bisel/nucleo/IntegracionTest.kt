@@ -95,10 +95,14 @@ class IntegracionTest {
         probar("Libretro por título") { Libretro().datos(Consulta("Final Fantasy VII", Consolas.porId("psx")!!, "ff7"))!!.portada!! }
         probar("Steam") { Steam.buscar("Hades").first().let { s -> assertTrue(Red.pedir(Steam.portada(s.app)).correcta); Steam.ficha(s.app).toString().take(200) } }
         probar("Steam, juegos nuevos") {
-            listOf("CONTROL Resonant", "Forza Horizon 6", "Death Stranding 2", "Half-Life 2 Episode One", "Crimson Desert").joinToString("; ") { t ->
+            listOf("CONTROL Resonant", "Cyberpunk 2077", "Forza Horizon 6", "Death Stranding 2", "Half-Life 2 Episode One", "Half-Life 2 Episode Two", "Crimson Desert", "Dispatch", "Gears of War E-Day", "Half-Life 2", "Grand Theft Auto IV The Complete Edition").joinToString("\nBIEN  ") { t ->
                 val d = Steam.datos(Consulta(t, Consolas.porId("pc")!!, t))
                 "$t: " + (d?.let { x -> listOf(x.portada, x.fondo, x.logo).joinToString(" ") { u -> if (u == null) "-" else "${Red.pedir(u).correcta} ${u.substringAfter("apps/")}" } } ?: "no está")
             }
+        }
+        listOf("CONTROL Resonant", "Forza Horizon 6", "Death Stranding 2", "Half-Life 2 Episode One", "Gears of War E-Day").forEach { t ->
+            println("Datos de búsqueda $t: " + runCatching { Steam.buscar(t).take(5).joinToString { "${it.app}=${it.titulo}" } }.getOrElse { it.message } + " // " +
+                runCatching { Red.pedir("https://steamcommunity.com/actions/SearchApps/" + java.net.URLEncoder.encode(t, "UTF-8").replace("+", "%20")).cuerpo.decodeToString().take(400) }.getOrElse { it.message })
         }
         println("Datos de Steam: " + Red.pedir("https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?" + Red.consulta("input_json" to """{"ids":[{"appid":220}],"context":{"language":"spanish","country_code":"ES"},"data_request":{"include_assets":true}}""")).cuerpo.decodeToString().take(1500))
         // Imágenes de consolas: qué archivos escogidos existen y qué dibujos responden.

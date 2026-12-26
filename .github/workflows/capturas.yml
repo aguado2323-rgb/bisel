@@ -49,7 +49,7 @@ jobs:
         if: matrix.parte == 'uso' || matrix.parte == 'artes'
         run: |
           export GITHUB_TOKEN=${{ github.token }} BISEL_SAMBA=localhost BISEL_ROMM=http://localhost:8080 BISEL_RED=1 BISEL_COMETA=$(sha1sum /tmp/romm/library/roms/gba/Cometa.gba | cut -d' ' -f1)
-          ./gradlew --no-daemon --continue :samba:test :nucleo:test --rerun -i 2>&1 | grep -E "BIEN|MAL|RomM|psp/|Datos de|Samba|FAILED|AssertionError|Exception:" | cut -c1-300 | tee capturas/integracion.txt || true
+          ./gradlew --no-daemon --continue :samba:test :nucleo:test --rerun -i 2>&1 | grep -E "BIEN|MAL|RomM|psp/|Datos de|Samba|FAILED|AssertionError|Exception:" | cut -c1-1600 | tee capturas/integracion.txt || true
       - name: Permitir KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
