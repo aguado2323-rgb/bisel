@@ -10,6 +10,6 @@ pag; tecla $ABAJO; veces 4 $DER; foto s12-cuatro 1; seccion 1; foto s13-cuatro 2
 pag; veces 4 $ABAJO; tecla $DER; foto s14-orden 1; seccion 1; foto s15-orden 2
 adb shell settings put global overlay_display_devices none; sleep 4; abrir; sleep 2; seccion 1; foto s16-una 2; tecla $ABAJO; foto s17-una 1; pag; foto s18-una-pagina 1.5
 # La imagen de una consola, sacada de sus juegos
-inicio; tecla $Y; foto s19-opciones 1; tecla $A; sleep 3; tecla $R1; sleep 14; foto s20-heros 1; tecla $ABAJO; tecla $A; sleep 3; foto s21-puesta .5; tecla $B; tecla $B; inicio; foto s22-inicio 2
+inicio; tecla $DER $DER; tecla $Y; tecla $A; sleep 3; tecla $R1; sleep 16; veces 30 $ABAJO; tecla $ARRIBA; foto s20-heros 1.5; tecla $A; sleep 3; foto s21-puesta .5; tecla $B; tecla $B; inicio; foto s22-inicio 2
 anota "Imagen: $(adb shell find /sdcard/Bisel -name 'elegida*' | tr '\n' ' ')"
 fallos 1; anota "Cierres: $(grep -c 'Process: com.bisel' $S/fallos-secciones-1.txt)"

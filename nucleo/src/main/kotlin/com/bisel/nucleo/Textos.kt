@@ -20,8 +20,9 @@ object Textos {
     private var frases: List<Frase> = emptyList()
     private val hechas = ConcurrentHashMap<String, String>()
 
-    /** Nombres de juegos: nunca se toman por una frase con huecos. */
+    /** Nombres de juegos: nunca se traducen, aunque sean también una palabra de Bisel. «Celeste» es un color y un juego. */
     @Volatile var nombres: Set<String> = emptySet()
+        set(n) { if (n != field) { field = n; hechas.clear() } }
 
     val local: Locale get() = if (ingles) Locale.US else Locale("es", "ES")
 
@@ -83,11 +84,11 @@ object Textos {
     private fun suelta(t: String): String? = exactas[t] ?: sinMayusculas[t.lowercase()]?.let { x -> if (t[0].isLowerCase()) x.replaceFirstChar { it.lowercase() } else x }
 
     private fun traducir(t: String, hondo: Int): String? {
-        if (t.isBlank()) return null
+        if (t.isBlank() || t in nombres) return null
         suelta(t)?.let { return it }
         val limpio = t.trim()
         if (limpio.length != t.length) return traducir(limpio, hondo)?.let { t.replace(limpio, it) }
-        if (t in nombres || hondo > 2 || t.length > 900) return null
+        if (hondo > 2 || t.length > 900) return null
         for (f in frases) {
             // Una pista corta aparece en cualquier texto largo: ahí solo cuentan las frases reconocibles.
             if (f.soloDentro && hondo == 0 || f.pista !in t || t.length > 60 && f.pista.length < 7) continue

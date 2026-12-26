@@ -843,7 +843,7 @@ class FasesTest {
         f.readLines().filter { it.isNotEmpty() }.forEach { l -> val p = l.split('\t'); assertEquals(2, p.size, l); assertEquals(hueco.findAll(p[0]).map { it.value }.sorted().toList(), hueco.findAll(p[1]).map { it.value }.sorted().toList(), l) }
         try {
             f.useLines { Textos.cargar(it) }
-            Textos.nombres = setOf("Solo en casa", "Abrir la puerta de Mario")
+            Textos.nombres = setOf("Solo en casa", "Abrir la puerta de Mario", "Celeste")
             Textos.poner(true)
             fun va(es: String, en: String) = assertEquals(en, Textos.de(es), es)
             va("Ajustes", "Settings"); va("12 juegos", "12 games"); va("1 juego", "1 game")
@@ -855,6 +855,7 @@ class FasesTest {
             // Lo que no es de Bisel no se toca.
             listOf("Solo en casa", "Abrir la puerta de Mario", "Ico", "/storage/emulated/0/ROMs", "Un caballero recorre un castillo enorme de la mano de una niña que no habla su idioma, y juntos buscan la salida.").forEach { va(it, it) }
             va(Textos.tal("Español"), "Español")
+            va("Celeste", "Celeste")
         } finally { Textos.poner(false); Textos.nombres = emptySet() }
         assertEquals("Ajustes", Textos.de("Ajustes"))
     }

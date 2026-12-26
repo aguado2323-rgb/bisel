@@ -400,7 +400,7 @@ private fun CasillaApp(app: com.bisel.launcher.AppInstalada, elegida: Boolean, m
         val lado = if (baja) maxHeight * .66f else maxWidth * .52f
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             IconoPaquete(app.paquete, Modifier.size(lado))
-            if (!baja) Texto(com.bisel.nucleo.Textos.tal(app.nombre), 16f, Modifier.padding(horizontal = 6.dp), peso = 650, alto = 1.15f, lineas = 2, alinear = TextAlign.Center)
+            if (!baja) Texto(com.bisel.nucleo.Textos.tal(app.nombre), if (app.nombre.split(' ').any { it.length > 9 }) 13.5f else 16f, Modifier.padding(horizontal = 6.dp), peso = 650, alto = 1.15f, lineas = 2, alinear = TextAlign.Center)
         }
     }
 }
