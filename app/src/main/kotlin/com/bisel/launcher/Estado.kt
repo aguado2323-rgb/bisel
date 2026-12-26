@@ -334,6 +334,9 @@ class Estado(
 
     private fun cursorDe(v: Vista): Cursor = if (v == vista) cursor else ultimos[v] ?: recuerdos[clave(v)]?.let { recordado(v) } ?: Cursor()
 
+    /** Vuelve a los juegos de una sección, para que en la muestra se vea lo que se está cambiando. */
+    fun aSusJuegos(v: Vista) { val c = Cursor(zonas(v).indexOfFirst { it.nombre == Z_PC }.coerceAtLeast(0)); recuerdos.remove(clave(v)); ultimos[v] = c }
+
     /** Se está configurando Bisel por primera vez, aunque se haya entrado en otra página desde ahí. */
     val enAsistente: Boolean get() = vista is Vista.Asistente || pila.firstOrNull() is Vista.Asistente
 

@@ -691,7 +691,7 @@ object Paginas {
     /** Cómo se ve PC, Streaming o PS5. */
     private fun seccion(e: Estado, p: Pestana): List<Renglon> {
         val s = e.ajustes.secciones[p.name] ?: Seccion()
-        fun pon(n: Seccion) = e.cambiar { copy(secciones = secciones + (p.name to n)) }
+        fun pon(n: Seccion) { e.cambiar { copy(secciones = secciones + (p.name to n)) }; e.aSusJuegos(e.vistaDe(p)) }
         val suyos = when (p) { Pestana.PC -> "Añadir juegos"; Pestana.STREAMING -> "Tus PC"; else -> "Tu PS5" }
         return buildList {
             add(Renglon("Los juegos se ven en", if (s.cuadros) "Cuadrícula" else "Una fila", "La cuadrícula enseña más juegos a la vez.", cambiar = { pon(s.copy(cuadros = !s.cuadros)) }))
