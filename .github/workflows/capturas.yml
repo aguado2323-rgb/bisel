@@ -48,10 +48,13 @@ jobs:
           # Para comparar: la versión publicada antes y esta, las dos con marcas de tiempo.
           if [ "${{ matrix.parte }}" = respuesta ]; then
             git fetch -q --depth 1 origin tag v0.3.21; git worktree add -q /tmp/antes v0.3.21
-            python3 .github/pruebas/medir.py /tmp/antes; python3 .github/pruebas/medir.py .
+            python3 .github/pruebas/medir.py /tmp/antes
             (cd /tmp/antes && chmod +x gradlew && GITHUB_RUN_NUMBER=21 ./gradlew --no-daemon :app:assemblePruebas > /tmp/antes.log 2>&1) || { tail -40 /tmp/antes.log > capturas/compilar.txt; exit 1; }
           fi
-          ./gradlew --no-daemon --continue :nucleo:test :samba:test :app:testPruebasUnitTest :app:assemblePruebas :falso:assembleDebug 2>&1 | tee build.log || { grep -E "^e: |^w: .*rror|FAILED|AssertionError|went wrong|R8" build.log | head -150 > capturas/compilar.txt; exit 1; }
+          # Las marcas de tiempo llaman a Android, que en las pruebas sin él no está: allí va el código tal cual.
+          PRUEBAS=":nucleo:test :samba:test :app:testPruebasUnitTest"
+          if [ "${{ matrix.parte }}" = respuesta ]; then ./gradlew --no-daemon $PRUEBAS; PRUEBAS=; python3 .github/pruebas/medir.py .; fi
+          ./gradlew --no-daemon --continue $PRUEBAS :app:assemblePruebas :falso:assembleDebug 2>&1 | tee build.log || { grep -E "^e: |^w: .*rror|FAILED|AssertionError|went wrong|R8" build.log | head -150 > capturas/compilar.txt; exit 1; }
           grep -E "^w: " build.log | head -40 > capturas/avisos.txt || true
       - name: RomM de prueba
         run: pip install -q --break-system-packages opencv-python-headless; bash .github/pruebas/romm.sh 2>&1 | tee capturas/romm.txt; test ${PIPESTATUS[0]} = 0
