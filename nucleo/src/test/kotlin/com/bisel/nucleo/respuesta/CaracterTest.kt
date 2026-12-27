@@ -24,8 +24,8 @@ class CaracterTest {
     }
 
     @Test fun alActualizarSeDiceQueEstaModificadoSinTocarNada() {
-        assertEquals(Caracter.BISEL, Caracter.de(deFabrica))
-        assertEquals(1, Caracter.BISEL.cambios(deFabrica))
+        assertEquals(Caracter.NATURAL, Caracter.de(deFabrica))
+        assertEquals(1, Caracter.NATURAL.cambios(deFabrica))
     }
 
     @Test fun instantNoMueveNada() = Caracter.INSTANT.sobre(deFabrica).run { assertTrue(Movimientos(ritmo).quieto && aumento == 0 && reducido) }

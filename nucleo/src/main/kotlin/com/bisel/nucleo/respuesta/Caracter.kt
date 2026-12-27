@@ -19,9 +19,9 @@ data class Respuestas(
 /** Un punto de partida para todo lo anterior. No se guarda cuál está puesto: se sabe mirando los valores. */
 enum class Caracter(val nombre: String, private val valores: Respuestas) {
     MINIMAL("Minimal", Respuestas(220, 2, 25, false, 25, false, 60, false)),
-    BISEL("Bisel", Respuestas(220, 5, 50, false, 50, false, 100, true)),
+    NATURAL("Natural", Respuestas(220, 5, 50, false, 50, false, 100, true)),
     EXPRESSIVE("Expressive", Respuestas(220, 6, 100, false, 75, false, 100, true)),
-    INSTANT("Instant", Respuestas(0, 0, 0, true, 50, false, 100, false));
+    INSTANT("Instant", Respuestas(0, 0, 0, true, 25, false, 100, false));
 
     /**
      * Estos valores sobre los que hay. Elegir un perfil nunca enciende lo que está apagado: quien tiene Bisel en silencio
@@ -37,6 +37,6 @@ enum class Caracter(val nombre: String, private val valores: Respuestas) {
 
     companion object {
         /** El que más se parece. Si [cambios] no es cero, se dice que está modificado. */
-        fun de(a: Respuestas): Caracter = entries.minBy { (if (it == BISEL) 0 else 1) + it.cambios(a) * 2 }
+        fun de(a: Respuestas): Caracter = entries.minBy { (if (it == NATURAL) 0 else 1) + it.cambios(a) * 2 }
     }
 }
