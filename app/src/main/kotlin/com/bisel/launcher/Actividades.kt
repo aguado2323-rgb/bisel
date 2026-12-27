@@ -83,6 +83,10 @@ class BiselApp : Application(), coil.ImageLoaderFactory {
         registerReceiver(object : BroadcastReceiver() {
             override fun onReceive(contexto: Context, intent: Intent) { estado.actualizarSistema(); estado.escanear() }
         }, IntentFilter().apply { addAction(Intent.ACTION_MEDIA_MOUNTED); addAction(Intent.ACTION_MEDIA_UNMOUNTED); addDataScheme("file") })
+        // Con el día cambian algunas filas del inicio.
+        registerReceiver(object : BroadcastReceiver() {
+            override fun onReceive(contexto: Context, intent: Intent) = estado.mirarDia()
+        }, IntentFilter().apply { addAction(Intent.ACTION_DATE_CHANGED); addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED) })
         estado.widgets = Widgets(this)
         ambito.launch { biblioteca.leerCompatibles() }
         estado.actualizarSistema()

@@ -391,10 +391,20 @@ class Estado(
 
     // Biblioteca
 
+    /** De los ajustes, lo que decide qué juegos hay en cada lista y en qué orden. */
+    private data class Criba(
+        val favoritos: Set<String>, val ocultos: Set<String>, val historial: Map<String, Registro>, val titulos: Map<String, String>, val ordenJuegos: OrdenJuegos, val ordenCategorias: List<String>,
+        val rommSinDescargar: Boolean, val juegosAndroid: Map<String, Boolean>, val juegosPs5: List<JuegoPs5>, val ocultas: Set<String>, val filasInicio: Set<FilaInicio>
+    )
+
+    /** Aparte, para que subir el volumen o cambiar un color no vuelva a ordenar la biblioteca entera: con miles de juegos se nota en cada pulsación. Quien recorre una lista la lee una vez, fuera del bucle. */
+    private val criba by derivadoIgual { ajustes.run { Criba(favoritos, ocultos, historial, titulos, ordenJuegos, ordenCategorias, rommSinDescargar, juegosAndroid, juegosPs5, ocultas, filasInicio) } }
+
     /** Todo: lo que hay en la consola y, si se quiere, lo de RomM que no está. */
     val juegos by derivado {
-        val base = (if (ajustes.rommSinDescargar) locales + biblioteca.remotos(locales) else locales) + deAndroid + dePs5
-        base.map { j -> ajustes.titulos[j.id]?.let { j.copy(titulo = it) } ?: j }.also { l -> com.bisel.nucleo.Textos.nombres = l.mapTo(HashSet()) { it.titulo } }
+        val base = (if (criba.rommSinDescargar) locales + biblioteca.remotos(locales) else locales) + deAndroid + dePs5
+        val titulos = criba.titulos
+        base.map { j -> titulos[j.id]?.let { j.copy(titulo = it) } ?: j }.also { l -> com.bisel.nucleo.Textos.nombres = l.mapTo(HashSet()) { it.titulo } }
     }
 
     val cuantosLocales: Int get() = locales.size
@@ -404,9 +414,9 @@ class Estado(
         apps.filter { a -> catalogo.any { e -> e.paquetes.any { Emuladores.coincide(it, a.paquete) } } || Sistema.paquetesPc.any { Emuladores.coincide(it, a.paquete) } || a.paquete in otrasApps }.mapTo(HashSet()) { it.paquete }
     }
 
-    fun esJuego(a: AppInstalada): Boolean = ajustes.juegosAndroid[a.paquete] ?: (a.juego && a.paquete !in noSonJuegos)
+    fun esJuego(a: AppInstalada): Boolean = criba.juegosAndroid[a.paquete] ?: (a.juego && a.paquete !in noSonJuegos)
 
-    private val dePs5 by derivado { ajustes.juegosPs5.map { Juego("ps5:${it.widget}", it.nombre, "ps5", "widget-${it.widget}") } }
+    private val dePs5 by derivado { criba.juegosPs5.map { Juego("ps5:${it.widget}", it.nombre, "ps5", "widget-${it.widget}") } }
 
     /** Los juegos instalados en Android, como los de una consola más. */
     private val deAndroid by derivado { apps.filter(::esJuego).map { Juego("${Consolas.ANDROID}:${it.paquete}", it.nombre, Consolas.ANDROID, it.paquete) } }
@@ -418,10 +428,12 @@ class Estado(
 
     val porId by derivado { juegos.associateBy { it.id } }
 
-    val visibles by derivado { juegos.filter { it.id !in ajustes.ocultos } }
+    val visibles by derivado { criba.ocultos.let { o -> juegos.filter { it.id !in o } } }
 
     val recientes by derivado {
-        ajustes.historial.entries.sortedByDescending { it.value.ultima }.mapNotNull { porId[it.key] }.filter { it.remoto == null && it.id !in ajustes.ocultos }.take(24)
+        val c = criba
+        val todos = porId
+        c.historial.entries.sortedByDescending { it.value.ultima }.mapNotNull { todos[it.key] }.filter { it.remoto == null && it.id !in c.ocultos }.take(24)
     }
 
     /** Todas las categorías con contenido, incluidas las ocultas, en el orden elegido. */
@@ -429,27 +441,28 @@ class Estado(
         val porConsola = visibles.groupBy { it.consola }
         val base = buildList {
             if (recientes.isNotEmpty()) add(Categoria(RECIENTES, "Seguir jugando", "Recientes", recientes))
-            val fav = visibles.filter { it.id in ajustes.favoritos }
+            val fav = criba.favoritos.let { f -> visibles.filter { it.id in f } }
             if (fav.isNotEmpty()) add(Categoria(FAVORITOS, "Favoritos", "Favoritos", ordenar(fav)))
             Consolas.todas.forEach { c -> porConsola[c.id]?.let { add(Categoria(c.id, c.nombre, c.corto, ordenar(it))) } }
         }
-        val orden = ajustes.ordenCategorias
+        val orden = criba.ordenCategorias
         if (orden.isEmpty()) base else base.withIndex().sortedBy { (i, c) -> orden.indexOf(c.id).let { if (it < 0) 1000 + i else it } }.map { it.value }
     }
 
     /** En cada consola, primero lo que ya está descargado. */
     private fun ordenar(js: List<Juego>): List<Juego> {
         val titulo = compareBy<Juego> { Escaner.claveOrden(it.titulo) }
-        val c = when (ajustes.ordenJuegos) {
+        val historial = criba.historial
+        val c = when (criba.ordenJuegos) {
             OrdenJuegos.TITULO -> titulo
-            OrdenJuegos.RECIENTE -> compareByDescending<Juego> { ajustes.historial[it.id]?.ultima ?: 0L }.then(titulo)
-            OrdenJuegos.TIEMPO -> compareByDescending<Juego> { ajustes.historial[it.id]?.total ?: 0 }.then(titulo)
+            OrdenJuegos.RECIENTE -> compareByDescending<Juego> { historial[it.id]?.ultima ?: 0L }.then(titulo)
+            OrdenJuegos.TIEMPO -> compareByDescending<Juego> { historial[it.id]?.total ?: 0 }.then(titulo)
             OrdenJuegos.ANO -> compareBy<Juego> { biblioteca.datos(it)?.ano ?: 9999 }.then(titulo)
         }
         return js.sortedWith(compareBy<Juego> { it.remoto != null }.then(c))
     }
 
-    val categoriasVisibles by derivado { todas.filter { it.id !in ajustes.ocultas } }
+    val categoriasVisibles by derivado { criba.ocultas.let { o -> todas.filter { it.id !in o } } }
 
     /** En Escaparate, lo reciente tiene su propia fila y no se repite entre las consolas. */
     val carpetas by derivado { if (ajustes.tema == Tema.ESCAPARATE) categoriasVisibles.filter { it.id != RECIENTES && !(it.id == FAVORITOS && (enCintas && FilaInicio.FAVORITOS in ajustes.filasInicio || favoritosArriba)) } else categoriasVisibles }
@@ -459,36 +472,51 @@ class Estado(
     /** Con las consolas en cuadrícula solo cabe una fila encima. Si no es la de Seguir jugando, es la de favoritos. */
     val favoritosArriba: Boolean get() = ajustes.tema == Tema.ESCAPARATE && !enCintas && filaReciente.isEmpty() && filaFavoritos.isNotEmpty()
 
-    val filaFavoritos by derivado { if (FilaInicio.FAVORITOS !in ajustes.filasInicio || FAVORITOS in ajustes.ocultas) emptyList() else ordenar(visibles.filter { it.id in ajustes.favoritos }).take(TOPE_FILA) }
+    val filaFavoritos by derivado { val c = criba; if (FilaInicio.FAVORITOS !in c.filasInicio || FAVORITOS in c.ocultas) emptyList() else ordenar(visibles.filter { it.id in c.favoritos }).take(TOPE_FILA) }
+
+    /** Se guarda porque lo que se calcula con él no se entera solo de que ha pasado la medianoche. */
+    var hoy: LocalDate by mutableStateOf(LocalDate.now())
+        private set
+
+    /** Las pruebas ponen el suyo. */
+    internal var reloj: () -> LocalDate = LocalDate::now
+
+    /** Al volver a Bisel y cuando Android avisa de que cambian la hora o el día. */
+    fun mirarDia() { reloj().let { if (it != hoy) { hoy = it; recolocar() } } }
 
     /** El mismo día salen los mismos; al siguiente, otros. */
     val filaEmpezar by derivado {
-        if (FilaInicio.EMPEZAR !in ajustes.filasInicio) emptyList() else {
-            val dia = java.time.LocalDate.now().toEpochDay()
-            visibles.filter { it.remoto == null && it.id !in ajustes.historial && it.consola != Consolas.ANDROID }.sortedBy { (it.id.hashCode() * 31L + dia * 7_919L).hashCode() * -1_640_531_527 }.take(TOPE_FILA)
+        val c = criba
+        if (FilaInicio.EMPEZAR !in c.filasInicio) emptyList() else {
+            val dia = hoy.toEpochDay()
+            visibles.filter { it.remoto == null && it.id !in c.historial && it.consola != Consolas.ANDROID }.sortedBy { (it.id.hashCode() * 31L + dia * 7_919L).hashCode() * -1_640_531_527 }.take(TOPE_FILA)
         }
     }
 
-    val filaMas by derivado { if (FilaInicio.MAS !in ajustes.filasInicio) emptyList() else visibles.filter { (ajustes.historial[it.id]?.total ?: 0) > 0 }.sortedByDescending { ajustes.historial[it.id]?.total ?: 0 }.take(TOPE_FILA) }
+    val filaMas by derivado { val c = criba; if (FilaInicio.MAS !in c.filasInicio) emptyList() else visibles.filter { (c.historial[it.id]?.total ?: 0) > 0 }.sortedByDescending { c.historial[it.id]?.total ?: 0 }.take(TOPE_FILA) }
 
     /** Qué parte de los juegos de una consola se está viendo. Al entrar en otra, todos. */
     var filtro by mutableStateOf(Filtro.TODOS)
         private set
-    private var filtroDe = ""
+    private var filtroDe by mutableStateOf("")
 
-    private fun pasa(j: Juego, f: Filtro) = when (f) {
+    /** La lista que se está filtrando. En la ficha se pregunta por ella varias veces en cada pulsación de L1 o R1. */
+    private val filtrada by derivado { val c = criba; filtro.let { f -> todas.firstOrNull { it.id == filtroDe }?.juegos.orEmpty().let { l -> l.filter { pasa(it, f, c) }.ifEmpty { l } } } }
+
+    private fun pasa(j: Juego, f: Filtro, c: Criba) = when (f) {
         Filtro.TODOS -> true
         Filtro.AQUI -> j.remoto == null
-        Filtro.RECIENTES -> j.id in ajustes.historial
-        Filtro.FAVORITOS -> j.id in ajustes.favoritos
-        Filtro.EMPEZAR -> j.id !in ajustes.historial && j.remoto == null
+        Filtro.RECIENTES -> j.id in c.historial
+        Filtro.FAVORITOS -> j.id in c.favoritos
+        Filtro.EMPEZAR -> j.id !in c.historial && j.remoto == null
     }
 
     /** Los filtros que dejarían algo a la vista y no lo dejarían todo, con cuántos juegos. */
     fun filtros(v: Vista): List<Pair<Filtro, Int>> {
         if (v !is Vista.Carpeta || !ajustes.filtros || v.categoria == RECIENTES) return emptyList()
         val todos = todas.firstOrNull { it.id == v.categoria }?.juegos ?: return emptyList()
-        val l = Filtro.entries.filter { it != Filtro.FAVORITOS || v.categoria != FAVORITOS }.map { f -> f to todos.count { pasa(it, f) } }.filter { (f, n) -> f == Filtro.TODOS || f == filtroEn(v) || n in 1 until todos.size }
+        val c = criba
+        val l = Filtro.entries.filter { it != Filtro.FAVORITOS || v.categoria != FAVORITOS }.map { f -> f to todos.count { pasa(it, f, c) } }.filter { (f, n) -> f == Filtro.TODOS || f == filtroEn(v) || n in 1 until todos.size }
         return if (l.size > 1) l else emptyList()
     }
 
@@ -654,7 +682,7 @@ class Estado(
     // Lo que se ve
 
     fun listaJuegos(v: Vista = vista): List<Juego> = when (v) {
-        is Vista.Carpeta -> (todas.firstOrNull { it.id == v.categoria }?.juegos ?: emptyList()).let { l -> filtroEn(v).let { f -> if (f == Filtro.TODOS) l else l.filter { pasa(it, f) }.ifEmpty { l } } }
+        is Vista.Carpeta -> if (filtroEn(v) != Filtro.TODOS) filtrada else todas.firstOrNull { it.id == v.categoria }?.juegos ?: emptyList()
         Vista.Inicio -> if (ajustes.tema == Tema.VITRINA) carpetas.getOrNull(ficha.coerceAtMost(carpetas.lastIndex))?.juegos ?: emptyList() else emptyList()
         else -> emptyList()
     }
@@ -1901,6 +1929,7 @@ class Estado(
     /** La actividad de esa pantalla ha vuelto a primer plano: el juego ha terminado. */
     fun alVolver(pantalla: Int) {
         delante += pantalla
+        mirarDia()
         actualizarSistema()
         if (!lanzando) abriendo = null
         val s = sincronia.recordada() ?: return run { if (sesion?.pantalla == pantalla) dejarDeJugar() }
