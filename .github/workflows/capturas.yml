@@ -7,10 +7,10 @@ permissions:
 on:
   workflow_dispatch:
   push:
-    branches: [capturas]
+    branches: [texto-y-resplandor]
 
 concurrency:
-  group: capturas
+  group: texto-y-resplandor
   cancel-in-progress: true
 
 jobs:
@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [uso, aspecto, temas, novedades]
+        parte: [movimiento, revision, uso, vitrina]
     env:
       BISEL_CAPTURAS: "1"
     steps:
@@ -86,6 +86,6 @@ jobs:
       # Rama suelta que se reescribe en cada prueba.
       - name: Guardar en la rama temporal
         run: |
-          mkdir -p capturas && cd capturas && git init -q -b capturas-salida
+          mkdir -p capturas && cd capturas && git init -q -b texto-salida
           git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
-          git add -A && git commit -qm "Capturas" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" capturas-salida
+          git add -A && git commit -qm "Capturas" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" texto-salida
