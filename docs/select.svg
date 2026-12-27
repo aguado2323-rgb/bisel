@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="330" viewBox="0 0 1000 330" role="img" aria-labelledby="title">
+<title id="title">AYN Thor · Select intercambia el arte y la biblioteca</title>
+<style>
+text{font-family:system-ui,sans-serif;fill:white;font-weight:600}
+@media (prefers-reduced-motion:no-preference){
+#pulse{animation:press 4s ease-in-out infinite}
+#signal{animation:slide 4s ease-in-out infinite}
+@keyframes press{0%,30%,55%,100%{opacity:.42}40%{opacity:1}}
+@keyframes slide{0%,40%{transform:translateX(0);opacity:0}45%{opacity:1}68%{transform:translateX(156px);opacity:1}73%,100%{transform:translateX(156px);opacity:0}}
+}
+</style>
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#514abc"/><stop offset="1" stop-color="#ffac84"/></linearGradient>
+<g id="art"><rect width="300" height="130" rx="10" fill="url(#sky)"/><circle cx="221" cy="61" r="31" fill="#ffebba"/><path fill="#423978" d="M0 94L57 56 93 76 161 36 246 97 300 69V120H0Z"/><path fill="#211e48" d="M0 72L101 107 148 83 196 104 300 78V120Q300 130 290 130H10Q0 130 0 120Z"/><text x="20" y="111" font-size="24" letter-spacing="5">ÓRBITA</text></g>
+<g id="list"><rect width="300" height="130" rx="10" fill="#202339"/><g transform="translate(12 9)"><rect width="276" height="34" rx="6" fill="#554d9e"/><rect x="6" y="5" width="24" height="24" rx="4" fill="url(#sky)"/><text x="42" y="23" font-size="17">Órbita</text></g><g transform="translate(12 48)"><rect width="276" height="34" rx="6" fill="#292d47"/><rect x="6" y="5" width="24" height="24" rx="4" fill="#81d6c3"/><text x="42" y="23" font-size="17">Kites</text></g><g transform="translate(12 87)"><rect width="276" height="34" rx="6" fill="#292d47"/><rect x="6" y="5" width="24" height="24" rx="4" fill="#f3ab72"/><text x="42" y="23" font-size="17">Hojalata</text></g></g></defs>
+<rect width="1000" height="330" rx="24" fill="#101120"/>
+<g transform="translate(50 26)"><use href="#art"/><use href="#list" y="148"/></g><g transform="translate(650 26)"><use href="#list"/><use href="#art" y="148"/></g>
+<rect id="pulse" x="431" y="121" width="138" height="52" rx="26" fill="#6355c4"/>
+<text x="500" y="155" text-anchor="middle" font-size="22" letter-spacing="2">SELECT</text>
+<path d="M415 211H585L570 196M585 211L570 226" fill="none" stroke="#afaaff" stroke-width="4" stroke-linecap="round"/><circle id="signal" cx="421" cy="211" r="7" fill="white"/>
+</svg>
