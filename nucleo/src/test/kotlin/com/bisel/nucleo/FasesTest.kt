@@ -656,6 +656,30 @@ class FasesTest {
     }
 
     @Test
+    fun mantener() {
+        var ahora = 0L
+        val citas = ArrayList<Pair<Long, () -> Unit>>()
+        fun pasa(ms: Long) { ahora += ms; citas.filter { it.first <= ahora }.forEach { c -> if (citas.remove(c)) c.second() } }
+        var hay: String? = "A"
+        val hecho = ArrayList<String>()
+        val m = Mantenida({ ms, f -> (ahora + ms to f).let { c -> citas += c; { citas -= c } } }, { hay }, { hecho += "jugar $hay" }, { hecho += "menú" })
+        fun sale(vararg que: String) { pasa(5_000); assertEquals(que.toList(), hecho); assertTrue(citas.isEmpty()); hecho.clear(); hay = "A" }
+        // Antes, justo en el tiempo y después.
+        m.aprieta(); pasa(549); m.suelta(); sale("menú")
+        m.aprieta(); pasa(550); m.suelta(); sale("jugar A")
+        m.aprieta(); pasa(3_000); m.suelta(); sale("jugar A")
+        // Cambia lo que se está señalando: ni se abre lo nuevo ni sale el menú al soltar.
+        m.aprieta(); pasa(300); hay = "B"; pasa(300); m.suelta(); sale()
+        m.aprieta(); pasa(300); hay = "B"; m.suelta(); sale()
+        m.aprieta(); pasa(300); hay = null; pasa(300); m.suelta(); sale()
+        // El aviso de Android y el reloj propio son la misma pulsación.
+        m.aprieta(); pasa(400); m.cumple(); m.cumple(); pasa(400); m.suelta(); sale("jugar A")
+        m.aprieta(); pasa(100); m.olvida(); pasa(900); m.suelta(); sale()
+        m.aprieta(); pasa(100); m.suelta(cancelada = true); sale()
+        hay = null; m.aprieta(); pasa(900); m.suelta(); sale()
+    }
+
+    @Test
     fun telemetria() {
         val salida = "zona cpu-1-7 61000\nzona cpu-0-0 48000\nzona gpuss-0 99000\nzona cpu-roto -274000\ncpumax 3187200\ncpu 2016000\ngpu 680000000\ngpumax 680000000\ngpuuso 47 %\ncorriente -1850000\ntension 3900000\nfotogramas\n16666666\n" +
             (0..80).joinToString("\n") { i -> "${i * 16_666_666L + 5}\t${i * 16_666_666L + 1_000_000}\t${i * 16_666_666L + 9}" } + "\n0\t9223372036854775807\t0\n"

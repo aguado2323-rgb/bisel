@@ -1112,7 +1112,12 @@ class Estado(
     }
 
     /** Start puede ser dos cosas aquí: pulsado, el menú; mantenido, jugar. */
-    fun conJugar(): Boolean = abriendo == null && dialogo == null && !rapido && Botones.de(this).let { Boton.JUGAR in it }
+    fun conJugar(): Boolean = queMantiene() != null
+
+    /** Lo que se haría al mantener Start, sobre qué juego y desde dónde. Si algo de esto cambia, es otra cosa. */
+    data class Sujeto(val vista: Vista, val zona: String, val accion: String, val de: String)
+
+    fun queMantiene(): Sujeto? = if (abriendo != null || dialogo != null || rapido) null else Botones.de(this)[Boton.JUGAR]?.let { Sujeto(vista, zonaActual()?.first.orEmpty(), it.texto, it.de) }
 
     /** Un botón del mando. Primero lo que esté encima de todo: una pregunta o el menú rápido. */
     fun pulsar(b: Boton) {
@@ -1124,7 +1129,7 @@ class Estado(
         if (rapido) return when (b) {
             Boton.A -> tocarRapido(enRapido)
             Boton.B, Boton.START -> { sonar(Toque.VOLVER); rapido = false }
-            Boton.SELECT -> if (doble) { rapido = false; cambiarPantallas() } else { sonar(Toque.VOLVER); rapido = false }
+            Boton.SELECT -> if (doble) cambiarConStick() else { sonar(Toque.VOLVER); rapido = false }
             else -> sonar(Toque.TOPE)
         }
         (Botones.de(this)[b] ?: return sonar(Toque.TOPE)).orden()
@@ -1467,6 +1472,17 @@ class Estado(
         private set
 
     fun ponerBrillo(v: Int) { sistema.brillo.poner(v); brillo = sistema.brillo.leer() }
+
+    /**
+     * El stick derecho apretado, que sirve en cualquier sitio, con las mismas condiciones que Select: detrás de una
+     * pregunta, abriendo un juego o a medio escribir no se mueve nada. El menú rápido se cierra primero.
+     */
+    fun cambiarConStick() {
+        if (abriendo != null) return
+        if (dialogo != null || vista == Vista.Escribir) return sonar(Toque.TOPE)
+        rapido = false
+        cambiarPantallas()
+    }
 
     /** Lo de arriba pasa abajo y lo de abajo, arriba. Con un juego en marcha, cambia de sitio el juego. */
     fun cambiarPantallas() {

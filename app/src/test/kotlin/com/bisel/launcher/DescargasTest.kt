@@ -34,7 +34,7 @@ class DescargasTest {
         var vivas = 0
         val vigia = object : Vigia {
             override fun empieza() { vivas++ }
-            override fun va(titulo: String, tanto: Int, cuantas: Int) {}
+            override fun va(titulo: String, tanto: Int?, cuantas: Int) {}
             override fun acaba() { vivas-- }
         }
         val privada = File(dir, "privada").apply { mkdirs() }
