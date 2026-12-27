@@ -314,7 +314,7 @@ class Estado(
     private inner class Lugares : Contenido {
         override fun zonas(v: Vista): List<Zona> = this@Estado.zonas(v)
 
-        override fun idDe(zona: String, i: Int, v: Vista): String? = when (zona) {
+        override fun idDe(zona: String, i: Int, v: Vista): String? = if (zona.startsWith("fila:")) juegosEstante(zona).getOrNull(i)?.id else when (zona) {
             Z_RECIENTES -> filaReciente.getOrNull(i)?.id
             Z_FAVORITOS -> filaFavoritos.getOrNull(i)?.id
             Z_EMPEZAR -> filaEmpezar.getOrNull(i)?.id
@@ -583,6 +583,12 @@ class Estado(
     fun zonas(v: Vista = vista): List<Zona> = when (v) {
         Vista.Inicio -> when {
             carpetas.isEmpty() && filaReciente.isEmpty() && !favoritosArriba -> emptyList()
+            inicioEspecial == "Estantería" -> buildList {
+                if (filaReciente.isNotEmpty()) add(fila(Z_RECIENTES, filaReciente.size))
+                if (filaFavoritos.isNotEmpty() && carpetas.none { it.id == FAVORITOS }) add(fila(Z_FAVORITOS, filaFavoritos.size))
+                for (k in carpetas) if (k.juegos.isNotEmpty()) add(fila("fila:" + k.id, k.juegos.size))
+            }
+            inicioEspecial == "Índice" -> listOf(Zona(Z_FICHAS, carpetas.size, 1, 8), Zona(Z_JUEGOS, listaJuegos(v).size, 1, 8))
             ajustes.tema == Tema.ESCAPARATE -> listOf(fila(Z_RECIENTES, filaReciente.size)) + (if (favoritosArriba) listOf(fila(Z_FAVORITOS, filaFavoritos.size)) else emptyList()) + rejillaConsolas() + if (enCintas) listOf(fila(Z_FAVORITOS, filaFavoritos.size), fila(Z_EMPEZAR, filaEmpezar.size), fila(Z_MAS_JUGADOS, filaMas.size)) else emptyList()
             ajustes.tema == Tema.VITRINA -> listOf(fila(Z_FICHAS, carpetas.size), rejillaJuegos(listaJuegos(v).size, carpetas.getOrNull(ficha)?.id))
             else -> listOf(rejillaConsolas())
@@ -629,7 +635,16 @@ class Estado(
     private fun rejillaApps(total: Int, filas: Int) = Zona(Z_APPS, total, if (chica) 5 else 8, filas, ajustes.desplazamiento)
 
     /** El inicio de Escaparate son dos filas que se deslizan, salvo que se hayan fijado filas o columnas. */
-    val inicioEspecial: String get() = if (!doble && ajustes.tema == Tema.ESCAPARATE) ajustes.portadaUna else ""
+    val inicioEspecial: String get() = when {
+        doble -> ""
+        ajustes.portadaUna == "Índice" -> if (ajustes.tema == Tema.VITRINA) "Índice" else ""
+        ajustes.tema == Tema.ESCAPARATE -> ajustes.portadaUna
+        else -> ""
+    }
+
+    fun juegosEstante(zona: String): List<Juego> = if (zona == Z_RECIENTES) filaReciente else if (zona == Z_FAVORITOS) filaFavoritos else
+        carpetas.firstOrNull { "fila:" + it.id == zona }?.juegos.orEmpty()
+
 
     val enCintas by derivadoIgual {
         if (inicioEspecial == "Signature") return@derivadoIgual true
@@ -754,6 +769,7 @@ class Estado(
     fun juegoDestacado(v: Vista = vista): Juego? {
         if (v !is Vista.Lista || v == PONME) juegoDe(v)?.let { return it }
         val (zona, i) = zonaActual(v) ?: return null
+        if (zona.startsWith("fila:")) return juegosEstante(zona).getOrNull(i)
         return when (zona) {
             Z_RECIENTES -> filaReciente.getOrNull(i)
             Z_FAVORITOS -> filaFavoritos.getOrNull(i)
@@ -837,7 +853,14 @@ class Estado(
             if (!repetida) { juegoFicha?.let { valoresFicha(it).getOrNull(antes.indice) }?.cambiar?.invoke(if (d == Direccion.DERECHA) 1 else -1); sonar(Toque.MOVER, repetida) }
             return
         }
-        var ahora = recorrido.paso(d)
+        var ahora = if (vista == Vista.Inicio && inicioEspecial == "Índice") {
+            when {
+                d == Direccion.DERECHA && antes.zona == 0 && z.getOrNull(1)?.total != 0 -> Cursor(1, lugarEn(Z_JUEGOS, vista))
+                d == Direccion.IZQUIERDA && antes.zona == 1 -> Cursor(0, ficha)
+                d == Direccion.DERECHA || d == Direccion.IZQUIERDA -> null
+                else -> recorrido.paso(d)?.takeIf { it.zona == antes.zona }
+            }
+        } else recorrido.paso(d)
         if (ahora == null && vista == TEMAS && d == Direccion.IZQUIERDA && recorrido.anterior != null) { if (!repetida) volver(); return }
         if (ahora == null) return tope(d, repetida)
         // En Vitrina, siempre en la consola que se está viendo.
@@ -968,7 +991,7 @@ class Estado(
         val n = z.indexOfFirst { it.nombre == zona }
         if (n < 0) return
         val nuevo = Cursor(n, indice)
-        val directo = zona !in setOf(Z_RECIENTES, Z_FAVORITOS, Z_EMPEZAR, Z_MAS_JUGADOS, Z_CONSOLAS, Z_JUEGOS, Z_FICHAS, Z_ENCONTRADOS, Z_PC)
+        val directo = !zona.startsWith("fila:") && zona !in setOf(Z_RECIENTES, Z_FAVORITOS, Z_EMPEZAR, Z_MAS_JUGADOS, Z_CONSOLAS, Z_JUEGOS, Z_FICHAS, Z_ENCONTRADOS, Z_PC)
         val repetido = cursor.ajustar(z) == nuevo
         rumbo.corre = false
         poner(nuevo)
@@ -1417,10 +1440,10 @@ class Estado(
         sonar(if (zona == Z_TECLAS) Toque.MOVER else Toque.ACEPTAR)
         // Escribiendo no: ahí se pulsa sin parar.
         if (zona != Z_TECLAS) pulsacion++
-        when (zona) {
+        when (if (zona.startsWith("fila:")) Z_JUEGOS else zona) {
             Z_RECIENTES, Z_FAVORITOS, Z_EMPEZAR, Z_MAS_JUGADOS, Z_JUEGOS, Z_PC, Z_ENCONTRADOS -> juegoDestacado()?.let { if (juegaAlAceptar(zona, it)) jugar(it) else verFicha(it) }
             Z_CONSOLAS -> carpetas.getOrNull(i)?.let { filtro = Filtro.TODOS; ir(Vista.Carpeta(it.id)) }
-            Z_FICHAS -> mover(Direccion.ABAJO)
+            Z_FICHAS -> mover(if (inicioEspecial == "Índice") Direccion.DERECHA else Direccion.ABAJO)
             Z_TECLAS -> pulsar(i)
             Z_APPS -> appsDe(vista).getOrNull(i)?.let(::abrirApp)
             Z_EQUIPOS -> fichasDe(vista).getOrNull(i)?.orden?.invoke()

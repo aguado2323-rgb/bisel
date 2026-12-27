@@ -1147,6 +1147,8 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
             }
         }
         estado.zonas(v).none { it.total > 0 } -> Contenido(estado, sistema, Modifier.fillMaxSize(), v)
+        v == Vista.Inicio && estado.inicioEspecial == "Estantería" -> Estanteria(estado, d.titulo, d.sobre)
+        v == Vista.Inicio && estado.inicioEspecial == "Índice" -> Indice(estado)
         v == Vista.Inicio && estado.inicioEspecial == "Signature" -> Column(Modifier.fillMaxSize()) {
             val accion = com.bisel.launcher.Botones.de(estado, v)[com.bisel.launcher.Boton.A]
             Column(Modifier.weight(1.35f).fillMaxWidth(.56f), verticalArrangement = Arrangement.Center) {

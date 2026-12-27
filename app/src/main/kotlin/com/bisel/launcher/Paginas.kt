@@ -28,13 +28,13 @@ import java.io.File
 object Paginas {
     private fun selectorFormato(e: Estado, a: Ajustes): Renglon {
         if (e.doble) return Renglon("Formato", a.tema.nombre, a.tema.lema, cambiar = { p -> e.cambiar { copy(tema = tema.gira(p, Tema.entries)) } })
-        val extras = linkedMapOf("Signature" to "El juego en grande y una fila para seguir jugando.")
+        val extras = linkedMapOf("Estantería" to "Una fila por plataforma.", "Índice" to "Consolas, títulos y ficha en tres columnas.", "Signature" to "El juego en grande y una fila para seguir jugando.")
         val temas = Tema.entries.filter { it != Tema.TIPOGRAFICO }
         val opciones = extras.keys.toList() + temas.map { it.nombre }
         val actual = e.inicioEspecial.takeIf { it in extras } ?: a.tema.nombre
         return Renglon("Formato", actual, extras[actual] ?: a.tema.lema, cambiar = { paso ->
             val nuevo = actual.gira(paso, opciones)
-            e.cambiar { copy(tema = temas.find { it.nombre == nuevo } ?: Tema.ESCAPARATE, portadaUna = if (nuevo in extras) nuevo else "") }
+            e.cambiar { copy(tema = if (nuevo == "Índice") Tema.VITRINA else temas.find { it.nombre == nuevo } ?: Tema.ESCAPARATE, portadaUna = if (nuevo in extras) nuevo else "") }
         })
     }
 

@@ -1,1 +1,1 @@
-Una pantalla 3/7 · Cartel usa una lista vertical. Vitrina y Cartel ocupan todo el ancho. Panorámico reorganiza las tarjetas en horizontal y Escaparate adapta su cabecera al espacio disponible.
+Una pantalla 4/7 · Estantería agrupa los juegos por plataforma. Índice permite pasar de consolas a títulos con derecha o A y volver a la izquierda. Ambos están en Formato.
