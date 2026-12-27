@@ -75,7 +75,7 @@ Carátula, fondo, logo e icono de cada juego, y foto, dibujo, logo o fondo de ca
 - Cinco temas: Escaparate, Vitrina, Cartel, Panorámico y Tipográfico, en negro OLED o en claro, y con cuatro tonos de fondo.
 - Color de acento y color de lo seleccionado, de la paleta o el que tú mezcles, y cinco formas de señalarlo.
 - Tamaño de la letra y de los títulos, cinco tipos y tres grosores.
-- Seis transiciones entre pantallas, cuatro cambios de arte y su velocidad.
+- Siete transiciones entre pantallas, cinco cambios de arte y su velocidad.
 - Fondo de pantalla fijo o animado: una imagen, un GIF o un vídeo tuyos, cinco animaciones propias, el arte del juego o el fondo de Android. Distinto en cada pantalla si quieres.
 - Qué se ve de cada juego y de cada consola, y la forma de las carátulas.
 - Juegos en carátulas o en lista con su icono, para todas las consolas o para una sola.

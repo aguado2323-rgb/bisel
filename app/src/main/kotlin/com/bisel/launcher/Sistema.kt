@@ -130,6 +130,9 @@ class Sistema(val contexto: Context) {
 
     fun esInicio(): Boolean = pm.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.ResolveInfoFlags.of(0))?.activityInfo?.packageName == contexto.packageName
 
+    /** Android tiene quitadas las animaciones, y eso para también las de Bisel. */
+    val sinAnimaciones: Boolean get() = Settings.Global.getFloat(contexto.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
     /** Cuántas veces se ha encendido la consola. */
     fun encendidos(): Int = Settings.Global.getInt(contexto.contentResolver, Settings.Global.BOOT_COUNT, 0)
 

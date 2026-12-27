@@ -5,7 +5,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
+import android.view.Display
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,35 +16,48 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.bisel.launcher.CambioArte
 import com.bisel.launcher.Estado
+import com.bisel.launcher.Ritmo
+import com.bisel.launcher.Rumbo
+import com.bisel.launcher.Tema
+import com.bisel.launcher.Vista
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Juego
 import kotlinx.coroutines.delay
@@ -55,11 +68,14 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-// Lo que se mueve en momentos contados: pulsar, abrir un juego y volver de él. Lo que se repite cien veces, como pasar de
-// una carátula a otra, casi no se anima: estorbaría.
+// Lo que se mueve: pulsar, entrar en una vista, pasar de un juego a otro, abrirlo y volver de él. Mover lo elegido por una
+// lista se repite cien veces y casi no se anima: estorbaría. Con la cruceta mantenida, el arte y el título tampoco.
 
 /** Llega deprisa y se posa despacio. Para lo que cruza la pantalla. */
-private val POSARSE = CubicBezierEasing(.16f, 1f, .3f, 1f)
+internal val POSARSE = CubicBezierEasing(.16f, 1f, .3f, 1f)
+
+/** Arranca con peso y se posa despacio. Para el arte que pasa de una pantalla a la otra. */
+private val CRUZAR = CubicBezierEasing(.5f, .05f, .12f, 1f)
 
 /** El botón A sobre lo elegido: se hunde un poco y vuelve. */
 class Pulso(private val estado: Estado) {
@@ -98,16 +114,30 @@ fun Modifier.hunde(cuanto: Float): Modifier {
     }
 }
 
-/** Dónde está cada cosa que puede abrir un juego en esta pantalla: de ahí sale su arte y ahí vuelve. */
+/** Dónde está cada cosa que puede abrir un juego en esta pantalla, y su arte. Se mide al preguntarlo: puede estar moviéndose. */
 class Lugares {
-    private val elegidos = LinkedHashMap<Any, Rect>()
-    private val fijos = LinkedHashMap<Any, Rect>()
+    private val elegidos = LinkedHashMap<Any, LayoutCoordinates>()
+    private val fijos = LinkedHashMap<Any, LayoutCoordinates>()
 
-    fun pon(quien: Any, donde: Rect, fijo: Boolean) { (if (fijo) fijos else elegidos)[quien] = donde }
+    fun pon(quien: Any, donde: LayoutCoordinates, fijo: Boolean) { (if (fijo) fijos else elegidos)[quien] = donde }
     fun quita(quien: Any) { elegidos -= quien; fijos -= quien }
 
+    private fun LayoutCoordinates.sitio() = takeIf { it.isAttached }?.boundsInRoot()?.takeIf { it.width > 1f && it.height > 1f }
+
     /** El botón de jugar si está a la vista; si no, lo último que se ha elegido. */
-    val salida: Rect? get() = (fijos.values.lastOrNull() ?: elegidos.values.lastOrNull())?.takeIf { it.width > 1f && it.height > 1f }
+    val salida: Rect? get() = (fijos.values.lastOrNull() ?: elegidos.values.lastOrNull())?.sitio()
+
+    /** El último arte que se ha visto en grande en esta pantalla y de qué juego es. */
+    internal var visto: Pair<String, ArteListo>? = null
+    internal var marco: LayoutCoordinates? = null
+    /** El de los juegos de al lado, cargado de antemano. */
+    internal val listos = HashMap<String, ArteListo>()
+
+    /** Dónde está el arte grande, si lo hay ahora. */
+    val arte: Rect? get() = marco?.sitio()
+
+    /** Cómo están llegando las piezas de lo que se ve. */
+    internal var llegada: Llegada? = null
 }
 
 val LocalLugares = staticCompositionLocalOf { Lugares() }
@@ -118,7 +148,102 @@ fun Modifier.lugar(fijo: Boolean = false): Modifier {
     val l = LocalLugares.current
     val yo = remember { Any() }
     DisposableEffect(l) { onDispose { l.quita(yo) } }
-    return onGloballyPositioned { l.pon(yo, it.boundsInRoot(), fijo) }
+    return onGloballyPositioned { l.pon(yo, it, fijo) }
+}
+
+/** El reloj de una vista en la que se acaba de entrar: sus piezas llegan una detrás de otra. Solo con la transición en cascada. */
+class Llegada(
+    private val ritmo: Ritmo,
+    /** Por qué lado llegan si se viene de una vista del mismo nivel; con cero, desde abajo. */ val lado: Int,
+    /** Se entra más adentro, en vez de volver. */ val entra: Boolean,
+    /** Lo que ya estaba puesto al encender no llega: está. */ val empieza: Boolean
+) {
+    private val reloj = Animatable(if (empieza) 0f else FIN)
+
+    /** Cuántas veces se ha pedido que lleguen otra vez. */
+    var vez by mutableIntStateOf(0)
+        private set
+    private var espera = 0
+
+    /** Al volver de un juego, las piezas llegan otra vez mientras su arte se aparta. */
+    fun otra(tras: Int) { espera = tras; vez++ }
+
+    internal suspend fun corre() {
+        reloj.snapTo(0f)
+        if (espera > 0) delay(espera.toLong())
+        reloj.animateTo(FIN, tween((FIN * ritmo.milis / Ritmo.NORMAL.milis).toInt(), easing = LinearEasing))
+    }
+
+    /** De 0 a 1, cuánto ha llegado la pieza número [orden] de [de]. Por muchas que sean, la última no se hace esperar. */
+    fun paso(orden: Int, de: Int): Float {
+        val salto = minOf(SALTO, REPARTO / (de - 1).coerceAtLeast(1))
+        return POSARSE.transform(((reloj.value - ESPERA - orden.coerceIn(0, (de - 1).coerceAtLeast(0)) * salto) / LLEGA).coerceIn(0f, 1f))
+    }
+
+    private companion object {
+        // En milisegundos con la velocidad normal.
+        const val ESPERA = 60f
+        const val SALTO = 36f
+        const val REPARTO = 280f
+        const val LLEGA = 340f
+        const val FIN = ESPERA + REPARTO + LLEGA
+    }
+}
+
+/** Nulo si lo que se ve no llega en cascada. */
+val LocalLlegada = staticCompositionLocalOf<Llegada?> { null }
+
+/** Llega a su sitio en su turno. [sube]: desde cuánto más abajo; si no se dice, desde casi media pieza. */
+@Composable
+fun Modifier.llega(orden: Int, de: Int, sube: Dp? = null, encoge: Float = 0f): Modifier {
+    val l = LocalLlegada.current ?: return this
+    return graphicsLayer {
+        val p = l.paso(orden, de)
+        val falta = 1f - p
+        // Sin capa aparte: recortaría el resplandor de lo elegido mientras aparece.
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+        alpha = p
+        if (l.lado == 0) translationY = (sube?.toPx() ?: (size.height * .4f)) * falta
+        else translationX = l.lado * (sube?.toPx()?.times(2f) ?: (size.width * .4f)) * falta
+        scaleX = 1f - encoge * falta
+        scaleY = scaleX
+    }
+}
+
+val LocalRumbo = staticCompositionLocalOf { Rumbo() }
+
+/** Lo que se tarda en empujar el arte. Los títulos van con él. */
+internal val Ritmo.empujar: Int get() = milis * 12 / 7
+
+/** El título de lo elegido entra del lado hacia el que se va, a la vez que su arte. */
+@Composable
+fun Modifier.asoma(clave: Any?): Modifier {
+    val a = LocalAjustes.current
+    if (a.cambioArte != CambioArte.EMPUJAR || a.ritmo.milis == 0) return this
+    val rumbo = LocalRumbo.current
+    val primera = remember { booleanArrayOf(true) }
+    val paso = remember(clave) { Animatable(if (primera[0] || rumbo.corre) 1f else 0f).also { primera[0] = false } }
+    LaunchedEffect(paso) { paso.animateTo(1f, tween(a.ritmo.empujar, easing = POSARSE)) }
+    return graphicsLayer {
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+        alpha = paso.value
+        translationX = rumbo.lado * 64.dp.toPx() * (1f - paso.value)
+    }
+}
+
+/** Deja cargado el arte de los juegos de al lado, para que al pasar a ellos se mueva al momento. No se ve. */
+@Composable
+fun Vecinos(estado: Estado, v: Vista) {
+    val a = LocalAjustes.current
+    if (LocalPulso.current == null || a.ritmo.milis == 0 || estado.sesion != null || v !is Vista.Ficha && (a.tema == Tema.VITRINA || a.tema == Tema.TIPOGRAFICO)) return
+    val lista by produceState(emptyList<Juego>(), v, estado.cursor) { delay(260); value = estado.alLado(v) }
+    val lugares = LocalLugares.current
+    lista.forEach { j ->
+        key(j.id) {
+            DisposableEffect(lugares) { onDispose { lugares.listos -= j.id } }
+            ImagenJuego(j, Arte.FONDO, Modifier.fillMaxSize().drawWithContent { }, grande = true, alTener = { lugares.listos[j.id] = it })
+        }
+    }
 }
 
 /** Todo el contenido, entre el tamaño de [desde] y el de la pantalla, sin deformarse: lo que no cabe se recorta. */
@@ -133,23 +258,33 @@ private fun Modifier.crece(desde: Rect, radio: Dp, paso: () -> Float): Modifier 
     }
 }
 
-/**
- * Arte que ya está en la memoria, de qué juego es y cómo está colocado. Abrir un juego y volver de él no pueden esperar a
- * que se cargue: se vería un instante en negro. En las muestras de Ajustes y en la pantalla pequeña no se apunta.
- */
+/** Abrir un juego y volver de él no pueden esperar a que se cargue su arte: se vería un instante en negro. */
 internal object Recuerdo {
-    /** El último que se ha visto en grande. */
-    var ultimo: Pair<String, ArteListo>? = null
-    /** El del juego que se ha abierto, hasta que se vuelve. */
+    /** El arte del juego que se ha abierto y de cuál es, hasta que se vuelve. */
     var abierto: Pair<String, ArteListo>? = null
+    /** Al abrirlo, el arte pasó de una pantalla a la otra: al volver, regresa. */
+    var cruzado = false
 }
 
 internal fun Pair<String, ArteListo>?.de(j: Juego): ArteListo? = this?.takeIf { it.first == j.id && !it.second.imagen.isRecycled }?.second
 
 /** Una imagen que ya está en la memoria, desde el primer fotograma. */
 @Composable
-internal fun EnElActo(arte: ArteListo, modifier: Modifier) =
-    Image(remember(arte) { arte.imagen.asImageBitmap() }, null, modifier, BiasAlignment(arte.sesgo, 0f), if (arte.entera) ContentScale.Fit else ContentScale.Crop)
+internal fun EnElActo(arte: ArteListo, modifier: Modifier, foco: Float? = null) {
+    val imagen = remember(arte) { arte.imagen.asImageBitmap() }
+    Box(modifier.drawBehind { pinta(imagen, size.toRect(), arte.entera, arte.sesgoEn(size.width / size.height, foco)) })
+}
+
+/** La imagen llenando [r], o entera dentro de él. Lo que no cabe se recorta, más por un lado que por el otro según [sesgo]. */
+private fun DrawScope.pinta(imagen: ImageBitmap, r: Rect, entera: Boolean, sesgo: Float) {
+    if (r.width < 1f || r.height < 1f || imagen.width == 0 || imagen.height == 0) return
+    val x = r.width / imagen.width
+    val y = r.height / imagen.height
+    val s = if (entera) minOf(x, y) else maxOf(x, y)
+    clipRect(r.left, r.top, r.right, r.bottom) {
+        withTransform({ translate(r.left + (r.width - imagen.width * s) / 2 * (1 + sesgo), r.top + (r.height - imagen.height * s) / 2); scale(s, s, Offset.Zero) }) { drawImage(imagen) }
+    }
+}
 
 /**
  * Al jugar, el arte crece desde lo que se ha pulsado hasta llenar la pantalla. Si se ha pulsado en la otra pantalla, da un
@@ -163,7 +298,7 @@ fun Abriendo(juego: Juego) {
     val lugares = LocalLugares.current
     val desde = remember { if (t == 0) null else lugares.salida }
     // Casi siempre es el que se está viendo detrás.
-    val ya = remember { Recuerdo.ultimo.de(juego) }
+    val ya = remember { lugares.visto.de(juego) }
     var hay by remember { mutableStateOf(if (ya != null) true else null) }
     val ve = remember { Animatable(0f) }
     val paso = remember { Animatable(0f) }
@@ -223,4 +358,149 @@ fun Volviendo(juego: Juego, alAcabar: () -> Unit) {
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = ve.value }.then(hasta?.let { h -> Modifier.crece(h, a.esquinas.radio.dp) { paso.value } } ?: Modifier).background(c.bg)) {
         EnElActo(arte, Modifier.fillMaxSize().graphicsLayer { scaleX = zoom.value; scaleY = zoom.value })
     }
+}
+
+// Con dos pantallas, el arte pasa de una a la otra
+
+/** Las dos pantallas puestas como en la consola, una encima de otra. Lo que pasa de una a otra se calcula una vez, en puntos de la de arriba. */
+internal object Mesa {
+    class Sitio(val lugares: Lugares, val medida: Size)
+    val sitios = HashMap<Int, Sitio>()
+
+    private fun marco(pantalla: Int): Rect? {
+        val arriba = sitios[Display.DEFAULT_DISPLAY]?.medida ?: return null
+        if (pantalla == Display.DEFAULT_DISPLAY) return arriba.toRect()
+        val m = sitios[pantalla]?.medida ?: return null
+        // En la Thor, la de abajo mide de alto el 88 % de la de arriba. En medio está la bisagra.
+        val alto = arriba.height * .88f
+        val ancho = alto * m.width / m.height
+        return Rect(Offset((arriba.width - ancho) / 2, arriba.height * 1.1f), Size(ancho, alto))
+    }
+
+    /** Dónde cae en la mesa ese trozo de esa pantalla. Sin él, la pantalla entera. */
+    fun enLaMesa(pantalla: Int, r: Rect?): Rect? {
+        val m = marco(pantalla) ?: return null
+        if (r == null) return m
+        val k = m.width / (sitios[pantalla] ?: return null).medida.width
+        return Rect(m.left + r.left * k, m.top + r.top * k, m.left + r.right * k, m.top + r.bottom * k)
+    }
+
+    /** Lo mismo al revés: dónde hay que dibujarlo en esa pantalla. Casi siempre se sale de ella. */
+    fun enPantalla(pantalla: Int, r: Rect): Rect? {
+        val m = marco(pantalla) ?: return null
+        val k = (sitios[pantalla] ?: return null).medida.width / m.width
+        return Rect((r.left - m.left) * k, (r.top - m.top) * k, (r.right - m.left) * k, (r.bottom - m.top) * k)
+    }
+}
+
+/** Una sola imagen que pasa de la pantalla [de] a la pantalla [a]. La dibujan las dos a la vez, cada una el trozo que le toca. */
+internal class Cruce private constructor(val juego: Juego, private val arte: ArteListo, val de: Int, val a: Int, /** Se abre el juego; si no, se vuelve de él. */ val ida: Boolean) {
+    /** De 0 a 1. Lo mueve la pantalla en la que se juega. */
+    val paso = Animatable(0f)
+    private val imagen = arte.imagen.asImageBitmap()
+    private var desde = Rect.Zero
+    private var hasta = Rect.Zero
+
+    /** De dónde sale y adónde llega. Al volver se mide otra vez al empezar: la otra pantalla aún se estaba colocando. */
+    fun mide(): Boolean {
+        desde = Mesa.enLaMesa(de, if (ida) Mesa.sitios[de]?.lugares?.arte else null) ?: return false
+        hasta = Mesa.enLaMesa(a, if (ida) null else Mesa.sitios[a]?.lugares?.arte) ?: return false
+        return true
+    }
+
+    fun dibuja(d: DrawScope, pantalla: Int) {
+        val p = paso.value
+        val r = Mesa.enPantalla(pantalla, lerp(desde, hasta, p)) ?: return
+        if (r.bottom <= 0f || r.top >= d.size.height) return
+        val antes = arte.sesgoEn(desde.width / desde.height)
+        d.pinta(imagen, r, arte.entera, antes + (arte.sesgoEn(hasta.width / hasta.height) - antes) * p)
+    }
+
+    companion object {
+        private fun otra(pantalla: Int) = Mesa.sitios.keys.firstOrNull { it != pantalla }
+
+        /** Nulo si la otra pantalla no está enseñando el arte de ese juego: entonces no hay nada que pase a esta. */
+        fun abrir(juego: Juego, pantalla: Int): Cruce? {
+            val otra = otra(pantalla) ?: return null
+            val l = Mesa.sitios[otra]?.lugares ?: return null
+            val arte = l.visto.de(juego)?.takeIf { l.arte != null } ?: return null
+            return Cruce(juego, arte, otra, pantalla, true).takeIf { it.mide() }?.also { Recuerdo.abierto = juego.id to arte }
+        }
+
+        fun volver(juego: Juego, pantalla: Int): Cruce? {
+            if (!Recuerdo.cruzado) return null
+            val arte = Recuerdo.abierto.de(juego) ?: return null
+            return Cruce(juego, arte, pantalla, otra(pantalla) ?: return null, false).takeIf { it.mide() }
+        }
+    }
+}
+
+/** Al jugar, en la pantalla del juego: el arte llega de la otra y la llena. */
+@Composable
+internal fun Llegando(cruce: Cruce, pantalla: Int) {
+    val c = LocalColores.current
+    val r = LocalAjustes.current.ritmo
+    val zoom = remember { Animatable(1f) }
+    val letras = remember { Animatable(0f) }
+    LaunchedEffect(cruce) {
+        // Lo que se ha pulsado empieza a hundirse antes de que el arte se mueva.
+        delay(40)
+        launch { delay(r.cruzar * 3L / 5); letras.animateTo(1f, tween(r.hasta(180))) }
+        cruce.paso.animateTo(1f, tween(r.cruzar, easing = CRUZAR))
+        zoom.animateTo(1.03f, tween(3_000, easing = LinearEasing))
+    }
+    Box(Modifier.fillMaxSize().drawBehind { drawRect(c.bg.copy(alpha = cruce.paso.value)) }) {
+        Box(Modifier.fillMaxSize().graphicsLayer { scaleX = zoom.value; scaleY = zoom.value }.drawBehind { cruce.dibuja(this, pantalla) })
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = letras.value }.background(Brush.verticalGradient(.55f to Color.Transparent, 1f to c.bg.copy(alpha = .92f)))) {
+            Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 40.dp, vertical = 34.dp), Arrangement.spacedBy(4.dp)) {
+                Texto("Abriendo", 17f, color = c.fg.copy(alpha = .8f), peso = 600)
+                Titular(cruce.juego.titulo, if (cruce.juego.titulo.length > 26) 30f else 40f, lineas = 2)
+            }
+        }
+    }
+}
+
+/** Al jugar, en la otra pantalla: el arte se va y queda a oscuras hasta que sale lo que acompaña al juego. */
+@Composable
+internal fun Dejando(cruce: Cruce, pantalla: Int, jugando: Boolean) {
+    val c = LocalColores.current
+    val r = LocalAjustes.current.ritmo
+    // El título y lo que oscurece el arte se van en un momento, sin salto.
+    val ve = remember { Animatable(0f) }
+    LaunchedEffect(jugando) { if (jugando) ve.animateTo(0f, tween(r.hasta(220))) else ve.animateTo(1f, tween(r.hasta(90), easing = LinearEasing)) }
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = ve.value }.drawBehind { drawRect(c.bg); cruce.dibuja(this, pantalla) })
+}
+
+/** Al volver, en la pantalla del juego: el arte regresa a la otra y las piezas de la ficha llegan mientras se aparta. */
+@Composable
+internal fun Volviendo(cruce: Cruce, pantalla: Int, alAcabar: () -> Unit) {
+    val c = LocalColores.current
+    val r = LocalAjustes.current.ritmo
+    val lugares = LocalLugares.current
+    LaunchedEffect(cruce) {
+        // Entero mientras el juego se va: se reconoce, y a lo de debajo le da tiempo a colocarse.
+        delay(240)
+        cruce.mide()
+        lugares.llegada?.otra(r.cruzar / 5)
+        cruce.paso.animateTo(1f, tween(r.cruzar, easing = CRUZAR))
+        // La otra pantalla aún tiene que descubrir la suya.
+        delay(r.hasta(200) + 60L)
+        Recuerdo.abierto = null
+        alAcabar()
+    }
+    Box(Modifier.fillMaxSize().drawBehind { drawRect(c.bg.copy(alpha = 1f - cruce.paso.value)); cruce.dibuja(this, pantalla) })
+}
+
+/** Al volver, en la otra pantalla: el arte llega y se queda donde está siempre. */
+@Composable
+internal fun Recogiendo(cruce: Cruce, pantalla: Int) {
+    val c = LocalColores.current
+    val r = LocalAjustes.current.ritmo
+    // A oscuras desde el primer momento: debajo ya está el arte, y se vería dos veces.
+    val ve = remember { Animatable(1f) }
+    LaunchedEffect(cruce) {
+        snapshotFlow { cruce.paso.value >= 1f }.first { it }
+        ve.animateTo(0f, tween(r.hasta(200)))
+    }
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = ve.value }.drawBehind { drawRect(c.bg); if (cruce.paso.value > 0f) cruce.dibuja(this, pantalla) })
 }

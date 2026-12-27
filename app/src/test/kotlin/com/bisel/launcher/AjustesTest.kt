@@ -92,8 +92,8 @@ class AjustesTest {
     /** Sin animaciones no se mueve nada, y abrir un juego acaba siempre antes de que salga el emulador. */
     @Test
     fun ritmos() {
-        Ritmo.NINGUNO.run { assertEquals(listOf(0, 0, 0), listOf(hasta(180), foco, abrir)) }
-        Ritmo.NORMAL.run { assertEquals(listOf(180, 120, 330), listOf(hasta(180), foco, abrir)) }
+        Ritmo.NINGUNO.run { assertEquals(listOf(0, 0, 0, 0), listOf(hasta(180), foco, abrir, cruzar)) }
+        Ritmo.NORMAL.run { assertEquals(listOf(180, 120, 330, 412), listOf(hasta(180), foco, abrir, cruzar)) }
         Ritmo.entries.forEach { assertTrue(it.abrir + 90 <= 450, it.nombre) }
     }
 }

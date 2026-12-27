@@ -65,6 +65,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import kotlin.math.roundToInt
@@ -445,7 +447,9 @@ fun DibujoConsola(consola: Consola, arte: Arte, modifier: Modifier = Modifier, c
 }
 
 /** Una imagen ya cargada y cómo se había colocado, para volver a dibujarla en el acto. */
-class ArteListo(val imagen: Bitmap, val sesgo: Float, val entera: Boolean)
+class ArteListo(val imagen: Bitmap, val sesgo: Float, val entera: Boolean, /** Cómo se colocaría en un hueco de otra forma y con lo importante en otro punto. */ private val colocar: ((Float, Float?) -> Float)? = null) {
+    fun sesgoEn(forma: Float, foco: Float? = null): Float = colocar?.invoke(forma, foco) ?: sesgo
+}
 
 /** Recorre [modelos] hasta que uno carga. Nulo: aún no se sabe cuáles hay. */
 @Composable
@@ -464,7 +468,7 @@ private fun Imagenes(modelos: List<Any>?, modifier: Modifier, contentScale: Cont
     val colocada = !busca || mirada != null
     val sesgo = mirada?.takeIf { busca && medida.height > 0 }?.let { Foco.sesgo(it.columnas, medida.width.toFloat() / medida.height / it.forma, foco) } ?: encuadre?.sesgo ?: 0f
     val cargada = remember(modelos) { arrayOfNulls<Bitmap>(1) }
-    LaunchedEffect(lista, colocada) { if (lista && colocada) { cargada[0]?.let { alTener?.invoke(ArteListo(it, sesgo, encuadre == Encuadre.ENTERO)) }; alEstar(true) } }
+    LaunchedEffect(lista, colocada) { if (lista && colocada) { cargada[0]?.let { alTener?.invoke(ArteListo(it, sesgo, encuadre == Encuadre.ENTERO, mirada?.takeIf { busca }?.let { m -> { forma: Float, otro: Float? -> Foco.sesgo(m.columnas, forma / m.forma, otro ?: foco) } })) }; alEstar(true) } }
     val visto by animateFloatAsState(if (lista && colocada) 1f else 0f, tween(if (tarda) LocalAjustes.current.ritmo.hasta(120) else 0), label = "llega")
     Box(if (encuadre != null) modifier.onSizeChanged { medida = it } else modifier) {
         if (!lista && (tarda || modelos != null && modelo == null)) sustituta()
@@ -548,7 +552,7 @@ class Cuadro(
 }
 
 @Composable
-private fun ArteDe(q: Cuadro, modifier: Modifier, contentScale: ContentScale, alEstar: (Boolean) -> Unit = {}) {
+private fun ArteDe(q: Cuadro, modifier: Modifier, contentScale: ContentScale, velo: Boolean, alEstar: (Boolean) -> Unit = {}) {
     if (q.consola != null) {
         val elegida = Caratulas.elegidaConsola(q.consola.id, Arte.FONDO)
         if (elegida != null && elegida.extension.lowercase() in listOf("gif", "webp")) { LaunchedEffect(elegida) { alEstar(true) }; ImagenAnimada(elegida, modifier, 1920) }
@@ -565,18 +569,19 @@ private fun ArteDe(q: Cuadro, modifier: Modifier, contentScale: ContentScale, al
     } else if (q.juego != null) {
         val pedir = LocalPedirHero.current
         LaunchedEffect(q.juego.id) { delay(600); pedir(q.juego) }
-        val apunta = LocalGrande.current && LocalPulso.current != null
-        // Si es el que se estaba viendo, o el del juego del que se vuelve, ya está en la memoria: se dibuja mientras se busca, sin pasar por negro.
-        val ya = remember(q.juego.id) { if (apunta) Recuerdo.ultimo.de(q.juego) ?: Recuerdo.abierto.de(q.juego) else null }
+        val apunta = !velo && LocalPulso.current != null
+        val lugares = LocalLugares.current
+        // Si es el que se estaba viendo, el de al lado o el del juego del que se vuelve, ya está en la memoria: se dibuja mientras se busca, sin pasar por negro.
+        val ya = remember(q.juego.id) { if (apunta) lugares.visto.de(q.juego) ?: lugares.listos[q.juego.id]?.takeIf { !it.imagen.isRecycled } ?: Recuerdo.abierto.de(q.juego) else null }
         var llega by remember(q.juego.id) { mutableStateOf<Boolean?>(null) }
         var sobra by remember(q.juego.id) { mutableStateOf(ya == null) }
         LaunchedEffect(q.juego.id) { if (ya != null) alEstar(true) }
         LaunchedEffect(llega) { if (llega == true) delay(300); if (llega != null) sobra = true }
         Box(modifier) {
-            if (ya != null && !sobra) EnElActo(ya, Modifier.fillMaxSize())
+            if (ya != null && !sobra) EnElActo(ya, Modifier.fillMaxSize(), q.foco)
             ImagenJuego(
                 q.juego, Arte.FONDO, Modifier.fillMaxSize(), q.otros, contentScale, { llega = it; alEstar(it) }, true, q.foco,
-                { if (apunta) Recuerdo.ultimo = q.juego.id to it }
+                { if (apunta) lugares.visto = q.juego.id to it }
             ) { if (sobra) SinArte(q.juego) }
         }
     }
@@ -609,49 +614,69 @@ fun logoDe(cuadro: Cuadro): Painter? {
     }
 }
 
-private class Capa(val cuadro: Cuadro) {
+private class Capa(val cuadro: Cuadro, /** Por qué lado llega. */ val lado: Int = 1, puesta: Boolean = false) {
     /** Nulo mientras carga; luego, si hay imagen. */
     var hay by mutableStateOf<Boolean?>(null)
+    val paso = Animatable(if (puesta) 1f else 0f)
+    /** La foto de una consola no tapa lo que tiene debajo, así que no puede empujarlo fuera: se cruzan. */
+    val tapa: Boolean get() = hay == true && cuadro.consola == null
 }
 
 /** El arte grande. Al pasar a otro juego, la imagen anterior espera a que la nueva esté lista y el cambio se hace como se haya elegido. */
 @Composable
-fun ArteVivo(cuadro: Cuadro, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop) {
+fun ArteVivo(cuadro: Cuadro, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop, /** Va muy borroso detrás de todo: solo se funde. */ velo: Boolean = false, /** Al entrar llega de más cerca y se posa. */ posa: Boolean = false) {
     val a = LocalAjustes.current
     val milis = a.ritmo.milis
-    if (a.cambioArte == CambioArte.CORTE || milis == 0) return ArteDe(cuadro, modifier, contentScale)
-    var capas by remember { mutableStateOf(listOf(Capa(cuadro))) }
+    if (a.cambioArte == CambioArte.CORTE || milis == 0) return ArteDe(cuadro, modifier, contentScale, velo)
+    val empuja = a.cambioArte == CambioArte.EMPUJAR && !velo
+    val rumbo = LocalRumbo.current
+    val lugares = LocalLugares.current
+    var capas by remember { mutableStateOf(listOf(Capa(cuadro, puesta = true))) }
+    val cerca = remember { Animatable(if (posa) 1f else 0f) }
+    val hayAlgo = capas.first().hay != null
+    LaunchedEffect(hayAlgo) { if (hayAlgo && cerca.value > 0f) cerca.animateTo(0f, tween(milis * 21 / 10, easing = POSARSE)) }
     LaunchedEffect(cuadro.clave) {
         if (capas.last().cuadro.clave == cuadro.clave) return@LaunchedEffect
-        // Al correr por una lista no se carga el arte de todo lo que pasa.
-        delay(80)
-        capas = listOfNotNull(capas.lastOrNull { it.hay != null }) + Capa(cuadro)
+        val lado = rumbo.lado
+        // Al correr por una lista no se carga el arte de todo lo que pasa. Con una sola pulsación se mueve al momento.
+        if (!empuja || rumbo.corre) delay(80)
+        // Empujando, la que aún está llegando sigue su camino mientras entra la siguiente.
+        val antes = capas.filter { it.hay != null }.takeLast(if (empuja) 2 else 1)
+        // El de al lado ya está cargado: no hay que esperar a que se dibuje para saberlo.
+        capas = antes + Capa(cuadro, lado, antes.isEmpty()).also { if (empuja && cuadro.consola == null && cuadro.juego?.id in lugares.listos) it.hay = true }
     }
-    Box(modifier.clipToBounds()) {
+    Box(modifier.clipToBounds().then(if (posa) Modifier.graphicsLayer { val s = 1f + .18f * cerca.value; scaleX = s; scaleY = s } else Modifier)) {
         val ultima = capas.last()
         // Si la nueva tarda en llegar, la anterior se va: el arte de otra consola junto a este nombre confunde.
         val queda = remember(ultima) { Animatable(1f) }
         LaunchedEffect(ultima) { delay(500); if (ultima.hay == null) queda.animateTo(0f, tween(220)) }
-        capas.forEach { capa ->
+        capas.forEachIndexed { i, capa ->
             key(capa) {
-                val paso = remember { Animatable(if (capas.size == 1) 1f else 0f) }
+                val paso = capa.paso
+                val sigue = capas.getOrNull(i + 1)
                 val zoom = remember { Animatable(1f) }
                 LaunchedEffect(capa.hay) {
                     if (capa.hay == null) return@LaunchedEffect
-                    if (paso.value < 1f) paso.animateTo(1f, tween(milis * 2, easing = FastOutSlowInEasing))
+                    if (paso.value < 1f) paso.animateTo(1f, if (empuja) tween(a.ritmo.empujar, easing = POSARSE) else tween(milis * 2, easing = FastOutSlowInEasing))
                     if (capas.last() === capa && capas.size > 1) capas = listOf(capa)
                     if (a.cambioArte == CambioArte.ACERCAR) zoom.animateTo(1.08f, tween(9_000, easing = LinearEasing))
                 }
                 ArteDe(
                     capa.cuadro,
                     Modifier.fillMaxSize().graphicsLayer {
+                        if (empuja) {
+                            // La nueva entra entera y la anterior se aparta un tercio, como si estuviera más lejos.
+                            val q = sigue?.paso?.value ?: 0f
+                            translationX = size.width * (capa.lado * (1f - paso.value) * (if (capa.tapa) 1f else .22f) - (sigue?.lado ?: 0) * q * (if (sigue?.tapa == true) .34f else .22f))
+                            alpha = (if (capa.tapa) 1f else paso.value) * (if (sigue == null) 1f else if (sigue.tapa) queda.value else (1f - q) * queda.value)
+                        }
                         // Si el juego nuevo no tiene imagen, la anterior tiene que irse igualmente.
-                        alpha = if (capa === ultima) paso.value else if (ultima.hay == false) 0f else queda.value
+                        else alpha = if (capa === ultima) paso.value else if (ultima.hay == false) 0f else queda.value
                         if (a.cambioArte == CambioArte.DESLIZAR) translationX = (1f - paso.value) * size.width * .09f
                         scaleX = zoom.value
                         scaleY = zoom.value
                     },
-                    contentScale
+                    contentScale, velo
                 ) { capa.hay = it }
             }
         }
@@ -659,16 +684,21 @@ fun ArteVivo(cuadro: Cuadro, modifier: Modifier = Modifier, contentScale: Conten
 }
 
 /** Hacia dónde va el último cambio (1 adelante, -1 atrás) y si es entre vistas del mismo nivel. */
-val LocalSentido = staticCompositionLocalOf { 1 to false }
+val LocalSentido = staticCompositionLocalOf<() -> Pair<Int, Boolean>> { { 1 to false } }
 
 /** Pasa de un contenido a otro con la transición elegida. */
 @Composable
-fun <T> Cambio(objetivo: T, modifier: Modifier = Modifier, soloFundir: Boolean = false, clave: (T) -> Any? = { it }, contenido: @Composable (T) -> Unit) {
+fun <T> Cambio(
+    objetivo: T, modifier: Modifier = Modifier, soloFundir: Boolean = false, clave: (T) -> Any? = { it },
+    /** Lo nuevo llena la pantalla con su arte: aparece encima de lo anterior, que no se quita hasta el final. Si no, entre los dos se vería negro. */ tapa: (T) -> Boolean = { false },
+    contenido: @Composable (T) -> Unit
+) {
     val a = LocalAjustes.current
     val milis = a.ritmo.milis
     if (a.transicion == Transicion.NINGUNA || milis == 0) return Box(modifier) { key(clave(objetivo)) { contenido(objetivo) } }
     val tipo = if (soloFundir) Transicion.FUNDIDO else a.transicion
-    val (sentido, lateral) = LocalSentido.current
+    // Se pregunta al cambiar: guardado de antes, se entraría por el lado del cambio anterior.
+    val (sentido, lateral) = LocalSentido.current()
     AnimatedContent(
         objetivo, modifier, label = "cambio", contentKey = clave,
         transitionSpec = {
@@ -681,6 +711,10 @@ fun <T> Cambio(objetivo: T, modifier: Modifier = Modifier, soloFundir: Boolean =
                 Transicion.DESLIZAR -> (slideInHorizontally(mueve) { it / 5 * sentido } + fadeIn(entra)) togetherWith (slideOutHorizontally(mueve) { -it / 5 * sentido } + fadeOut(sale))
                 Transicion.SUBIR -> (slideInVertically(mueve) { it / 7 * sentido } + fadeIn(entra)) togetherWith (slideOutVertically(mueve) { -it / 14 * sentido } + fadeOut(sale))
                 Transicion.ACERCAR -> (scaleIn(entra, if (lateral || sentido > 0) .92f else 1.08f) + fadeIn(entra)) togetherWith (scaleOut(sale, if (lateral || sentido > 0) 1.06f else .94f) + fadeOut(sale))
+                // Las piezas llegan por su cuenta: aquí solo aparece lo que no lo hace.
+                Transicion.CASCADA ->
+                    if (tapa(targetState)) (milis * .9f).toInt().let { fadeIn(tween(it, easing = FastOutSlowInEasing)) togetherWith fadeOut(tween(1, it)) }
+                    else fadeIn(tween((milis * .55f).toInt(), hueco, FastOutSlowInEasing)) togetherWith fadeOut(sale)
                 // La cortina se dibuja abajo, recortando: aquí no se mueve nada.
                 Transicion.CORTINA -> EnterTransition.None togetherWith ExitTransition.None
                 else -> fadeIn(entra) togetherWith fadeOut(sale)
@@ -696,7 +730,13 @@ fun <T> Cambio(objetivo: T, modifier: Modifier = Modifier, soloFundir: Boolean =
                 clipRect(if (desdeDerecha) size.width - w else 0f, 0f, if (desdeDerecha) size.width else w, size.height) { this@drawWithContent.drawContent() }
             }
         }
-        Box(Modifier.fillMaxSize().then(corte)) { contenido(it) }
+        val lugares = LocalLugares.current
+        val llegada = if (tipo != Transicion.CASCADA) null else remember { Llegada(a.ritmo, if (lateral) sentido else 0, sentido > 0 && !lateral, transition.currentState == EnterExitState.PreEnter) }
+        if (llegada != null) {
+            DisposableEffect(llegada) { lugares.llegada = llegada; onDispose { if (lugares.llegada === llegada) lugares.llegada = null } }
+            LaunchedEffect(llegada, llegada.vez) { if (llegada.empieza || llegada.vez > 0) llegada.corre() }
+        }
+        Box(Modifier.fillMaxSize().then(corte)) { CompositionLocalProvider(LocalLlegada provides llegada) { contenido(it) } }
     }
 }
 
@@ -781,8 +821,12 @@ fun IconoApp(sistema: Sistema, app: AppInstalada, modifier: Modifier) {
  * el resto de elementos se alcanza en vertical, en horizontal o por páginas.
  */
 @Composable
-fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier, /** Cuánto se ve de la fila siguiente, para que se note que hay más. */ asoma: Dp = 0.dp, /** Casillas tan altas como anchas, aunque la última fila se vea a medias. */ cuadrada: Boolean = false, celda: @Composable (Int, Modifier) -> Unit) {
+fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier, /** Cuánto se ve de la fila siguiente, para que se note que hay más. */ asoma: Dp = 0.dp, /** Casillas tan altas como anchas, aunque la última fila se vea a medias. */ cuadrada: Boolean = false, /** Sale de una vez, sin que las casillas lleguen una a una. */ junta: Boolean = false, celda: @Composable (Int, Modifier) -> Unit) {
     if (zona.total == 0) return
+    // Las que se ven al entrar llegan una detrás de otra; un renglón no encoge.
+    val cuantas = minOf(zona.total, zona.porPagina + zona.columnas.coerceAtLeast(1))
+    @Composable
+    fun Modifier.enSuTurno(orden: Int) = if (junta) this else llega(orden, cuantas, encoge = if (zona.columnas <= 1) 0f else .14f)
     val columnas = zona.columnas.coerceAtLeast(1)
     val filas = zona.filas.coerceAtLeast(1)
     val milis = LocalAjustes.current.ritmo.milis
@@ -804,17 +848,19 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
         key(columnas, filas, zona.flujo) { when (zona.flujo) {
             Desplazamiento.VERTICAL -> {
                 val s = rememberLazyGridState(primeraLinea(0, elegido, columnas, filas, zona.total) * columnas)
+                val desde = remember { s.firstVisibleItemIndex }
                 Seguir(s, elegido, columnas, filas, zona.total, with(densidad) { (alto + espacio).toPx() }, milis)
                 LazyVerticalGrid(GridCells.Fixed(columnas), Modifier.fillMaxSize().rebosa(sangre).orla(sangre, maxHeight, true, s.canScrollBackward, s.canScrollForward), s, margen, horizontalArrangement = separar, verticalArrangement = separar) {
-                    items(zona.total) { i -> celda(i, Modifier.fillMaxWidth().height(alto)) }
+                    items(zona.total) { i -> celda(i, Modifier.enSuTurno(i - desde).fillMaxWidth().height(alto)) }
                 }
                 if (sobran) Barra(s, columnas, filas, zona.total, with(densidad) { (alto + espacio).toPx() })
             }
             Desplazamiento.HORIZONTAL -> {
                 val s = rememberLazyGridState(primeraLinea(0, elegido, filas, columnas, zona.total) * filas)
+                val desde = remember { s.firstVisibleItemIndex }
                 Seguir(s, elegido, filas, columnas, zona.total, with(densidad) { (ancho + espacio).toPx() }, milis)
                 LazyHorizontalGrid(GridCells.Fixed(filas), Modifier.fillMaxSize().rebosa(sangre).orla(sangre, maxWidth, false, s.canScrollBackward, s.canScrollForward), s, margen, horizontalArrangement = separar, verticalArrangement = separar) {
-                    items(zona.total) { i -> celda(i, Modifier.width(ancho).fillMaxHeight()) }
+                    items(zona.total) { i -> celda(i, Modifier.enSuTurno(i - desde).width(ancho).fillMaxHeight()) }
                 }
             }
             Desplazamiento.PAGINAS -> {
@@ -827,7 +873,7 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
                             Row(horizontalArrangement = separar) {
                                 repeat(columnas) { c ->
                                     val i = pagina * zona.porPagina + f * columnas + c
-                                    if (i < zona.total) celda(i, Modifier.width(ancho).height(alto))
+                                    if (i < zona.total) celda(i, Modifier.enSuTurno(f * columnas + c).width(ancho).height(alto))
                                 }
                             }
                         }

@@ -553,7 +553,9 @@ object Paginas {
     }
 
     private fun movimiento(e: Estado): List<Renglon> = e.ajustes.let { a ->
-        listOf(
+        listOfNotNull(
+            // Sin esto se probarían todas las transiciones sin ver ninguna.
+            if (e.sistema.sinAnimaciones) Renglon("Android tiene las animaciones quitadas", explicacion = "Por eso en Bisel no se mueve nada, elijas lo que elijas. Se activan en Accesibilidad, en Quitar animaciones, o en Opciones para desarrolladores.", verbo = "Abrir", abrir = { e.sistema.abrir(Settings.ACTION_ACCESSIBILITY_SETTINGS) }) else null,
             Renglon("Transición", a.transicion.nombre, a.transicion.lema, cambiar = { p -> e.cambiar { copy(transicion = transicion.gira(p, Transicion.entries)) } }),
             Renglon("Al cambiar de juego", a.cambioArte.nombre, "Cómo pasa la imagen grande de un juego al siguiente.", cambiar = { p -> e.cambiar { copy(cambioArte = cambioArte.gira(p, CambioArte.entries)) } }),
             Renglon("Velocidad", a.ritmo.nombre, "De transiciones, menús, avisos y desplazamientos.", cambiar = { p -> e.cambiar { copy(ritmo = ritmo.gira(p, Ritmo.entries)) } }),

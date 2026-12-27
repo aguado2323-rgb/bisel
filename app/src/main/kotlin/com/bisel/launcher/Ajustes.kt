@@ -71,13 +71,14 @@ enum class Trazo(val nombre: String, val suma: Int) { FINO("Fino", -100), NORMAL
 
 /** Cómo se pasa de una pantalla a otra. */
 enum class Transicion(val nombre: String, val lema: String) {
+    CASCADA("En cascada", "Las carátulas y los datos llegan uno detrás de otro."),
     FUNDIDO("Fundido", "Una se desvanece mientras aparece la otra."), DESLIZAR("Deslizar", "Entra por un lado y, al volver, por el contrario."),
     SUBIR("Subir", "La nueva sube desde abajo."), ACERCAR("Acercar", "La nueva crece desde dentro; al volver, se aleja."),
     CORTINA("Cortina", "La nueva se descubre de lado a lado."), NINGUNA("Ninguna", "Cambia al instante.")
 }
 
 /** Cómo cambia el arte grande al pasar de un juego a otro. */
-enum class CambioArte(val nombre: String) { FUNDIDO("Fundido"), DESLIZAR("Deslizar"), ACERCAR("Acercar despacio"), CORTE("Al instante") }
+enum class CambioArte(val nombre: String) { EMPUJAR("Empujar"), FUNDIDO("Fundido"), DESLIZAR("Deslizar"), ACERCAR("Acercar despacio"), CORTE("Al instante") }
 
 /** Qué se ve en la casilla de cada consola. */
 /** Lo que se ve en grande al ponerse sobre una consola. */
@@ -175,6 +176,9 @@ enum class Ritmo(val nombre: String, val milis: Int) {
 
     /** Abrir un juego y volver de él. Al abrir, el emulador se lanza a los 450 ms: tiene que haber acabado antes. */
     val abrir: Int get() = (milis * 3 / 2).coerceAtMost(360)
+
+    /** El arte que pasa de una pantalla a la otra. Es lo que más espacio recorre, y el emulador espera a que llegue. */
+    val cruzar: Int get() = (milis * 15 / 8).coerceAtMost(640)
 }
 
 /** Los fondos que trae Bisel. Cada uno es también un tema: lleva sus colores, su letra, sus esquinas y su forma de señalar lo elegido. */
@@ -355,8 +359,8 @@ data class Ajustes(
     val tipografia: Tipografia = Tipografia.ARCHIVO,
     val trazo: Trazo = Trazo.NORMAL,
     // Movimiento
-    val transicion: Transicion = Transicion.FUNDIDO,
-    val cambioArte: CambioArte = CambioArte.FUNDIDO,
+    val transicion: Transicion = Transicion.CASCADA,
+    val cambioArte: CambioArte = CambioArte.EMPUJAR,
     val ritmo: Ritmo = Ritmo.NORMAL,
     // Fondo de pantalla
     val fondoAnimado: Animado = Animado.ONDAS,

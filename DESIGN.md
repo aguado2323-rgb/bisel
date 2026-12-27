@@ -140,11 +140,15 @@ Archivo variable, siempre con `Texto` o `Titular`, que ya aplican tamaño, groso
 
 - Todas las duraciones salen del ritmo (`ritmo.milis`: 420, 220, 110 o 0). Paneles, preguntas y avisos usan `ritmo.hasta(180)` o menos.
 - Con «Sin animaciones» no se mueve nada, tampoco diálogos, avisos ni paneles. El fondo animado y las consolas en 3D tienen su propio ajuste.
-- **Cuanto más se repite, menos se anima.** Pasar de una carátula a otra usa `ritmo.foco` (120 ms). Lo que ocurre pocas veces, como abrir un juego, puede lucirse.
+- **Cuanto más se repite, menos se anima.** Destacar una carátula usa `ritmo.foco` (120 ms). Con la cruceta mantenida, ni el arte ni el título se lucen. Lo que ocurre pocas veces, como abrir un juego, sí puede.
+- **Entrar en una vista** (`Transicion.CASCADA`, la de fábrica): carátulas, consolas y piezas de la ficha llegan una detrás de otra con `llega(orden, de)`. Por muchas que sean, la última ha llegado a los 680 ms. Al entrar en una consola, el arte grande se posa. Los renglones de Ajustes y las teclas salen de una vez.
+- **Pasar de un juego a otro** (`CambioArte.EMPUJAR`, el de fábrica): el arte nuevo entra por el lado hacia el que se va, según `Rumbo`, y el anterior se aparta un tercio. El título va con él (`asoma`). El arte de los de al lado se carga antes (`Vecinos`), para que se mueva al momento. Las consolas en foto no tapan lo de debajo: se cruzan.
 - **Pulsar A** hunde lo elegido un 3 %, o un 1,5 % en los renglones, con `hunde()`. No retrasa la orden. Escribiendo, no.
-- **Abrir un juego** (`Abriendo`): el arte crece desde lo pulsado, que se apunta con `lugar()`. Si se ha pulsado en la otra pantalla, da un paso adelante. Dura `ritmo.abrir` y tiene que acabar antes de los 450 ms en que se lanza el emulador.
+- **Abrir un juego** (`Abriendo`): el arte crece desde lo pulsado, que se apunta con `lugar()`. Si se ha pulsado en la otra pantalla y el arte ya estaba en esta, da un paso adelante. Dura `ritmo.abrir` y tiene que acabar antes de los 450 ms en que se lanza el emulador.
 - **Volver** (`Volviendo`): lo mismo al revés, y un aviso con lo jugado. No tapa los botones.
-- Ninguno de los dos espera a que se cargue nada: usan el arte que ya está en la memoria (`Recuerdo`). Si no, se ve un destello negro, y eso solo se nota en vídeo.
+- **De una pantalla a la otra** (`Cruce`): si el arte del juego está en la otra pantalla, sube o baja hasta la del juego, y al volver regresa. Es una sola imagen sobre las dos pantallas (`Mesa`), con el hueco de la bisagra, y cada pantalla dibuja su trozo. Dura `ritmo.cruzar`, y el emulador espera a que llegue.
+- Si Android tiene quitadas las animaciones, en Bisel tampoco se mueve nada: Movimiento lo dice en el primer renglón.
+- Ninguno de los dos espera a que se cargue nada: usan el arte que ya está en la memoria (`Lugares.visto`, `Recuerdo`). Si no, se ve un destello negro, y eso solo se nota en vídeo.
 - La animación con la que Android cambia de Bisel al juego no se puede cambiar desde aquí. Con «Sin animaciones» se quita.
 - Nada rebota, el marco no viaja de una carátula a otra y nada se mueve sin parar.
 - Entradas con `FastOutSlowInEasing`; lo que cruza la pantalla, con `POSARSE`. Primero sale lo viejo y luego entra lo nuevo: dos textos nunca se cruzan.
@@ -198,7 +202,7 @@ Ningún cambio visual está terminado sin capturas **miradas** una a una. Que co
 | Rejillas y formas | `formas`, `columnas` | `g02`, `g03`, `k1` a `k11` |
 | PC, Streaming, PS5 | `secciones`, `pc` | `s02`, `s06`, `s13`, `s16`, `s17` |
 | Imagen por sección, franja oscura | `artes` | `t02` a `t06`, `t13` y `t14` |
-| Pulsar, abrir un juego y volver | `movimiento` | los vídeos `m*.mp4`, fotograma a fotograma. Las demás partes van sin animaciones de Android, que también paran las de Bisel |
+| Entrar, pasar de juego, abrirlo y volver, con una y dos pantallas | `movimiento` | los vídeos `m*.mp4`, fotograma a fotograma. Las demás partes van sin animaciones de Android, que también paran las de Bisel |
 | Vitrina y el tamaño de su carátula | `vitrina` | todas: `v*` |
 | Selector de imágenes | `aspecto`, `secciones` | `c11` a `c21`, `s20` |
 | El resplandor, o la descripción de la ficha | `resplandor` | todas: `x*` |

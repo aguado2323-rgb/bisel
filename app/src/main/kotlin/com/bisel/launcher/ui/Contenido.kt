@@ -456,7 +456,7 @@ private fun Cinta(
                 // Con cientos de juegos solo se dibujan los que están cerca de la vista; los demás guardan su sitio.
                 if (total > 40 && i !in cerca) { Spacer(Modifier.width(ancho(i, altoDe(i))).height(altoDe(i))); continue }
                 val h by animateDpAsState(altoDe(i), tween(LocalAjustes.current.ritmo.foco, easing = FastOutSlowInEasing), label = "alto")
-                celda(i, i == elegido, Modifier.width(ancho(i, h)).height(h))
+                celda(i, i == elegido, Modifier.llega((i - recordado).coerceAtLeast(0) + if (activa) 0 else 3, 10, encoge = .1f).width(ancho(i, h)).height(h))
             }
         }
     }
@@ -491,7 +491,7 @@ fun Fila(zona: Zona, elegido: Int, alto: Dp, celda: @Composable (Int, Modifier) 
     }
     BoxWithConstraints(Modifier.fillMaxWidth().height(alto)) {
         LazyRow(Modifier.fillMaxSize().rebosa(sangre).orla(sangre, maxWidth, false, s.canScrollBackward, s.canScrollForward), s, PaddingValues(sangre), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            items(zona.total) { i -> celda(i, Modifier.fillMaxHeight()) }
+            items(zona.total) { i -> celda(i, Modifier.llega(i, 9, encoge = .1f).fillMaxHeight()) }
         }
     }
 }
@@ -722,7 +722,7 @@ private fun Teclas(estado: Estado, v: Vista) {
     val c = LocalColores.current
     val zona = estado.zonas(v).de(Estado.Z_TECLAS) ?: return
     val sel = estado.seleccion(Estado.Z_TECLAS, v)
-    Rejilla(zona, sel, 4.dp, Modifier.fillMaxWidth().height(232.dp)) { i, m ->
+    Rejilla(zona, sel, 4.dp, Modifier.fillMaxWidth().height(232.dp), junta = true) { i, m ->
         val t = Teclado.tecla(estado.teclado, i)
         val larga = t.length > 1
         val puesta = (t == Teclado.MAYUSCULAS && estado.teclado == 1) || (t == Teclado.SIGNOS && estado.teclado == 2)
@@ -932,25 +932,25 @@ private fun ColumnScope.Ficha(estado: Estado, v: Vista.Ficha) {
     val fallo = r?.let { estado.descargas.de(it) }?.fallo
     val primera = lista.first()
     Row(Modifier.fillMaxWidth().height(60.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-        BotonFicha(primera, estado.seleccion(Estado.Z_ACCIONES, v) == 0, true, Modifier.widthIn(min = 168.dp, max = 300.dp)) { estado.tocar(Estado.Z_ACCIONES, 0) }
-        Column(Modifier.weight(1f), Arrangement.spacedBy(1.dp)) {
+        BotonFicha(primera, estado.seleccion(Estado.Z_ACCIONES, v) == 0, true, Modifier.llega(0, 6, 18.dp).widthIn(min = 168.dp, max = 300.dp)) { estado.tocar(Estado.Z_ACCIONES, 0) }
+        Column(Modifier.weight(1f).llega(1, 6, 18.dp), Arrangement.spacedBy(1.dp)) {
             Texto(primera.detalle.ifEmpty { Consolas.porId(juego.consola)?.nombre ?: "" }, 17f, peso = 650, alto = 1.2f, lineas = 1)
             Texto(fallo ?: if (r != null) "Está en tu RomM" else if (primera.detalle.isEmpty()) "" else Consolas.porId(juego.consola)?.nombre ?: "", 15f, color = if (fallo != null) c.gr else c.mu, alto = 1.25f, lineas = 2)
         }
     }
     // En la pantalla grande sobra sitio entre los datos y los botones: ahí se lee la descripción mejor que encima del arte, en la pequeña.
     Column(Modifier.weight(1f).fillMaxWidth().padding(start = 6.dp, top = 16.dp, end = 6.dp, bottom = 10.dp), Arrangement.spacedBy(14.dp)) {
-        DatosFicha(estado, juego, Modifier.fillMaxWidth())
+        DatosFicha(estado, juego, Modifier.llega(2, 6, 18.dp).fillMaxWidth())
         val texto = if (LocalGrande.current && com.bisel.launcher.DatoFicha.DESCRIPCION in estado.ajustes.datosFicha) estado.datos(juego)?.resumen.orEmpty() else ""
-        if (texto.isNotEmpty()) Texto(texto.replace("\n\n", " "), 17f, Modifier.weight(1f, false), c.fg.copy(alpha = .92f), alto = 1.42f, lineas = estado.ajustes.lineasResumen)
+        if (texto.isNotEmpty()) Texto(texto.replace("\n\n", " "), 17f, Modifier.weight(1f, false).llega(3, 6, 18.dp), c.fg.copy(alpha = .92f), alto = 1.42f, lineas = estado.ajustes.lineasResumen)
     }
     val mas = estado.zonas(v).de(Estado.Z_MAS)
-    if (mas != null) Rejilla(mas, estado.seleccion(Estado.Z_MAS, v), 2.dp, Modifier.fillMaxWidth().height(54.dp * mas.filas)) { i, m ->
+    if (mas != null) Rejilla(mas, estado.seleccion(Estado.Z_MAS, v), 2.dp, Modifier.llega(4, 6, 18.dp).fillMaxWidth().height(54.dp * mas.filas), junta = true) { i, m ->
         lista.getOrNull(i + 1)?.let { a -> BotonFicha(a, i == estado.seleccion(Estado.Z_MAS, v), false, m) { estado.tocar(Estado.Z_MAS, i) } }
     }
     val sel = estado.seleccion(Estado.Z_VALORES, v)
     val valores = estado.valoresFicha(juego)
-    if (valores.isNotEmpty()) Column(Modifier.padding(horizontal = 6.dp).padding(top = 8.dp, bottom = 4.dp).fillMaxWidth().background(c.s1, esquina(12))) {
+    if (valores.isNotEmpty()) Column(Modifier.llega(5, 6, 18.dp).padding(horizontal = 6.dp).padding(top = 8.dp, bottom = 4.dp).fillMaxWidth().background(c.s1, esquina(12))) {
         valores.forEachIndexed { i, x ->
             val esta = i == sel
             val t = tintaFila(esta)

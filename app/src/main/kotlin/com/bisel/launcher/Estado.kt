@@ -150,6 +150,13 @@ enum class Toque { MOVER, SECCION, TOPE, ACEPTAR, VOLVER, ERROR }
 /** Un empujón contra el final de la lista: el contenido cede un poco y vuelve. */
 class Golpe(val hacia: Direccion)
 
+/** Hacia dónde se ha movido lo elegido y si el botón sigue pulsado. Solo se mira al empezar un movimiento: no redibuja nada. */
+class Rumbo {
+    /** 1 adelante, -1 atrás. */
+    var lado = 1
+    var corre = false
+}
+
 class Escritura(val titulo: String, val explicacion: String, val secreto: Boolean, val vuelta: Vista, val alTerminar: (String) -> Unit)
 
 /** El juego que está abierto ahora. */
@@ -294,7 +301,14 @@ class Estado(
         sitio(vista).let { s -> s.zona = zona; s.elegidos[zona] = idDe(zona, i, vista) to i }
     }
 
-    private fun poner(c: Cursor) { cursor = c; recordar() }
+    val rumbo = Rumbo()
+
+    private fun poner(c: Cursor) {
+        val n = if (c.zona != cursor.zona) c.zona - cursor.zona else c.indice - cursor.indice
+        if (n != 0) rumbo.lado = if (n > 0) 1 else -1
+        cursor = c
+        recordar()
+    }
 
     /** El cursor que corresponde a una vista según lo que se recuerda de ella. */
     private fun recordado(v: Vista): Cursor {
@@ -327,6 +341,8 @@ class Estado(
         while (ultimos.size > 12) ultimos.remove(ultimos.keys.first())
         sentido = direccion
         lateral = deLado
+        rumbo.lado = direccion
+        rumbo.corre = false
         caminos[v] = pila.toList()
         vista = v
         if (v == Vista.Inicio && ajustes.tema == Tema.VITRINA) fichaRecordada()
@@ -813,6 +829,25 @@ class Estado(
         }
     }
 
+    /** A los que se puede pasar desde aquí con una pulsación. Su arte se deja listo antes de llegar. */
+    fun alLado(v: Vista): List<Juego> {
+        val yo = juegoDestacado(v)?.id
+        fun cerca(l: List<Juego>, i: Int, salto: Int = 1) = listOf(1, -1, salto, -salto).mapNotNull { l.getOrNull(i + it) }.distinctBy { it.id }.filter { it.id != yo }
+        if (v is Vista.Ficha) return vecinos().let { l -> cerca(l, l.indexOfFirst { it.id == yo }) }
+        val (zona, i) = zonaActual(v) ?: return emptyList()
+        return when (zona) {
+            Z_RECIENTES -> cerca(filaReciente, i)
+            Z_FAVORITOS -> cerca(filaFavoritos, i)
+            Z_EMPEZAR -> cerca(filaEmpezar, i)
+            Z_MAS_JUGADOS -> cerca(filaMas, i)
+            Z_JUEGOS -> cerca(listaJuegos(v), i, zonas(v).firstOrNull { it.nombre == zona }?.columnas ?: 1)
+            Z_PC -> cerca(juegosDe(v), i)
+            // Desde una consola se entra en ella: el juego que se verá primero.
+            Z_CONSOLAS -> listOfNotNull(carpetas.getOrNull(i)?.let { juegoDestacado(Vista.Carpeta(it.id)) })
+            else -> emptyList()
+        }
+    }
+
     // Emuladores
 
     fun emuladores(juego: Juego): List<Instalado> = Emuladores.disponibles(catalogo, juego, apps.map { it.paquete })
@@ -838,6 +873,7 @@ class Estado(
 
     /** [repetida]: el botón sigue pulsado desde el paso anterior. */
     fun mover(d: Direccion, repetida: Boolean = false) {
+        rumbo.corre = repetida
         dialogo?.let { x ->
             val n = (eleccion + if (d == Direccion.DERECHA || d == Direccion.ABAJO) 1 else -1).coerceIn(x.opciones.indices)
             if (n != eleccion) { eleccion = n; sonar(Toque.MOVER) } else if (!repetida) sonar(Toque.TOPE)
@@ -926,6 +962,7 @@ class Estado(
     /** Stick derecho arriba y abajo: una pantalla entera cada vez. */
     fun saltar(paso: Int, repetida: Boolean = false) {
         if (dialogo != null || rapido) return
+        rumbo.corre = repetida
         val hacia = if (paso > 0) Direccion.ABAJO else Direccion.ARRIBA
         if (vista is Vista.Leer) { if (leyendo?.pasar(paso) == true) sonar(Toque.MOVER) else tope(hacia, repetida); return }
         if (vista is Vista.Info) { if (texto(hacia, .85f)) sonar(Toque.MOVER) else tope(hacia, repetida); return }
@@ -949,6 +986,7 @@ class Estado(
         if (dialogo != null || rapido) return
         val (zona, i) = zonaActual() ?: return
         if (zona != Z_JUEGOS || ajustes.ordenJuegos != OrdenJuegos.TITULO) return saltar(paso, repetida)
+        rumbo.corre = repetida
         val hacia = if (paso > 0) Direccion.DERECHA else Direccion.IZQUIERDA
         val lista = listaJuegos()
         fun inicial(j: Juego) = Escaner.claveOrden(j.titulo).firstOrNull()?.uppercaseChar()?.let { if (it.isLetter()) it.toString() else "#" } ?: "#"
@@ -972,6 +1010,7 @@ class Estado(
         val nuevo = Cursor(n, indice)
         val directo = zona !in setOf(Z_RECIENTES, Z_FAVORITOS, Z_EMPEZAR, Z_MAS_JUGADOS, Z_CONSOLAS, Z_JUEGOS, Z_FICHAS, Z_ENCONTRADOS, Z_PC)
         val repetido = cursor.ajustar(z) == nuevo
+        rumbo.corre = false
         poner(nuevo)
         alSeleccionar()
         if (directo || repetido) aceptar()
@@ -1283,6 +1322,7 @@ class Estado(
         val id = j.ruta.substringAfter("widget-").toIntOrNull() ?: return
         if (lanzando) return
         lanzando = true
+        cruce = null
         abriendo = j
         ambito.launch {
             delay(450)
@@ -1671,7 +1711,11 @@ class Estado(
     var vuelta by mutableStateOf<Pair<Juego, Int>?>(null)
         private set
 
-    fun vueltaHecha() { vuelta = null }
+    /** El arte que pasa de una pantalla a la otra al abrir ese juego o al volver de él. Nulo si no cambia de pantalla. */
+    internal var cruce by mutableStateOf<com.bisel.launcher.ui.Cruce?>(null)
+        private set
+
+    fun vueltaHecha() { vuelta = null; cruce = null }
 
     /** Hasta cuándo se deja leer lo que se ha jugado antes de avisar de otra cosa. */
     private var jugadoHasta = 0L
@@ -1698,6 +1742,8 @@ class Estado(
             else preguntar("¿Cerrar ${abierto.titulo}?", "Lo que no hayas guardado dentro del juego se perderá.", "Cerrar y abrir ${juego.titulo}") { jugar(juego, deNuevo, true) }
         }
         lanzando = true
+        cruce = if (doble && ajustes.ritmo != Ritmo.NINGUNO) com.bisel.launcher.ui.Cruce.abrir(juego, pantallaDeJuego(juego)) else null
+        com.bisel.launcher.ui.Recuerdo.cruzado = cruce != null
         abriendo = juego
         val empezado = SystemClock.uptimeMillis()
         val pantalla = pantallaDe(destino(juego))
@@ -1722,7 +1768,7 @@ class Estado(
                     ).also(sincronia::recordar)
                 }
                 // El arte se ve al menos un instante: si no, parecería un parpadeo.
-                delay((450 - (SystemClock.uptimeMillis() - empezado)).coerceAtLeast(0))
+                delay(((if (cruce != null) maxOf(450, a.ritmo.cruzar + 90) else 450) - (SystemClock.uptimeMillis() - empezado)).coerceAtLeast(0))
                 val quieto = a.ritmo == Ritmo.NINGUNO
                 (if (i != null) sistema.lanzar(i, juego, pantalla, seguir, quieto) else sistema.abrir(suApp!!, pantalla, quieto)).onSuccess {
                     sesion = Sesion(juego, pantalla, guardada.inicio, paquete)
@@ -1841,7 +1887,11 @@ class Estado(
         // Al despertar, la otra puede existir y seguir apagada un momento: la partida continúa.
         if (s.pantalla != pantalla && sistema.existePantalla(s.pantalla)) return
         // Antes de dibujar nada: si no, la interfaz se vería un momento antes que el arte.
-        if (System.currentTimeMillis() - s.inicio >= 3_000 && ajustes.ritmo != Ritmo.NINGUNO) vuelta = porId[s.juego]?.let { it to pantalla }
+        if (System.currentTimeMillis() - s.inicio >= 3_000 && ajustes.ritmo != Ritmo.NINGUNO) {
+            val j = porId[s.juego]
+            cruce = j?.takeIf { doble }?.let { com.bisel.launcher.ui.Cruce.volver(it, pantalla) }
+            vuelta = j?.let { it to pantalla }
+        }
         ambito.launch {
             // Algunos emuladores pasan un instante por aquí al abrirse. Si a los 3 segundos sigue Bisel, no ha llegado a abrirse.
             val falta = 3_000 - (System.currentTimeMillis() - s.inicio)

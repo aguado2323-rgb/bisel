@@ -55,6 +55,11 @@ La de Android	Android's
 De ancho fijo	Fixed width
 Fino	Thin
 Grueso	Bold
+En cascada	Cascade
+Las carátulas y los datos llegan uno detrás de otro.	Covers and details arrive one after another.
+Empujar	Push
+Android tiene las animaciones quitadas	Android has animations turned off
+Por eso en Bisel no se mueve nada, elijas lo que elijas. Se activan en Accesibilidad, en Quitar animaciones, o en Opciones para desarrolladores.	That is why nothing moves in Bisel, whatever you choose. Turn them on in Accessibility, under Remove animations, or in Developer options.
 Fundido	Fade
 Una se desvanece mientras aparece la otra.	One fades out while the other appears.
 Deslizar	Slide
