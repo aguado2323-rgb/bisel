@@ -1,7 +1,8 @@
-Al jugar, el arte pasa de la pantalla en la que está a la del juego y la llena. Al volver, regresa a su sitio.
-Al entrar en una consola o en un juego, las carátulas y los datos llegan uno detrás de otro.
-Al pasar de un juego a otro, su arte empuja al anterior hacia el lado al que vas, y el título va con él.
-Con las pantallas cambiadas, la descripción del juego se lee en la grande, entre sus datos y los botones, y deja libre el arte de la pequeña.
-El resplandor de lo elegido ya no se corta en los bordes de las listas.
-Si Android tiene las animaciones quitadas, Aspecto, Movimiento te lo dice: sin ellas, Bisel tampoco se mueve.
-Las transiciones entran por el lado que toca: a veces usaban el del cambio anterior.
+Lo que descargas de RomM aparece en la biblioteca en cuanto acaba la tanda, aunque otra descarga haya fallado o la hayas quitado.
+Si quitas la tarjeta o cambias de cuenta con descargas en marcha, se quedan en pausa y te dicen por qué, en vez de ir a otro sitio.
+Una descarga cortada solo sigue si el archivo del servidor es el mismo. Nada a medias pasa por juego terminado.
+Al limpiar restos de descargas, Bisel solo borra lo suyo: tus carpetas se quedan aunque se llamen parecido.
+Cambiar una imagen o un modelo 3D conserva el anterior si el nuevo no vale o no cabe.
+Las partidas guardadas de hasta 64 MB justos se pueden volver a traer.
+El aviso de falta de espacio dice lo que hace falta de verdad y lo que queda.
+Bisel lee la biblioteca sin detener el arranque, y va más suelto con muchos juegos.
