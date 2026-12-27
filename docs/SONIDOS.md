@@ -1,8 +1,10 @@
 # Sonidos de la interfaz
 
+> Esta es la V1. La V2 está en revisión: la crea `herramientas/sonidos_v2.py`, con su informe, y no se copia a la app hasta que Aldo la apruebe.
+
 Los hace `herramientas/sonidos.py`. Son WAV mono de 16 bits a 48 kHz y están en `app/src/main/res/raw/`. Ningún código los usa todavía y, como el paquete descarta los recursos sin uso, no viajan en la app hasta que se conecten.
 
-> **Sin verificar: nadie los ha escuchado.** Ni en el altavoz de una consola, ni con auriculares, ni por Bluetooth. Lo que sigue son medidas, y no dicen si un sonido gusta o cansa. Tampoco se ha medido el retardo con que suenan.
+> **Sin verificar en la consola.** Ni en el altavoz de una consola, ni con auriculares, ni por Bluetooth. Lo que sigue son medidas, y no dicen si un sonido gusta o cansa. Tampoco se ha medido el retardo con que suenan.
 
 ## Los nuevos
 
