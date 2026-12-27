@@ -24,7 +24,7 @@ abrir; sleep 5; foto x09-novedades 1; tecla $B; inicio; sigue_todo 'Al actualiza
 abre_ajuste 13; toca 'Actualizar Bisel'; toca 'Buscar versión nueva'; foto x10-al-dia 4
 sudo pkill -f 'http.server 80'
 # Sin red: la biblioteca de la vez anterior sale entera, y se busca por iniciales.
-cuantas() { adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1; adb shell cat /sdcard/v.xml | tr '>' '\n' | grep -oE '[0-9]+ juegos?' | sort | tr '\n' ','; }
+cuantas() { adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1; adb shell cat /sdcard/v.xml | tr '>' '\n' | grep -oE ' text="[^"]+"' | grep -vE '[0-9]:[0-9]{2}|%' | sort -u | tr '\n' ','; }
 tecla $B $B $B; inicio; C1=$(cuantas); adb shell cmd connectivity airplane-mode enable; adb shell am force-stop $P; sleep 3; abrir; sleep 6; C2=$(cuantas); foto x11-sin-red 1
-anota "Consolas sin red: $([ -n "$C1" ] && [ "$C1" = "$C2" ] && echo BIEN || echo "MAL «$C1» «$C2»")"
+anota "Lo que se ve sin red: $([ -n "$C1" ] && [ "$C1" = "$C2" ] && echo BIEN || echo "MAL «$C1» «$C2»")"
 adb shell cmd connectivity airplane-mode disable; fallos 1
