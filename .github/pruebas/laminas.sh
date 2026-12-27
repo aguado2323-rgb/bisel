@@ -32,6 +32,12 @@ pase ahora
 adb uninstall $P >/dev/null; adb install /tmp/magenta.apk >/dev/null; pase magenta
 adb uninstall $P >/dev/null; adb install /tmp/antes/app/build/outputs/apk/pruebas/*.apk >/dev/null; pase antes
 for v in antes ahora; do python3 .github/pruebas/contraste.py /tmp/l/$v /tmp/l/magenta | tee "$S/contraste-$v-$PARTE.txt" | tail -1 | tee -a $S/comprobaciones-$PARTE.txt; done
-# Para mirarlas: antes a la izquierda, ahora a la derecha
-for f in /tmp/l/ahora/*.png; do n=$(basename $f .png); ffmpeg -loglevel error -y -i /tmp/l/antes/$n.png -i $f -filter_complex "[0]scale=-1:540[a];[1]scale=-1:540[b];[a][b]hstack" -q:v 4 "$S/l-$n.jpg"; done
+# Para mirarlas: antes a la izquierda, ahora en el centro y la máscara de las letras a la derecha
+python3 - "$S" <<'PY'
+import cv2, glob, os, sys, numpy as np
+for f in glob.glob('/tmp/l/ahora/*.png'):
+    t = [cv2.imread(f.replace('ahora', c)) for c in ('antes', 'ahora', 'magenta')]
+    a = next(x for x in t if x is not None); t = [np.zeros_like(a) if x is None or x.shape != a.shape else x for x in t]
+    cv2.imwrite(f'{sys.argv[1]}/l-{os.path.basename(f)[:-4]}.jpg', np.hstack([cv2.resize(x, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA) for x in t]), [1, 82])
+PY
 fallos 1

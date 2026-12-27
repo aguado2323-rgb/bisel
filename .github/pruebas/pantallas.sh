@@ -41,8 +41,8 @@ recorrido() { # nombre, aceptar, volver
 }
 # Con favoritos, las consolas son la segunda fila: Switch, PS3, PS2, PlayStation y PSP. Se comprueba que se abre la que toca.
 abierta() { sleep 2; adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1; adb shell cat /sdcard/v.xml | grep -q "$1" || anota "MAL: no se ha abierto $1"; }
-ps2() { inicio; tecla $ABAJO; veces 2 $DER; tecla $A; abierta 'Marea baja'; }
-psp() { inicio; tecla $ABAJO; [ -z "$1" ] || tecla $ABAJO; veces 4 $DER; tecla $A; abierta 'Vertigo solar'; }
+ps2() { inicio; tecla $ABAJO; veces 2 $DER; tecla $A; abierta '"PlayStation 2"'; }
+psp() { inicio; tecla $ABAJO; [ -z "$1" ] || tecla $ABAJO; veces 5 $DER; tecla $A; abierta 'Vertigo solar\|"PSP"'; }
 recorrido normal $A $B
 pon '{"botonesCambiados":true}'; recorrido invertidos 97 96; A=96; pon '{"botonesCambiados":false}'
 

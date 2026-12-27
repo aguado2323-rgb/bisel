@@ -50,7 +50,7 @@ adb shell wm size 1920x1080; sleep 2
 for m in MARCO RELLENO RESPLANDOR LINEA AUTOMATICA; do pon "{$base,\"lengua\":\"ESPANOL\",\"letra\":100,\"botonesCambiados\":false,\"marca\":\"$m\"}"; tecla $PAG; una "marca-$m-1"; abre_ajuste 0; una "marca-$m-2"; done
 pon "{$base,\"interfaz\":140,\"letra\":150}"; vuelta todo-grande; pon "{$base,\"interfaz\":60,\"letra\":60}"; vuelta todo-chico; pon "{$base,\"interfaz\":100,\"letra\":100}"
 # Una clave no se lee en ningún sitio: ni en el árbol ni en el registro
-adb logcat -c; abre_ajuste 0; tecla $B; toca Biblioteca; toca 'Copiar de una carpeta de red'; escribir '10.0.2.2/juegos'; tecla $START; sleep 1; escribir usuario; tecla $START; sleep 1; escribir ClaveSecretaXYZ; una clave
+adb logcat -c; abre_ajuste 0; tecla $B; abre_ajuste 2; toca 'Copiar de una carpeta de red'; escribir '10.0.2.2/juegos'; tecla $START; sleep 1; escribir usuario; tecla $START; sleep 1; escribir ClaveSecretaXYZ; una clave
 anota "La clave en el árbol: $(grep -c 'ClaveSecretaXYZ' /tmp/v.xml), marcada como clave: $(grep -c 'password="true"' /tmp/v.xml) (0 y 1 es correcto)"; tecla $START; sleep 3
 anota "La clave en el registro: $(adb logcat -d | grep -v 'input text' | grep -c ClaveSecretaXYZ) (0 es correcto)"
 fallos 1; anota "Cierres: $(grep -c 'Process: com.bisel' $S/fallos-lectura-1.txt)"; cat $S/toques.txt | awk -F'[:,]' '{print}' | cut -c1-200 | head -8 >> $S/comprobaciones-lectura.txt

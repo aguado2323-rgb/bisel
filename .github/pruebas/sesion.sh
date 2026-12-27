@@ -22,7 +22,7 @@ print(sys.argv[1], '| arranque en frío hasta el primer dibujo | n=%d' % len(v),
 PY
 }
 pasea() { # segundos: cruceta, repetición, cambios de sentido, L1 y R1, y vuelta con B
-  adb shell "f=\$((\$(date +%s)+$1)); while [ \$(date +%s) -lt \$f ]; do input keyevent $DER $DER $DER $DER $DER $DER $IZQ $IZQ; input keyevent $ABAJO $ABAJO $DER $DER $ARRIBA; input keyevent $A; sleep .3; input keyevent $PAG $PAG $PAG $PAG $DER $DER $IZQ $R2; input keyevent $B; sleep .2; input keyevent $R1 $R1 $L1 $L1; done"; inicio; }
+  "$ADB" shell "f=\$((\$(date +%s)+$1)); while [ \$(date +%s) -lt \$f ]; do input keyevent $DER $DER $DER $DER $DER $DER $IZQ $IZQ; input keyevent $ABAJO $ABAJO $DER $DER $ARRIBA; input keyevent $A; sleep .3; input keyevent $PAG $PAG $PAG $PAG $DER $DER $IZQ $R2; input keyevent $B; sleep .2; input keyevent $R1 $R1 $L1 $L1; done"; inicio; }
 mide() { # versión
   for n in 10 1000 10000; do
     llena $n; adb logcat -c; abre_ajuste 0; adb shell am force-stop $P; sleep $((n / 200 + 8)); abrir; sleep 5; inicio
