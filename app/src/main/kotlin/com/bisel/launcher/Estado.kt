@@ -1792,8 +1792,10 @@ class Estado(
             val z = zonas()
             val aqui = cursor.ajustar(z)
             val primera = z.indexOfFirst { it.total > 0 }
-            val destino = if (aqui.zona > primera) Cursor(primera, if (z[primera].nombre == Z_FICHAS) ficha else puesto(z[primera], vista) ?: 0) else Cursor(primera.coerceAtLeast(0), 0)
-            if (destino == aqui || primera < 0) return tope(Direccion.ARRIBA, false)
+            // Sin nada que elegir ya se está donde B llevaría.
+            if (primera < 0) return tope(Direccion.ARRIBA, false)
+            val destino = if (aqui.zona > primera) Cursor(primera, if (z[primera].nombre == Z_FICHAS) ficha else puesto(z[primera], vista) ?: 0) else Cursor(primera, 0)
+            if (destino == aqui) return tope(Direccion.ARRIBA, false)
             sonar(Toque.VOLVER)
             poner(destino)
             alSeleccionar()
