@@ -7,24 +7,25 @@ permissions:
 on:
   workflow_dispatch:
   push:
-    branches: [capturas]
+    branches: [claude/project-thread-2pljc7]
 
 concurrency:
-  group: capturas
+  group: auditoria
   cancel-in-progress: true
 
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 32
+    timeout-minutes: 55
     strategy:
       fail-fast: false
       matrix:
-        parte: [uso, aspecto, temas, novedades]
+        parte: [uso, uso-base, aspecto, temas, migra, actualiza, medir-1000, medir-10000]
     env:
       BISEL_CAPTURAS: "1"
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -33,16 +34,22 @@ jobs:
       - name: Compilar
         run: |
           mkdir -p capturas; chmod +x gradlew; set -o pipefail
-          # Dos ediciones: la publicada es solo para arm64 y este Android es x86, así que la nueva la sirve la propia prueba.
-          if [ "${{ matrix.parte }}" = actualiza ]; then
-            sed -i '/launcher.pruebas/s#https://github.com/aguado2323-rgb/bisel#http://10.0.2.2/a/bisel#' app/src/main/assets/emuladores.json
-            GITHUB_RUN_NUMBER=99 ./gradlew --no-daemon :app:assemblePruebas > build.log 2>&1 || { tail -40 build.log > capturas/compilar.txt; exit 1; }
-            mkdir -p /tmp/pub/api/v1/repos/a/bisel; cp app/build/outputs/apk/pruebas/*.apk /tmp/pub/bisel-pruebas-0.3.99.apk
-            echo '[{"tag_name":"v0.3.99","name":"Bisel 0.3.99","prerelease":true,"published_at":"2026-12-25T00:00:00Z","body":"- Primera novedad\n- Segunda novedad","assets":[{"name":"bisel-pruebas-0.3.99.apk","browser_download_url":"http://10.0.2.2/bisel-pruebas-0.3.99.apk"}]}]' > /tmp/pub/api/v1/repos/a/bisel/releases
-            export GITHUB_RUN_NUMBER=0
-          fi
+          BASE=e587910d31ac36ae74c1c120e991b9f6a70e8f3a; git worktree add -q /tmp/base $BASE
+          base() { ( cd /tmp/base; chmod +x gradlew; GITHUB_RUN_NUMBER=$1 ./gradlew --no-daemon :app:assemblePruebas > build.log 2>&1 || { tail -40 build.log; exit 1; }; cp app/build/outputs/apk/pruebas/*.apk /tmp/base.apk ); }
+          nuevo() { GITHUB_RUN_NUMBER=$1 ./gradlew --no-daemon :app:assemblePruebas > build.log 2>&1 || { tail -40 build.log; exit 1; }; cp app/build/outputs/apk/pruebas/*.apk /tmp/nuevo.apk; }
+          case "${{ matrix.parte }}" in
+            uso-base) base 18 ;;
+            migra) base 18; nuevo 19 ;;
+            medir-*) base 50; nuevo 50 ;;
+            actualiza) # la publicada se actualiza sola a la nueva
+              sed -i '/launcher.pruebas/s#https://github.com/aguado2323-rgb/bisel#http://10.0.2.2/a/bisel#' app/src/main/assets/emuladores.json /tmp/base/app/src/main/assets/emuladores.json
+              base 0; nuevo 99
+              mkdir -p /tmp/pub/api/v1/repos/a/bisel; cp /tmp/nuevo.apk /tmp/pub/bisel-pruebas-0.3.99.apk
+              echo '[{"tag_name":"v0.3.99","name":"Bisel 0.3.99","prerelease":true,"published_at":"2026-12-27T00:00:00Z","body":"- Primera novedad\n- Segunda novedad","assets":[{"name":"bisel-pruebas-0.3.99.apk","browser_download_url":"http://10.0.2.2/bisel-pruebas-0.3.99.apk"}]}]' > /tmp/pub/api/v1/repos/a/bisel/releases ;;
+          esac
           ./gradlew --no-daemon --continue :nucleo:test :samba:test :app:testPruebasUnitTest :app:assemblePruebas :falso:assembleDebug 2>&1 | tee build.log || { grep -E "^e: |^w: .*rror|FAILED|AssertionError|went wrong|R8" build.log | head -150 > capturas/compilar.txt; exit 1; }
           grep -E "^w: " build.log | head -40 > capturas/avisos.txt || true
+          [ -f /tmp/base.apk ] && { rm -f app/build/outputs/apk/pruebas/*.apk; cp /tmp/base.apk app/build/outputs/apk/pruebas/app-pruebas.apk; } || true
       - name: RomM de prueba
         run: pip install -q --break-system-packages opencv-python-headless; bash .github/pruebas/romm.sh 2>&1 | tee capturas/romm.txt; test ${PIPESTATUS[0]} = 0
       - name: Pruebas contra servicios de verdad
@@ -66,7 +73,7 @@ jobs:
           heap-size: 512M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash .github/pruebas/capturas.sh ${{ matrix.parte }}
+          script: P="${{ matrix.parte }}"; JUEGOS="${P#medir-}" bash .github/pruebas/capturas.sh "$(echo $P | sed 's/-.*//')"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -82,7 +89,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: capturas
-          merge-multiple: true
+          merge-multiple: false
       # Rama suelta que se reescribe en cada prueba.
       - name: Guardar en la rama temporal
         run: |
