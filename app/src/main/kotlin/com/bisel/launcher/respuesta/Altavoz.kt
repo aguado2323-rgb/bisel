@@ -12,11 +12,14 @@ import java.util.concurrent.Executor
 
 /** Hace sonar lo que decide el Mezclador. Las muestras se cargan en [aparte], nunca en el hilo que dibuja, y hasta que una no está lista no suena. */
 class Altavoz(private val contexto: Context, private val aparte: Executor) {
-    private val sonidos = SoundPool.Builder().setMaxStreams(4)
+    private val sonidos = SoundPool.Builder().setMaxStreams(VOCES)
         .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
     private val deBisel = ConcurrentHashMap<Sonido, Int>()
     private val propios = ConcurrentHashMap<String, Int>()
     private val listos = ConcurrentHashMap.newKeySet<Int>()
+
+    /** Las últimas voces que han empezado. Como suena y calla, solo se toca desde un hilo. */
+    private val suenan = ArrayDeque<Int>()
 
     /** Los nombres de los sonidos importados que hay. */
     val importados: Set<String> get() = propios.keys
@@ -35,12 +38,17 @@ class Altavoz(private val contexto: Context, private val aparte: Executor) {
     fun suena(v: Voz) {
         // Si el importado no se ha podido leer, suena el de Bisel.
         val id = v.propio?.let(propios::get)?.takeIf { it in listos } ?: deBisel[v.sonido]?.takeIf { it in listos } ?: return
-        sonidos.play(id, v.ganancia, v.ganancia, if (v.sonido == Sonido.RAPIDO || v.sonido.name.startsWith("MOVER")) 0 else 1, 0, 1f)
+        val voz = sonidos.play(id, v.ganancia, v.ganancia, if (v.sonido == Sonido.RAPIDO || v.sonido.name.startsWith("MOVER")) 0 else 1, 0, 1f)
+        if (voz != 0) { suenan += voz; if (suenan.size > VOCES) suenan.removeFirst() }
     }
+
+    /** Corta en el acto lo que esté sonando: al bajar el volumen a cero no queda nada. */
+    fun calla() { suenan.forEach(sonidos::stop); suenan.clear() }
 
     fun suelta() = sonidos.release()
 
     private companion object {
+        const val VOCES = 4
         // Por su nombre de R: buscados por texto, el compilador los daría por no usados y no irían en la app.
         val ARCHIVOS = mapOf(
             Sonido.MOVER_1 to R.raw.ui_mover_1, Sonido.MOVER_2 to R.raw.ui_mover_2, Sonido.MOVER_3 to R.raw.ui_mover_3, Sonido.RAPIDO to R.raw.ui_rapido,
