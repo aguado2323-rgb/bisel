@@ -1,8 +1,9 @@
-Lo que descargas de RomM aparece en la biblioteca en cuanto acaba la tanda, aunque otra descarga haya fallado o la hayas quitado.
-Si quitas la tarjeta o cambias de cuenta con descargas en marcha, se quedan en pausa y te dicen por qué, en vez de ir a otro sitio.
-Una descarga cortada solo sigue si el archivo del servidor es el mismo. Nada a medias pasa por juego terminado.
-Al limpiar restos de descargas, Bisel solo borra lo suyo: tus carpetas se quedan aunque se llamen parecido.
-Cambiar una imagen o un modelo 3D conserva el anterior si el nuevo no vale o no cabe.
-Las partidas guardadas de hasta 64 MB justos se pueden volver a traer.
-El aviso de falta de espacio dice lo que hace falta de verdad y lo que queda.
-Bisel lee la biblioteca sin detener el arranque, y va más suelto con muchos juegos.
+Lo que escribes en una clave o en una dirección ya no pasa por la búsqueda, y las claves de RomM salen tapadas.
+Mantener Start hace siempre lo que dice la ayuda del pie, sobre lo que tenías señalado al apretarlo.
+Una descarga te dice en qué va: en cola, bajando, comprobando o extrayendo. Si falla, dice por qué y qué puedes hacer.
+Cuando el inicio está vacío, Bisel te dice la razón y A te lleva a arreglarlo. Pulsar B ahí ya no lo cierra.
+Los PC y las PS5 se distinguen por la forma, no solo por el color, y dicen «Sin comprobar» hasta que se sabe cómo están.
+En filtros y pestañas ya no se confunde lo elegido con lo que señala el mando, y son más fáciles de tocar.
+Con la letra grande se cortan menos los textos, y el pie conserva la ayuda que más falta hace.
+La configuración inicial explica dónde cambiar cada cosa después y acaba con un resumen de lo encontrado.
+Con las animaciones quitadas ya no queda ninguna espera de adorno.

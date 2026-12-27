@@ -46,14 +46,16 @@ Los tonos Gris, Frío y Cálido solo cambian `bg`, `s1`, `s2` y `ln`. En todos, 
 
 **El acento significa «aquí estás» o «esto actúa».** Nunca error, aviso ni batería baja: para eso está `gr`, porque el acento puede ser verde. Los avisos van con los colores al revés que la pantalla, así que llevan el `gr` del otro tema.
 
-**Colores de estado (nuevo).** Faltan en `Colores`. Como `gr`, superan 4,5:1 sobre `bg`, `s1` y `s2` en los cuatro tonos.
+**Colores de estado.** Como `gr`, superan 4,5:1 sobre `bg`, `s1` y `s2` en los cuatro tonos.
 
 | Token | Para qué | Oscuro | Claro |
 |---|---|---|---|
 | `vivo` | Encendido, conectado | `#4CCB78` | `#176B30` |
 | `espera` | En reposo, pendiente | `#E8AE45` | `#7A5200` |
 
-Un estado nunca se distingue solo por el color: lleva también forma, icono o palabra.
+Un estado nunca se distingue solo por el color: lleva también forma, icono o palabra. De un PC o una PS5 lo dibuja `MarcaEstado`, siempre igual: punto lleno (encendido), medio punto con aro (en reposo), aro vacío (apagado o sin respuesta) y aro a trazos (sin comprobar). «Sin comprobar» no es «No responde»: mientras no se ha preguntado, se dice así.
+
+**Lo aplicado** (filtro, pestaña, sección o consola abierta) lleva `acentuada()`, el acento al 20 % en oscuro y al 16 % en claro, con el texto en `fg`. Nunca `mu` encima: ahí baja de 4,5:1. El color del foco es solo del mando, así que lo aplicado y lo señalado se distinguen aunque estén en sitios distintos.
 
 **Contraste mínimo:** 4,5:1 en texto; 3:1 en títulos desde 34 puntos, iconos y marcas de foco. No bajes la opacidad de `mu` en texto.
 
@@ -85,6 +87,8 @@ Archivo variable, siempre con `Texto` o `Titular`, que ya aplican tamaño, groso
 - La jerarquía sale del peso y de `fg` frente a `mu`, no de un punto más o menos.
 - Mínimo 13 al 100 %. El tema Tipográfico es la única excepción por arriba (76 a 380).
 - Texto seguido: interlineado de 1,4 y 620 puntos de ancho como mucho.
+
+**Letra grande.** Se comprueba al 60, 100 y 150 %, en español y en inglés. Lo que tiene un alto fijo suma `aireDeLetra()` para no cortar las letras. Si el detalle del botón principal no cabe entero (`cabeDetalle`), se escribe con los datos del juego. En el pie, `Teclitas` no quita la ayuda al azar: se quedan A, B, lo de mantener Start, los menús, y se cae lo demás desde el final.
 
 ## 5. Medidas
 
@@ -170,16 +174,7 @@ Archivo variable, siempre con `Texto` o `Titular`, que ya aplican tamaño, groso
 
 ## 12. Fallos conocidos
 
-Detectados en el código y en las capturas del 26-12-2026. Borra cada línea al arreglarla.
-
-| Gravedad | Fallo | Dónde | Arreglo |
-|---|---|---|---|
-| Media | En claro, los puntos de encendido y en reposo casi no se ven (2,4:1 o menos) y, en casillas bajas, solo cambia el color | `Contenido.kt:371` | Tokens `vivo` y `espera`, y punto lleno, medio o hueco |
-| Media | La pestaña activa del selector de imágenes va en blanco pleno, igual que el foco | `Contenido.kt:883` | Estado «dónde estoy» |
-| Media | Esos mismos botones no tienen margen interior: «Search something else» se corta y toca el borde | `Contenido.kt:883` | 12 de margen y un texto más corto |
-| Baja | El número de cada filtro se queda en 4,4:1 en oscuro y 3,2:1 en claro | `Contenido.kt:278` | `mu` sin transparencia |
-| Baja | Los filtros miden 32 de alto al tacto | `Contenido.kt:272` | Zona táctil de 48 |
-| Baja | Dos placas ignoran el ajuste de esquinas | `Pantalla.kt:367` y `451` | `esquina(n)` |
+Ninguno abierto. Los seis del 26-12-2026 están arreglados y comprobados en capturas. Apunta aquí los nuevos con su gravedad, dónde están y cómo se arreglan, y borra cada línea al arreglarla.
 
 ## 13. Revisión por capturas
 

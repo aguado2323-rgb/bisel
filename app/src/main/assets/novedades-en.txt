@@ -1,8 +1,9 @@
-What you download from RomM shows up in the library as soon as the batch ends, even if another download failed or you removed it.
-If you take the card out or change account while downloading, downloads pause and tell you why instead of going somewhere else.
-An interrupted download only resumes if the file on the server is the same. Nothing half done passes for a finished game.
-When cleaning up leftover downloads, Bisel only deletes its own: your folders stay even if their names look alike.
-Changing an image or a 3D model keeps the previous one if the new one is not valid or does not fit.
-Saves of exactly 64 MB can be brought back again.
-The low space notice says what is really needed and what is left.
-Bisel reads the library without holding up the start, and runs smoother with many games.
+What you type into a key or an address no longer goes through the search, and RomM keys are hidden.
+Holding Start always does what the hints at the bottom say, on whatever was selected when you pressed it.
+A download tells you where it is: queued, downloading, checking or extracting. If it fails, it says why and what you can do.
+When Home is empty, Bisel tells you the reason and A takes you to fix it. Pressing B there no longer closes it.
+PCs and PS5s are told apart by shape, not only by color, and say "Not checked" until their state is known.
+In filters and tabs, what is chosen is no longer confused with what the gamepad points at, and they are easier to touch.
+With large text fewer texts are cut off, and the bottom keeps the hints you need most.
+The initial setup explains where to change each thing later and ends with a summary of what it found.
+With animations off there are no decorative waits left.
