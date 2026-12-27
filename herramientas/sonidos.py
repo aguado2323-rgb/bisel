@@ -1,14 +1,16 @@
 """Sonidos de la interfaz, hechos por síntesis. Solo necesita numpy.
 
-  python3 herramientas/sonidos.py              los escribe en app/src/main/res/raw y los comprueba
+  python3 herramientas/sonidos.py              los escribe en herramientas/v1 y los comprueba
   python3 herramientas/sonidos.py --comprobar  solo comprueba los que ya están; sale con 1 si algo falla
 
+Es la V1, guardada para poder volver a ella. Los que lleva la app los hace sonidos_v21.py.
 Todo sale de sumas de senos y de ruido con semilla fija: no hay ninguna grabación ni muestra ajena.
 Las notas son proporciones sencillas de 620 Hz, la nota de mover.wav y aceptar.wav.
 """
 import os,sys,wave
 import numpy as np
 RAW=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'app','src','main','res','raw')
+V1=os.path.join(os.path.dirname(os.path.abspath(__file__)),'v1')
 HZ=48000
 LA=620.0                                    # nota base de la familia
 VENTANA=50                                  # ms sobre los que se mide el nivel
@@ -167,7 +169,7 @@ def crear(nombre):
     x*=10**((meta-nivel(x))/20)
     assert np.abs(x).max()<1,nombre
     return np.round(x*32767).astype('<i2')
-def ruta(nombre): return os.path.join(RAW,nombre+'.wav')
+def ruta(nombre): return os.path.join(V1 if nombre.startswith('ui_') else RAW,nombre+'.wav')
 def escribir(nombre,d):
     with wave.open(ruta(nombre),'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(HZ); w.writeframes(d.tobytes())
@@ -209,7 +211,7 @@ def comprobar():
         for t in r: print('  FALLO %s: %s'%(n,t)); mal+=1
     v=[niveles[n] for n in niveles if n.startswith('ui_mover_')]
     if len(v)==3 and max(v)-min(v)>TOL_VARIANTES: print('  FALLO ui_mover: %.2f dB entre variantes'%(max(v)-min(v))); mal+=1
-    for n in sorted(os.listdir(RAW)):
+    for n in sorted(os.listdir(V1)):
         if n.startswith('ui_') and n[:-4] not in SONIDOS: print('  FALLO %s: sobra'%n); mal+=1
     print('Fallos: %d'%mal if mal else 'Todo bien: %d sonidos'%len(SONIDOS)); return mal
 

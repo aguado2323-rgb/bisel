@@ -42,10 +42,9 @@ class Mezclador(private val azar: Random = Random.Default) {
         }
         val cual = sonido(s.accion, s.accion == Accion.MOVER && mantiene)
         val propio = nombre(s.accion)?.takeIf { it in propios }
-        // Los importados traen su propio nivel: solo se les aplica el volumen, como siempre.
-        val nivel = if (propio != null) 1f else nivel(s.accion)
+        // El nivel de cada sonido va dentro de su archivo: aquí solo se aplican el volumen y lo que baja la navegación.
         val db = if (s.accion.navega) azar.nextFloat() * 2 * VARIA - VARIA - bajada else 0f
-        return Voz(cual, propio, (volumen.coerceAtMost(100) / 100f * nivel * 10f.pow(db / 20)).coerceAtMost(1f))
+        return Voz(cual, propio, (volumen.coerceAtMost(100) / 100f * 10f.pow(db / 20)).coerceAtMost(1f))
     }
 
     private fun cuenta(ahora: Long) {
@@ -102,13 +101,6 @@ class Mezclador(private val azar: Random = Random.Default) {
         fun atenuacion(seguidos: Int): Float = when { seguidos <= 3 -> 0f; seguidos <= 7 -> 1.5f; seguidos <= 15 -> 3f; else -> MAXIMA }
 
         private val MOVER = listOf(Sonido.MOVER_1, Sonido.MOVER_2, Sonido.MOVER_3)
-
-        /** Las muestras ya van niveladas entre sí. Con esto, al 50 % moverse y aceptar quedan al nivel de la 0.3.26. */
-        fun nivel(a: Accion): Float = when (a) {
-            Accion.PARAR, Accion.MOVER, Accion.AJUSTAR -> .6f
-            Accion.SECCION, Accion.VOLVER, Accion.TOPE, Accion.ABRIR_MENU, Accion.CERRAR_MENU, Accion.ACTIVAR, Accion.DESACTIVAR -> .8f
-            else -> 1f
-        }
 
         /** Con qué nombre lo trae un tema de Cocoon. Lo que antes sonaba a aceptar sigue sonando al suyo. */
         fun nombre(a: Accion): String? = when (a) {

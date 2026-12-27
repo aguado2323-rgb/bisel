@@ -2,6 +2,8 @@ package com.bisel.nucleo.respuesta
 
 import com.bisel.nucleo.respuesta.Accion.*
 import java.io.File
+import java.security.MessageDigest
+import javax.sound.sampled.AudioSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -69,8 +71,18 @@ class MezcladorTest {
 
     @Test fun nuncaSeSatura() = Accion.entries.forEach { a -> Mezclador().decide(Suceso(a, 0), 400)?.let { assertTrue(it.ganancia <= 1f) } }
 
-    @Test fun cadaSonidoTieneSuArchivo() {
-        val raw = listOf("../app/src/main/res/raw", "app/src/main/res/raw").map(::File).first { it.exists() }
+    private val raw = listOf("../app/src/main/res/raw", "app/src/main/res/raw").map(::File).first { it.exists() }
+
+    @Test fun cadaSonidoTieneSuArchivo() =
         assertEquals(Sonido.entries.map { "ui_${it.name.lowercase()}.wav" }.toSet(), raw.list()!!.filter { it.startsWith("ui_") }.toSet())
+
+    /** Once sonidos son los de Signature V2 que se escucharon. Si uno cambia, que sea a propósito. */
+    @Test fun losConservadosSonLosDeLaV2() {
+        val huellas = javaClass.getResource("/signature-v2.sha256")!!.readText().trim().lines().associate { l -> l.split("  ").let { it[1] to it[0] } }
+        assertEquals(11, huellas.size)
+        huellas.forEach { (n, h) ->
+            val muestras = AudioSystem.getAudioInputStream(File(raw, "ui_$n.wav")).use { it.readBytes() }
+            assertEquals(h, MessageDigest.getInstance("SHA-256").digest(muestras).joinToString("") { "%02x".format(it) }, n)
+        }
     }
 }
