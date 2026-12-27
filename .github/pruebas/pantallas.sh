@@ -65,6 +65,14 @@ quieto 'Jugando' "$l"; anota "El juego sigue tras Select y R3 en el panel: $(adb
 # Se va la segunda pantalla con el juego abierto, y al volver manda una sola
 adb shell settings put global overlay_display_devices none; sleep 4; foto p-sin-segunda-jugando 1; anota "El juego sigue sin la segunda pantalla: $(adb shell pidof org.ppsspp.ppsspp | wc -w) (1 es correcto)"
 adb shell input -d 0 keyevent 4; sleep 4; foto p-vuelta 1
+doble
+# La misma secuencia grabada con los dos paneles a la vista: lista, ficha, Select, R3, volver y jugar con dos toques seguidos
+adb shell am force-stop org.ppsspp.ppsspp; adb shell input -d 0 keyevent 4; sleep 4; abrir; sleep 2; psp; sleep 2
+adb shell screenrecord --bit-rate 4000000 --time-limit 40 /sdcard/p-video.mp4 & V=$!
+sleep 2; tecla $DER; sleep 1; tecla $A; sleep 2; tecla $SEL; sleep 3; tecla $R3; sleep 3; tecla $B; sleep 2; tecla $A; sleep 2
+adb logcat -c; adb shell input keyevent $A $A $A; sleep 8; foto p-video-jugando 1
+anota "Tres A seguidas en la ficha: $(adb logcat -d | grep -c 'START u0.*org.ppsspp') lanzamiento (1 es correcto)"
+adb shell input -d 0 keyevent 4; sleep 4; wait $V; adb pull /sdcard/p-video.mp4 $S/p-video.mp4 >/dev/null; anota "Vídeo: $(stat -c %s $S/p-video.mp4) bytes"
 
 # Se va la segunda con las pantallas cambiadas y una ficha abierta: todo queda en la que hay
 doble; abrir; sleep 3; ps2; sleep 2; tecla $DER; tecla $A; sleep 2; tecla $SEL; sleep 2; foto p-antes-de-quitar 1

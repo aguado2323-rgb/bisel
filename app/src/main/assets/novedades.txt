@@ -1,5 +1,4 @@
-Arquitectura 4/7: sesiones, emuladores y partidas. Bisel sigue ordenándose por dentro. Jugar y guardar funcionan igual.
-Para comprobarlo: abre un juego, guarda dentro, vuelve a Bisel, ábrelo otra vez y mira el tiempo jugado.
-Pasar el juego a la otra pantalla ya no puede darlo por terminado.
-Si la consola no puede guardar el tiempo en ese momento, Bisel lo vuelve a intentar.
-Abrir otro juego justo al volver del anterior no deja puesto su rendimiento.
+Arquitectura 5/7: mando, recorrido y dos pantallas. Bisel sigue ordenándose por dentro. Los botones hacen lo mismo que antes.
+Para comprobarlo: filtra una consola, entra en un juego, pulsa Select y luego R3, y vuelve con B.
+Tienes que seguir en el mismo juego y con el mismo filtro.
+Lo que se ve en cada pantalla se decide ahora en un solo sitio.
