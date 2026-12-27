@@ -307,10 +307,11 @@ fun Abriendo(juego: Juego) {
     LaunchedEffect(Unit) {
         Recuerdo.abierto = if (ya != null && t > 0) juego.id to ya else null
         // Lo que se ha pulsado se hunde antes de que el arte lo tape.
+        // Sin animaciones se dice en el acto qué se está abriendo, y el arte sale en cuanto está.
+        if (t == 0) { letras.snapTo(1f); ve.snapTo(1f); return@LaunchedEffect }
         delay(60)
         // Hasta que el arte no está cargado se queda la interfaz: si no, lo que crecería sería un recuadro negro.
         val listo = withTimeoutOrNull(900) { snapshotFlow { hay }.filterNotNull().first() } == true
-        if (t == 0) { letras.snapTo(1f); ve.snapTo(1f); return@LaunchedEffect }
         if (!listo) paso.snapTo(1f)
         launch { ve.animateTo(1f, tween(if (desde != null && listo) t / 4 else t / 2, easing = LinearEasing)) }
         launch { delay(t / 3L); letras.animateTo(1f, tween(t / 2)) }
