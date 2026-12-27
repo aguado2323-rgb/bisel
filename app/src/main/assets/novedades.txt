@@ -1,6 +1,8 @@
-Fase 3 de 4: partidas grandes y bibliotecas grandes.
-Subir o traer una partida grande ocupa mucha menos memoria. Antes, una de 64 MB podía necesitar más de la que Android da a una app y cerrar Bisel.
-Lo que se envía a RomM se prepara en la memoria interna, nunca en la tarjeta, y se comprueba antes de salir. Si algo falla, no se da por subida.
-En sesiones largas ya no se acumula memoria por cada imagen o partida que se toca.
-Las filas «Por empezar» y «Más jugados» y el orden por título se calculan más deprisa con miles de juegos.
-Falta por comprobar en una consola de verdad: una partida grande con tu RomM.
+Fase 4 de 4: dos pantallas, lectura y repaso final.
+Los nombres y los títulos se leen mejor sobre los fondos de los temas: llevan un cerco suave del color del fondo. En la ficha, la descripción se lee también sobre un arte claro.
+Con el texto grande, los botones de la ficha y los renglones de los ajustes encogen un poco la letra en vez de cortar el nombre.
+Cuando solo se usa la pantalla pequeña, los ajustes se ven a todo el ancho, con el nombre de cada uno, y la hora ya no se monta con el wifi y la batería.
+Apretar un stick ya no cuenta como pulsar A. Pasaba con una sola pantalla y en la configuración inicial.
+Con dos pantallas, apretar el stick derecho las cambia de sitio, como siempre, y no se pierde el juego, el filtro ni la fila.
+Con la interfaz y el texto casi al máximo a la vez, alguna fila del inicio puede quedar tapada por la ayuda de abajo.
+Falta por comprobar en una consola de verdad: los colores en las pantallas OLED y el cambio de pantallas con un juego en marcha.

@@ -205,6 +205,10 @@ val LocalLengua = staticCompositionLocalOf { false }
 /** Se está dibujando en la pantalla grande, de 960 puntos, y no en la pequeña. */
 val LocalGrande = staticCompositionLocalOf { true }
 
+/** Detrás de la interfaz hay una imagen: las letras llevan [CERCO] para leerse también donde es más clara. */
+val LocalSobreImagen = staticCompositionLocalOf { false }
+private val CERCO = 6.dp
+
 /** Redondeo según lo que haya elegido el usuario. */
 @Composable
 fun esquina(base: Int): RoundedCornerShape = when (LocalAjustes.current.esquinas) {
@@ -241,6 +245,24 @@ fun anchoDe(textos: List<String>, tam: Float, peso: Int): Float {
     }
 }
 
+/** Una caja que dice cuánto mide de ancho solo con la letra grande o en la pantalla estrecha, que es cuando algo puede no caber. Medir en cada renglón de una lista sale caro. */
+@Composable
+fun CajaMedida(modifier: Modifier, alinear: Alignment = Alignment.TopStart, dentro: @Composable androidx.compose.foundation.layout.BoxScope.(ancho: Float) -> Unit) {
+    if (LocalAjustes.current.letra <= 100 && LocalGrande.current) Box(modifier, alinear) { dentro(Float.MAX_VALUE) }
+    else androidx.compose.foundation.layout.BoxWithConstraints(modifier, alinear) { dentro(if (constraints.hasBoundedWidth) maxWidth.value else Float.MAX_VALUE) }
+}
+
+/** Cuánto hay que encoger [textos] para que quepan enteros en [ancho]. Con la letra grande, algo más pequeño se lee mejor que cortado. */
+@Composable
+fun encoge(textos: List<String>, tam: Float, peso: Int, ancho: Float): Float {
+    if (ancho == Float.MAX_VALUE) return 1f
+    val dichos = textos.map { com.bisel.nucleo.Textos.de(it) }
+    // Una letra menor no ocupa en la misma proporción: se vuelve a medir con el tamaño que ha salido.
+    var k = 1f
+    repeat(3) { val mide = anchoDe(dichos, tam * k, peso); if (mide > ancho) k = (k * ancho / mide * .99f).coerceIn(.5f, 1f) }
+    return k
+}
+
 @Composable
 fun Texto(
     texto: String,
@@ -257,14 +279,17 @@ fun Texto(
     cerco: Dp = 0.dp
 ) {
     val a = LocalAjustes.current
+    val c = LocalColores.current
     val trazo = (peso + a.trazo.suma).coerceIn(300, 850)
+    // Lo que va sobre una placa del color del foco lleva el color contrario, y ahí un cerco mancharía.
+    val aro = if (cerco > 0.dp || !LocalSobreImagen.current || color.copy(alpha = 1f).let { it != c.fg && it != c.ac && it != c.mu }) cerco else CERCO
     BasicText(
         text = com.bisel.nucleo.Textos.de(texto),
         modifier = modifier,
         style = TextStyle(
             color = color, fontSize = tam.sp, fontFamily = familia(a.tipografia, trazo, ancho), fontWeight = FontWeight(trazo), lineHeight = (tam * alto).sp,
             letterSpacing = (if (a.tipografia == Tipografia.FIJA) 0f else juntar).em, fontFeatureSettings = "tnum", textAlign = alinear,
-            shadow = if (cerco > 0.dp) Shadow(LocalColores.current.bg, Offset.Zero, with(LocalDensity.current) { cerco.toPx() }) else null
+            shadow = if (aro > 0.dp) Shadow(c.bg, Offset.Zero, with(LocalDensity.current) { aro.toPx() }) else null
         ),
         maxLines = lineas,
         overflow = TextOverflow.Ellipsis

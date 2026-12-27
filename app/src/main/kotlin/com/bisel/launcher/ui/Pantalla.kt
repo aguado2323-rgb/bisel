@@ -224,7 +224,8 @@ private fun muestra(e: Estado, v: Vista): Vista? = when (v) {
 fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int) {
     val ajustes = estado.ajustes.para(principal || !estado.doble)
     // Sobre una imagen, el gris de siempre no se leería.
-    val c = colores(ajustes).let { if (ajustes.fondo != Fondo.LISO && ajustes.fondo != Fondo.VELADO && hayFondo(estado, principal)) it.copy(mu = it.fg.copy(alpha = .86f)) else it }
+    val sobreImagen = ajustes.fondo != Fondo.LISO && ajustes.fondo != Fondo.VELADO && hayFondo(estado, principal)
+    val c = colores(ajustes).let { if (sobreImagen) it.copy(mu = it.fg.copy(alpha = .86f)) else it }
     // Con el fondo de Android, la ventana deja ver lo que hay detrás.
     val transparente = ajustes.fondo == Fondo.ANDROID && hayFondo(estado, principal) && !estado.video
     // Se borra a conciencia antes de dibujar: sin un fondo opaco propio, nadie más lo haría.
@@ -240,7 +241,7 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
         CompositionLocalProvider(
             LocalDensity provides Density(constraints.maxWidth / (if (ancha) 960f else 560f) * ajustes.medida(ancha), ajustes.letra / 100f),
             LocalColores provides c, LocalAjustes provides ajustes, LocalDatos provides estado::datos, LocalPedirHero provides estado::pedirHero,
-            LocalIcono provides { p -> estado.app(p)?.let(sistema::icono) }, LocalSentido provides remember(estado) { { estado.sentido to estado.lateral } }, LocalGrande provides ancha, LocalLengua provides estado.enIngles,
+            LocalIcono provides { p -> estado.app(p)?.let(sistema::icono) }, LocalSentido provides remember(estado) { { estado.sentido to estado.lateral } }, LocalGrande provides ancha, LocalLengua provides estado.enIngles, LocalSobreImagen provides sobreImagen,
             LocalPulso provides recordarPulso(estado), LocalLugares provides lugares, LocalRumbo provides estado.rumbo
         ) {
             val sesion = estado.sesion
@@ -317,17 +318,41 @@ fun Hora(estado: Estado, modifier: Modifier = Modifier) {
     val red = !estado.conRed || a.wifi && s.wifi != null
     val azul = a.bluetooth && s.bluetooth != null
     if (!a.reloj && !a.bateria && !red && !azul) return
+    // En la pantalla estrecha, con todas las secciones, no cabe la esquina entera: antes se montaban los dibujos. Se queda lo que cabe, y la hora es lo último en irse.
+    if (LocalGrande.current) Esquina(s, estado.conRed, modifier, a.reloj, red, azul, a.bateria, a.bateria)
+    else BoxWithConstraints(modifier) {
+        val k = minOf(1f, 100f / a.letra)
+        val sitio = maxWidth.value
+        val hora = if (a.reloj) anchoDe(listOf("23:59"), 16f * k, 600) else 0f
+        val cifra = anchoDe(listOf("100 %"), 15f * k, 500) + 6
+        fun ocupa(red: Boolean, azul: Boolean, bateria: Boolean, porciento: Boolean) = hora +
+            listOf(hora > 0f, red || azul, bateria).count { it }.let { (it - 1).coerceAtLeast(0) * 12 } + (if (red) 18 else 0) + (if (azul) 20 else 0) + (if (bateria) 25 else 0) + if (porciento) cifra else 0f
+        when {
+            ocupa(red, azul, a.bateria, a.bateria) <= sitio -> Esquina(s, estado.conRed, Modifier, a.reloj, red, azul, a.bateria, a.bateria, k)
+            ocupa(red, azul, a.bateria, false) <= sitio -> Esquina(s, estado.conRed, Modifier, a.reloj, red, azul, a.bateria, false, k)
+            ocupa(red, false, a.bateria, false) <= sitio -> Esquina(s, estado.conRed, Modifier, a.reloj, red, false, a.bateria, false, k)
+            // Quedarse sin red es un aviso: pasa delante de la batería.
+            !estado.conRed && ocupa(true, false, false, false) <= sitio -> Esquina(s, estado.conRed, Modifier, a.reloj, true, false, false, false, k)
+            ocupa(false, false, a.bateria, false) <= sitio -> Esquina(s, estado.conRed, Modifier, a.reloj, false, false, a.bateria, false, k)
+            a.reloj && sitio >= hora * .6f -> Esquina(s, estado.conRed, Modifier, true, false, false, false, false, k * (sitio / hora).coerceIn(.6f, 1f))
+        }
+    }
+}
+
+@Composable
+private fun Esquina(s: Senales, conRed: Boolean, modifier: Modifier, reloj: Boolean, red: Boolean, azul: Boolean, bateria: Boolean, porciento: Boolean, k: Float = 1f) {
+    val c = LocalColores.current
     Row(modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        if (a.reloj) Texto(s.hora, 16f, peso = 600, lineas = 1)
+        if (reloj) Texto(s.hora, 16f * k, peso = 600, lineas = 1)
         if (red || azul) Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (red) Cobertura(if (estado.conRed) s.wifi else null)
+            if (red) Cobertura(if (conRed) s.wifi else null)
             // El dibujo es estrecho y sobra lienzo a los lados. Mide lo mismo con algo conectado que sin nada.
             if (azul) Box(Modifier.width(13.dp), Alignment.Center) {
                 Signo(if (s.bluetooth == true) com.bisel.launcher.Icono.BLUETOOTH_UNIDO else com.bisel.launcher.Icono.BLUETOOTH, 17.dp, if (s.bluetooth == true) c.fg else c.mu, Modifier.requiredSize(17.dp))
             }
         }
-        if (a.bateria) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Texto("${s.carga} %", 15f, color = c.mu, peso = 500, lineas = 1)
+        if (bateria) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (porciento) Texto("${s.carga} %", 15f * k, color = c.mu, peso = 500, lineas = 1)
             Bateria(s.carga, s.enchufada)
         }
     }
@@ -798,7 +823,9 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
                     val lado = if (estado.ajustes.oscuro) arrayOf(0f to Color.Transparent, .16f to Color.Black.copy(alpha = .16f), .66f to Color.Black) else arrayOf(.44f to Color.Transparent, .76f to Color.Black)
                     ArteGrande(d, Modifier.fillMaxSize().fundido(*lado).fundido(0f to Color.Black, (if (conArte(x)) .5f else .4f) to Color.Black, (if (conArte(x)) .9f else .76f) to Color.Transparent, vertical = true), foco = .68f)
                     // En la ficha hay texto seguido: necesita un fondo tranquilo aunque el arte sea muy claro.
-                    if (conArte(x) && estado.ajustes.oscuro) Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to c.bg.copy(alpha = .9f), .5f to c.bg.copy(alpha = .72f), .8f to Color.Transparent)))
+                    // En la pantalla estrecha la descripción llega de lado a lado: si la hay, el velo también, y el arte queda libre arriba.
+                    if (conArte(x) && !LocalGrande.current && d.resumen.isNotEmpty()) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, .14f to c.bg.copy(alpha = .3f), .26f to c.bg.copy(alpha = .78f), 1f to c.bg.copy(alpha = .84f))))
+                    else if (conArte(x) && estado.ajustes.oscuro) Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to c.bg.copy(alpha = .9f), .5f to c.bg.copy(alpha = .78f), .72f to c.bg.copy(alpha = .55f), .92f to Color.Transparent)))
                     // Las secciones y la hora se leen sobre cualquier imagen.
                     if (estado.ajustes.oscuro) Box(Modifier.fillMaxWidth().height(104.dp).background(Brush.verticalGradient(0f to c.bg.copy(alpha = .92f), .5f to c.bg.copy(alpha = .72f), 1f to Color.Transparent)))
                 }
@@ -810,10 +837,10 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
                 if (v is Vista.Leer) CabeceraLector(estado, Modifier.weight(1f))
                 else if (v is Vista.Ficha) Puesto(estado)
                 else if (ficha(v)) Texto(if (v == Estado.PONME) "Sugerir juego" else estado.juegoDe(v)?.titulo ?: Consolas.porId((v as? Vista.Imagenes)?.id ?: "")?.nombre ?: "", 16f, color = c.mu, peso = 600, lineas = 1)
-                else Secciones(estado, if (!estado.ajustes.oscuro && enJuegos(v) && tema == Tema.ESCAPARATE) Modifier.background(c.bg.copy(alpha = .88f), esquina(22)).padding(horizontal = 8.dp) else Modifier, v)
+                else Secciones(estado, if (!estado.ajustes.oscuro && enJuegos(v) && tema == Tema.ESCAPARATE) Modifier.background(c.bg.copy(alpha = .88f), esquina(22)).padding(horizontal = if (LocalGrande.current) 8.dp else 0.dp) else Modifier, v)
                 if (v !is Vista.Leer) Spacer(Modifier.weight(1f))
                 val tapada = !estado.ajustes.oscuro && (enJuegos(v) && tema == Tema.ESCAPARATE || conArte(v))
-                Hora(estado, if (tapada) Modifier.background(c.bg.copy(alpha = .88f), esquina(16)).padding(horizontal = 13.dp, vertical = 6.dp) else Modifier.padding(start = 16.dp))
+                Hora(estado, if (tapada) Modifier.background(c.bg.copy(alpha = .88f), esquina(16)).padding(horizontal = if (LocalGrande.current || conArte(v)) 13.dp else 5.dp, vertical = 6.dp) else Modifier.padding(start = if (LocalGrande.current) 16.dp else 8.dp))
             }
             Cambio(v, Modifier.weight(1f).fillMaxWidth(), clave = { x -> if (estado.enDosPaneles(x)) "ajustes" + estado.detras(x).count { estado.enDosPaneles(it) }.let { if (it > 1) it else 0 } else claveVista(x) }) { Centro(estado, sistema, it, conFondo) }
             Row(Modifier.fillMaxWidth().height(46.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { Pistas(estado, Modifier.weight(1f).fillMaxHeight(), v); Mosca(estado) }
@@ -975,9 +1002,11 @@ private fun DosPaneles(estado: Estado, sistema: Sistema, v: Vista) {
     val lista = estado.renglones(pagina)
     val sel = if (dentro) estado.seleccion(Estado.Z_RENGLONES, v) else -1
     val muestra = Paginas.conMuestra(pagina) && estado.todas.isNotEmpty()
+    // En la pantalla estrecha no caben los dos, y se perdía el nombre de los ajustes: primero las secciones y, al entrar, lo de dentro.
+    val uno = !LocalGrande.current
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(30.dp)) {
-            Column(Modifier.width(272.dp).fillMaxHeight(), Arrangement.spacedBy(12.dp)) {
+            if (!uno || !dentro) Column((if (uno) Modifier.weight(1f) else Modifier.width(272.dp)).fillMaxHeight(), Arrangement.spacedBy(12.dp)) {
                 if (!enRaiz) Row(Modifier.height(34.dp).toque("Volver") { estado.volver() }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                     Signo(com.bisel.launcher.Icono.ATRAS, 18.dp, c.mu)
                     Texto(Paginas.rotulo(estado, padre).first, 18f, color = c.mu, peso = 650, lineas = 1)
@@ -987,7 +1016,7 @@ private fun DosPaneles(estado: Estado, sistema: Sistema, v: Vista) {
                 }
                 if (dentro && muestra && !estado.doble) Muestra(estado, sistema, Paginas.enMuestra(estado, pagina), Modifier.fillMaxWidth(.82f), (pagina as? Vista.Lista)?.id == "movimiento")
             }
-            Column(Modifier.weight(1f).fillMaxHeight().alpha(if (dentro) 1f else .5f)) {
+            if (!uno || dentro) Column(Modifier.weight(1f).fillMaxHeight().alpha(if (dentro) 1f else .5f)) {
                 Row(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 12.dp), Arrangement.spacedBy(20.dp), Alignment.Bottom) {
                     Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
                         Migas(if (dentro) estado.camino(v) else listOf("Ajustes", Paginas.rotulo(estado, pagina).first))
@@ -1002,7 +1031,7 @@ private fun DosPaneles(estado: Estado, sistema: Sistema, v: Vista) {
             }
         }
         val r = if (dentro) lista.getOrNull(sel) else hermanos.getOrNull(abierto)
-        Explica(r?.explicacion.orEmpty().ifEmpty { if (dentro) Paginas.rotulo(estado, pagina).second else "" }, Modifier.fillMaxWidth().height(50.dp).padding(start = 306.dp))
+        Explica(r?.explicacion.orEmpty().ifEmpty { if (dentro) Paginas.rotulo(estado, pagina).second else "" }, Modifier.fillMaxWidth().height(50.dp).padding(start = if (uno) 4.dp else 306.dp))
     }
 }
 

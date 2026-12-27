@@ -21,7 +21,7 @@ adb root; sleep 3; adb wait-for-device
 # Si el Android virtual se atasca, se sigue con lo demás y queda escrito.
 ADB=$(type -P adb)
 rm -f /tmp/atascos
-adb() { [ "$(wc -l < /tmp/atascos 2>/dev/null || echo 0)" -ge 4 ] && return 124; timeout 60 "$ADB" "$@"; local r=$?; [ $r = 124 ] && echo x >> /tmp/atascos && echo "ATASCADO: adb $*" | cut -c1-160 >> "$S/comprobaciones-$PARTE.txt"; return $r; }
+adb() { [ "$(cat /tmp/atascos 2>/dev/null | wc -l )" -ge 4 ] && return 124; timeout 60 "$ADB" "$@"; local r=$?; [ $r = 124 ] && echo x >> /tmp/atascos && echo "ATASCADO: adb $*" | cut -c1-160 >> "$S/comprobaciones-$PARTE.txt"; return $r; }
 IDIOMA=${BISEL_IDIOMA:-es-ES}
 if [ "$(adb shell getprop persist.sys.locale)" != "$IDIOMA" ]; then
   # Android solo lee el idioma al arrancar: se reinicia lo de encima, sin apagar la máquina virtual.
@@ -87,7 +87,7 @@ python3 - <<'PY'
 t=open('nucleo/src/main/kotlin/com/bisel/nucleo/Telemetria.kt').read()
 open('/tmp/medir.sh','w').write(t[t.index('val guion = """')+15:t.index('""".trimIndent()')].replace("${'$'}","$"))
 PY
-source ".github/pruebas/$PARTE.sh"
+source ".github/pruebas/${PARTE%[0-9]}.sh"
 adb logcat -d -s Bisel:I | cut -c1-250 > "$S/mensajes-$PARTE.txt"
 adb logcat -d | grep -E "FATAL|AndroidRuntime|bisel" | tail -60 > "$S/registro-$PARTE.txt"
 cat "$S/comprobaciones-$PARTE.txt"; exit 0
