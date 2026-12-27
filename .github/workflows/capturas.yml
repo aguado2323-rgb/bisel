@@ -12,7 +12,7 @@ on:
         default: '["uso", "integridad", "respuesta", "memoria", "laminas1", "laminas2", "laminas3", "laminas4", "laminas5", "pantallas", "lectura", "sesion", "quieto", "aspecto", "temas", "novedades"]'
       antes:
         description: Con qué versión se compara
-        default: v0.3.27
+        default: v0.3.28
   push:
     branches: [capturas]
 
