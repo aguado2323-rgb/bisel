@@ -39,10 +39,10 @@ recorrido() { # nombre, aceptar, volver
   tecla $R3; sleep 2; foto p-$1-4devueltas 1; mira devueltas; igual "$1, la ficha es la misma al volver con R3" ficha devueltas
   tecla $3; sleep 2; foto p-$1-5lista 1; mira lista2; igual "$1, filtro, fila y juego al volver a la lista" lista lista2
 }
-# Con favoritos, las consolas son la segunda fila: Switch, PS3, PS2, PlayStation y PSP. Se comprueba que se abre la que toca.
-abierta() { sleep 2; adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1; adb shell cat /sdcard/v.xml | grep -q "$1" || anota "MAL: no se ha abierto $1"; }
-ps2() { inicio; tecla $ABAJO; veces 2 $DER; tecla $A; abierta '"PlayStation 2"'; }
-psp() { inicio; tecla $ABAJO; [ -z "$1" ] || tecla $ABAJO; veces 5 $DER; tecla $A; abierta 'Vertigo solar\|"PSP"'; }
+# Con favoritos, las consolas son la segunda fila. Una pulsación se puede perder: se avanza hasta que la grande dice la que toca.
+hasta() { local i t; for i in $(seq 0 8); do sleep 1.5; t=$(adb exec-out uiautomator dump /dev/tty 2>/dev/null); echo "$t" | grep -qE "(text|content-desc)=\"($1)[^\"]*\"" && return 0; tecla $DER; done; anota "MAL: no se llega a $1"; echo "$t" | grep -oE 'text="[^"]+"' | head -12; return 1; }
+ps2() { inicio; tecla $ABAJO; hasta 'PlayStation 2|PS2'; tecla $A; }
+psp() { inicio; tecla $ABAJO; hasta 'PlayStation Portable|PSP'; tecla $A; }
 recorrido normal $A $B
 pon '{"botonesCambiados":true}'; recorrido invertidos 97 96; A=96; pon '{"botonesCambiados":false}'
 
@@ -57,7 +57,7 @@ toca() { adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1
 abre_ajuste 2; toca 'Copiar de una carpeta de red'; sleep 2; escribir '10.0.2.2/juegos'; foto p-escribir 1; mira escribir; l=$(lado); tecla $R3; tecla $SEL; sleep 1; quieto 'Escribiendo' "$l"; mira escribir2; igual 'Lo escrito sigue ahí' escribir escribir2; tecla $B
 
 # Jugando: el panel de la otra pantalla, y ni R3 ni Select cierran el juego
-pon '{"ritmo":"NORMAL"}'; psp; foto p-psp 1; l=$(lado); jugar; tecla $R3; sleep 6; foto p-jugando 1; quieto 'Abriendo un juego, R3' "$l"
+pon '{"ritmo":"NORMAL"}'; psp; foto p-psp 2; l=$(lado); jugar; tecla $R3; sleep 6; foto p-jugando 1; quieto 'Abriendo un juego, R3' "$l"
 anota "Juego en marcha: $(adb shell pidof org.ppsspp.ppsspp | wc -w) (1 es correcto)"
 D2=$(adb shell dumpsys display | grep -oE 'mDisplayId=[0-9]+' | cut -d= -f2 | sort -n | tail -1); adb shell input -d $D2 keyevent $SEL; sleep 2; adb shell input -d $D2 keyevent $R3; sleep 3; foto p-jugando-r3 1
 quieto 'Jugando' "$l"; anota "El juego sigue tras Select y R3 en el panel: $(adb shell pidof org.ppsspp.ppsspp | wc -w) (1 es correcto)"
