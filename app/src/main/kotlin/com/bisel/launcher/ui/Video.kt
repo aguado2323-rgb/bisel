@@ -14,7 +14,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,30 +24,16 @@ import com.bisel.launcher.R
 import java.io.File
 import kotlinx.coroutines.delay
 
-/** Cuándo se forma la B en el vídeo de Bisel. Ahí empieza su firma sonora. */
-private const val LOGO = 1_900
-
 /**
  * Vídeo de bienvenida. La pantalla principal lleva el sonido; la segunda, su propia imagen. Si algo
  * falla, se pasa directamente al inicio: nunca debe dejar la consola parada.
  */
 @Composable
-fun Video(
-    principal: Boolean, callado: Boolean,
-    /** Los sonidos de la interfaz están a cero: el de Bisel no suena, el de cada cual sí. */ sinInterfaz: Boolean,
-    /** Hace sonar la firma. Nula si no se ha podido cargar: entonces el vídeo conserva su sonido. */ firma: (() -> Unit)?,
-    alAcabar: () -> Unit
-) {
+fun Video(principal: Boolean, callado: Boolean, alAcabar: () -> Unit) {
     val caja = remember { arrayOfNulls<MediaPlayer>(1) }
     // Pase lo que pase, el vídeo se acaba: a los 15 segundos o, si es propio y más largo, al terminar (un minuto como mucho).
     var limite by remember { mutableLongStateOf(15_000L) }
     LaunchedEffect(limite) { delay(limite); alAcabar() }
-    // El vídeo de Bisel va en silencio y suena la firma. El de cada cual conserva su sonido, y nunca se oyen los dos.
-    var conFirma by remember { mutableStateOf(false) }
-    if (conFirma) LaunchedEffect(Unit) {
-        while ((runCatching { caja[0]?.currentPosition }.getOrNull() ?: return@LaunchedEffect) < LOGO) delay(10)
-        firma?.invoke()
-    }
     DisposableEffect(Unit) { onDispose { caja[0]?.release(); caja[0] = null } }
     Box(Modifier.fillMaxSize().background(Color.Black).toque("Saltar") { alAcabar() }) {
         AndroidView(
@@ -63,10 +48,9 @@ fun Video(
                                 caja[0] = MediaPlayer().apply {
                                     setDataSource(contexto, origen)
                                     setSurface(Surface(s))
-                                    val suena = principal && propio == null && firma != null
-                                    if (!principal || suena || callado || propio == null && sinInterfaz) setVolume(0f, 0f)
+                                    if (!principal || callado) setVolume(0f, 0f)
                                     setOnVideoSizeChangedListener { _, w, h -> if (w > 0 && h > 0) encajar(lienzo, ancho, alto, w, h) }
-                                    setOnPreparedListener { if (principal) limite = (it.duration + 2_000L).coerceIn(15_000L, 60_000L); it.start(); conFirma = suena }
+                                    setOnPreparedListener { if (principal) limite = (it.duration + 2_000L).coerceIn(15_000L, 60_000L); it.start() }
                                     setOnCompletionListener { if (principal) alAcabar() }
                                     setOnErrorListener { _, _, _ -> if (principal) alAcabar(); true }
                                     prepareAsync()

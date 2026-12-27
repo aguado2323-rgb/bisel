@@ -1,6 +1,5 @@
 package com.bisel.launcher
 
-import com.bisel.nucleo.respuesta.Respuestas
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Desplazamiento
 import com.bisel.nucleo.Dibujo
@@ -351,10 +350,6 @@ data class Ajustes(
     val transicion: Transicion = Transicion.CASCADA,
     val cambioArte: CambioArte = CambioArte.EMPUJAR,
     val ritmo: Ritmo = Ritmo.NORMAL,
-    /** Cuánto se despega del fondo lo elegido, de 0 a 100. */
-    val profundidad: Int = 50,
-    /** Nada se desplaza ni cambia de tamaño: solo se funde. */
-    val reducido: Boolean = false,
     // Fondo de pantalla
     val fondoAnimado: Animado = Animado.ONDAS,
     val fondoVelo: Int = 35,
@@ -420,10 +415,6 @@ data class Ajustes(
     /** Volumen de los sonidos de la interfaz. Cero: sin sonidos. */
     val volumenInterfaz: Int = 50,
     val vibracion: Boolean = false,
-    /** Con cuánta fuerza vibra, de 20 a 100. */
-    val intensidad: Int = 100,
-    /** También al moverse, al cambiar de sección y en los topes. */
-    val vibrarAlNavegar: Boolean = true,
     /** A sobre un juego lo abre directamente, sin pasar por su ficha. */
     val jugarDirecto: Boolean = false,
     // Fondos elegidos, uno por pantalla. Son rutas de esta consola.
@@ -554,7 +545,7 @@ data class Ajustes(
     fun soloAspecto() = Ajustes(
         tema = tema, oscuro = oscuro, acento = acento, acentoPropio = acentoPropio, tono = tono, fondo = if (fondo == Fondo.IMAGEN) Fondo.LISO else fondo, esquinas = esquinas,
         seleccion = seleccion, seleccionPaleta = seleccionPaleta, seleccionPropia = seleccionPropia, marca = marca, grosor = grosor, aumento = aumento, atenuar = atenuar,
-        lamina = lamina, letra = letra, interfaz = interfaz, interfazChica = interfazChica, titulares = titulares, tipografia = tipografia, trazo = trazo, transicion = transicion, cambioArte = cambioArte, ritmo = ritmo, profundidad = profundidad,
+        lamina = lamina, letra = letra, interfaz = interfaz, interfazChica = interfazChica, titulares = titulares, tipografia = tipografia, trazo = trazo, transicion = transicion, cambioArte = cambioArte, ritmo = ritmo,
         fondoAnimado = fondoAnimado, fondoVelo = fondoVelo, fondoDesenfoque = fondoDesenfoque, fondoLugar = fondoLugar, fondoPequena = fondoPequena?.let { if (it.fondo == Fondo.IMAGEN) it.copy(fondo = Fondo.LISO) else it },
         imagenJuegos = imagenJuegos, imagenConsolas = imagenConsolas, fondoConsolas = fondoConsolas, sinHero = sinHero, encuadre = encuadre, logoSitio = logoSitio, logoTamano = logoTamano, logoPlaca = logoPlaca, logoDatos = logoDatos, consolaTamano = consolaTamano, consolaLogo = consolaLogo, franja = franja, caratulaTamano = caratulaTamano, pistasSiempre = pistasSiempre, dibujo = dibujo, logos = logos, pistas = pistas, reloj = reloj, bateria = bateria, wifi = wifi, bluetooth = bluetooth,
         columnasJuegos = columnasJuegos, filasJuegos = filasJuegos, columnasConsolas = columnasConsolas, consolasEn = consolasEn, filasConsolas = filasConsolas, desplazamiento = desplazamiento,
@@ -568,7 +559,7 @@ data class Ajustes(
     fun conAspecto(a: Ajustes) = copy(
         tema = a.tema, oscuro = a.oscuro, acento = a.acento, acentoPropio = a.acentoPropio and 0xFFFFFF, tono = a.tono, fondo = a.fondo, esquinas = a.esquinas,
         seleccion = a.seleccion, seleccionPaleta = a.seleccionPaleta, seleccionPropia = a.seleccionPropia and 0xFFFFFF, marca = a.marca, grosor = a.grosor.coerceIn(GROSOR), aumento = a.aumento.coerceIn(AUMENTO), atenuar = a.atenuar.coerceIn(ATENUAR),
-        lamina = a.lamina, letra = a.letra.coerceIn(LETRA), interfaz = a.interfaz.coerceIn(INTERFAZ), interfazChica = a.interfazChica.coerceIn(INTERFAZ), titulares = a.titulares.coerceIn(TITULARES), tipografia = a.tipografia, trazo = a.trazo, transicion = a.transicion, cambioArte = a.cambioArte, ritmo = a.ritmo, profundidad = a.profundidad.coerceIn(0, 100),
+        lamina = a.lamina, letra = a.letra.coerceIn(LETRA), interfaz = a.interfaz.coerceIn(INTERFAZ), interfazChica = a.interfazChica.coerceIn(INTERFAZ), titulares = a.titulares.coerceIn(TITULARES), tipografia = a.tipografia, trazo = a.trazo, transicion = a.transicion, cambioArte = a.cambioArte, ritmo = a.ritmo,
         fondoAnimado = a.fondoAnimado, fondoVelo = a.fondoVelo.coerceIn(VELO), fondoDesenfoque = a.fondoDesenfoque.coerceIn(DESENFOQUE), fondoLugar = a.fondoLugar, fondoPequena = a.fondoPequena?.let { it.copy(velo = it.velo.coerceIn(VELO), desenfoque = it.desenfoque.coerceIn(DESENFOQUE)) },
         imagenJuegos = a.imagenJuegos, franja = a.franja.coerceIn(0, 40), caratulaTamano = a.caratulaTamano.coerceIn(CARATULA), imagenConsolas = a.imagenConsolas, fondoConsolas = a.fondoConsolas, sinHero = a.sinHero, encuadre = a.encuadre, logoSitio = a.logoSitio, logoTamano = a.logoTamano.coerceIn(LOGO), logoPlaca = a.logoPlaca, logoDatos = a.logoDatos, consolaTamano = a.consolaTamano.coerceIn(LOGO), consolaLogo = a.consolaLogo.coerceIn(LOGO), pistasSiempre = a.pistasSiempre, dibujo = a.dibujo, logos = a.logos, pistas = a.pistas, reloj = a.reloj, bateria = a.bateria, wifi = a.wifi, bluetooth = a.bluetooth,
         columnasJuegos = a.columnasJuegos.coerceIn(0, 10), filasJuegos = a.filasJuegos.coerceIn(0, 10), columnasConsolas = a.columnasConsolas.coerceIn(0, 10), consolasEn = a.consolasEn, filasConsolas = a.filasConsolas.coerceIn(0, 10),
@@ -577,14 +568,6 @@ data class Ajustes(
         vistaJuegos = a.vistaJuegos, vistaConsola = a.vistaConsola,
         rejillaConsola = a.rejillaConsola.filterValues { it.size == 2 }.mapValues { r -> r.value.map { it.coerceIn(0, 10) } }, ocultas = a.ocultas, ordenCategorias = a.ordenCategorias,
         ordenJuegos = a.ordenJuegos, pestanasOcultas = a.pestanasOcultas, filasInicio = a.filasInicio, filtros = a.filtros
-    )
-
-    /** Lo que se elige en Movimiento, sonido y vibración, como lo entienden los perfiles. */
-    val respuestas: Respuestas get() = Respuestas(ritmo.milis, aumento, profundidad, reducido, volumenInterfaz, vibracion, intensidad, vibrarAlNavegar)
-
-    fun conRespuestas(r: Respuestas) = copy(
-        ritmo = Ritmo.entries.first { it.milis == r.ritmo }, aumento = r.aumento, profundidad = r.profundidad, reducido = r.reducido, volumenInterfaz = r.volumen,
-        vibracion = r.vibracion, intensidad = r.intensidad, vibrarAlNavegar = r.vibrarAlNavegar
     )
 
     companion object {

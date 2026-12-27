@@ -1,5 +1,6 @@
-Movimiento 3/3: tus perfiles. En Aspecto hay una página con todo junto: movimiento, sonido y vibración.
-Elige entre cuatro perfiles: Minimal, Natural, Expressive e Instant. Al actualizar no cambia nada de lo que tenías.
-Ajustes nuevos: profundidad, movimiento reducido, intensidad de la vibración y vibrar al navegar. Con «Probar» lo oyes y lo notas al momento.
-Ningún perfil enciende los sonidos ni la vibración si los tienes quitados.
-Para comprobarlo: pasa por los cuatro perfiles, pulsa «Probar» en cada uno y vuelve al tuyo.
+Movimiento 1/3. Lo elegido se destaca con un muelle: si cambias de dirección a mitad, sigue desde donde está, sin saltos.
+Mientras corres por una lista no crece a cada paso. Al parar, crece una sola vez.
+Lleva una sombra suave en el tema claro o cuando hay un fondo puesto. Sobre negro liso no hay ninguna.
+El logo de cada consola llega casi a su tamaño y se posa. Al cambiar de juego hay una opción nueva, Posarse, en Aspecto, Movimiento.
+Los paneles entran y se van con el mismo ritmo, y marcar un favorito da un pequeño impulso.
+Para comprobarlo: mantén la cruceta en una lista larga, suelta y pulsa A. Después cambia de consola, abre el menú rápido y marca un favorito.

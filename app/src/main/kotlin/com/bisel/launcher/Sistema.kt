@@ -130,9 +130,6 @@ class Sistema(val contexto: Context) {
 
     fun esInicio(): Boolean = pm.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.ResolveInfoFlags.of(0))?.activityInfo?.packageName == contexto.packageName
 
-    /** En Android está quitada la respuesta al tocar: Bisel tampoco vibra. */
-    val sinVibracion: Boolean get() = Settings.System.getInt(contexto.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0
-
     /** Android tiene quitadas las animaciones, y eso para también las de Bisel. */
     val sinAnimaciones: Boolean get() = Settings.Global.getFloat(contexto.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
