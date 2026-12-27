@@ -205,6 +205,10 @@ val LocalLengua = staticCompositionLocalOf { false }
 /** Se está dibujando en la pantalla grande, de 960 puntos, y no en la pequeña. */
 val LocalGrande = staticCompositionLocalOf { true }
 
+/** Detrás de la interfaz hay una imagen: las letras llevan [CERCO] para leerse también donde es más clara. */
+val LocalSobreImagen = staticCompositionLocalOf { false }
+private val CERCO = 6.dp
+
 /** Redondeo según lo que haya elegido el usuario. */
 @Composable
 fun esquina(base: Int): RoundedCornerShape = when (LocalAjustes.current.esquinas) {
@@ -257,14 +261,17 @@ fun Texto(
     cerco: Dp = 0.dp
 ) {
     val a = LocalAjustes.current
+    val c = LocalColores.current
     val trazo = (peso + a.trazo.suma).coerceIn(300, 850)
+    // Lo que va sobre una placa del color del foco lleva el color contrario, y ahí un cerco mancharía.
+    val aro = if (cerco > 0.dp || !LocalSobreImagen.current || color.copy(alpha = 1f).let { it != c.fg && it != c.ac }) cerco else CERCO
     BasicText(
         text = com.bisel.nucleo.Textos.de(texto),
         modifier = modifier,
         style = TextStyle(
             color = color, fontSize = tam.sp, fontFamily = familia(a.tipografia, trazo, ancho), fontWeight = FontWeight(trazo), lineHeight = (tam * alto).sp,
             letterSpacing = (if (a.tipografia == Tipografia.FIJA) 0f else juntar).em, fontFeatureSettings = "tnum", textAlign = alinear,
-            shadow = if (cerco > 0.dp) Shadow(LocalColores.current.bg, Offset.Zero, with(LocalDensity.current) { cerco.toPx() }) else null
+            shadow = if (aro > 0.dp) Shadow(c.bg, Offset.Zero, with(LocalDensity.current) { aro.toPx() }) else null
         ),
         maxLines = lineas,
         overflow = TextOverflow.Ellipsis

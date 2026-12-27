@@ -224,7 +224,8 @@ private fun muestra(e: Estado, v: Vista): Vista? = when (v) {
 fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int) {
     val ajustes = estado.ajustes.para(principal || !estado.doble)
     // Sobre una imagen, el gris de siempre no se leería.
-    val c = colores(ajustes).let { if (ajustes.fondo != Fondo.LISO && ajustes.fondo != Fondo.VELADO && hayFondo(estado, principal)) it.copy(mu = it.fg.copy(alpha = .86f)) else it }
+    val sobreImagen = ajustes.fondo != Fondo.LISO && ajustes.fondo != Fondo.VELADO && hayFondo(estado, principal)
+    val c = colores(ajustes).let { if (sobreImagen) it.copy(mu = it.fg.copy(alpha = .86f)) else it }
     // Con el fondo de Android, la ventana deja ver lo que hay detrás.
     val transparente = ajustes.fondo == Fondo.ANDROID && hayFondo(estado, principal) && !estado.video
     // Se borra a conciencia antes de dibujar: sin un fondo opaco propio, nadie más lo haría.
@@ -240,7 +241,7 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
         CompositionLocalProvider(
             LocalDensity provides Density(constraints.maxWidth / (if (ancha) 960f else 560f) * ajustes.medida(ancha), ajustes.letra / 100f),
             LocalColores provides c, LocalAjustes provides ajustes, LocalDatos provides estado::datos, LocalPedirHero provides estado::pedirHero,
-            LocalIcono provides { p -> estado.app(p)?.let(sistema::icono) }, LocalSentido provides remember(estado) { { estado.sentido to estado.lateral } }, LocalGrande provides ancha, LocalLengua provides estado.enIngles,
+            LocalIcono provides { p -> estado.app(p)?.let(sistema::icono) }, LocalSentido provides remember(estado) { { estado.sentido to estado.lateral } }, LocalGrande provides ancha, LocalLengua provides estado.enIngles, LocalSobreImagen provides sobreImagen,
             LocalPulso provides recordarPulso(estado), LocalLugares provides lugares, LocalRumbo provides estado.rumbo
         ) {
             val sesion = estado.sesion
