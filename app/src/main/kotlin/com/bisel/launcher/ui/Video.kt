@@ -21,8 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.viewinterop.AndroidView
 import com.bisel.launcher.Biblioteca
-import com.bisel.launcher.Bienvenida
-import com.bisel.launcher.Estado
 import com.bisel.launcher.R
 import java.io.File
 import kotlinx.coroutines.delay
@@ -35,19 +33,24 @@ private const val LOGO = 1_900
  * falla, se pasa directamente al inicio: nunca debe dejar la consola parada.
  */
 @Composable
-fun Video(estado: Estado, principal: Boolean) {
+fun Video(
+    principal: Boolean, callado: Boolean,
+    /** Los sonidos de la interfaz están a cero: el de Bisel no suena, el de cada cual sí. */ sinInterfaz: Boolean,
+    /** Hace sonar la firma. Nula si no se ha podido cargar: entonces el vídeo conserva su sonido. */ firma: (() -> Unit)?,
+    alAcabar: () -> Unit
+) {
     val caja = remember { arrayOfNulls<MediaPlayer>(1) }
     // Pase lo que pase, el vídeo se acaba: a los 15 segundos o, si es propio y más largo, al terminar (un minuto como mucho).
     var limite by remember { mutableLongStateOf(15_000L) }
-    LaunchedEffect(limite) { delay(limite); estado.video = false }
+    LaunchedEffect(limite) { delay(limite); alAcabar() }
     // El vídeo de Bisel va en silencio y suena la firma. El de cada cual conserva su sonido, y nunca se oyen los dos.
     var conFirma by remember { mutableStateOf(false) }
     if (conFirma) LaunchedEffect(Unit) {
         while ((runCatching { caja[0]?.currentPosition }.getOrNull() ?: return@LaunchedEffect) < LOGO) delay(10)
-        estado.sonarBienvenida()
+        firma?.invoke()
     }
     DisposableEffect(Unit) { onDispose { caja[0]?.release(); caja[0] = null } }
-    Box(Modifier.fillMaxSize().background(Color.Black).toque("Saltar") { estado.video = false }) {
+    Box(Modifier.fillMaxSize().background(Color.Black).toque("Saltar") { alAcabar() }) {
         AndroidView(
             factory = { contexto ->
                 val lienzo = TextureView(contexto)
@@ -60,15 +63,15 @@ fun Video(estado: Estado, principal: Boolean) {
                                 caja[0] = MediaPlayer().apply {
                                     setDataSource(contexto, origen)
                                     setSurface(Surface(s))
-                                    val firma = principal && propio == null && !estado.sinBienvenida()
-                                    if (!principal || firma || estado.ajustes.bienvenida == Bienvenida.SILENCIO || propio == null && estado.ajustes.volumenInterfaz == 0) setVolume(0f, 0f)
+                                    val suena = principal && propio == null && firma != null
+                                    if (!principal || suena || callado || propio == null && sinInterfaz) setVolume(0f, 0f)
                                     setOnVideoSizeChangedListener { _, w, h -> if (w > 0 && h > 0) encajar(lienzo, ancho, alto, w, h) }
-                                    setOnPreparedListener { if (principal) limite = (it.duration + 2_000L).coerceIn(15_000L, 60_000L); it.start(); conFirma = firma }
-                                    setOnCompletionListener { if (principal) estado.video = false }
-                                    setOnErrorListener { _, _, _ -> if (principal) estado.video = false; true }
+                                    setOnPreparedListener { if (principal) limite = (it.duration + 2_000L).coerceIn(15_000L, 60_000L); it.start(); conFirma = suena }
+                                    setOnCompletionListener { if (principal) alAcabar() }
+                                    setOnErrorListener { _, _, _ -> if (principal) alAcabar(); true }
                                     prepareAsync()
                                 }
-                            }.onFailure { if (principal) estado.video = false }
+                            }.onFailure { if (principal) alAcabar() }
                         }
 
                         override fun onSurfaceTextureSizeChanged(s: SurfaceTexture, ancho: Int, alto: Int) = Unit

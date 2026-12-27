@@ -52,4 +52,29 @@ class FronterasTest {
         assertEquals(setOf("sesiones/EnAndroid.kt"), quien("""Consola\.(aplicar|mover|congelar)\("""))
         assertEquals(setOf("sesiones/PartidasRomm.kt"), quien("""sincronia\.(sincronizar|recuperar|compartir|acordado)\("""))
     }
+
+    /** Qué va en cada pantalla se decide en un solo sitio, y ni ese ni el recorrido se miran entre sí. */
+    @Test
+    fun cadaPantallaConSuDueno() {
+        assertEquals(setOf("navegacion/Recorrido.kt"), quien("""\bcaminos\[|\bidas\[|\brecuerdos\["""))
+        assertEquals(emptySet(), codigo.filterKeys { it.startsWith("ui/") }.filterValues { Regex("""ajustes\.(dosPantallas|intercambiar) *(&&|\|\||!=|==)|(&&|\|\||!=|==) *(estado\.)?ajustes\.(dosPantallas|intercambiar)""").containsMatchIn(it) }.keys)
+        assertEquals(emptySet(), setOf("navegacion/Recorrido.kt", "navegacion/Mando.kt", "navegacion/Texto.kt").filter { Regex("""\bReparto\b""").containsMatchIn(codigo.getValue(it)) }.toSet())
+    }
+
+    /** Las teclas de Android se convierten en botones en un solo sitio. */
+    @Test
+    fun soloElMandoConoceLasTeclas() = assertEquals(setOf("navegacion/Mando.kt"), quien("""KeyEvent\.KEYCODE_(BUTTON|DPAD)"""))
+
+    /** Las piezas leen cómo se ven del estilo ya resuelto, no de los ajustes: así cada pantalla usa los suyos. */
+    @Test
+    fun elAspectoSeResuelveEnUnSoloSitio() {
+        assertEquals(emptySet(), codigo.filterKeys { it.startsWith("ui/") }.filterValues { Regex("""\b(LocalAjustes\.current|ajustes)\.(oscuro|tono|acento|esquinas|marca|grosor|aumento|atenuar|tipografia|trazo|letra|titulares|ritmo|transicion|cambioArte|fondo|fondoVelo|fondoDesenfoque|fondoLugar|lamina|medida)\b""").containsMatchIn(it) }.keys)
+        assertEquals(setOf("aspecto/Estilo.kt"), quien("""\bcolores\(a\)"""))
+        assertEquals(setOf("ui/Pantalla.kt", "ui/Piezas.kt"), quien("""\bEstilo\.de\("""))
+    }
+
+    /** Lo que se pone encima de todo y las piezas sueltas reciben lo que enseñan, no el estado entero. */
+    @Test
+    fun lasPiezasNoPidenElEstado() =
+        assertEquals(emptySet(), setOf("ui/Piezas.kt", "ui/Fondos.kt", "ui/Video.kt", "ui/Lector.kt", "ui/Listas.kt", "ui/Modelo.kt").filter { Regex("""\bestado: Estado\b""").containsMatchIn(codigo.getValue(it)) }.toSet())
 }

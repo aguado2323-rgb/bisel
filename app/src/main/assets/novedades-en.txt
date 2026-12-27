@@ -1,5 +1,4 @@
-Architecture 4/7: sessions, emulators and saves. Bisel is still being tidied up inside. Playing and saving work the same.
-To check it: open a game, save inside it, come back to Bisel, open it again and look at the time played.
-Moving the game to the other screen can no longer make it count as finished.
-If the console cannot store the time right then, Bisel tries again.
-Opening another game right after coming back from one no longer leaves its performance mode on.
+Architecture 6/7: themes and presentation. Bisel is still being tidied up inside. Your themes, colours and font look the same.
+To check it: try Racing and Platformer, make the text larger, remove the theme and open a console with covers.
+Removing a theme brings back the colours, font and background you had.
+With the screens swapped, lists are easier to read over a background that is only on one of them.

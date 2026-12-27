@@ -104,12 +104,13 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
         }
         // Con letra grande o con todas las secciones no caben los nombres: entonces solo se lee el de la que está abierta.
         val a = LocalAjustes.current
+        val e = LocalEstilo.current
         val grande = LocalGrande.current
         // Se mide de verdad: lo que ocupa la esquina, en su caso más ancho, y los nombres en negrita.
         val rincon = (if (a.reloj) anchoDe(listOf("23:59"), 16f, 600) + 12 else 0f) + (if (a.wifi) 24 else 0) + (if (a.bluetooth) 25 else 0) + (if (a.bateria) anchoDe(listOf("100 %"), 15f, 500) + 31 else 0f)
         val nombres = anchoDe(estado.pestanas.map { com.bisel.nucleo.Textos.de(it.nombre) }, 16f, 700)
         // En claro, la barra y el reloj llevan placa, que también ocupa.
-        val sitio = 960f / a.medida(true) - 80 - 74 - rincon - (if (a.oscuro) 18 else 54) - nombres - estado.pestanas.size * 23
+        val sitio = 960f / e.escala - 80 - 74 - rincon - (if (e.oscuro) 18 else 54) - nombres - estado.pestanas.size * 23
         // A los lados de cada una y entre el dibujo y el nombre.
         val huecos = if (!grande) null else listOf(13 to 8, 10 to 8, 8 to 8, 5 to 8, 4 to 6, 3 to 6, 2 to 5).firstOrNull { (lado, medio) -> estado.pestanas.size * (lado * 2 + medio) <= sitio }
         val conNombres = huecos != null
@@ -126,7 +127,7 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
                 Arrangement.spacedBy(medio.dp), Alignment.CenterVertically
             ) {
                 Signo(simbolo(p), 19.dp, if (esta) c.ac else c.mu)
-                if (esta || conNombres) Texto(p.nombre, 16f * (if (grande) 1f else minOf(1f, 100f / a.letra)), color = if (esta) c.fg else c.mu, peso = if (esta) 700 else 600, lineas = 1)
+                if (esta || conNombres) Texto(p.nombre, 16f * (if (grande) 1f else minOf(1f, 100f / e.letra)), color = if (esta) c.fg else c.mu, peso = if (esta) 700 else 600, lineas = 1)
             }
         }
         Spacer(Modifier.width(2.dp))
@@ -143,7 +144,7 @@ private fun simbolo(p: com.bisel.launcher.Pestana) = when (p) {
 fun Lateral(nombre: String, alTocar: () -> Unit) {
     val c = LocalColores.current
     Box(Modifier.height(56.dp).widthIn(min = 34.dp).toque(nombre, alTocar = alTocar), Alignment.Center) {
-        Box(Modifier.border(1.dp, c.ln, RoundedCornerShape(5.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) { Texto(nombre, 13f * (if (LocalGrande.current) 1f else minOf(1f, 100f / LocalAjustes.current.letra)), color = c.mu, peso = 700) }
+        Box(Modifier.border(1.dp, c.ln, RoundedCornerShape(5.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) { Texto(nombre, 13f * (if (LocalGrande.current) 1f else minOf(1f, 100f / LocalEstilo.current.letra)), color = c.mu, peso = 700) }
     }
 }
 
@@ -156,7 +157,7 @@ fun BoxScope.Atajos(estado: Estado, v: Vista) {
     val c = LocalColores.current
     var ve by remember { mutableStateOf(false) }
     LaunchedEffect(estado.cursor, v, estado.rapido) { ve = false; kotlinx.coroutines.delay(3_500); ve = !estado.rapido; kotlinx.coroutines.delay(7_000); ve = false }
-    androidx.compose.animation.AnimatedVisibility(ve && LocalAjustes.current.pistas, Modifier.align(Alignment.BottomCenter), enter = androidx.compose.animation.fadeIn(tween(LocalAjustes.current.ritmo.hasta(260))), exit = androidx.compose.animation.fadeOut(tween(LocalAjustes.current.ritmo.hasta(160)))) {
+    androidx.compose.animation.AnimatedVisibility(ve && LocalAjustes.current.pistas, Modifier.align(Alignment.BottomCenter), enter = androidx.compose.animation.fadeIn(tween(LocalEstilo.current.ritmo.hasta(260))), exit = androidx.compose.animation.fadeOut(tween(LocalEstilo.current.ritmo.hasta(160)))) {
         val acciones = Botones.de(estado, v)
         val pistas = listOf(Boton.JUGAR, Boton.START, Boton.SELECT, Boton.Y).mapNotNull { b -> acciones[b]?.texto?.takeIf { it.isNotEmpty() }?.let { t -> b.rotulo to if (b == Boton.JUGAR && t.startsWith("Seguir con ")) "Seguir" else if (b == Boton.SELECT) "Pantallas" else t } }
         Box(Modifier.fillMaxWidth().height(84.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, .5f to c.bg.copy(alpha = .93f), 1f to c.bg)).padding(horizontal = 18.dp), Alignment.BottomStart) {
@@ -191,17 +192,17 @@ fun Pistas(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.vist
 fun Contenido(estado: Estado, sistema: Sistema, modifier: Modifier = Modifier, v: Vista = estado.vista) {
     // El verbo de A es el mismo en el pie, al tocar y para un lector de pantalla.
     val verbo = if (v == estado.vista) Botones.de(estado, v)[Boton.A]?.texto?.ifEmpty { null } else null
-    CompositionLocalProvider(LocalVerbo provides verbo) { Column(if (v == estado.vista) modifier.cede(estado) else modifier) {
+    CompositionLocalProvider(LocalVerbo provides verbo) { Column(if (v == estado.vista) modifier.cede(estado.golpe) else modifier) {
         when (v) {
             Vista.Inicio, is Vista.Carpeta -> if (estado.zonas(v).none { it.total > 0 }) Vacio(estado, v) else Juegos(estado, v)
             is Vista.Ficha -> Ficha(estado, v)
             Vista.Pc, Vista.Streaming, Vista.Ps5 -> Cintas(estado, v)
             Vista.Apps -> Apps(estado, sistema, estado.soloApps, Modifier.weight(1f), v)
             Vista.Buscar -> Buscar(estado)
-            Vista.Escribir -> Escribir(estado)
+            Vista.Escribir -> Escribir(estado, estado.escritura)
             is Vista.Logros -> Logros(estado, v)
             is Vista.Imagenes -> Imagenes(estado, v)
-            is Vista.Leer -> Lector(estado, Modifier.weight(1f).fillMaxWidth())
+            is Vista.Leer -> estado.leyendo?.let { Lector(it, Modifier.weight(1f).fillMaxWidth()) }
             is Vista.Info -> Info(estado, v, Modifier.weight(1f).fillMaxWidth())
             is Vista.Lista, is Vista.Asistente -> Renglones(estado, v)
         }
@@ -255,7 +256,7 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
                 Box(m.marco(i == sel, 12, true).background(if (activa && i == sel) c.bg else Color.Transparent, esquina(9)).background(if (activa) acentuada() else Color.Transparent, esquina(9)).toque(k.nombre, activa, null) { estado.tocar(Estado.Z_FICHAS, i) }.padding(horizontal = 11.dp), Alignment.Center) {
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (Caratulas.conIcono(k.id)) DibujoConsola(Consolas.porId(k.id)!!, Arte.ICONO, Modifier.size(24.dp))
-                        Texto(k.corto, 15f, color = if (i == sel && LocalAjustes.current.marca == com.bisel.launcher.Marca.RELLENO && !activa) c.so else c.fg, peso = if (activa) 700 else 600, lineas = 1)
+                        Texto(k.corto, 15f, color = if (i == sel && LocalEstilo.current.marca == com.bisel.launcher.Marca.RELLENO && !activa) c.so else c.fg, peso = if (activa) 700 else 600, lineas = 1)
                     }
                 }
             }
@@ -356,7 +357,7 @@ private fun ColumnScope.Tiras(estado: Estado, v: Vista, ajustes: com.bisel.launc
                 val fuera = n < primera || n >= primera + vistas
                 key(t.zona) {
                     val sitio = if (fuera) 0.dp else rotulo + (if (esta) grande else chica) + if (n == primera && dos) 8.dp else 0.dp
-                    val alto by animateDpAsState(sitio, tween(LocalAjustes.current.ritmo.milis, easing = FastOutSlowInEasing), label = "tira")
+                    val alto by animateDpAsState(sitio, tween(LocalEstilo.current.ritmo.milis, easing = FastOutSlowInEasing), label = "tira")
                     if (alto > .5.dp || !fuera) Box(Modifier.fillMaxWidth().height(alto).alpha(if (fuera) (alto / (rotulo + chica)).coerceIn(0f, 1f) * .6f else 1f)) {
                         val h = if (esta) grande else chica
                         val sel = estado.seleccion(t.zona, v)
@@ -460,7 +461,7 @@ private fun Cinta(
     estado: Estado, nombre: String, total: Int, elegido: Int, recordado: Int, activa: Boolean, alto: Dp, altoRotulo: Dp, ancho: (Int, Dp) -> Dp, celda: @Composable (Int, Boolean, Modifier) -> Unit
 ) {
     val c = LocalColores.current
-    val milis = LocalAjustes.current.ritmo.milis
+    val milis = LocalEstilo.current.ritmo.milis
     val margen = if (!LocalGrande.current) 14.dp else 40.dp
     val s = rememberScrollState()
     val densidad = LocalDensity.current
@@ -486,7 +487,7 @@ private fun Cinta(
             for (i in 0 until total) {
                 // Con cientos de juegos solo se dibujan los que están cerca de la vista; los demás guardan su sitio.
                 if (total > 40 && i !in cerca) { Spacer(Modifier.width(ancho(i, altoDe(i))).height(altoDe(i))); continue }
-                val h by animateDpAsState(altoDe(i), tween(LocalAjustes.current.ritmo.foco, easing = FastOutSlowInEasing), label = "alto")
+                val h by animateDpAsState(altoDe(i), tween(LocalEstilo.current.ritmo.foco, easing = FastOutSlowInEasing), label = "alto")
                 // El turno es el de al entrar: moverse por la fila no lo cambia.
                 val orden = remember { ((i - recordado).coerceAtLeast(0) + if (activa) 0 else 3).coerceAtMost(12) }
                 EnSuTurno(orden, .1f) { celda(i, i == elegido, it.width(ancho(i, h)).height(h)) }
@@ -506,7 +507,7 @@ internal fun Modifier.desborda(margen: Dp) = layout { pieza, limites ->
 @Composable
 fun Fila(zona: Zona, elegido: Int, alto: Dp, celda: @Composable (Int, Modifier) -> Unit) {
     val s = rememberLazyListState()
-    val milis = LocalAjustes.current.ritmo.milis
+    val milis = LocalEstilo.current.ritmo.milis
     val sangre = sangre()
     LaunchedEffect(elegido, zona.total) {
         if (elegido < 0) return@LaunchedEffect
@@ -774,9 +775,9 @@ private fun Teclas(estado: Estado, v: Vista) {
 }
 
 @Composable
-private fun ColumnScope.Escribir(estado: Estado) {
+private fun ColumnScope.Escribir(estado: Estado, campo: com.bisel.launcher.navegacion.Escritura?) {
     Spacer(Modifier.weight(1f))
-    Campo(estado.escritura?.texto.orEmpty(), estado.escritura?.secreto == true, "")
+    Campo(campo?.texto.orEmpty(), campo?.secreto == true, "")
     Spacer(Modifier.height(12.dp))
     Teclas(estado, Vista.Escribir)
     Spacer(Modifier.height(10.dp))
@@ -935,7 +936,7 @@ fun Paleta(estado: Estado, cual: String) {
 /** Una fila de botones iguales. Si con la letra elegida no caben enteros, la fila corre y el que lleva el mando queda siempre a la vista. */
 @Composable
 private fun Pulsadores(textos: List<String>, elegido: Int, puesto: Int, modifier: Modifier, alTocar: (Int) -> Unit) = BoxWithConstraints(modifier) {
-    val a = LocalAjustes.current
+    val a = LocalEstilo.current
     // El margen de dentro, el del marco y el aire de los lados.
     val anchos = textos.map { (anchoDe(listOf(com.bisel.nucleo.Textos.de(it)), 15f, 700) + 24 + (3 + a.grosor) * 2 + 2).dp }
     val caben = anchos.all { it <= maxWidth / textos.size }
@@ -964,7 +965,7 @@ private fun Pulsador(texto: String, elegido: Boolean, puesto: Boolean, modifier:
 
 /** Si el detalle del botón principal cabe entero a su lado. Cortado no dice nada: entonces se escribe con los datos del juego. */
 @Composable
-fun cabeDetalle(a: Estado.AccionFicha): Boolean = anchoDe(listOf(com.bisel.nucleo.Textos.de(a.texto)), 19f, 750) + anchoDe(listOf(com.bisel.nucleo.Textos.de(a.detalle)), 15f, 600) <= 250 - 32 - 19 - 20 - (3 + LocalAjustes.current.grosor) * 2 - 2
+fun cabeDetalle(a: Estado.AccionFicha): Boolean = anchoDe(listOf(com.bisel.nucleo.Textos.de(a.texto)), 19f, 750) + anchoDe(listOf(com.bisel.nucleo.Textos.de(a.detalle)), 15f, 600) <= 250 - 32 - 19 - 20 - (3 + LocalEstilo.current.grosor) * 2 - 2
 
 /** Botones de la ficha. El primero lleva el color y dice lo que va a pasar. */
 @Composable

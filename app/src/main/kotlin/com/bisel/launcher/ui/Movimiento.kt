@@ -57,10 +57,11 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.rememberUpdatedState
 import com.bisel.launcher.CambioArte
 import com.bisel.launcher.Estado
 import com.bisel.launcher.Ritmo
-import com.bisel.launcher.Rumbo
+import com.bisel.launcher.navegacion.Rumbo
 import com.bisel.launcher.Tema
 import com.bisel.launcher.Vista
 import com.bisel.nucleo.Arte
@@ -84,8 +85,8 @@ internal val POSARSE = CubicBezierEasing(.16f, 1f, .3f, 1f)
 private val CRUZAR = CubicBezierEasing(.5f, .05f, .12f, 1f)
 
 /** El botón A sobre lo elegido: se hunde un poco y vuelve. */
-class Pulso(private val estado: Estado) {
-    val vez: Int get() = estado.pulsacion
+class Pulso(private val pulsadas: () -> Int) {
+    val vez: Int get() = pulsadas()
     val paso = Animatable(0f)
 }
 
@@ -93,11 +94,11 @@ class Pulso(private val estado: Estado) {
 val LocalPulso = staticCompositionLocalOf<Pulso?> { null }
 
 @Composable
-fun recordarPulso(estado: Estado): Pulso {
-    val p = remember(estado) { Pulso(estado) }
+fun recordarPulso(ritmo: Ritmo, pulsadas: () -> Int): Pulso {
+    val p = remember { Pulso(pulsadas) }
+    val r by rememberUpdatedState(ritmo)
     LaunchedEffect(p) {
-        snapshotFlow { estado.pulsacion }.drop(1).collectLatest {
-            val r = estado.ajustes.ritmo
+        snapshotFlow { p.vez }.drop(1).collectLatest {
             if (r.milis == 0) return@collectLatest p.paso.snapTo(0f)
             p.paso.animateTo(1f, tween(r.hasta(60), easing = LinearEasing))
             p.paso.animateTo(0f, tween(r.hasta(120), easing = FastOutSlowInEasing))
@@ -286,7 +287,7 @@ internal val Ritmo.empujar: Int get() = milis * 12 / 7
 /** El título de lo elegido entra del lado hacia el que se va, a la vez que su arte. */
 @Composable
 fun Modifier.asoma(clave: Any?): Modifier {
-    val a = LocalAjustes.current
+    val a = LocalEstilo.current
     if (a.cambioArte != CambioArte.EMPUJAR || a.ritmo.milis == 0) return this
     val rumbo = LocalRumbo.current
     val primera = remember { booleanArrayOf(true) }
@@ -302,7 +303,7 @@ fun Modifier.asoma(clave: Any?): Modifier {
 /** Deja cargado el arte de los juegos de al lado, para que al pasar a ellos se mueva al momento. No se ve. */
 @Composable
 fun Vecinos(estado: Estado, v: Vista) {
-    val a = LocalAjustes.current
+    val a = LocalEstilo.current
     if (LocalPulso.current == null || a.ritmo.milis == 0 || estado.sesion != null || v !is Vista.Ficha && (a.tema == Tema.VITRINA || a.tema == Tema.TIPOGRAFICO)) return
     val lista by produceState(emptyList<Juego>(), v, estado.cursor) { delay(260); value = estado.alLado(v) }
     val lugares = LocalLugares.current
@@ -361,7 +362,7 @@ private fun DrawScope.pinta(imagen: ImageBitmap, r: Rect, entera: Boolean, sesgo
 @Composable
 fun Abriendo(juego: Juego) {
     val c = LocalColores.current
-    val a = LocalAjustes.current
+    val a = LocalEstilo.current
     val t = a.ritmo.abrir
     val lugares = LocalLugares.current
     val desde = remember { if (t == 0) null else lugares.salida }
@@ -406,7 +407,7 @@ private const val PASO = 1.05f
 fun Volviendo(juego: Juego, alAcabar: () -> Unit) {
     val arte = remember { Recuerdo.abierto.de(juego) } ?: return LaunchedEffect(Unit) { alAcabar() }
     val c = LocalColores.current
-    val a = LocalAjustes.current
+    val a = LocalEstilo.current
     val t = a.ritmo.abrir
     val lugares = LocalLugares.current
     var hasta by remember { mutableStateOf<Rect?>(null) }
@@ -508,7 +509,7 @@ internal class Cruce private constructor(val juego: Juego, private val arte: Art
 @Composable
 internal fun Llegando(cruce: Cruce, pantalla: Int) {
     val c = LocalColores.current
-    val r = LocalAjustes.current.ritmo
+    val r = LocalEstilo.current.ritmo
     val zoom = remember { Animatable(1f) }
     val letras = remember { Animatable(0f) }
     LaunchedEffect(cruce) {
@@ -533,7 +534,7 @@ internal fun Llegando(cruce: Cruce, pantalla: Int) {
 @Composable
 internal fun Dejando(cruce: Cruce, pantalla: Int, jugando: Boolean) {
     val c = LocalColores.current
-    val r = LocalAjustes.current.ritmo
+    val r = LocalEstilo.current.ritmo
     // El título y lo que oscurece el arte se van en un momento, sin salto.
     val ve = remember { Animatable(0f) }
     LaunchedEffect(jugando) { if (jugando) ve.animateTo(0f, tween(r.hasta(220))) else ve.animateTo(1f, tween(r.hasta(90), easing = LinearEasing)) }
@@ -544,7 +545,7 @@ internal fun Dejando(cruce: Cruce, pantalla: Int, jugando: Boolean) {
 @Composable
 internal fun Volviendo(cruce: Cruce, pantalla: Int, alAcabar: () -> Unit) {
     val c = LocalColores.current
-    val r = LocalAjustes.current.ritmo
+    val r = LocalEstilo.current.ritmo
     val lugares = LocalLugares.current
     LaunchedEffect(cruce) {
         // Entero mientras el juego se va: se reconoce, y a lo de debajo le da tiempo a colocarse.
@@ -564,7 +565,7 @@ internal fun Volviendo(cruce: Cruce, pantalla: Int, alAcabar: () -> Unit) {
 @Composable
 internal fun Recogiendo(cruce: Cruce, pantalla: Int) {
     val c = LocalColores.current
-    val r = LocalAjustes.current.ritmo
+    val r = LocalEstilo.current.ritmo
     // A oscuras desde el primer momento: debajo ya está el arte, y se vería dos veces.
     val ve = remember { Animatable(1f) }
     LaunchedEffect(cruce) {

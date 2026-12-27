@@ -1,5 +1,4 @@
-Arquitectura 4/7: sesiones, emuladores y partidas. Bisel sigue ordenándose por dentro. Jugar y guardar funcionan igual.
-Para comprobarlo: abre un juego, guarda dentro, vuelve a Bisel, ábrelo otra vez y mira el tiempo jugado.
-Pasar el juego a la otra pantalla ya no puede darlo por terminado.
-Si la consola no puede guardar el tiempo en ese momento, Bisel lo vuelve a intentar.
-Abrir otro juego justo al volver del anterior no deja puesto su rendimiento.
+Arquitectura 6/7: temas y presentación. Bisel sigue ordenándose por dentro. Tus temas, colores y letra se ven igual.
+Para comprobarlo: prueba Carreras y Plataformas, aumenta el texto, quita el tema y entra en una consola con carátulas.
+Al quitar un tema vuelven los colores, la letra y el fondo que tenías.
+Con las pantallas cambiadas, las listas se leen mejor sobre un fondo que solo está en una de las dos.

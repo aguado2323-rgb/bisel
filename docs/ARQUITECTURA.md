@@ -10,8 +10,8 @@ Quién es dueño de cada dato y por dónde se cambia. Se actualiza en cada fase 
 | 2/7 | Biblioteca, índices, filtros y búsqueda | Hecha |
 | 3/7 | Descargas, red y orígenes | Hecha |
 | 4/7 | Sesiones, emuladores y partidas | Hecha |
-| 5/7 | Navegación, mando y doble pantalla | Pendiente |
-| 6/7 | Motor de temas y presentación | Pendiente |
+| 5/7 | Navegación, mando y doble pantalla | Hecha |
+| 6/7 | Motor de temas y presentación | Hecha |
 | 7/7 | Retirada de adaptadores, rendimiento y validación | Pendiente |
 
 Base de la migración: 0.3.25, código `21e185f`. Mismo paquete `com.bisel.launcher.pruebas` y misma firma en todas.
@@ -257,3 +257,102 @@ Si Bisel se cierra entre medias, al volver se compara el historial con lo apunta
 - Si Android mata a Bisel mientras se juega en la otra pantalla, el tiempo y la partida se salvan, pero el panel del juego no vuelve hasta abrir otro.
 - Si un emulador acepta abrirse y no llega a tapar a Bisel, sigue contando como abierto hasta que se vuelve o se abre otro. Ya pasaba.
 - Congelar, mover y los perfiles solo se pueden comprobar en una consola de AYN.
+
+## Fase 5: navegación, mando y doble pantalla
+
+Paquete `com.bisel.launcher.navegacion`. No conoce a `Estado`.
+
+| Pieza | De qué es dueña |
+|---|---|
+| `Recorrido` | La vista, lo elegido, el camino de vuelta y qué se dejó elegido en cada sitio. No sabe de botones ni de pantallas |
+| `Contenido` | Qué zonas y qué cosas hay en cada vista. Lo pone `Estado` |
+| `Mando` | Las teclas, los gatillos, los sticks, la repetición y Start mantenido. No sabe qué hace cada botón |
+| `Mandado` | A quien manda el mando. Lo es `Estado` |
+| `Texto` | La búsqueda, el campo que se rellena y el teclado de Bisel |
+| `Reparto` | Qué va en cada pantalla. Un valor que se calcula entero cada vez, sin nada guardado |
+| `Botones` | Qué hace cada botón en cada vista. De ahí salen la barra de ayuda y lo que pasa al pulsar |
+
+`Vista` y `Pestana` están en `Vista.kt`. Solo `Mando` conoce las teclas de Android, y lo mira `FronterasTest`.
+
+### Orden de un botón
+
+1. Se está abriendo un juego: no hace nada.
+2. Hay una pregunta delante: A elige y B cancela.
+3. Está el menú rápido: A elige, B y Start lo cierran, y Select cambia las pantallas si hay dos.
+4. Lo que diga `Botones` para la vista.
+
+R3 cambia las pantallas siempre que haya dos y no se esté en el asistente. El vídeo de bienvenida va antes que todo: cualquier botón lo salta.
+
+### Volver
+
+Se recuerda qué se eligió, no en qué puesto estaba. Si la lista ha cambiado, se busca; si ya no está, se sigue en su puesto. Las vistas que ya no existen se saltan. Un campo a medias no es un sitio al que se vuelva: se tira lo escrito y lo que se iba a hacer con ello.
+
+Cambiar las pantallas de sitio no toca el recorrido: hay una sola selección, se vea donde se vea.
+
+### Qué va en cada pantalla
+
+| Situación | Donde se elige | La otra |
+|---|---|---|
+| Una pantalla | Todo en ella | Nada |
+| Dos | La pequeña, con las listas | La grande, con el arte |
+| Dos, cambiadas | La grande | La pequeña |
+| Ajustes | La grande | La pequeña enseña cómo queda |
+| Jugando | La que queda libre | El juego |
+| Pasos en otra app | La grande | La pequeña, con los pasos |
+
+### Cambios que se notan
+
+Ninguno a propósito. Lo recordado de cada vista tiene ahora un tope de 400, para que una sesión larga no lo haga crecer sin fin.
+
+### Pruebas
+
+- `RecorridoTest`: Inicio, consola, ficha y vuelta al mismo juego, listas que cambian, lo que desaparece, búsqueda, campo a medias, renombrar y 5.000 idas y vueltas.
+- `MandoTest`, con un reloj de mentira: Start antes, en y después de los 550 ms, lo elegido que cambia mientras se mantiene, foco perdido, repetición, A y B cambiados, teclado de verdad, gatillos dobles, sticks y vídeo.
+- `RepartoTest`: las 96 combinaciones de pantallas frente a las reglas de la 0.3.26.
+- `TextoTest`: una contraseña a medias no llega a la búsqueda ni se usa.
+- `pantallas.sh`, en el Android virtual: el recorrido completo con Select y R3, y un vídeo con los dos paneles.
+
+### Límites que quedan
+
+- `Estado` sigue decidiendo a dónde lleva cada cosa que se elige.
+- Un mando desconectado a mitad de una pulsación solo se ha probado como pérdida de foco.
+
+## Fase 6: temas y presentación
+
+Paquete `com.bisel.launcher.aspecto`. No conoce a `Estado` ni dibuja nada.
+
+| Pieza | De qué es dueña |
+|---|---|
+| `Estilo` | Todo lo que decide cómo se ve una pantalla: colores, letra, esquinas, marca, fondo, ritmo y formato. `Estilo.de` es la única que lo calcula |
+| `Superficie` | De qué pantalla se trata: principal o no, si hay dos, qué lienzo usa y si se ha arrancado a salvo |
+| `Telon` | El fondo que toca en esa pantalla, con su velo. Liso si el elegido es solo para la otra |
+| `Colores` | Los colores, ya con el contraste corregido |
+
+Cuatro cosas distintas que antes se miraban a la vez:
+
+- **Formato** (`Tema`): cómo se reparte la pantalla. Escaparate, Vitrina, Cartel, Panorámico y Tipográfico.
+- **Tema** (`Lamina`): los 14 que trae Bisel. Ponerlo escribe unos ajustes y guarda los de antes en `SinTema`; quitarlo los devuelve.
+- **Personalización** (`Ajustes`): lo que se cambia a mano. Manda sobre el tema puesto.
+- **Pantalla** (`Superficie`): lo que solo vale en una de las dos.
+
+### Quién lo usa
+
+`Pantalla` calcula el estilo de la suya y lo reparte con `LocalEstilo`. Las piezas leen de ahí. `LocalAjustes` queda para lo que se enseña: qué imagen, si hay nombres, qué datos. La muestra de Ajustes calcula uno por miniatura, así que cada una se ve con su propio fondo y su letra, y no ejecuta nada.
+
+Las piezas sueltas (`Piezas`, `Fondos`, `Video`, `Lector`, `Listas`) y los avisos, las preguntas y el menú rápido reciben lo que enseñan y qué hacer al tocarlos, no `Estado`. Lo mira `FronterasTest`.
+
+### Diferencias que se ven
+
+- Con las pantallas cambiadas y el fondo en una sola, las listas usan el fondo de la pantalla en la que están: donde hay imagen, se oscurecen los bordes para que se lean las secciones y la ayuda. Antes miraban siempre el de la pequeña.
+- En la muestra de Ajustes, el gris de los textos es el de cada miniatura y no el de la pantalla donde está la muestra.
+
+### Pruebas
+
+- `EstiloTest`: los 14 temas por los cinco formatos, todos los colores a mano y todas las combinaciones de fondo, frente a los cálculos de la 0.3.26. También quitar un tema, el arranque a salvo y el contraste de cada tema.
+- 548 pares de capturas de antes y después con la misma biblioteca, comparados punto a punto: los 14 temas y ninguno, en los cinco formatos, con una y dos pantallas, y 14 combinaciones a mano. Son iguales 538. Las otras 10 son las dos diferencias de arriba.
+- `aspecto.sh`, en el Android virtual.
+
+### Límites que quedan
+
+- Las vistas enteras (`Pantalla`, `Contenido`) siguen recibiendo `Estado`, porque son las que eligen qué enseñar.
+- El fondo de Android lo pinta el sistema: Bisel solo decide si lo deja ver.
