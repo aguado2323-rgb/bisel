@@ -318,8 +318,10 @@ fun Hora(estado: Estado, modifier: Modifier = Modifier) {
     val red = !estado.conRed || a.wifi && s.wifi != null
     val azul = a.bluetooth && s.bluetooth != null
     if (!a.reloj && !a.bateria && !red && !azul) return
+    // En la pantalla estrecha la esquina no crece con la letra: se comía la hora y montaba los dibujos.
+    val k = if (LocalGrande.current || a.letra <= 100) 1f else 100f / a.letra
     Row(modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        if (a.reloj) Texto(s.hora, 16f, peso = 600, lineas = 1)
+        if (a.reloj) Texto(s.hora, 16f * k, peso = 600, lineas = 1)
         if (red || azul) Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
             if (red) Cobertura(if (estado.conRed) s.wifi else null)
             // El dibujo es estrecho y sobra lienzo a los lados. Mide lo mismo con algo conectado que sin nada.
@@ -328,7 +330,7 @@ fun Hora(estado: Estado, modifier: Modifier = Modifier) {
             }
         }
         if (a.bateria) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Texto("${s.carga} %", 15f, color = c.mu, peso = 500, lineas = 1)
+            Texto("${s.carga} %", 15f * k, color = c.mu, peso = 500, lineas = 1)
             Bateria(s.carga, s.enchufada)
         }
     }
@@ -978,7 +980,7 @@ private fun DosPaneles(estado: Estado, sistema: Sistema, v: Vista) {
     val muestra = Paginas.conMuestra(pagina) && estado.todas.isNotEmpty()
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(30.dp)) {
-            Column(Modifier.width(272.dp).fillMaxHeight(), Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.width(anchoIzquierda()).fillMaxHeight(), Arrangement.spacedBy(12.dp)) {
                 if (!enRaiz) Row(Modifier.height(34.dp).toque("Volver") { estado.volver() }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                     Signo(com.bisel.launcher.Icono.ATRAS, 18.dp, c.mu)
                     Texto(Paginas.rotulo(estado, padre).first, 18f, color = c.mu, peso = 650, lineas = 1)
@@ -1003,7 +1005,7 @@ private fun DosPaneles(estado: Estado, sistema: Sistema, v: Vista) {
             }
         }
         val r = if (dentro) lista.getOrNull(sel) else hermanos.getOrNull(abierto)
-        Explica(r?.explicacion.orEmpty().ifEmpty { if (dentro) Paginas.rotulo(estado, pagina).second else "" }, Modifier.fillMaxWidth().height(50.dp).padding(start = 306.dp))
+        Explica(r?.explicacion.orEmpty().ifEmpty { if (dentro) Paginas.rotulo(estado, pagina).second else "" }, Modifier.fillMaxWidth().height(50.dp).padding(start = anchoIzquierda() + 34.dp))
     }
 }
 
@@ -1154,6 +1156,9 @@ private fun DeQuien(estado: Estado, sistema: Sistema, v: Vista.Lista, modifier: 
 }
 
 /** Lo que crece la letra por encima de lo normal: con ella tienen que crecer los huecos de alto fijo. */
+@Composable
+private fun anchoIzquierda(): Dp = LocalAjustes.current.let { if (LocalGrande.current || it.letra <= 100) 272.dp else minOf(272f, 560f / it.medida(false) * .4f).dp }
+
 @Composable
 private fun aireDeLetra(): Float = (LocalAjustes.current.letra - 100).coerceAtLeast(0) / 100f
 

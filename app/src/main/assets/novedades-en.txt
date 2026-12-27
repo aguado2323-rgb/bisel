@@ -1,6 +1,7 @@
-Phase 3 of 4: large saves and large libraries.
-Uploading or fetching a large save takes far less memory. A 64 MB one could need more than Android gives an app, and close Bisel.
-What is sent to RomM is prepared in internal storage, never on the card, and checked before it leaves. If anything fails, it does not count as uploaded.
-Long sessions no longer pile up memory for each image or save you touch.
-The "Not started" and "Most played" rows and sorting by title are worked out faster with thousands of games.
-Still to be checked on a real device: a large save with your RomM.
+Phase 4 of 4: two screens, readability and final check.
+Names and titles are easier to read over theme backgrounds: they have a soft edge in the background color. The artwork looks the same.
+With large text, the buttons on a game's page and the settings rows shrink their letters a little instead of cutting off the name.
+Pressing a stick no longer counts as pressing A. It happened with a single screen and during the initial setup.
+With two screens, pressing the right stick still swaps them, and the game, the filter and the row are kept.
+With both the interface and the text near their maximum, a home row can end up covered by the help at the bottom.
+Still to be checked on a real device: colors on the OLED screens and swapping screens with a game running.

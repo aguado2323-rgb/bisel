@@ -970,15 +970,15 @@ fun cabeDetalle(a: Estado.AccionFicha): Boolean = anchoDe(listOf(com.bisel.nucle
 @Composable
 fun BotonFicha(a: Estado.AccionFicha, elegido: Boolean, principal: Boolean, modifier: Modifier, alTocar: () -> Unit) {
     val c = LocalColores.current
-    Box(modifier.fillMaxHeight().marco(elegido, if (principal) 16 else 14, true).then(if (principal) Modifier.lugar(true) else Modifier).redondo(if (principal) 12 else 10).background(if (principal || a.activa) c.ac else c.s2).toque(a.texto, a.activa, alTocar = alTocar), Alignment.CenterStart) {
+    CajaMedida(modifier.fillMaxHeight().marco(elegido, if (principal) 16 else 14, true).then(if (principal) Modifier.lugar(true) else Modifier).redondo(if (principal) 12 else 10).background(if (principal || a.activa) c.ac else c.s2).toque(a.texto, a.activa, alTocar = alTocar), Alignment.CenterStart) { ancho ->
         val color = if (principal || a.activa) c.ao else c.fg
         if (a.avance != null) Box(Modifier.fillMaxWidth(a.avance.coerceIn(0f, 1f)).fillMaxHeight().background(c.ao.copy(alpha = .28f)))
         if (principal) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             if (a.avance == null) Signo(if (a.texto == "Jugar" || a.texto == "Seguir") Icono.JUGAR else Icono.DESCARGA, 19.dp, color)
-            Texto(a.texto, 19f, color = color, peso = 750, lineas = 1)
+            Texto(a.texto, 19f * encoge(listOf(a.texto), 19f, 750, ancho - 34f - (if (a.avance == null) 29f else 0f)), color = color, peso = 750, lineas = 1)
             if (LocalGrande.current && cabeDetalle(a)) Texto(a.detalle, 15f, Modifier.weight(1f), color.copy(alpha = .82f), peso = 600, lineas = 1, alinear = TextAlign.End)
         } else Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Texto(a.texto, 16f, color = color, peso = 650, alto = 1.2f, lineas = 1)
+            Texto(a.texto, 16f * encoge(listOf(a.texto), 16f, 650, ancho - 14f), color = color, peso = 650, alto = 1.2f, lineas = 1)
             if (a.detalle.isNotEmpty()) Texto(a.detalle, 14f, color = color.copy(alpha = .75f), alto = 1.2f, lineas = 1)
         }
     }

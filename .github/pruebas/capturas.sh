@@ -87,7 +87,7 @@ python3 - <<'PY'
 t=open('nucleo/src/main/kotlin/com/bisel/nucleo/Telemetria.kt').read()
 open('/tmp/medir.sh','w').write(t[t.index('val guion = """')+15:t.index('""".trimIndent()')].replace("${'$'}","$"))
 PY
-source ".github/pruebas/$PARTE.sh"
+source ".github/pruebas/${PARTE%[0-9]}.sh"
 adb logcat -d -s Bisel:I | cut -c1-250 > "$S/mensajes-$PARTE.txt"
 adb logcat -d | grep -E "FATAL|AndroidRuntime|bisel" | tail -60 > "$S/registro-$PARTE.txt"
 cat "$S/comprobaciones-$PARTE.txt"; exit 0

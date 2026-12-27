@@ -17,6 +17,8 @@ PY
   adb push /tmp/a.xml /data/local/tmp/a.xml >/dev/null; adb shell "cat /data/local/tmp/a.xml > $F"; adb shell am force-stop $P; sleep 1; abrir; sleep 3; inicio
 }
 TEMAS=$(grep -oE '^    [A-Z]+\("[^"]+", "[^"]+", 0x' app/src/main/kotlin/com/bisel/launcher/Ajustes.kt | grep -oE '^ +[A-Z]+')
+# El Android virtual no aguanta los catorce seguidos por tres: cada tercio va en su trabajo.
+TEMAS=$(echo $TEMAS | tr ' ' '\n' | awk -v m=${PARTE#laminas} 'm == "" || NR % 3 == m % 3')
 captura() { adb exec-out screencap -p > "$1"; }
 pase() { # carpeta
   mkdir -p /tmp/l/$1; sin_asistente
@@ -29,7 +31,7 @@ adb shell cmd appops set com.android.systemui TOAST_WINDOW deny >/dev/null 2>&1
 pase ahora
 adb uninstall $P >/dev/null; adb install /tmp/magenta.apk >/dev/null; pase magenta
 adb uninstall $P >/dev/null; adb install /tmp/antes/app/build/outputs/apk/pruebas/*.apk >/dev/null; pase antes
-for v in antes ahora; do python3 .github/pruebas/contraste.py /tmp/l/$v /tmp/l/magenta | tee "$S/contraste-$v.txt" | tail -1 | tee -a $S/comprobaciones-laminas.txt; done
+for v in antes ahora; do python3 .github/pruebas/contraste.py /tmp/l/$v /tmp/l/magenta | tee "$S/contraste-$v-$PARTE.txt" | tail -1 | tee -a $S/comprobaciones-$PARTE.txt; done
 # Para mirarlas: antes a la izquierda, ahora a la derecha
 for f in /tmp/l/ahora/*.png; do n=$(basename $f .png); ffmpeg -loglevel error -y -i /tmp/l/antes/$n.png -i $f -filter_complex "[0]scale=-1:540[a];[1]scale=-1:540[b];[a][b]hstack" -q:v 4 "$S/l-$n.jpg"; done
 fallos 1

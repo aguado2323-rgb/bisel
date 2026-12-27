@@ -245,6 +245,18 @@ fun anchoDe(textos: List<String>, tam: Float, peso: Int): Float {
     }
 }
 
+/** Una caja que dice cuánto mide de ancho solo con la letra grande, que es cuando algo puede no caber. Medir en cada renglón de una lista sale caro. */
+@Composable
+fun CajaMedida(modifier: Modifier, alinear: Alignment = Alignment.TopStart, dentro: @Composable androidx.compose.foundation.layout.BoxScope.(ancho: Float) -> Unit) {
+    if (LocalAjustes.current.letra <= 100) Box(modifier, alinear) { dentro(Float.MAX_VALUE) }
+    else androidx.compose.foundation.layout.BoxWithConstraints(modifier, alinear) { dentro(if (constraints.hasBoundedWidth) maxWidth.value else Float.MAX_VALUE) }
+}
+
+/** Cuánto hay que encoger [textos] para que quepan enteros en [ancho]. Con la letra grande, algo más pequeño se lee mejor que cortado. */
+@Composable
+fun encoge(textos: List<String>, tam: Float, peso: Int, ancho: Float): Float =
+    anchoDe(textos.map { com.bisel.nucleo.Textos.de(it) }, tam, peso).let { if (it <= ancho || it <= 0f) 1f else (ancho / it).coerceIn(.66f, 1f) }
+
 @Composable
 fun Texto(
     texto: String,

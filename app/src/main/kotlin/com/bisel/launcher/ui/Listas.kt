@@ -143,23 +143,28 @@ fun Opcion(r: Renglon, elegido: Boolean, modifier: Modifier, conValor: Boolean =
     val tipo = r.tipo
     val color = tintaFila(elegido, if (tipo == Renglon.Tipo.INFORMA) c.mu else c.fg)
     val tinta = if (elegido) color else if (!conValor) color else if (r.grave) c.gr else if (tipo == Renglon.Tipo.HACE && r.tinta) c.ac else color
-    Box(modifier.then(if (abierto) Modifier.background(c.ac.copy(alpha = .16f), esquina(10)).drawBehind { val w = 3.5.dp.toPx(); drawLine(c.ac, Offset(w / 2, size.height * .22f), Offset(w / 2, size.height * .78f), w, StrokeCap.Round) } else Modifier)
-        .fila(elegido, 10, if (r.principal) c.s2 else Color.Transparent, false).toque(leido(r.titulo, r.valor), elegido, alTocar = alTocar)) {
+    CajaMedida(modifier.then(if (abierto) Modifier.background(c.ac.copy(alpha = .16f), esquina(10)).drawBehind { val w = 3.5.dp.toPx(); drawLine(c.ac, Offset(w / 2, size.height * .22f), Offset(w / 2, size.height * .78f), w, StrokeCap.Round) } else Modifier)
+        .fila(elegido, 10, if (r.principal) c.s2 else Color.Transparent, false).toque(leido(r.titulo, r.valor), elegido, alTocar = alTocar)) { ancho ->
+        // Con la letra grande, el nombre y el valor se encogen a la par: sin el nombre, el valor no dice nada.
+        val k = if (!conValor || tipo == Renglon.Tipo.INTERRUPTOR || ancho == Float.MAX_VALUE) 1f else {
+            val fijo = 27f + (if (conIcono) 33f else 0f) + (if (tipo == Renglon.Tipo.ELIGE) 84f else if (tipo == Renglon.Tipo.ENTRA) 42f else 12f)
+            (ancho - fijo).let { libre -> if (r.valor.isEmpty()) encoge(listOf(r.titulo), 17f, 600, libre) else encoge(listOf(r.titulo, r.valor), 17f, 600, libre) }
+        }
         Row(Modifier.fillMaxSize().padding(start = 14.dp, end = 13.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             if (r.mueve) Texto("↕", 17f, color = color.copy(alpha = if (elegido) .9f else .45f), peso = 600)
             if (r.icono != null) Signo(r.icono!!, 21.dp, if (elegido) color else if (abierto) c.ac else if (r.grave) tinta else c.mu) else if (conIcono) Spacer(Modifier.width(21.dp))
             if (r.imagen != null) AsyncImage(r.imagen, null, Modifier.fillMaxHeight().padding(vertical = 5.dp).aspectRatio(if (r.imagen is java.io.File) 1.4f else .667f, true).redondo(4).background(c.s2), contentScale = ContentScale.Crop)
             if (r.juego != null) ImagenJuego(r.juego, Arte.PORTADA, Modifier.fillMaxHeight().padding(vertical = 5.dp).aspectRatio(.78f, true).redondo(4)) { PortadaEscrita(r.juego, "") }
-            Texto(r.titulo, 17f, Modifier.weight(1f), tinta, peso = if (r.principal || abierto) 700 else 600, lineas = 1)
+            Texto(r.titulo, 17f * k, Modifier.weight(1f), tinta, peso = if (r.principal || abierto) 700 else 600, lineas = 1)
             if (conValor) when (tipo) {
                 Renglon.Tipo.INTERRUPTOR -> Interruptor(r.valor == "Sí" || r.valor == "Visible", elegido, color)
-                Renglon.Tipo.ELIGE -> Row(Modifier.widthIn(max = 320.dp).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+                Renglon.Tipo.ELIGE -> Row(Modifier.widthIn(max = minOf(320f, ancho * .62f).dp).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
                     Flecha(Icono.ATRAS, "Menos", color.copy(alpha = if (elegido) 1f else .45f), alCambiar?.let { { it(-1) } })
-                    Texto(r.valor, 16f, Modifier.weight(1f, false), color.copy(alpha = if (elegido) 1f else .85f), peso = 600, lineas = 1)
+                    Texto(r.valor, 16f * k, Modifier.weight(1f, false), color.copy(alpha = if (elegido) 1f else .85f), peso = 600, lineas = 1)
                     Flecha(Icono.CHEVRON, "Más", color.copy(alpha = if (elegido) 1f else .45f), alCambiar?.let { { it(1) } })
                 }
                 else -> {
-                    if (r.valor.isNotEmpty() && !(tipo == Renglon.Tipo.ENTRA && r.valor == "Abrir")) Texto(r.valor, 16f, Modifier.widthIn(max = 260.dp), color.copy(alpha = .75f), lineas = 1)
+                    if (r.valor.isNotEmpty() && !(tipo == Renglon.Tipo.ENTRA && r.valor == "Abrir")) Texto(r.valor, 16f * k, Modifier.widthIn(max = 260.dp), color.copy(alpha = .75f), lineas = 1)
                     if (tipo == Renglon.Tipo.ENTRA) Signo(Icono.CHEVRON, 18.dp, color.copy(alpha = if (elegido) 1f else .5f))
                 }
             }
