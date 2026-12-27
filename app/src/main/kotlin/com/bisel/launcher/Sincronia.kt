@@ -4,6 +4,7 @@ import android.content.Context
 import com.bisel.nucleo.Acceso
 import com.bisel.nucleo.AccesoDirecto
 import com.bisel.nucleo.AccesoPorOrdenes
+import com.bisel.nucleo.Copias
 import com.bisel.nucleo.FalloRed
 import com.bisel.nucleo.Instalado
 import com.bisel.nucleo.Juego
@@ -11,6 +12,7 @@ import com.bisel.nucleo.Marca
 import com.bisel.nucleo.PaquetePartida
 import com.bisel.nucleo.Partidas
 import com.bisel.nucleo.ReglaPartidas
+import com.bisel.nucleo.Temporales
 import com.bisel.nucleo.Unidad
 import java.io.File
 import java.io.IOException
@@ -39,7 +41,7 @@ data class SesionGuardada(
 )
 
 /** Partidas con RomM. Siempre se guarda una copia local antes de sustituir una partida. */
-class Sincronia(private val contexto: Context, private val biblioteca: Biblioteca, private val volumenes: () -> List<File>) {
+class Sincronia(private val contexto: Context, private val biblioteca: Biblioteca, private val temporales: Temporales, private val volumenes: () -> List<File>) {
     private val archivoSesion = File(contexto.filesDir, "sesion.json")
 
     /** Las operaciones sobre las carpetas de los emuladores van de una en una. La red queda fuera. */
@@ -188,11 +190,11 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
     }
 
     /** Pone el paquete en su sitio. Lo que hubiera queda guardado antes en Bisel/partidas; sin copia no se escribe. Devuelve los ajustes con la carpeta usada. */
-    private fun poner(raiz: String, i: Instalado, j: Juego, a: Ajustes, p: PaquetePartida): String? = synchronized(cerrojo) {
+    private fun poner(raiz: String, i: Instalado, j: Juego, a: Ajustes, p: PaquetePartida, recuperada: File? = null): String? = synchronized(cerrojo) {
         val regla = i.emulador.partidas!!
         val local = leer(raiz, i, j, a, p.codigo)
         if (local.unidades.isNotEmpty() && local.paquete == null) throw IOException("No se ha podido leer la partida actual para guardar una copia")
-        local.paquete?.let { if (it.huella != p.huella) Partidas.copiar(it, copias(j, i.emulador.id)) }
+        local.paquete?.let { if (it.huella != p.huella) Copias.guardar(it, copias(j, i.emulador.id), temporales, recuperada = recuperada) }
         val destinos = Partidas.colocar(p, regla, local.marcas, local.unidades)
         val donde = destinos.keys.first().substringBeforeLast('/', "").takeIf { regla.modo == ReglaPartidas.Modo.ARCHIVO }
         if (donde in local.ajenas) throw IOException("En $donde hay otra partida con ese nombre y puede ser de otra consola. Juega una vez desde Bisel para saber cuál es.")
@@ -260,13 +262,14 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
 
     private fun copias(j: Juego, emulador: String) = File(Biblioteca.publica, "partidas/${j.consola}/${j.nombreArchivo}/$emulador")
 
-    fun listarCopias(j: Juego, emulador: String): List<File> = copias(j, emulador).listFiles()?.filter { it.extension == "zip" }?.sortedByDescending { it.name } ?: emptyList()
+    /** Lee las copias: fuera del hilo principal. */
+    fun listarCopias(j: Juego, emulador: String): List<Copias.Copia> = Copias.listar(copias(j, emulador))
 
     fun fecha(t: Long): String = SimpleDateFormat("d MMM yyyy, H:mm", Locale("es", "ES")).format(Date(t))
 
     fun recuperar(i: Instalado, j: Juego, a: Ajustes, copia: File) {
         val raiz = raiz(i, j, a) ?: throw IOException("No encuentro la carpeta de partidas")
-        poner(raiz, i, j, a, PaquetePartida.leer(copia))
+        poner(raiz, i, j, a, PaquetePartida.leer(copia), copia)
     }
 
     /** Comprueba la carpeta que ha elegido el usuario y devuelve la buena, aunque haya elegido una de más arriba. */

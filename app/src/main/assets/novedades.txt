@@ -1,2 +1,7 @@
-Al entrar en una consola, las carátulas llegan de verdad una detrás de otra: antes salían todas a la vez al acabar de cargar.
-Una carátula que tarda en cargar aparece sobre su título, sin dejar el hueco vacío.
+Fase 1 de 4: partidas y copias por la red.
+Las copias de seguridad de tus partidas se comprueban enteras antes de darse por buenas. Si algo falla al hacerlas, la partida no se toca y las copias que hubiera siguen ahí.
+Bisel conserva las diez últimas copias que se pueden leer. Ya no borra otros .zip que tengas en esa carpeta, y una copia estropeada sale como «Dañada».
+Dos carpetas de red con las mismas rutas ya no se confunden: cada servidor y cada usuario tienen sus archivos, sus descargas y sus avisos.
+Si dos archivos que se están trayendo se llaman igual, Bisel pregunta y puede guardar los dos.
+En una descarga se lee de qué servidor viene.
+Falta por comprobar en una consola de verdad: la tarjeta microSD.

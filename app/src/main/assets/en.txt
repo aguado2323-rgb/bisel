@@ -2005,3 +2005,22 @@ Elegir archivo	Choose a file
 Último juego · {0}	Last game · {0}
 Es demasiado largo y no se ha enviado.	It is too long and was not sent.
 Sin comprobar	Not checked
+No hay sitio para la copia de seguridad	There is no space for the backup
+La partida no se ha tocado	The save has not been touched
+Dañada	Damaged
+No se puede leer, así que no se puede recuperar	It cannot be read, so it cannot be restored
+Bisel no la borra	Bisel does not delete it
+Viene de {0}	It comes from {0}
+¿Guardar también este {0}?	Save this {0} too?
+Ya hay otro con ese nombre en la cola	There is already another one with that name in the queue
+Este se guardaría como {0}	This one would be saved as {0}
+Guardar los dos	Save both
+Dejar solo el otro	Keep only the other one
+¿Guardar también los {0#} que se llaman igual?	Save the {0#} with the same name too?
+Ya hay otros con esos nombres en la cola	There are already others with those names in the queue
+Estos se guardarían con un número detrás	These would be saved with a number at the end
+Guardar todos	Save all
+Dejar solo los otros	Keep only the others
+Ya se está trayendo otro {0}	Another {0} is already being copied
+En una carpeta no caben dos con el mismo nombre	A folder cannot hold two with the same name
+Espera a que termine o quítalo, y vuelve a pedir este	Wait for it to finish or remove it, then ask for this one again

@@ -35,6 +35,8 @@ data class Descarga(
     val id: String, val titulo: String, val consola: String, val archivo: String, val total: Long, val varios: Boolean = false, val hecho: Long = 0, val fallo: String? = null,
     /** No ha fallado: falta algo que tenía al pedirla, como la tarjeta o la cuenta. */
     val pausada: Boolean = false,
+    /** El servidor del que viene, para enseñarlo. */
+    val procede: String = "",
     val fase: Fase = Fase.ESPERA, val causa: Causa = Causa.OTRA,
     /** Lo que ya se tiene de una vez anterior, y cómo olvidarlo. */
     val aMedias: (File) -> Long = { 0 }, val descartar: (File) -> Unit = {},
@@ -105,9 +107,21 @@ class Descargas(
     fun de(j: JuegoRomm): Descarga? = if (cola.isEmpty()) null else de(idDe(j))
     fun de(id: String): Descarga? = cola.firstOrNull { it.id == id }
 
+    /** Otra de la cola que se guardaría con el mismo nombre en el mismo sitio. Las tarjetas no distinguen mayúsculas. */
+    fun choca(id: String, consola: String, archivo: String): Descarga? = cola.firstOrNull { it.id != id && it.consola == consola && nombre(it).equals(Romm.nombreSeguro(archivo), true) }
+    fun choca(d: Descarga): Descarga? = choca(d.id, d.consola, d.archivo)
+    fun choca(j: JuegoRomm): Descarga? = choca(idDe(j), j.consola, j.archivo)
+
+    /** La misma, con un nombre que no tenga ninguna otra de la cola. */
+    fun conOtroNombre(d: Descarga): Descarga {
+        val base = d.archivo.substringBeforeLast('.')
+        val fin = d.archivo.removePrefix(base)
+        return generateSequence(2) { it + 1 }.map { d.copy(archivo = Archivos.conCola(base, " ($it)$fin")) }.first { choca(it) == null }
+    }
+
     fun pedir(j: JuegoRomm, raices: List<String>, avisar: (String) -> Unit) {
         val suya = cuenta()
-        pedir(Descarga(idDe(j), j.titulo, j.consola, j.archivo, j.tamano, j.varios, aMedias = { suya?.romm?.aMedias(j, it) ?: 0 }, descartar = { suya?.romm?.descartar(j, it) }) { destino, seguir, avance ->
+        pedir(Descarga(idDe(j), j.titulo, j.consola, j.archivo, j.tamano, j.varios, procede = "RomM", aMedias = { suya?.romm?.aMedias(j, it) ?: 0 }, descartar = { suya?.romm?.descartar(j, it) }) { destino, seguir, avance ->
             val ahora = cuenta()
             if (suya == null) throw FalloRed("RomM no está conectado")
             // El mismo número en otro servidor es otro juego.
@@ -280,7 +294,7 @@ class Descargas(
         /** Lo que hay que resolver para poder seguir, si se sabe. */
         internal fun causaDe(x: Throwable): Descarga.Causa = when {
             x is Pausa -> x.causa
-            x is SinSitio || generateSequence(x) { it.cause }.any { "ENOSPC" in it.message.orEmpty() || "No space left" in it.message.orEmpty() } -> Descarga.Causa.ESPACIO
+            x is SinSitio || Espacio.lleno(x) -> Descarga.Causa.ESPACIO
             x is java.net.UnknownHostException || x is java.net.ConnectException || x is java.net.NoRouteToHostException || x is java.net.SocketTimeoutException -> Descarga.Causa.CONEXION
             x is java.net.SocketException || x is java.net.ProtocolException || x is java.io.EOFException || x is FalloRed && x.codigo == 0 && "cortado" in x.message.orEmpty() -> Descarga.Causa.CORTE
             else -> Descarga.Causa.OTRA
