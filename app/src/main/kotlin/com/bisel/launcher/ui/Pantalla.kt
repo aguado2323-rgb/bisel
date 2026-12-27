@@ -823,8 +823,8 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
                     val lado = if (estado.ajustes.oscuro) arrayOf(0f to Color.Transparent, .16f to Color.Black.copy(alpha = .16f), .66f to Color.Black) else arrayOf(.44f to Color.Transparent, .76f to Color.Black)
                     ArteGrande(d, Modifier.fillMaxSize().fundido(*lado).fundido(0f to Color.Black, (if (conArte(x)) .5f else .4f) to Color.Black, (if (conArte(x)) .9f else .76f) to Color.Transparent, vertical = true), foco = .68f)
                     // En la ficha hay texto seguido: necesita un fondo tranquilo aunque el arte sea muy claro.
-                    // En la pantalla estrecha el texto llega de lado a lado, así que lo tapa por igual y el arte queda libre arriba.
-                    if (conArte(x) && !LocalGrande.current) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, .14f to c.bg.copy(alpha = .3f), .26f to c.bg.copy(alpha = .78f), 1f to c.bg.copy(alpha = .84f))))
+                    // En la pantalla estrecha la descripción llega de lado a lado: si la hay, el velo también, y el arte queda libre arriba.
+                    if (conArte(x) && !LocalGrande.current && d.resumen.isNotEmpty()) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, .14f to c.bg.copy(alpha = .3f), .26f to c.bg.copy(alpha = .78f), 1f to c.bg.copy(alpha = .84f))))
                     else if (conArte(x) && estado.ajustes.oscuro) Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to c.bg.copy(alpha = .9f), .5f to c.bg.copy(alpha = .78f), .72f to c.bg.copy(alpha = .55f), .92f to Color.Transparent)))
                     // Las secciones y la hora se leen sobre cualquier imagen.
                     if (estado.ajustes.oscuro) Box(Modifier.fillMaxWidth().height(104.dp).background(Brush.verticalGradient(0f to c.bg.copy(alpha = .92f), .5f to c.bg.copy(alpha = .72f), 1f to Color.Transparent)))
@@ -837,10 +837,10 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
                 if (v is Vista.Leer) CabeceraLector(estado, Modifier.weight(1f))
                 else if (v is Vista.Ficha) Puesto(estado)
                 else if (ficha(v)) Texto(if (v == Estado.PONME) "Sugerir juego" else estado.juegoDe(v)?.titulo ?: Consolas.porId((v as? Vista.Imagenes)?.id ?: "")?.nombre ?: "", 16f, color = c.mu, peso = 600, lineas = 1)
-                else Secciones(estado, if (!estado.ajustes.oscuro && enJuegos(v) && tema == Tema.ESCAPARATE) Modifier.background(c.bg.copy(alpha = .88f), esquina(22)).padding(horizontal = 8.dp) else Modifier, v)
+                else Secciones(estado, if (!estado.ajustes.oscuro && enJuegos(v) && tema == Tema.ESCAPARATE) Modifier.background(c.bg.copy(alpha = .88f), esquina(22)).padding(horizontal = if (LocalGrande.current) 8.dp else 0.dp) else Modifier, v)
                 if (v !is Vista.Leer) Spacer(Modifier.weight(1f))
                 val tapada = !estado.ajustes.oscuro && (enJuegos(v) && tema == Tema.ESCAPARATE || conArte(v))
-                Hora(estado, if (tapada) Modifier.background(c.bg.copy(alpha = .88f), esquina(16)).padding(horizontal = 13.dp, vertical = 6.dp) else Modifier.padding(start = if (LocalGrande.current) 16.dp else 8.dp))
+                Hora(estado, if (tapada) Modifier.background(c.bg.copy(alpha = .88f), esquina(16)).padding(horizontal = if (LocalGrande.current || conArte(v)) 13.dp else 5.dp, vertical = 6.dp) else Modifier.padding(start = if (LocalGrande.current) 16.dp else 8.dp))
             }
             Cambio(v, Modifier.weight(1f).fillMaxWidth(), clave = { x -> if (estado.enDosPaneles(x)) "ajustes" + estado.detras(x).count { estado.enDosPaneles(it) }.let { if (it > 1) it else 0 } else claveVista(x) }) { Centro(estado, sistema, it, conFondo) }
             Row(Modifier.fillMaxWidth().height(46.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { Pistas(estado, Modifier.weight(1f).fillMaxHeight(), v); Mosca(estado) }
