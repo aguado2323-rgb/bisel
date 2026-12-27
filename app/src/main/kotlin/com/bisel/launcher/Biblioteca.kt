@@ -37,6 +37,7 @@ import com.bisel.nucleo.ScreenScraper
 import com.bisel.nucleo.Steam
 import com.bisel.nucleo.SteamGridDb
 import com.bisel.nucleo.Temporales
+import com.bisel.nucleo.Turnos
 import com.bisel.nucleo.Wikipedia
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -645,8 +646,8 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     }
 
     /** Dos cambios de lo mismo van uno detrás de otro, y queda el último que se pidió. */
-    private val turnos = HashMap<String, Mutex>()
-    private suspend fun <T> porTurno(recurso: String, f: suspend () -> T): T { cargada.await(); return turnos.getOrPut(recurso) { Mutex() }.withLock { f() } }
+    private val turnos = Turnos { Mutex() }
+    private suspend fun <T> porTurno(recurso: String, f: suspend () -> T): T { cargada.await(); return turnos.con(recurso) { it.withLock { f() } } }
     private fun deImagenes(j: Juego) = "${j.consola}/${j.nombreArchivo}"
 
     /** Pone la ficha, la deja escrita y solo entonces quita las imágenes a las que sustituye. Si no se puede escribir, vuelve la de antes. */

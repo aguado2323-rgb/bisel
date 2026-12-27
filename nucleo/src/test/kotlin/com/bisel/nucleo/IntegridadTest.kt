@@ -119,7 +119,7 @@ class IntegridadTest {
         val p = partida(64 * mib)
         val z = p.zip()
         val url = servir { it.responder(200, z) }
-        assertEquals(p.huella, PaquetePartida.leer(Romm(CuentaRomm(url, "x")).bajarPartida(1)).huella)
+        assertEquals(p.huella, File(carpeta(), "p.zip").let { f -> Romm(CuentaRomm(url, "x")).bajarPartida(1, f); PaquetePartida.leer(f) }.huella)
     }
 
     // Temporales

@@ -39,7 +39,10 @@ import com.bisel.nucleo.Juego
 import com.bisel.nucleo.Origen
 import com.bisel.nucleo.Rgb
 import com.bisel.nucleo.Tecleo
+import com.bisel.nucleo.Turnos
 import com.bisel.nucleo.Zona
+import com.bisel.nucleo.menores
+import com.bisel.nucleo.porTitulo
 import com.bisel.samba.Samba
 import java.io.File
 import java.time.LocalDate
@@ -468,7 +471,7 @@ class Estado(
     val recientes by derivado {
         val c = criba
         val todos = porId
-        c.historial.entries.sortedByDescending { it.value.ultima }.mapNotNull { todos[it.key] }.filter { it.remoto == null && it.id !in c.ocultos }.take(24)
+        c.historial.entries.filter { e -> todos[e.key]?.let { it.remoto == null && it.id !in c.ocultos } == true }.menores(24) { -it.value.ultima }.mapNotNull { todos[it.key] }
     }
 
     /** Todas las categorías con contenido, incluidas las ocultas, en el orden elegido. */
@@ -486,7 +489,7 @@ class Estado(
 
     /** En cada consola, primero lo que ya está descargado. */
     private fun ordenar(js: List<Juego>): List<Juego> {
-        val titulo = compareBy<Juego> { Escaner.claveOrden(it.titulo) }
+        val titulo = porTitulo()
         val historial = criba.historial
         val c = when (criba.ordenJuegos) {
             OrdenJuegos.TITULO -> titulo
@@ -524,11 +527,11 @@ class Estado(
         val c = criba
         if (FilaInicio.EMPEZAR !in c.filasInicio) emptyList() else {
             val dia = hoy.toEpochDay()
-            visibles.filter { it.remoto == null && it.id !in c.historial && it.consola != Consolas.ANDROID }.sortedBy { (it.id.hashCode() * 31L + dia * 7_919L).hashCode() * -1_640_531_527 }.take(TOPE_FILA)
+            visibles.filter { it.remoto == null && it.id !in c.historial && it.consola != Consolas.ANDROID }.menores(TOPE_FILA) { ((it.id.hashCode() * 31L + dia * 7_919L).hashCode() * -1_640_531_527).toLong() }
         }
     }
 
-    val filaMas by derivado { val c = criba; if (FilaInicio.MAS !in c.filasInicio) emptyList() else visibles.filter { (c.historial[it.id]?.total ?: 0) > 0 }.sortedByDescending { c.historial[it.id]?.total ?: 0 }.take(TOPE_FILA) }
+    val filaMas by derivado { val c = criba; if (FilaInicio.MAS !in c.filasInicio) emptyList() else visibles.filter { (c.historial[it.id]?.total ?: 0) > 0 }.menores(TOPE_FILA) { -(c.historial[it.id]?.total ?: 0).toLong() } }
 
     /** Qué parte de los juegos de una consola se está viendo. Al entrar en otra, todos. */
     var filtro by mutableStateOf(Filtro.TODOS)
@@ -578,7 +581,7 @@ class Estado(
     val appsStreaming by derivado { appsDe(Sistema.streaming) }
     val appsPs5 by derivado { appsDe(Sistema.ps5) }
 
-    private fun porUso(js: List<Juego>) = js.sortedWith(compareByDescending<Juego> { ajustes.historial[it.id]?.ultima ?: 0L }.thenBy { Escaner.claveOrden(it.titulo) })
+    private fun porUso(js: List<Juego>) = js.sortedWith(compareByDescending<Juego> { ajustes.historial[it.id]?.ultima ?: 0L }.then(porTitulo()))
 
     val juegosPc by derivado { porUso(visibles.filter { it.consola == "pc" && !JuegosPc.esStreaming(it.ruta) }) }
     val juegosStreaming by derivado { porUso(visibles.filter { it.consola == "pc" && JuegosPc.esStreaming(it.ruta) }) }
@@ -2324,15 +2327,13 @@ class Estado(
     fun hayOtraPartida(j: Juego) = ajustes.partidas[j.id]?.conflicto == true || j.id in otras
 
     /** Un juego, una operación: si dos subidas se cruzaran, la vieja podría quedar como la más reciente. */
-    private val turnos = HashMap<String, Mutex>()
+    private val turnos = Turnos { Mutex() }
 
-    private fun turno(j: Juego) = turnos.getOrPut(j.id) { Mutex() }
-
-    private suspend fun subirSola(i: Instalado, j: Juego) = turno(j).withLock {
+    private suspend fun subirSola(i: Instalado, j: Juego) = turnos.con(j.id) { it.withLock {
         if (!ajustes.partidasSolas || ajustes.partidas[j.id]?.emulador != i.emulador.id) return@withLock
         withContext(Dispatchers.IO) { runCatching { if (sincronia.impedimento(i, j, ajustes) == null) sincronia.sincronizar(i, j, ajustes, Sincronia.Orden.AUTOMATICO) else null } }
             .onSuccess { r -> r?.let { terminado(j, it) } }.onFailure { avisar("Partida sin subir: ${explicar(it)}") }
-    }
+    } }
 
     /** Emuladores que se ha pedido cerrar a mano. */
     private val cerradosAMano = HashSet<String>()
@@ -2395,7 +2396,7 @@ class Estado(
         ambito.launch {
             if (orden == Sincronia.Orden.BAJAR && !cerrarEmulador(i)) return@launch
             avisar("Sincronizando la partida")
-            turno(j).withLock { withContext(Dispatchers.IO) { runCatching { sincronia.sincronizar(i, j, ajustes, orden) } }.onSuccess { terminado(j, it) }.onFailure { avisar(explicar(it), true) } }
+            turnos.con(j.id) { it.withLock { withContext(Dispatchers.IO) { runCatching { sincronia.sincronizar(i, j, ajustes, orden) } }.onSuccess { terminado(j, it) }.onFailure { avisar(explicar(it), true) } } }
             mirarPartida(j)
         }
     }
@@ -2404,7 +2405,7 @@ class Estado(
         val i = emulador(j) ?: return avisar("Falta el emulador")
         ambito.launch {
             if (!cerrarEmulador(i)) return@launch
-            turno(j).withLock { withContext(Dispatchers.IO) { runCatching { sincronia.recuperar(i, j, ajustes, f) } }.onSuccess { avisar("Copia recuperada") }.onFailure { avisar(explicar(it), true) } }
+            turnos.con(j.id) { it.withLock { withContext(Dispatchers.IO) { runCatching { sincronia.recuperar(i, j, ajustes, f) } }.onSuccess { avisar("Copia recuperada") }.onFailure { avisar(explicar(it), true) } } }
             mirarPartida(j)
         }
     }

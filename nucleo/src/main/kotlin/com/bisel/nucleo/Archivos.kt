@@ -12,14 +12,13 @@ import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.BasicFileAttributes
 import java.security.MessageDigest
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 
 /** Lo que Bisel necesita de los archivos para no perder ni pisar nada de nadie. */
 object Archivos {
-    private val cerrojos = ConcurrentHashMap<String, Any>()
+    private val turnos = Turnos { Any() }
 
     /** El cambio de un mismo recurso, de uno en uno. */
-    fun <T> porTurno(recurso: String, f: () -> T): T = synchronized(cerrojos.getOrPut(recurso) { Any() }, f)
+    fun <T> porTurno(recurso: String, f: () -> T): T = turnos.con(recurso) { synchronized(it, f) }
 
     /** Hay algo con ese nombre, aunque sea un enlace roto. */
     fun hay(f: File): Boolean = Files.exists(f.toPath(), LinkOption.NOFOLLOW_LINKS)

@@ -1,7 +1,6 @@
-Fase 2 de 4: respuesta del mando.
-Con «Sin animaciones», Bisel llama al emulador en cuanto lo tiene todo preparado. Antes esperaba casi medio segundo sin nada que enseñar. Lo que tarde el emulador en abrirse no depende de Bisel.
-Vale también si las animaciones están quitadas en los ajustes de Android.
-Los ajustes se ven al momento y se guardan aparte, sin detener la pantalla. Al mantener la cruceta ya no se escriben todos los valores intermedios.
-Favoritos, tiempos, carpetas y partidas se guardan nada más cambiar. Al salir de Bisel se guarda lo que quede pendiente.
-Si no queda sitio para guardar los ajustes, Bisel lo dice y lo vuelve a intentar.
-Falta por comprobar en una consola de verdad: los tiempos exactos en tu Thor.
+Fase 3 de 4: partidas grandes y bibliotecas grandes.
+Subir o traer una partida grande ocupa mucha menos memoria. Antes, una de 64 MB podía necesitar más de la que Android da a una app y cerrar Bisel.
+Lo que se envía a RomM se prepara en la memoria interna, nunca en la tarjeta, y se comprueba antes de salir. Si algo falla, no se da por subida.
+En sesiones largas ya no se acumula memoria por cada imagen o partida que se toca.
+Las filas «Por empezar» y «Más jugados» y el orden por título se calculan más deprisa con miles de juegos.
+Falta por comprobar en una consola de verdad: una partida grande con tu RomM.

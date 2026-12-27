@@ -5,6 +5,7 @@ import com.bisel.nucleo.Acceso
 import com.bisel.nucleo.AccesoDirecto
 import com.bisel.nucleo.AccesoPorOrdenes
 import com.bisel.nucleo.Copias
+import com.bisel.nucleo.Espacio
 import com.bisel.nucleo.FalloRed
 import com.bisel.nucleo.Instalado
 import com.bisel.nucleo.Juego
@@ -192,9 +193,12 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
     /** Pone el paquete en su sitio. Lo que hubiera queda guardado antes en Bisel/partidas; sin copia no se escribe. Devuelve los ajustes con la carpeta usada. */
     private fun poner(raiz: String, i: Instalado, j: Juego, a: Ajustes, p: PaquetePartida, recuperada: File? = null): String? = synchronized(cerrojo) {
         val regla = i.emulador.partidas!!
-        val local = leer(raiz, i, j, a, p.codigo)
-        if (local.unidades.isNotEmpty() && local.paquete == null) throw IOException("No se ha podido leer la partida actual para guardar una copia")
-        local.paquete?.let { if (it.huella != p.huella) Copias.guardar(it, copias(j, i.emulador.id), temporales, recuperada = recuperada) }
+        // Una vez guardada la copia, lo que había no se conserva en la memoria: aún hay que volver a leer lo que quede puesto.
+        val local = leer(raiz, i, j, a, p.codigo).let { l ->
+            if (l.unidades.isNotEmpty() && l.paquete == null) throw IOException("No se ha podido leer la partida actual para guardar una copia")
+            l.paquete?.let { if (it.huella != p.huella) Copias.guardar(it, copias(j, i.emulador.id), temporales, recuperada = recuperada) }
+            Local(l.unidades, l.marcas, null, l.ajenas)
+        }
         val destinos = Partidas.colocar(p, regla, local.marcas, local.unidades)
         val donde = destinos.keys.first().substringBeforeLast('/', "").takeIf { regla.modo == ReglaPartidas.Modo.ARCHIVO }
         if (donde in local.ajenas) throw IOException("En $donde hay otra partida con ese nombre y puede ser de otra consola. Juega una vez desde Bisel para saber cuál es.")
@@ -210,6 +214,14 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
         donde
     }
 
+    /** Un archivo de paso en la memoria interna, nunca en la tarjeta. Si Bisel se cierra a mitad, se limpia al volver a abrirlo. */
+    private fun <T> enObra(f: (File) -> T): T {
+        val obra = temporales.abrir(File(contexto.filesDir, "partidas").apply { mkdirs() })
+        try { return f(File(obra, "partida.zip")) }
+        catch (e: IOException) { throw if (Espacio.lleno(e)) IOException("No hay sitio en la consola para preparar la partida. No se ha cambiado nada.", e) else e }
+        finally { temporales.soltar(obra) }
+    }
+
     /** Llamar fuera del hilo principal. */
     fun sincronizar(i: Instalado, j: Juego, a: Ajustes, orden: Orden): Resultado {
         impedimento(i, j, a)?.let { throw IOException(it) }
@@ -219,10 +231,11 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
         val emulador = i.emulador.id
         val ranura = "bisel-$emulador"
         val remota = servidor.partidas(rom.id).firstOrNull { it.ranura == ranura }
-        val traida = if (orden == Orden.BAJAR) PaquetePartida.leer(servidor.bajarPartida((remota ?: throw IOException("RomM no tiene partida de este juego guardada con ${i.emulador.nombre}")).id)) else null
+        val traida = if (orden == Orden.BAJAR) enObra { f -> servidor.bajarPartida((remota ?: throw IOException("RomM no tiene partida de este juego guardada con ${i.emulador.nombre}")).id, f); PaquetePartida.leer(f) } else null
         val codigo = codigo(i, j, a) ?: traida?.codigo ?: throw IOException("Bisel aún no sabe cuál es la partida de este juego. Juega una vez desde aquí, guarda dentro del juego y vuelve.")
         val vieja = a.partidas[j.id]?.takeIf { it.emulador == emulador && it.codigo == codigo } ?: Partida(emulador, codigo)
-        val local = leer(raiz, i, j, a, codigo)
+        // Al traer la del servidor no hace falta aquí: ponerla ya lee la de la consola, y tener las dos ocuparía el doble.
+        val local by lazy { leer(raiz, i, j, a, codigo) }
 
         fun bajar(p: PaquetePartida): Resultado {
             if (p.emulador != emulador) throw IOException("Esa partida es de otro emulador")
@@ -235,7 +248,11 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
                 if (local.ajenas.isEmpty()) "Todavía no hay partida de este juego en esta consola"
                 else "Hay una partida con ese nombre en ${local.ajenas.joinToString(", ")}, pero puede ser de otra consola. Juega una vez desde Bisel para saber cuál es."
             )
-            val nueva = servidor.subirPartida(rom.id, "${j.nombreArchivo}.zip", p.zip(), emulador, ranura)
+            val nueva = enObra { f ->
+                p.zip(f)
+                if (!p.estaEn(f)) throw IOException("No se ha podido preparar la partida para enviarla")
+                servidor.subirPartida(rom.id, "${j.nombreArchivo}.zip", f, emulador, ranura)
+            }
             return Resultado("Partida guardada en RomM", vieja.copy(subida = p.huella, vista = nueva.fecha, conflicto = false))
         }
         return when (orden) {
@@ -246,7 +263,7 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
                 Partidas.Accion.SUBIR -> subir()
                 // Sin orden expresa nunca se escribe en la consola: se avisa y se elige en la ficha.
                 Partidas.Accion.BAJAR, Partidas.Accion.PREGUNTAR -> {
-                    val igual = runCatching { PaquetePartida.leer(servidor.bajarPartida(remota!!.id)).huella == local.paquete?.huella }.getOrDefault(false)
+                    val igual = runCatching { enObra { f -> servidor.bajarPartida(remota!!.id, f); local.paquete?.igualQue(f) == true } }.getOrDefault(false)
                     if (igual) Resultado("La partida ya está al día", vieja.copy(subida = local.paquete?.huella, vista = remota!!.fecha, conflicto = false))
                     else Resultado("En RomM hay otra partida más nueva. Elige cuál quieres en la ficha del juego, en Partida.", vieja.copy(conflicto = true))
                 }

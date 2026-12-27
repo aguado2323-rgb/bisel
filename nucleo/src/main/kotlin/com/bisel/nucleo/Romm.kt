@@ -253,14 +253,14 @@ class Romm(val cuenta: CuentaRomm) {
         PartidaRomm(s.entero("id") ?: return@mapNotNull null, s.texto("file_name") ?: "", s.largo("file_size_bytes") ?: 0, fecha(s.texto("updated_at")), s.texto("emulator"), s.texto("slot"))
     }.sortedByDescending { it.fecha }
 
-    fun subirPartida(rom: Int, archivo: String, datos: ByteArray, emulador: String, ranura: String): PartidaRomm {
+    fun subirPartida(rom: Int, archivo: String, datos: File, emulador: String, ranura: String): PartidaRomm {
         val r = Red.formulario("$base/api/saves?" + Red.consulta("rom_id" to rom, "emulator" to emulador, "slot" to ranura), "POST", cabeceras, listOf(Parte("saveFile", archivo, datos)))
         if (!r.correcta) throw FalloRed(Red.explicar(r.codigo), r.codigo)
         val s = r.json
-        return PartidaRomm(s.entero("id") ?: 0, s.texto("file_name") ?: archivo, s.largo("file_size_bytes") ?: datos.size.toLong(), fecha(s.texto("updated_at")), s.texto("emulator"), s.texto("slot"))
+        return PartidaRomm(s.entero("id") ?: 0, s.texto("file_name") ?: archivo, s.largo("file_size_bytes") ?: datos.length(), fecha(s.texto("updated_at")), s.texto("emulator"), s.texto("slot"))
     }
 
-    fun bajarPartida(id: Int): ByteArray = Red.exigir("$base/api/saves/$id/content", cabeceras = cabeceras, espera = 120_000, limite = PaquetePartida.TRANSPORTE.toInt()).cuerpo
+    fun bajarPartida(id: Int, destino: File) = Red.guardar("$base/api/saves/$id/content", destino, cabeceras, 120_000, PaquetePartida.TRANSPORTE)
 
     // Ajustes compartidos entre consolas (RomM reciente)
 

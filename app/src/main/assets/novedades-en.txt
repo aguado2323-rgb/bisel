@@ -1,7 +1,6 @@
-Phase 2 of 4: controller response.
-With "No animations", Bisel calls the emulator as soon as everything is ready. It used to wait almost half a second with nothing to show. How long the emulator takes to open is not up to Bisel.
-This also applies when animations are turned off in Android settings.
-Settings show at once and are saved separately, without holding up the screen. Holding the D-pad no longer writes every value in between.
-Favorites, play time, folders and saves are stored as soon as they change. Leaving Bisel stores anything still pending.
-If there is no room to save the settings, Bisel says so and tries again.
-Still to be checked on a real device: the exact times on your Thor.
+Phase 3 of 4: large saves and large libraries.
+Uploading or fetching a large save takes far less memory. A 64 MB one could need more than Android gives an app, and close Bisel.
+What is sent to RomM is prepared in internal storage, never on the card, and checked before it leaves. If anything fails, it does not count as uploaded.
+Long sessions no longer pile up memory for each image or save you touch.
+The "Not started" and "Most played" rows and sorting by title are worked out faster with thousands of games.
+Still to be checked on a real device: a large save with your RomM.

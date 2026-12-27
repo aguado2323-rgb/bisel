@@ -15,6 +15,8 @@ class IntegracionTest {
     private val url = System.getenv("BISEL_ROMM")
     private val red = System.getenv("BISEL_RED") != null
 
+    private fun archivo(texto: String) = java.io.File.createTempFile("bisel", ".zip").apply { deleteOnExit(); writeText(texto) }
+
     @Test
     fun rommDeVerdad() {
         if (url.isNullOrEmpty()) return
@@ -65,13 +67,13 @@ class IntegracionTest {
 
         val orbita = juegos.first { it.archivo == "Orbita.iso" }
         assertTrue(r.partidas(orbita.id).none { it.ranura == "prueba" })
-        val uno = r.subirPartida(orbita.id, "Orbita.zip", "uno".toByteArray(), "ppsspp", "prueba")
+        val uno = r.subirPartida(orbita.id, "Orbita.zip", archivo("uno"), "ppsspp", "prueba")
         Thread.sleep(1100)
-        val dos = r.subirPartida(orbita.id, "Orbita.zip", "dos".toByteArray(), "ppsspp", "prueba")
+        val dos = r.subirPartida(orbita.id, "Orbita.zip", archivo("dos"), "ppsspp", "prueba")
         assertTrue(dos.fecha > uno.fecha)
         val ultima = r.partidas(orbita.id).first { it.ranura == "prueba" }
         assertEquals(dos.id, ultima.id)
-        assertEquals("dos", r.bajarPartida(ultima.id).toString(Charsets.UTF_8))
+        assertEquals("dos", archivo("").also { r.bajarPartida(ultima.id, it) }.readText())
 
         val datos = runCatching { r.leerDatos("prueba") }
         println("Datos de aplicaciones: $datos")

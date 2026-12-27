@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.io.RandomAccessFile
 import java.net.HttpURLConnection
 import java.net.URI
@@ -30,7 +31,15 @@ class Respuesta(val codigo: Int, val cuerpo: ByteArray, private val cabeceras: M
 }
 
 /** Un archivo o un campo dentro de un formulario. */
-class Parte(val nombre: String, val archivo: String?, val datos: ByteArray)
+class Parte(val nombre: String, val archivo: String?, val largo: Long, /** Se le puede pedir otra vez, si hay que repetir el envío. */ val escribir: (OutputStream) -> Unit) {
+    constructor(nombre: String, archivo: String?, datos: ByteArray) : this(nombre, archivo, datos.size.toLong(), { it.write(datos) })
+
+    /** El archivo se lee según se envía: no pasa entero por la memoria. */
+    constructor(nombre: String, archivo: String?, f: File) : this(nombre, archivo, f.length(), { s -> f.inputStream().use { it.copyTo(s, 64 * 1024) } })
+}
+
+/** Lo que se envía, sin tenerlo antes entero. [largo] tiene que ser exacto: el servidor cuenta con él. */
+private class Cuerpo(val largo: Long, val escribir: (OutputStream) -> Unit)
 
 /**
  * Peticiones HTTP sin dependencias. Las redirecciones se siguen a mano para que las credenciales
@@ -54,7 +63,9 @@ object Red {
         tipo: String? = null,
         espera: Int = 20_000,
         limite: Int = LIMITE
-    ): Respuesta {
+    ): Respuesta = pedir(url, metodo, cabeceras, cuerpo?.let { b -> Cuerpo(b.size.toLong()) { it.write(b) } }, tipo, espera, limite)
+
+    private fun pedir(url: String, metodo: String, cabeceras: Map<String, String>, cuerpo: Cuerpo?, tipo: String?, espera: Int, limite: Int): Respuesta {
         val c = abrir(url, metodo, cabeceras, cuerpo, tipo, espera)
         try {
             val codigo = c.responseCode
@@ -87,17 +98,41 @@ object Red {
 
     fun formulario(url: String, metodo: String, cabeceras: Map<String, String>, partes: List<Parte>, espera: Int = 120_000): Respuesta {
         val borde = "bisel" + java.lang.Long.toHexString(System.nanoTime()) + "x"
-        val salida = ByteArrayOutputStream()
-        partes.forEach { p ->
+        val trozos = partes.map { p ->
             val nombre = p.archivo?.replace("\"", "%22")?.replace("\r", "")?.replace("\n", "")
-            salida.write("--$borde\r\nContent-Disposition: form-data; name=\"${p.nombre}\"".toByteArray())
-            if (nombre != null) salida.write("; filename=\"$nombre\"\r\nContent-Type: application/octet-stream".toByteArray())
-            salida.write("\r\n\r\n".toByteArray())
-            salida.write(p.datos)
-            salida.write("\r\n".toByteArray())
+            val archivo = if (nombre != null) "; filename=\"$nombre\"\r\nContent-Type: application/octet-stream" else ""
+            "--$borde\r\nContent-Disposition: form-data; name=\"${p.nombre}\"$archivo\r\n\r\n".toByteArray() to p
         }
-        salida.write("--$borde--\r\n".toByteArray())
-        return pedir(url, metodo, cabeceras, salida.toByteArray(), "multipart/form-data; boundary=$borde", espera)
+        val fin = "--$borde--\r\n".toByteArray()
+        val cuerpo = Cuerpo(trozos.sumOf { (cabeza, p) -> cabeza.size + p.largo + 2 } + fin.size) { s ->
+            trozos.forEach { (cabeza, p) -> s.write(cabeza); p.escribir(s); s.write("\r\n".toByteArray()) }
+            s.write(fin)
+        }
+        return pedir(url, metodo, cabeceras, cuerpo, "multipart/form-data; boundary=$borde", espera, LIMITE)
+    }
+
+    /** Trae algo a un archivo propio, de una vez y sin pasar entero por la memoria. Si falla, lo que haya en [destino] no vale. */
+    fun guardar(url: String, destino: File, cabeceras: Map<String, String> = emptyMap(), espera: Int = 20_000, limite: Long) {
+        val c = abrir(url, "GET", cabeceras, null, null, espera)
+        try {
+            if (c.responseCode !in 200..299) throw FalloRed(explicar(c.responseCode), c.responseCode)
+            val largo = if (c.contentEncoding == null) c.getHeaderField("Content-Length")?.trim()?.toLongOrNull() else null
+            if (largo != null && largo > limite) throw FalloRed("La respuesta es demasiado grande")
+            var suma = 0L
+            c.inputStream.use { e ->
+                destino.outputStream().use { s ->
+                    val trozo = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = e.read(trozo)
+                        if (n < 0) break
+                        suma += n
+                        if (suma > limite) throw FalloRed("La respuesta es demasiado grande")
+                        s.write(trozo, 0, n)
+                    }
+                }
+            }
+            if (largo != null && suma != largo) throw FalloRed("La descarga se ha cortado")
+        } finally { c.disconnect() }
     }
 
     private val secretas = Regex("pass|clave|token|key|secret|sig|auth", RegexOption.IGNORE_CASE)
@@ -213,7 +248,7 @@ object Red {
     /** Olvida lo que hubiera a medias de una descarga. */
     fun descartar(url: String, destino: File) { Parcial.descartar(destino, origen(url)) }
 
-    private fun abrir(url: String, metodo: String, cabeceras: Map<String, String>, cuerpo: ByteArray?, tipo: String?, espera: Int): HttpURLConnection {
+    private fun abrir(url: String, metodo: String, cabeceras: Map<String, String>, cuerpo: Cuerpo?, tipo: String?, espera: Int): HttpURLConnection {
         var actual = URL(url)
         var actuales = cabeceras
         repeat(6) {
@@ -227,9 +262,9 @@ object Red {
             actuales.forEach { (k, v) -> c.setRequestProperty(k, v) }
             if (cuerpo != null) {
                 c.doOutput = true
-                c.setFixedLengthStreamingMode(cuerpo.size)
+                c.setFixedLengthStreamingMode(cuerpo.largo)
                 if (tipo != null) c.setRequestProperty("Content-Type", tipo)
-                c.outputStream.use { it.write(cuerpo) }
+                c.outputStream.use(cuerpo.escribir)
             }
             val codigo = c.responseCode
             if (codigo !in setOf(301, 302, 303, 307, 308)) return c
