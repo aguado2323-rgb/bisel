@@ -58,7 +58,9 @@ arte ps2 Contraluz contraluz; arte ps2 'Fiebre blanca' fiebre; arte ps2 'Plaza M
 arte psx 'Hojalata (Disc 1)' hojalata; arte psp Orbita orbita; arte psp 'Vertigo solar' vertigo; arte n3ds Kites nortada; arte nds Invernadero invernadero
 arte pc 'Contraluz PC' contraluz; arte pc 'Salitre PC' salitre
 
-adb install -r app/build/outputs/apk/pruebas/*.apk || { anota 'No se instala'; exit 1; }
+# «memoria» empieza con la versión de antes y pone esta encima a mitad.
+APK=$(ls app/build/outputs/apk/pruebas/*.apk); cp "$APK" /tmp/nueva.apk; [ "$PARTE" != memoria ] || APK=$(ls /tmp/antes/app/build/outputs/apk/pruebas/*.apk)
+adb install -r "$APK" || { anota 'No se instala'; exit 1; }
 for f in falso/build/outputs/apk/*/debug/*.apk; do adb install -r "$f"; done
 for p in org.ppsspp.ppsspp; do adb shell appops set --uid $p MANAGE_EXTERNAL_STORAGE allow; done
 adb shell settings put secure immersive_mode_confirmations confirmed
@@ -69,10 +71,16 @@ inicio() { adb shell am start --display 0 -a android.intent.action.MAIN -c andro
 # Cada sección recuerda dónde se dejó: se sube antes de contar.
 abre_ajuste() { inicio; tecla $L1; tecla $PAG $PAG $PAG; [ "$1" = 0 ] || veces "$1" $ABAJO; tecla $A; [ "$1" != 0 ] || tecla $ABAJO; }
 fallos() { adb logcat -d | grep -iE "filament|FEngine|modelo-en|Abort message|Sin 3D" | cut -c1-300 | tail -40 > "$S/tres-$PARTE.txt"; adb logcat -b crash -d | head -120 > "$S/fallos-$PARTE-$1.txt"; }
+# Si Bisel no llega a dibujar, se guarda qué estaba haciendo cada hilo: sin eso no se sabe si es suyo o del Android virtual.
+esta() {
+  for _ in $(seq 1 20); do adb shell dumpsys window | grep mCurrentFocus | grep -q "$P" && return; sleep 1; done
+  anota "Bisel no se ve tras 20 s. Proceso: $(adb shell pidof $P), carga: $(adb shell cat /proc/loadavg)"
+  { adb shell "for p in \$(pidof $P system_server); do debuggerd -j \$p; done"; adb shell dumpsys activity processes $P; adb logcat -d | tail -400; } > "$S/parado-$PARTE.txt" 2>&1
+}
 # Salta la configuración inicial con el permiso ya dado
 sin_asistente() {
   adb shell am force-stop $P; adb shell pm clear $P >/dev/null; adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
-  abrir; sleep 4; tecla $B; tecla $ABAJO $A; sleep 6
+  abrir; sleep 4; esta; tecla $B; tecla $ABAJO $A; sleep 6
 }
 # El mismo guion de sensores que lleva la app
 python3 - <<'PY'

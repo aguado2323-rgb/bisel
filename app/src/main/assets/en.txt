@@ -2026,3 +2026,6 @@ En una carpeta no caben dos con el mismo nombre	A folder cannot hold two with th
 Espera a que termine o quítalo, y vuelve a pedir este	Wait for it to finish or remove it, then ask for this one again
 No se han podido guardar los ajustes.	Settings could not be saved.
 Mira si queda sitio en la consola.	Check that the device has free space.
+No hay sitio en la consola para preparar la partida.	The device has no room to prepare the save.
+No se ha podido preparar la partida para enviarla	The save could not be prepared for sending
+No se ha cambiado nada.	Nothing has been changed.

@@ -61,17 +61,14 @@ class PaquetePartida(val emulador: String, val codigo: String, val perfil: Strin
         d.digest().joinToString("") { "%02x".format(it) }
     }
 
-    /** Falla antes de crear algo que luego [leer] no aceptaría o que no cabría en una petición. */
-    fun zip(): ByteArray {
+    /** Lo deja en [f] para enviarlo, sin tener el .zip entero en la memoria. Falla antes de crear algo que luego [leer] no aceptaría o que no cabría en una petición. */
+    fun zip(f: File) {
         comprobar(Limites())
-        // Del tamaño de lo que va dentro: creciendo a saltos, una partida grande ocuparía el doble en la memoria.
-        val salida = ByteArrayOutputStream(archivos.entries.sumOf { it.value.size + it.value.size / 1000 + 256 })
-        escribir(salida)
-        if (salida.size() > TRANSPORTE) throw IOException("La partida ocupa demasiado para sincronizarla")
-        return salida.toByteArray()
+        f.outputStream().buffered(64 * 1024).use(::escribir)
+        if (f.length() > TRANSPORTE) throw IOException("La partida ocupa demasiado para sincronizarla")
     }
 
-    /** Lo mismo que [zip], sin tenerlo entero en la memoria. No cierra [salida]. */
+    /** No cierra [salida]. */
     fun escribir(salida: OutputStream) {
         comprobar(Limites())
         val z = ZipOutputStream(salida)
@@ -83,7 +80,12 @@ class PaquetePartida(val emulador: String, val codigo: String, val perfil: Strin
     }
 
     /** Si en [f] se puede leer exactamente esto. Se compara según se lee: no hace falta sitio para otra copia. */
-    fun estaEn(f: File): Boolean {
+    fun estaEn(f: File): Boolean = comparar(f).let { it != null && it.emulador == emulador && it.codigo == codigo && it.perfil == perfil }
+
+    /** Si lo que lleva dentro [f] es lo mismo, que es cuando las huellas coinciden. No carga la otra partida. */
+    fun igualQue(f: File): Boolean = runCatching { comparar(f) }.getOrNull() != null
+
+    private fun comparar(f: File): Ficha? {
         val vistos = HashSet<String>()
         val suya = recorrer(f) { nombre, entrada, _ ->
             val mio = archivos[nombre] ?: throw IOException("El paquete está dañado")
@@ -99,7 +101,7 @@ class PaquetePartida(val emulador: String, val codigo: String, val perfil: Strin
             vistos += nombre
             i.toLong()
         }
-        return vistos.size == archivos.size && suya.emulador == emulador && suya.codigo == codigo && suya.perfil == perfil
+        return suya.takeIf { vistos.size == archivos.size }
     }
 
     private fun ficha() = buildJsonObject { put("version", 2); put("emulador", emulador); put("codigo", codigo); put("perfil", perfil) }.toString().toByteArray()
