@@ -1,30 +1,13 @@
 package com.bisel.launcher
 
-import android.content.Context
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
-import android.util.Base64
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Desplazamiento
 import com.bisel.nucleo.Dibujo
 import com.bisel.nucleo.Destino
-import com.bisel.nucleo.Diario
 import com.bisel.nucleo.Equipo
 import com.bisel.nucleo.Idioma
 import com.bisel.nucleo.Origen
 import com.bisel.nucleo.Region
-import java.io.File
-import java.security.KeyStore
-import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -618,108 +601,4 @@ data class Ajustes(
     }
 
     fun texto(): String = json.encodeToString(this)
-}
-
-class Almacen(contexto: Context) {
-    private val prefs = contexto.getSharedPreferences("bisel", Context.MODE_PRIVATE)
-    /** No entra en las copias de Android: así se nota que los ajustes han llegado de otra consola. */
-    private val aparte = contexto.getSharedPreferences("consola", Context.MODE_PRIVATE)
-
-    /** Identifica esta consola en los archivos de ajustes. */
-    val consola: String by lazy { aparte.getString("id", null) ?: java.util.UUID.randomUUID().toString().also { aparte.edit().putString("id", it).apply() } }
-
-    /** Había ajustes y no se han podido leer. */
-    var perdidos = false
-        private set
-
-    fun leer(): Ajustes = prefs.getString("ajustes", null)?.let { t ->
-        runCatching { Ajustes.leer(t) }.onFailure { perdidos = true; prefs.edit().putString("ajustes_rotos", t).apply() }.getOrNull()
-    }?.let { a -> val suya = prefs.getString("consola", null) ?: consola; if (suya == consola) a else a.deOtraConsola(suya) } ?: Ajustes()
-
-    /** Los ajustes no se han podido guardar. Se seguirá intentando. */
-    @Volatile var alFallar: () -> Unit = {}
-
-    // Un solo hilo para los dos. commit y no apply: dice si ha podido, y Android no detiene la pantalla al salir para esperarlo.
-    private val ambito = CoroutineScope(SupervisorJob())
-    private val hilo = Dispatchers.IO.limitedParallelism(1)
-    private val deAjustes = Escritor<Ajustes>(ambito, hilo, { alFallar() }) { prefs.edit().putString("ajustes", it.texto()).putString("consola", consola).commit() }
-    private val deDiario = Escritor<Diario>(ambito, hilo) { d -> com.bisel.nucleo.Archivos.escribir(archivoDiario) { it.writeText(Ajustes.json.encodeToString(d.dias)) }; true }
-
-    /** [conCalma]: solo cambia el aspecto, y al mantener la cruceta llegan muchos seguidos. */
-    fun guardar(a: Ajustes, conCalma: Boolean = false) = deAjustes.poner(a, conCalma)
-
-    /** Bisel deja de verse: lo que esperase a reunirse se escribe ya. No detiene a quien llama. */
-    fun urgir() { deAjustes.urgir(); deDiario.urgir() }
-
-    suspend fun confirmar(plazo: Long = 5_000): Boolean = deAjustes.confirmar(plazo) && deDiario.confirmar(plazo)
-
-    private val archivoDiario = File(contexto.filesDir, "diario.json")
-
-    fun leerDiario(): Diario = Diario(runCatching { Ajustes.json.decodeFromString<Map<String, Map<String, Int>>>(archivoDiario.readText()) }.getOrDefault(emptyMap()))
-
-    fun guardarDiario(d: Diario) = deDiario.poner(d)
-
-    /** Número de encendido de la consola en el que ya se vio el vídeo de bienvenida. */
-    var arranque: Int
-        get() = prefs.getInt("arranque", -1)
-        set(v) = prefs.edit().putInt("arranque", v).apply()
-
-    /** Última vez que se miró si hay un Bisel nuevo, la versión que ya se ha ofrecido y la que se abrió la vez anterior. */
-    var biselRevisado: Long
-        get() = prefs.getLong("biselRevisado", 0)
-        set(v) = prefs.edit().putLong("biselRevisado", v).apply()
-    var ofrecida: String
-        get() = prefs.getString("ofrecida", "") ?: ""
-        set(v) = prefs.edit().putString("ofrecida", v).apply()
-    var version: String
-        get() = aparte.getString("version", "") ?: ""
-        set(v) = aparte.edit().putString("version", v).apply()
-
-    var revisado: Long
-        get() = prefs.getLong("revisado", 0)
-        set(v) = prefs.edit().putLong("revisado", v).apply()
-}
-
-/** Claves de las cuentas, cifradas con una llave que no sale del almacén seguro de Android. */
-class Secretos(contexto: Context) {
-    private val prefs = contexto.getSharedPreferences("secretos", Context.MODE_PRIVATE)
-
-    private fun llave(): SecretKey {
-        val almacen = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (almacen.getKey(ALIAS, null) as? SecretKey)?.let { return it }
-        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
-            init(
-                KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build()
-            )
-        }.generateKey()
-    }
-
-    /** Para que las pantallas se enteren de que se ha conectado o quitado una cuenta. */
-    private var version by mutableIntStateOf(0)
-    private val leidas = java.util.concurrent.ConcurrentHashMap<String, String>()
-
-    operator fun get(clave: String): String {
-        version
-        return leidas.getOrPut(clave) { descifrar(clave) }
-    }
-
-    private fun descifrar(clave: String): String = runCatching {
-        val (iv, datos) = (prefs.getString(clave, null) ?: return "").split(':').map { Base64.decode(it, Base64.NO_WRAP) }
-        String(Cipher.getInstance(MODO).apply { init(Cipher.DECRYPT_MODE, llave(), GCMParameterSpec(128, iv)) }.doFinal(datos))
-    }.getOrDefault("")
-
-    operator fun set(clave: String, valor: String) {
-        leidas[clave] = valor
-        version++
-        if (valor.isEmpty()) return prefs.edit().remove(clave).apply()
-        val c = Cipher.getInstance(MODO).apply { init(Cipher.ENCRYPT_MODE, llave()) }
-        val datos = c.doFinal(valor.toByteArray())
-        prefs.edit().putString(clave, Base64.encodeToString(c.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(datos, Base64.NO_WRAP)).apply()
-    }
-
-    private companion object {
-        const val ALIAS = "bisel"
-        const val MODO = "AES/GCM/NoPadding"
-    }
 }

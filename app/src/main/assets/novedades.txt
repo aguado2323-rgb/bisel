@@ -1,8 +1,6 @@
-Fase 4 de 4: dos pantallas, lectura y repaso final.
-Los nombres y los títulos se leen mejor sobre los fondos de los temas: llevan un cerco suave del color del fondo. En la ficha, la descripción se lee también sobre un arte claro.
-Con el texto grande, los botones de la ficha y los renglones de los ajustes encogen un poco la letra en vez de cortar el nombre.
-Cuando solo se usa la pantalla pequeña, los ajustes se ven a todo el ancho, con el nombre de cada uno, y la hora ya no se monta con el wifi y la batería.
-Apretar un stick ya no cuenta como pulsar A. Pasaba con una sola pantalla y en la configuración inicial.
-Con dos pantallas, apretar el stick derecho las cambia de sitio, como siempre, y no se pierde el juego, el filtro ni la fila.
-Con la interfaz y el texto casi al máximo a la vez, alguna fila del inicio puede quedar tapada por la ayuda de abajo.
-Falta por comprobar en una consola de verdad: los colores en las pantallas OLED y el cambio de pantallas con un juego en marcha.
+Arquitectura 1/7: ajustes y guardado. Bisel se ordena por dentro para durar y ser más fácil de mantener. Nada cambia de sitio ni de aspecto.
+Para comprobarlo: cambia el acento y el tamaño con la cruceta, marca un favorito, cierra Bisel y vuelve a abrirlo. Tiene que seguir todo.
+Si cambias muchos ajustes seguidos, se guarda siempre lo último.
+Cambiar un color o el volumen ya no hace trabajar a la biblioteca.
+Si compartes favoritos entre consolas, un cierre inesperado ya no puede hacer que se borren en las demás.
+Al recuperar una copia de los ajustes, el idioma cambia al momento.

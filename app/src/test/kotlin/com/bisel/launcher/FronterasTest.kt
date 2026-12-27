@@ -1,0 +1,33 @@
+package com.bisel.launcher
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** Lo que cada parte de Bisel no debe saber de las demás. Se mira en el código, así que vale también para lo que se añada. */
+class FronterasTest {
+    private val raiz = File("src/main/kotlin/com/bisel/launcher")
+    private val codigo = raiz.walkTopDown().filter { it.extension == "kt" }.associate { it.relativeTo(raiz).path to it.readText() }
+
+    private fun quien(que: String): Set<String> = Regex(que).let { r -> codigo.filterValues { r.containsMatchIn(it) }.keys }
+
+    @Test
+    fun seMiraElCodigo() = assertTrue(codigo.size > 20)
+
+    /** Las preferencias de Android solo se tocan desde aquí. */
+    @Test
+    fun soloElAlmacenEscribePreferencias() =
+        assertEquals(setOf("preferencias/Almacen.kt", "preferencias/Secretos.kt"), quien("""SharedPreferences\(|SharedPreferences\b(?!\()"""))
+
+    /** Los ajustes se guardan por una sola vía: la del repositorio. */
+    @Test
+    fun soloElRepositorioGuardaAjustes() {
+        assertEquals(setOf("preferencias/RepositorioAjustes.kt"), quien("""\b(disco|almacen)\.guardar\("""))
+        assertEquals(setOf("Estado.kt"), quien("""RepositorioAjustes\((?!private)"""))
+    }
+
+    @Test
+    fun lasPreferenciasNoConocenAEstado() =
+        assertEquals(emptySet(), codigo.filter { (f, t) -> f.startsWith("preferencias/") && Regex("""\bEstado\b""").containsMatchIn(t) }.keys)
+}

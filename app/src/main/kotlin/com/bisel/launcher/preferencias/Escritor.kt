@@ -1,4 +1,4 @@
-package com.bisel.launcher
+package com.bisel.launcher.preferencias
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope

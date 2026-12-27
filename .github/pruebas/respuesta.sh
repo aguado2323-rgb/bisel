@@ -1,33 +1,12 @@
 # Lo que tarda Bisel en llamar al emulador y en atender un ajuste, en la versión publicada antes y en esta, en el mismo Android.
 # Después se instala la nueva encima de la de antes y se comprueba que todo sigue. Las dos llevan las marcas de medir.py.
-F=/data/data/$P/shared_prefs/bisel.xml
+source .github/pruebas/ajustes.sh
 toca() { # texto
   adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1
   local L; L=$(adb shell cat /sdcard/v.xml | tr '>' '\n' | grep "$P" | grep -iE "text=\"$1\"" | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1)
   [ -n "$L" ] || { anota "No se ve: $1"; return 1; }
   set -- $(echo "$L" | tr -c '0-9\n' ' '); adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 1
 }
-# Ajustes sin pasar por los menús. HISTORIAL: cuántos juegos jugados se inventan.
-pon() {
-  sleep 1; adb shell cat $F > /tmp/a.xml
-  HISTORIAL=${2:-0} python3 - "$1" <<'PY'
-import json, os, sys, xml.etree.ElementTree as E
-t = E.parse('/tmp/a.xml'); r = t.getroot()
-n = next((x for x in r if x.get('name') == 'ajustes'), None)
-if n is None: n = E.SubElement(r, 'string', name='ajustes'); n.text = '{}'
-# Siempre con el mismo formato y tamaño: si no, los renglones cambian de sitio y se acaba midiendo otra cosa.
-a = {**json.loads(n.text), 'tema': 'ESCAPARATE', 'interfaz': 100, **json.loads(sys.argv[1])}
-h = {k: v for k, v in a.get('historial', {}).items() if not k.startswith('ps2:Inventado')}
-h.update({f'ps2:Inventado número {i}.iso': {'ultima': 1000 + i, 'minutos': i} for i in range(int(os.environ['HISTORIAL']))})
-a['historial'] = h; n.text = json.dumps(a, ensure_ascii=False)
-t.write('/tmp/a.xml', encoding='utf-8', xml_declaration=True)
-PY
-  adb push /tmp/a.xml /data/local/tmp/a.xml >/dev/null; adb shell "cat /data/local/tmp/a.xml > $F"; adb shell am force-stop $P; sleep 2; abrir; sleep 5; inicio; sleep 1
-}
-vale() { adb shell cat $F | python3 -c "
-import html,json,re,sys
-a=json.loads(html.unescape(re.search(r'name=\"ajustes\">(.*?)</string>', sys.stdin.read(), re.S).group(1)))
-print($1)"; }
 resumen() { # quién
   python3 - "$1" <<'PY' | tee -a $S/comprobaciones-respuesta.txt
 import re, statistics as e, sys
@@ -70,12 +49,11 @@ psp() { inicio; [ -z "$1" ] || tecla $ABAJO; veces 4 $DER; tecla $A; sleep 4; }
 adb uninstall $P >/dev/null; adb install /tmp/antes/app/build/outputs/apk/pruebas/*.apk >/dev/null || anota 'No se instala la de antes'
 sin_asistente; todo antes
 
-# Encima de la de antes, sin borrar nada
-pon '{"favoritos":["psp:Vertigo solar.cso","ps2:Nudo.iso"],"ordenJuegos":"JUGADOS","acento":"VERDE","carpetaPartidas":{"org.ppsspp.ppsspp":"/sdcard/PSP/SAVEDATA"},"letra":110}' 1000
-antes=$(vale "json.dumps({k: a.get(k) for k in ('favoritos','ordenJuegos','acento','carpetaPartidas','letra','raices','historial')}, sort_keys=True)")
+# Encima de la de antes, sin borrar nada, con todos los ajustes distintos de los de fábrica
+muestra
 adb shell dumpsys package $P | grep -m1 versionName; adb install -r app/build/outputs/apk/pruebas/*.apk || anota 'No se instala encima'
-abrir; sleep 6; tecla $B; inicio; foto r-encima 2
-[ -n "$antes" ] && [ "$antes" = "$(vale "json.dumps({k: a.get(k) for k in ('favoritos','ordenJuegos','acento','carpetaPartidas','letra','raices','historial')}, sort_keys=True)")" ] && anota 'Al instalar encima, todo sigue: BIEN' || anota 'Al instalar encima, todo sigue: MAL'
+abrir; sleep 6; tecla $B; inicio; tecla $SEL; tecla $B; foto r-encima 2
+sigue_todo "Al instalar encima"
 anota "Versión: $(adb shell dumpsys package $P | grep -m1 versionName | tr -s ' ')"
 # Desde cero, como la de antes
 sin_asistente; todo ahora
