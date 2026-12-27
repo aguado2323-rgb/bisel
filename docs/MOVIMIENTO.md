@@ -13,7 +13,7 @@ Nueve versiones, M1 a M9, después de la arquitectura. Aquí está lo que se ade
 | M3 Velocidad | «M3 (sin publicar)» | `Velocidad` | Conectarla a `Mando` | pendiente | pendiente | pendiente |
 | M4 Consolas y fondos | | | Todo | pendiente | pendiente | pendiente |
 | M5 Acciones | | | Todo | pendiente | pendiente | pendiente |
-| M6 Sonido | «M6 (sin publicar)», dos | Signature V2.1 en `res/raw`, `Mezclador`, `Identidad` y `Altavoz`, conectados en `Sonidos` | Que Aldo apruebe la escucha de la V2.1; probarla en las consolas | pendiente | pendiente | pendiente |
+| M6 Sonido | «M6 (sin publicar)», dos | Signature V2.1 en `res/raw`, `Mezclador`, `Identidad` y `Altavoz`, conectados en `Sonidos` | Escucha aprobada el 27-12-2026; falta probarla en las consolas | pendiente | pendiente | pendiente |
 | M7 Vibración | «M7 (sin publicar)» | `Pulsador`, `Vibrador` | Calibrar en cada consola, conectarla | pendiente | pendiente | pendiente |
 | M8 Perfiles | «M8 (sin publicar)» | `Caracter` | Ajustes guardados, página, traducción | pendiente | pendiente | pendiente |
 | M9 Medición | «M9 (sin publicar)» | `fluidez.py` y el recorrido de cien juegos en `VelocidadTest` | Medir R7 y M9 en la misma consola | pendiente | pendiente | pendiente |

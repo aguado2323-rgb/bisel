@@ -1,6 +1,6 @@
 # Sonidos de la interfaz
 
-> Lo de abajo describe la V1, que está en `herramientas/v1`. La app lleva **Signature V2.1**, pendiente de que Aldo apruebe la escucha: los seis rehechos los hace `herramientas/sonidos_v21.py` y los once restantes son los de la V2. `python3 herramientas/sonidos_v21.py CARPETA` crea el ZIP con las comparativas, las medidas y lo que falta por probar en la consola.
+> Lo de abajo describe la V1, que está en `herramientas/v1`. La app lleva **Signature V2.1**, aprobada por Aldo el 27-12-2026 y aún sin publicar: los seis rehechos los hace `herramientas/sonidos_v21.py` y los once restantes son los de la V2. `python3 herramientas/sonidos_v21.py CARPETA` crea el ZIP con las comparativas, las medidas y lo que falta por probar en la consola.
 
 Los hace `herramientas/sonidos.py`. Son WAV mono de 16 bits a 48 kHz y están en `herramientas/v1/`. No viajan en la app.
 
