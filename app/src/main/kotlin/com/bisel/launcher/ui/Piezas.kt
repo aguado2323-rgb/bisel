@@ -67,6 +67,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
@@ -307,7 +309,7 @@ fun Modifier.marco(elegido: Boolean, radio: Int = 12, /** Los botones no encogen
             drawRoundRect(c.se, Offset(size.width * .12f, size.height - alto), Size(size.width * .76f, alto), CornerRadius(alto / 2))
         }
         else -> Modifier.border(g, c.se, forma)
-    }
+    }.let { if (elegido && !fijo && a.sombra) Modifier.sombra(forma).then(it) else it }
     return this.then(if (elegido) Modifier.hunde(.025f) else Modifier).then(if (fijo) Modifier else Modifier.presencia(elegido)).then(dentro).padding(3.dp + g).then(if (elegido) Modifier.lugar() else Modifier)
 }
 
@@ -333,9 +335,9 @@ fun Modifier.presencia(elegido: Boolean, /** En una lista, encoger dejaría cada
     }
 }
 
-/** Lo que el resplandor sale de su casilla. Las listas recortan lo que se sale de ellas, así que hay que dejarle ese sitio. */
+/** Lo que el resplandor o la sombra salen de su casilla. Las listas recortan lo que se sale de ellas, así que hay que dejarle ese sitio. */
 @Composable
-fun sangre(): Dp = LocalEstilo.current.let { if (it.marca == Marca.RESPLANDOR) (8 + it.grosor * 4).dp else 0.dp }
+fun sangre(): Dp = LocalEstilo.current.let { if (it.marca == Marca.RESPLANDOR) (8 + it.grosor * 4).dp else if (it.sombra) 12.dp else 0.dp }
 
 /** Dibuja [sangre] más allá de su sitio por los cuatro lados, sin ocupar más. El contenido tiene que llevar ese mismo margen. */
 fun Modifier.rebosa(sangre: Dp): Modifier = if (sangre == 0.dp) this else layout { pieza, limites ->
@@ -349,6 +351,14 @@ fun Modifier.orla(sangre: Dp, largo: Dp, vertical: Boolean, antes: Boolean, desp
     if (sangre == 0.dp || !antes && !despues) return this
     val parte = sangre / (largo + sangre * 2)
     return fundido(0f to if (antes) Color.Transparent else Color.Black, parte to Color.Black, 1f - parte to Color.Black, 1f to if (despues) Color.Transparent else Color.Black, vertical = vertical)
+}
+
+/** Sombra difusa alrededor de la pieza, como si estuviera 4 dp por encima. Solo por fuera: por dentro ensuciaría lo que es transparente. */
+private fun Modifier.sombra(forma: Shape): Modifier = drawWithCache {
+    val trazo = Path().apply { addOutline(forma.createOutline(size, layoutDirection, this@drawWithCache)) }
+    val caida = Path().apply { addPath(trazo, Offset(0f, 2.dp.toPx())) }
+    val tinta = Paint().apply { color = Color.Black.copy(alpha = .34f) }.also { it.asFrameworkPaint().maskFilter = BlurMaskFilter(8.dp.toPx(), BlurMaskFilter.Blur.NORMAL) }
+    onDrawBehind { clipPath(trazo, ClipOp.Difference) { drawIntoCanvas { it.drawPath(caida, tinta) } } }
 }
 
 /** Luz del color elegido alrededor de la pieza. */
@@ -690,8 +700,11 @@ fun ArteVivo(cuadro: Cuadro, modifier: Modifier = Modifier, contentScale: Conten
                         // Si el juego nuevo no tiene imagen, la anterior tiene que irse igualmente.
                         else alpha = if (capa === ultima) paso.value else if (ultima.hay == false) 0f else queda.value
                         if (a.cambioArte == CambioArte.DESLIZAR) translationX = (1f - paso.value) * size.width * .09f
-                        scaleX = zoom.value
-                        scaleY = zoom.value
+                        // Llega un poco más grande y desplazada, y se posa. Lo que se mueve es menos de lo que sobra, así que no asoma el borde.
+                        val falta = if (a.cambioArte == CambioArte.POSAR && !velo) 1f - paso.value else 0f
+                        translationX += minOf(9.dp.toPx(), size.width * .01f) * capa.lado * falta
+                        scaleX = zoom.value + .02f * falta
+                        scaleY = zoom.value + .02f * falta
                     },
                     contentScale, velo
                 ) { capa.hay = it }

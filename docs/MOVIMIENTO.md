@@ -9,10 +9,10 @@ Nueve versiones, M1 a M9, después de la arquitectura. Aquí está lo que se ade
 | Fase | Commit | Qué hay | Qué falta | Portal | Thor dos | Thor una |
 |---|---|---|---|---|---|---|
 | M1 Movimiento común | «M1 (sin publicar)» | `Accion`, `Emisor`, `Muelle`, `Movimientos` | Conectado: emisor, foco, paneles y arte | pendiente | pendiente | pendiente |
-| M2 Foco | «M1 a M5» | Muelle al elegir y al dejar de estarlo; corriendo no crece | Verlo en las consolas; sombra de 3–5 dp y marco continuo | pendiente | pendiente | pendiente |
+| M2 Foco | «M1 a M5» | Muelle al elegir y al dejar de estarlo; corriendo no crece. Sombra difusa en claro o con fondo | Verlo en las consolas | pendiente | pendiente | pendiente |
 | M3 Velocidad | «M3 (sin publicar)» | `Velocidad` | Conectada: `Mandado.soltado` y `Rumbo.paso` | pendiente | pendiente | pendiente |
-| M4 Consolas y fondos | «M1 a M5» | El arte se funde en 320 ms. El cambio de consola ya duraba 286 y las imágenes tardías ya se descartaban | Desplazamiento y escala del fondo; logo | pendiente | pendiente | pendiente |
-| M5 Acciones | «M1 a M5» | Panel 230 y 160 ms, pulsar 97,5 %, tope 5 dp. Pregunta e interruptor ya cumplían | Impulso de favorito: hoy no hay ningún dibujo que lo lleve | pendiente | pendiente | pendiente |
+| M4 Consolas y fondos | «M1 a M5» | El arte se funde en 320 ms. El cambio de consola ya duraba 286 y las imágenes tardías ya se descartaban | Hecho: el logo de la consola se posa del 97 al 100 %, y «Posarse» es una forma nueva y opcional de cambiar el fondo. Verlo en las consolas | pendiente | pendiente | pendiente |
+| M5 Acciones | «M1 a M5» | Panel 230 y 160 ms, pulsar 97,5 %, tope 5 dp. Pregunta e interruptor ya cumplían | Hecho: Favorito da un impulso del 4 % al marcarlo. Verlo en las consolas | pendiente | pendiente | pendiente |
 | M6 Sonido | «M6 (sin publicar)», dos | Signature V2.1 en `res/raw`, `Mezclador`, `Identidad` y `Altavoz`, conectados en `Sonidos` | Escucha aprobada el 27-12-2026; falta probarla en las consolas | pendiente | pendiente | pendiente |
 | M7 Vibración | «M7 (sin publicar)» | `Pulsador`, `Vibrador` | Calibrar en cada consola, conectarla | pendiente | pendiente | pendiente |
 | M8 Perfiles | «M8 (sin publicar)» | `Caracter` | Ajustes guardados, página, traducción | pendiente | pendiente | pendiente |
@@ -40,7 +40,7 @@ Un suceso sale de `Emisor` una vez, con su hora, y de ahí van a la vez la image
 ## Lo que se aparta del encargo o de la guía
 
 - **Fin de la ráfaga a los 180 ms, no a los 120.** Entrando con toques a menos de 140 ms y saliendo a los 120, quien pulse cada 130 entraría y saldría en cada toque. Con el botón mantenido manda soltarlo, no el reloj.
-- **`DESIGN.md` dice que nada rebota y que el marco no viaja de una carátula a otra.** El encargo pide foco con muelle y marco continuo cuando exista. Se decide y se corrige la guía en M2.
+- **`DESIGN.md` dice que nada rebota y que el marco no viaja de una carátula a otra.** El encargo pide foco con muelle y marco continuo donde exista. No existe en ninguna lista, así que sigue sin viajar; la guía ya recoge el muelle y la sombra.
 - **«Agrandar lo elegido» ya existe y viene al 6 %.** El encargo pide 4 y 5 %. Quien lo tenga guardado lo conserva.
 - **El perfil equilibrado se llama Natural, no Bisel.** Es el nombre del encargo de sonido V2, posterior.
 - **La vibración respeta la de Android.** Si allí está quitada la respuesta al tocar, Bisel deja de vibrar aunque esté activada. Antes no lo miraba: en M7 hay que decirlo en Ajustes, como con las animaciones.

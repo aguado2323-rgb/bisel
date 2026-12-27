@@ -8,7 +8,7 @@ Léela antes de tocar cualquier pantalla. Los valores salen del código (`b15491
 2. **Primero el mando.** Todo se alcanza con cruceta y botones. El tacto es un extra.
 3. **Un solo foco.** De un vistazo se sabe qué va a pasar al pulsar A.
 4. **Nada se mueve sin motivo.** Al pasar por una lista, lo de alrededor no cambia de sitio.
-5. **Sobrio, no infantil.** Sin pegatinas, degradados decorativos, sombras de relleno ni mascotas.
+5. **Sobrio, no infantil.** Sin pegatinas, degradados decorativos, sombras de relleno ni mascotas. La única sombra es la de lo elegido.
 
 ## 2. Pantallas
 
@@ -148,14 +148,15 @@ Archivo variable, siempre con `Texto` o `Titular`, que ya aplican tamaño, groso
 - **Cuanto más se repite, menos se anima.** Destacar una carátula usa `ritmo.foco` (120 ms). Con la cruceta mantenida, ni el arte ni el título se lucen. Lo que ocurre pocas veces, como abrir un juego, sí puede.
 - **Entrar en una vista** (`Transicion.CASCADA`, la de fábrica): carátulas, consolas y piezas de la ficha llegan una detrás de otra: las carátulas con `EnSuTurno(orden)` y el resto con `llega(orden, de, sube)`. A una carátula no le toca hasta que su imagen ha cargado (`Falta`): si no, saldrían todas a la vez al acabar de cargar. Se la espera 300 ms como mucho, y a todas juntas, 1,2 s. Al entrar en una consola, el arte grande se posa. Los renglones de Ajustes y las teclas salen de una vez.
 - **Pasar de un juego a otro** (`CambioArte.EMPUJAR`, el de fábrica): el arte nuevo entra por el lado hacia el que se va, según `Rumbo`, y el anterior se aparta un tercio. El título va con él (`asoma`). El arte de los de al lado se carga antes (`Vecinos`), para que se mueva al momento. Las consolas en foto no tapan lo de debajo: se cruzan.
-- **Pulsar A** hunde lo elegido un 3 %, o un 1,5 % en los renglones, con `hunde()`. No retrasa la orden. Escribiendo, no.
+- **Pulsar A** hunde lo elegido un 2,5 %, o un 1,5 % en los renglones, con `hunde()`. No retrasa la orden. Escribiendo, no.
 - **Abrir un juego** (`Abriendo`): el arte crece desde lo pulsado, que se apunta con `lugar()`. Si se ha pulsado en la otra pantalla y el arte ya estaba en esta, da un paso adelante. Dura `ritmo.abrir` y tiene que acabar antes de los 450 ms en que se lanza el emulador. Esos 450 ms cuentan desde la pulsación, con la preparación dentro. Con «Sin animaciones», o con las de Android quitadas, no se espera: el emulador se llama en cuanto todo está preparado.
 - **Volver** (`Volviendo`): lo mismo al revés, y un aviso con lo jugado. No tapa los botones.
 - **De una pantalla a la otra** (`Cruce`): si el arte del juego está en la otra pantalla, sube o baja hasta la del juego, y al volver regresa. Es una sola imagen sobre las dos pantallas (`Mesa`), con el hueco de la bisagra, y cada pantalla dibuja su trozo. Dura `ritmo.cruzar`, y el emulador espera a que llegue.
 - Si Android tiene quitadas las animaciones, en Bisel tampoco se mueve nada: Movimiento lo dice en el primer renglón.
 - Ninguno de los dos espera a que se cargue nada: usan el arte que ya está en la memoria (`Lugares.visto`, `Recuerdo`). Si no, se ve un destello negro, y eso solo se nota en vídeo.
 - La animación con la que Android cambia de Bisel al juego no se puede cambiar desde aquí. Con «Sin animaciones» se quita.
-- Nada rebota, el marco no viaja de una carátula a otra y nada se mueve sin parar.
+- Lo elegido se destaca con un muelle (`Movimientos.foco`), que al cambiar de idea sigue desde donde está. Mantenido no crece; al soltar, crece una vez. El marco no viaja de una carátula a otra y nada se mueve sin parar.
+- Lo elegido lleva una sombra difusa (`Estilo.sombra`) solo en tema claro o con un fondo. En negro liso no hay ninguna.
 - Entradas con `FastOutSlowInEasing`; lo que cruza la pantalla, con `POSARSE`. Primero sale lo viejo y luego entra lo nuevo: dos textos nunca se cruzan.
 - Mantener la cruceta debe ir fluido: el arte espera 80 ms y el modelo 3D, 450 ms.
 

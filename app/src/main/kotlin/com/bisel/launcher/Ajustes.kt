@@ -67,7 +67,7 @@ enum class Transicion(val nombre: String, val lema: String) {
 }
 
 /** Cómo cambia el arte grande al pasar de un juego a otro. */
-enum class CambioArte(val nombre: String) { EMPUJAR("Empujar"), FUNDIDO("Fundido"), DESLIZAR("Deslizar"), ACERCAR("Acercar despacio"), CORTE("Al instante") }
+enum class CambioArte(val nombre: String) { EMPUJAR("Empujar"), FUNDIDO("Fundido"), POSAR("Posarse"), DESLIZAR("Deslizar"), ACERCAR("Acercar despacio"), CORTE("Al instante") }
 
 /** Qué se ve en la casilla de cada consola. */
 /** Lo que se ve en grande al ponerse sobre una consola. */

@@ -121,6 +121,22 @@ fun Modifier.hunde(cuanto: Float): Modifier {
     }
 }
 
+/** Un impulso breve al activarse, no al aparecer ya activo ni al quitarlo. */
+@Composable
+fun Modifier.impulso(activa: Boolean): Modifier {
+    val r = LocalEstilo.current.ritmo
+    val paso = remember { Animatable(0f) }
+    var antes by remember { mutableStateOf(activa) }
+    LaunchedEffect(activa) {
+        val salta = activa && !antes && r.milis > 0
+        antes = activa
+        if (!salta) return@LaunchedEffect paso.snapTo(0f)
+        paso.animateTo(1f, tween(r.hasta(70), easing = LinearEasing))
+        paso.animateTo(0f, tween(r.hasta(140), easing = FastOutSlowInEasing))
+    }
+    return graphicsLayer { val s = 1f + .04f * paso.value; scaleX = s; scaleY = s }
+}
+
 /** Dónde está cada cosa que puede abrir un juego en esta pantalla, y su arte. Se mide al preguntarlo: puede estar moviéndose. */
 class Lugares {
     private val elegidos = LinkedHashMap<Any, LayoutCoordinates>()
