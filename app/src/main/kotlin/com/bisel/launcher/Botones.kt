@@ -116,8 +116,8 @@ object Botones {
                 volver("Cancelar")
             }
             is Vista.Asistente -> {
-                pon(Boton.A, "Elegir", orden = e::aceptar)
-                pon(Boton.START, "Siguiente") { Paginas.siguiente(e, v.paso) }
+                pon(Boton.A, e.renglones(v).getOrNull(i)?.verbo ?: "Elegir", orden = e::aceptar)
+                pon(Boton.START, Paginas.verboDeSeguir(e, v.paso)) { Paginas.siguiente(e, v.paso) }
                 if (v.paso > 0) volver("Atrás")
             }
             is Vista.Lista -> {
