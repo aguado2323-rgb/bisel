@@ -104,10 +104,10 @@ object Caratulas {
      */
     fun leerConsolas(): Map<String, File> = buildMap {
         Consolas.todas.forEach { c ->
-            File(carpetaConsola(c.id), "3d").listFiles { f -> f.extension.lowercase() == "glb" }.orEmpty().maxByOrNull { it.lastModified() }?.let { put("${c.id}/3d", it) }
+            com.bisel.nucleo.Modelos.elegido(File(carpetaConsola(c.id), "3d"))?.let { put("${c.id}/3d", it) }
             Arte.entries.forEach { arte ->
                 val todos = File(carpetaConsola(c.id), arte.carpeta).listFiles { f -> f.isFile && (f.extension.lowercase() in extensiones || f.extension.lowercase() == "gif") }.orEmpty()
-                todos.filter { !it.name.startsWith("auto") }.maxByOrNull { it.lastModified() }?.let { put("${c.id}/${arte.name}", it) }
+                com.bisel.nucleo.Recambio.ultimo(todos.filter { !it.name.startsWith("auto") })?.let { put("${c.id}/${arte.name}", it) }
                 todos.firstOrNull { it.name.startsWith("auto") }?.let { put("${c.id}/auto/${arte.name}", it) }
             }
         }

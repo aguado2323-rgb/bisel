@@ -121,7 +121,9 @@ class Actualizador(private val contexto: Context, private val ambito: CoroutineS
             try {
                 val p = g.ultima ?: withContext(Dispatchers.IO) { Actualizar.ultima(g.origen, espera) } ?: throw java.io.IOException("No hay ninguna versión para esta consola")
                 withContext(Dispatchers.IO) {
-                    File(f.path + ".parte").delete()
+                    // Siempre entero y desde el principio: lo de una vez anterior no vale.
+                    f.delete()
+                    Red.descartar(p.paquete.url, f)
                     var antes = -1
                     Red.descargar(p.paquete.url, f) { hecho, total ->
                         val n = if (total > 0) (hecho * 100 / total).toInt() else 0

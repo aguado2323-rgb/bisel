@@ -173,7 +173,6 @@ class Estado(
     val sistema: Sistema, private val almacen: Almacen, val secretos: Secretos, val catalogo: List<Emulador>, private val otrasApps: Map<String, Origen>,
     val biblioteca: Biblioteca, val sincronia: Sincronia, val actualizador: Actualizador, private val ambito: CoroutineScope
 ) {
-    private var escaneo: Job? = null
     private var avisoPendiente: Job? = null
 
     var ajustes by mutableStateOf(almacen.leer())
@@ -184,11 +183,33 @@ class Estado(
         private set
     var ficha by mutableStateOf(0)
         private set
-    private var locales by mutableStateOf(biblioteca.juegosGuardados())
+    private var locales by mutableStateOf<List<Juego>>(emptyList())
+    private var cargando by mutableStateOf(true)
+    /** Lo de la vez anterior se lee aparte, para no retrasar la primera imagen. Si algo depende de los juegos, lo espera. */
+    private val carga = ambito.launch { try { locales = biblioteca.cargar() } finally { cargando = false }; recolocar() }
     var apps by mutableStateOf<List<AppInstalada>>(emptyList())
         private set
-    var buscando by mutableStateOf(false)
-        private set
+    private val escaneo = Escaneo(
+        ambito,
+        raices = {
+            carga.join()
+            withContext(Dispatchers.IO) { descargas.limpiar() }
+            ajustes.raices.ifEmpty { withContext(Dispatchers.IO) { sistema.raicesProbables().map { it.absolutePath } } }
+        },
+        antes = { locales }, guardar = biblioteca::guardarJuegos,
+        publicar = { raices, juegos ->
+            locales = juegos
+            if (ajustes.raices.isEmpty() && raices.isNotEmpty()) cambiar { copy(raices = raices) }
+            seguirBajados()
+            recolocar()
+        },
+        despues = {
+            biblioteca.separarCapturas(locales + deAndroid)
+            if (ajustes.caratulasSolas && ajustes.asistenteHecho) completarImagenes()
+        }
+    )
+    /** Todavía no se sabe qué juegos hay. */
+    val buscando: Boolean get() = cargando || escaneo.buscando
     var acceso by mutableStateOf(false)
         private set
     var segunda by mutableStateOf<Int?>(null)
@@ -1554,7 +1575,7 @@ class Estado(
         val falta = instalable(j)
         add(when {
             bajando != null && bajando.fallo == null -> AccionFicha(if (bajando.hecho == 0L) "En cola" else "Bajando ${bajando.porcentaje} %", Descargas.tamano(bajando.total), bajando.porcentaje / 100f) { sonar(Toque.TOPE) }
-            j.remoto != null && j.consola != "ps5" -> AccionFicha(if (bajando != null) "Reintentar" else "Descargar", if (bajando != null) "Se cortó" else Descargas.tamano(j.remoto!!.tamano)) { jugar(j) }
+            j.remoto != null && j.consola != "ps5" -> AccionFicha(if (bajando != null) "Reintentar" else "Descargar", if (bajando != null) (if (bajando.pausada) "En pausa" else "Se cortó") else Descargas.tamano(j.remoto!!.tamano)) { jugar(j) }
             j.consola == Consolas.ANDROID -> AccionFicha(if (seguir(j)) "Seguir" else "Jugar", "App instalada") { jugar(j) }
             // Nunca hace falta un emulador: lo enseña la propia PS5.
             j.consola == "ps5" -> AccionFicha("Jugar", if (deWidget(j)) "PXPlay" else appsPs5.firstOrNull()?.nombre ?: "Falta PXPlay") { jugar(j) }
@@ -1576,7 +1597,7 @@ class Estado(
 
     /** Lo descargado puede ser mucho: se pregunta antes de tirarlo. */
     fun cancelarDescarga(d: Descarga) {
-        if (d.fallo != null) return descargas.quitar(d, ajustes.raices)
+        if (d.fallo != null) return descargas.quitar(d)
         if (d.hecho == 0L) return descargas.cancelar(d.id)
         preguntar("¿Cancelar la descarga?", "Se borrarán los ${Descargas.tamano(d.hecho)} de ${d.titulo} que ya están en la consola.", "Cancelar descarga", "Seguir descargando") { descargas.cancelar(d.id) }
     }
@@ -1854,7 +1875,7 @@ class Estado(
             val consola = (deCarpeta ?: Consolas.porExtensionExclusiva(a.nombre.substringAfterLast('.')))?.id ?: return@forEach
             val origen = if (ruta.isEmpty()) a.nombre else "$ruta/${a.nombre}"
             n++
-            descargas.pedir(Descarga("red:$origen", Escaner.titulo(a.nombre.substringBeforeLast('.')), consola, a.nombre, a.tamano) { destino, seguir, avance -> s.copiar(origen, destino, seguir, avance) }, ajustes.raices, ::avisar)
+            descargas.pedir(Descarga("red:$origen", Escaner.titulo(a.nombre.substringBeforeLast('.')), consola, a.nombre, a.tamano, aMedias = { s.aMedias(origen, it) }, descartar = { s.descartar(origen, it) }) { destino, seguir, avance -> s.copiar(origen, destino, seguir, avance) }, ajustes.raices, ::avisar)
         }
         avisar(if (n == 0) "No sé de qué consola es. Ponlo en una carpeta con su nombre." else if (n == 1) "Copiando ${archivos.first().nombre}" else "Copiando $n archivos")
     }
@@ -2743,35 +2764,10 @@ class Estado(
             if (primeraVez) primeraVez = false else ponerAlDia()
         }
         if (acceso && !antes) ambito.launch { biblioteca.leerConsolas() }
-        if (acceso && (!antes || locales.isEmpty()) && escaneo?.isActive != true) escanear()
+        if (acceso && (!antes || locales.isEmpty()) && !escaneo.buscando) escanear()
     }
 
-    fun escanear() {
-        if (!acceso) return
-        escaneo?.cancel()
-        escaneo = ambito.launch {
-            buscando = true
-            try {
-                val raices = ajustes.raices.ifEmpty { withContext(Dispatchers.IO) { sistema.raicesProbables().map { it.absolutePath } } }
-                val antes = locales
-                locales = withContext(Dispatchers.IO) {
-                    descargas.limpiar(raices)
-                    // Al encender, la tarjeta tarda en aparecer: mientras no esté, se conserva lo que tenía.
-                    val faltan = raices.filter { !File(it).isDirectory }
-                    val nuevos = Escaner.escanear(raices.map(::File))
-                    val puestos = nuevos.mapTo(HashSet()) { it.id }
-                    (nuevos + antes.filter { j -> j.id !in puestos && faltan.any { j.ruta.startsWith("$it/") } }).also { biblioteca.guardarJuegos(it) }
-                }
-                if (ajustes.raices.isEmpty() && raices.isNotEmpty()) cambiar { copy(raices = raices) }
-                seguirBajados()
-                recolocar()
-            } finally {
-                buscando = false
-            }
-            biblioteca.separarCapturas(locales + deAndroid)
-            if (ajustes.caratulasSolas && ajustes.asistenteHecho) completarImagenes()
-        }
-    }
+    fun escanear() { if (acceso) escaneo.pedir() }
 
     fun anadirCarpeta(ruta: String) {
         cambiar { copy(raices = (raices + ruta).distinct()) }

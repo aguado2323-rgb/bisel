@@ -12,74 +12,149 @@ import android.os.IBinder
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.bisel.nucleo.Archivos
 import com.bisel.nucleo.Consolas
+import com.bisel.nucleo.Espacio
 import com.bisel.nucleo.FalloRed
 import com.bisel.nucleo.JuegoRomm
-import com.bisel.nucleo.Red
 import com.bisel.nucleo.Romm
+import com.bisel.nucleo.Temporales
 import com.bisel.nucleo.Zip
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Algo que se está trayendo a la consola, de RomM o de una carpeta de la red. */
 data class Descarga(
     val id: String, val titulo: String, val consola: String, val archivo: String, val total: Long, val varios: Boolean = false, val hecho: Long = 0, val fallo: String? = null,
+    /** No ha fallado: falta algo que tenía al pedirla, como la tarjeta o la cuenta. */
+    val pausada: Boolean = false,
+    /** Lo que ya se tiene de una vez anterior, y cómo olvidarlo. */
+    val aMedias: (File) -> Long = { 0 }, val descartar: (File) -> Unit = {},
     val traer: (File, () -> Boolean, (Long, Long) -> Unit) -> Unit
 ) {
     val porcentaje: Int get() = if (total > 0) (hecho * 100 / total).toInt().coerceIn(0, 100) else 0
 }
 
-/** Cola de descargas, de una en una. */
-class Descargas(private val contexto: Context, private val ambito: CoroutineScope, private val cuentas: Cuentas, private val alTerminar: (Descarga, Boolean) -> Unit) {
+/** No se puede seguir ahora, pero nada se ha estropeado. */
+class Pausa(mensaje: String) : IOException(mensaje)
+
+/** La cuenta de RomM de este momento. [quien] la distingue de las demás y no es ninguna clave. */
+class CuentaDeRomm(val quien: String, val romm: Romm)
+
+/** Lo que necesita la cola de Android: que no cierre Bisel mientras trabaja. */
+interface Vigia {
+    fun empieza()
+    fun va(titulo: String, tanto: Int, cuantas: Int)
+    fun acaba()
+}
+
+/** Cola de descargas, de una en una. Todo lo que no es leer o escribir pasa en el hilo de [ambito]. */
+class Descargas(
+    private val ambito: CoroutineScope, private val cuenta: () -> CuentaDeRomm?, private val temporales: Temporales, private val vigia: Vigia,
+    private val disco: CoroutineDispatcher = Dispatchers.IO, private val libre: (File) -> Long = { it.usableSpace },
+    /** Una ya está en la consola. */
+    private val alTerminar: (Descarga) -> Unit,
+    /** No queda nada por bajar y algo ha llegado: una vez por tanda, haya fallado lo que haya fallado. */
+    private val alAcabar: () -> Unit
+) {
+    private class Lugar(val raiz: File, val carpeta: File)
+
+    /** Lo que se decidió al pedirla. Si luego cambian las carpetas o falta una tarjeta, no se va a otro sitio. */
+    private class Encargo(val lugar: Deferred<Result<Lugar>>, val avisar: (String) -> Unit)
+
+    private class Activa(val id: String) { @Volatile var cancelada = false }
+
     var cola by mutableStateOf<List<Descarga>>(emptyList())
         private set
-    private var trabajo: Job? = null
-    @Volatile private var cancelada: String? = null
+    private val encargos = HashMap<String, Encargo>()
+    private var enMarcha = false
+    private var activa: Activa? = null
 
-    fun de(j: JuegoRomm): Descarga? = de("romm:${j.id}")
+    /** El número de un juego solo dice cuál es dentro de su servidor. */
+    val prefijo: String get() = "romm:${cuenta()?.quien.orEmpty()}:"
+    private fun idDe(j: JuegoRomm) = prefijo + j.id
+
+    fun de(j: JuegoRomm): Descarga? = if (cola.isEmpty()) null else de(idDe(j))
     fun de(id: String): Descarga? = cola.firstOrNull { it.id == id }
 
-    fun pedir(j: JuegoRomm, raices: List<String>, avisar: (String) -> Unit) = pedir(
-        Descarga("romm:${j.id}", j.titulo, j.consola, j.archivo, j.tamano, j.varios) { destino, seguir, avance ->
-            (cuentas.romm ?: throw FalloRed("RomM no está conectado")).descargar(j, destino, seguir, avance)
-        }, raices, avisar
-    )
+    fun pedir(j: JuegoRomm, raices: List<String>, avisar: (String) -> Unit) {
+        val suya = cuenta()
+        pedir(Descarga(idDe(j), j.titulo, j.consola, j.archivo, j.tamano, j.varios, aMedias = { suya?.romm?.aMedias(j, it) ?: 0 }, descartar = { suya?.romm?.descartar(j, it) }) { destino, seguir, avance ->
+            val ahora = cuenta()
+            if (suya == null) throw FalloRed("RomM no está conectado")
+            // El mismo número en otro servidor es otro juego.
+            if (ahora == null || ahora.quien != suya.quien) throw Pausa("Se pidió con otra cuenta de RomM. Vuelve a conectarla y reinténtalo, o quita la descarga.")
+            ahora.romm.descargar(j, destino, seguir, avance)
+        }, raices, avisar)
+    }
 
     fun pedir(d: Descarga, raices: List<String>, avisar: (String) -> Unit) {
-        if (de(d.id).let { it != null && it.fallo == null }) return
-        cola = cola.filterNot { it.id == d.id } + d
-        if (trabajo?.isActive == true) return
-        trabajo = ambito.launch {
-            runCatching { contexto.startForegroundService(Intent(contexto, ServicioDescargas::class.java)) }
-            try {
-                while (true) {
-                    val a = cola.firstOrNull { it.fallo == null } ?: break
-                    val r = withContext(Dispatchers.IO) { runCatching { bajar(a, carpeta(a.consola, raices)) } }
-                    r.onSuccess {
-                        cola = cola.filterNot { it.id == a.id }
-                        alTerminar(a, cola.none { it.fallo == null })
-                    }.onFailure { e ->
-                        if (cancelada == a.id) cola = cola.filterNot { it.id == a.id } else {
-                            cambiar(a.id) { copy(fallo = e.message ?: "No se ha podido descargar") }
-                            avisar("${a.titulo}: ${e.message}")
-                        }
-                    }
-                    cancelada = null
-                }
-            } finally {
-                ServicioDescargas.actual?.stopSelf()
+        val vieja = de(d.id)
+        if (vieja != null && vieja.fallo == null) return
+        val antes = encargos[d.id]?.lugar
+        encargos[d.id] = Encargo(ambito.async(disco) {
+            runCatching {
+                val suyo = antes?.await()?.getOrNull()
+                // Al reintentar sigue donde estaba, salvo que se haya quitado esa carpeta de Bisel.
+                if (suyo != null && suyo.raiz.path in raices) suyo else { suyo?.let { d.descartar(File(it.carpeta, nombre(d))) }; lugar(d.consola, raices) }
             }
+        }, avisar)
+        cola = cola.filterNot { it.id == d.id } + d
+        if (enMarcha) return
+        enMarcha = true
+        ambito.launch { trabajar() }
+    }
+
+    private suspend fun trabajar() {
+        vigia.empieza()
+        try {
+            while (true) {
+                var llegadas = 0
+                try {
+                    while (true) if (una(cola.firstOrNull { it.fallo == null } ?: break)) llegadas++
+                } finally {
+                    if (llegadas > 0) alAcabar()
+                }
+                // Al avisar puede haberse pedido otra: es una tanda nueva.
+                if (!trabajando) break
+            }
+        } finally {
+            enMarcha = false
+            activa = null
+            vigia.acaba()
         }
     }
 
-    fun cancelar(id: String) {
-        if (cola.firstOrNull { it.fallo == null }?.id == id) cancelada = id else cola = cola.filterNot { it.id == id }
+    /** Verdadero si ha quedado en la consola. */
+    private suspend fun una(a: Descarga): Boolean {
+        val yo = Activa(a.id).also { activa = it }
+        val e = encargos.getValue(a.id)
+        val lugar = e.lugar.await()
+        val r = lugar.fold({ l -> withContext(disco) { runCatching { bajar(a, l, yo) } } }, { Result.failure(it) })
+        activa = null
+        val x = r.exceptionOrNull()
+        when {
+            // Cancelar después de que esté en su sitio llega tarde: ha terminado bien.
+            x == null -> { olvidar(a.id); alTerminar(a) }
+            yo.cancelada -> olvidar(a.id)
+            else -> {
+                cambiar(a.id) { copy(fallo = x.message ?: "No se ha podido descargar", pausada = x is Pausa) }
+                e.avisar("${a.titulo}: ${x.message ?: "No se ha podido descargar"}")
+            }
+        }
+        return x == null
     }
+
+    private fun olvidar(id: String) { cola = cola.filterNot { it.id == id }; encargos -= id }
+
+    fun cancelar(id: String) { activa?.takeIf { it.id == id }?.let { it.cancelada = true } ?: de(id)?.let(::quitar) }
 
     /** Bytes por segundo de lo que se está bajando, suavizado. */
     private var velocidad by mutableStateOf(0L)
@@ -107,55 +182,63 @@ class Descargas(private val contexto: Context, private val ambito: CoroutineScop
 
     private fun cambiar(id: String, f: Descarga.() -> Descarga) { cola = cola.map { if (it.id == id) it.f() else it } }
 
-    /** Olvida una descarga que falló y borra lo que se hubiera bajado. */
-    fun quitar(d: Descarga, raices: List<String>) {
-        cola = cola.filterNot { it.id == d.id }
-        ambito.launch { withContext(Dispatchers.IO) { runCatching { Red.descartar(destino(d, carpeta(d.consola, raices))) } } }
+    /** Olvida una descarga que no está en marcha y borra lo que se hubiera bajado de ella, y solo de ella. */
+    fun quitar(d: Descarga) {
+        val e = encargos[d.id]
+        olvidar(d.id)
+        if (e != null) ambito.launch { e.lugar.await().getOrNull()?.let { l -> withContext(disco) { runCatching { d.descartar(File(l.carpeta, nombre(d))) } } } }
     }
 
-    private fun destino(d: Descarga, carpeta: File) = File(carpeta, Romm.nombreSeguro(d.archivo) + if (d.varios) ".bisel.zip" else "")
+    private fun nombre(d: Descarga) = Romm.nombreSeguro(d.archivo)
 
-    /** Quita los paquetes que un corte dejó a medio extraer. Las descargas normales a medias se conservan para continuarlas. */
-    fun limpiar(raices: List<String>) {
-        if (trabajando) return
-        raices.map(::File).flatMap { r -> listOf(r) + (r.listFiles()?.filter { it.isDirectory } ?: emptyList()) }.forEach { d ->
-            d.listFiles()?.filter { it.name.endsWith(Zip.TEMPORAL) || it.name.substringAfter(".bisel.zip", "-") in listOf("", ".parte", ".sello") }?.forEach { it.deleteRecursively() }
-        }
-    }
+    /** Quita las carpetas de trabajo que dejó un cierre. Las descargas normales a medias se conservan para continuarlas. */
+    fun limpiar() = temporales.limpiar()
 
     /** La carpeta de esa consola que ya exista o, si no hay, una nueva en la primera raíz. */
-    private fun carpeta(consola: String, raices: List<String>): File {
-        raices.map(::File).firstOrNull { Consolas.porCarpeta(it.name)?.id == consola }?.let { return it }
-        raices.forEach { r -> File(r).listFiles()?.firstOrNull { it.isDirectory && Consolas.porCarpeta(it.name)?.id == consola }?.let { return it } }
-        return File(raices.firstOrNull() ?: throw IOException("Elige antes una carpeta de ROMs"), consola)
+    private fun lugar(consola: String, raices: List<String>): Lugar {
+        raices.map(::File).firstOrNull { Consolas.porCarpeta(it.name)?.id == consola }?.let { return Lugar(it, it) }
+        raices.forEach { r -> File(r).listFiles()?.firstOrNull { it.isDirectory && Consolas.porCarpeta(it.name)?.id == consola }?.let { return Lugar(File(r), it) } }
+        val r = File(raices.firstOrNull() ?: throw IOException("Elige antes una carpeta de ROMs"))
+        return Lugar(r, File(r, consola))
     }
 
-    private fun bajar(d: Descarga, carpeta: File) {
-        carpeta.mkdirs()
-        val nombre = Romm.nombreSeguro(d.archivo)
-        val final = File(carpeta, nombre)
-        if (final.exists()) throw IOException("Ya hay un $nombre en la carpeta de esa consola")
-        val destino = destino(d, carpeta)
-        // Los .zip que RomM hace al vuelo no se pueden continuar: siempre desde el principio.
-        if (d.varios) Red.descartar(destino)
-        val libre = carpeta.usableSpace + File(destino.path + ".parte").length()
-        // Y al extraerlos hay que tener sitio para las dos copias.
-        if (libre < d.total * (if (d.varios) 2 else 1) + 64L * 1024 * 1024) throw IOException("No hay sitio: hacen falta ${tamano(d.total)} y quedan ${tamano(libre)}")
-        var ultimo = 0L
+    private fun bajar(d: Descarga, l: Lugar, yo: Activa) {
+        fun puesta() { if (!l.raiz.isDirectory) throw Pausa("Falta la tarjeta o la carpeta donde se iba a guardar. Ponla y reinténtalo.") }
+        puesta()
+        l.carpeta.mkdirs()
+        val final = File(l.carpeta, nombre(d))
+        if (Archivos.hay(final)) throw IOException("Ya hay un ${final.name} en la carpeta de esa consola")
+        val seguir = { !yo.cancelada }
         try {
-            d.traer(destino, { cancelada != d.id }) { hecho, total ->
-                val ahora = System.currentTimeMillis()
-                if (ahora - ultimo > 250) {
-                    ultimo = ahora
-                    ambito.launch { ServicioDescargas.actual?.decir(d.titulo, if (total > 0) (hecho * 100 / total).toInt() else 0, cola.count { it.fallo == null }); medir(d.id, hecho); cambiar(d.id) { copy(hecho = hecho, total = if (total > 0) total else this.total) } }
-                }
-            }
+            // Los .zip que RomM hace al vuelo no se pueden continuar: van en una carpeta de trabajo que se tira siempre.
+            if (d.varios) {
+                val obra = temporales.abrir(l.carpeta)
+                try {
+                    val paquete = File(obra, "paquete.zip")
+                    traer(d, l, paquete, 0, seguir)
+                    Zip.extraer(paquete, final, File(obra, "dentro"), seguir = seguir)
+                } finally { temporales.soltar(obra) }
+            } else traer(d, l, final, d.aMedias(final), seguir)
         } catch (e: Exception) {
             // Si se ha cortado, se podrá continuar; si se ha cancelado, no queda nada ocupando sitio.
-            if (cancelada == d.id) Red.descartar(destino)
+            if (yo.cancelada) d.descartar(final) else if (e !is Pausa) puesta()
             throw e
         }
-        if (d.varios) try { Zip.extraer(destino, final) { cancelada != d.id } } finally { destino.delete() }
+    }
+
+    private fun traer(d: Descarga, l: Lugar, destino: File, aMedias: Long, seguir: () -> Boolean) {
+        val hay = libre(l.carpeta)
+        Espacio.falta(d.total, d.varios, aMedias, hay)?.let { hace ->
+            throw IOException(if (d.total > 0) "No hay sitio: hacen falta ${tamano(redondo(hace, true))} y quedan ${tamano(redondo(hay, false))}" else "No hay sitio: el servidor no dice cuánto ocupa y solo quedan ${tamano(redondo(hay, false))}")
+        }
+        var ultimo = 0L
+        d.traer(destino, seguir) { hecho, total ->
+            val ahora = System.currentTimeMillis()
+            if (ahora - ultimo > 250) {
+                ultimo = ahora
+                ambito.launch { vigia.va(d.titulo, if (total > 0) (hecho * 100 / total).toInt() else 0, cola.count { it.fallo == null }); medir(d.id, hecho); cambiar(d.id) { copy(hecho = hecho, total = if (total > 0) total else this.total) } }
+            }
+        }
     }
 
     companion object {
@@ -164,6 +247,9 @@ class Descargas(private val contexto: Context, private val ambito: CoroutineScop
             b >= 1_000_000 -> "${b / 1_000_000} MB"
             else -> "${(b / 1000).coerceAtLeast(1)} KB"
         }
+
+        /** A lo que se va a escribir: lo que hace falta hacia arriba y lo que queda hacia abajo, para que nunca salgan iguales. */
+        internal fun redondo(b: Long, arriba: Boolean): Long { val u = if (b >= 1_000_000_000) 100_000_000L else 1_000_000L; return (if (arriba) b + u - 1 else b) / u * u }
     }
 }
 
@@ -204,5 +290,11 @@ class ServicioDescargas : Service() {
         @SuppressLint("StaticFieldLeak")
         var actual: ServicioDescargas? = null
             private set
+
+        fun vigia(contexto: Context) = object : Vigia {
+            override fun empieza() { runCatching { contexto.startForegroundService(Intent(contexto, ServicioDescargas::class.java)) } }
+            override fun va(titulo: String, tanto: Int, cuantas: Int) { actual?.decir(titulo, tanto, cuantas) }
+            override fun acaba() { actual?.stopSelf() }
+        }
     }
 }

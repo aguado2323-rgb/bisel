@@ -266,7 +266,7 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
 
     fun recuperar(i: Instalado, j: Juego, a: Ajustes, copia: File) {
         val raiz = raiz(i, j, a) ?: throw IOException("No encuentro la carpeta de partidas")
-        poner(raiz, i, j, a, PaquetePartida.leer(copia.readBytes()))
+        poner(raiz, i, j, a, PaquetePartida.leer(copia))
     }
 
     /** Comprueba la carpeta que ha elegido el usuario y devuelve la buena, aunque haya elegido una de más arriba. */

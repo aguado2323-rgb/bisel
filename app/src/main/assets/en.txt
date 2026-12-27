@@ -281,6 +281,11 @@ No se ha podido descargar	Could not be downloaded
 Elige antes una carpeta de ROMs	Choose a ROM folder first
 Ya hay un {0} en la carpeta de esa consola	There is already a {0} in that console's folder
 No hay sitio: hacen falta {0} y quedan {1}	Not enough space: {0} needed and {1} left
+No hay sitio: el servidor no dice cuánto ocupa y solo quedan {0}	Not enough space: the server does not say how big it is and only {0} is left
+Falta la tarjeta o la carpeta donde se iba a guardar. Ponla y reinténtalo.	The card or folder it was going to is missing. Put it back and try again.
+Se pidió con otra cuenta de RomM. Vuelve a conectarla y reinténtalo, o quita la descarga.	It was requested with another RomM account. Connect it again and retry, or remove the download.
+Ese archivo no se puede leer	That file cannot be read
+Ese archivo no es una imagen que Bisel pueda abrir	That file is not an image Bisel can open
 Descargando	Downloading
  y {0} más	 and {0} more
 Jugando	Playing
@@ -374,6 +379,7 @@ En cola	Queued
 Bajando {0} %	Downloading {0} %
 Reintentar	Retry
 Se cortó	Interrupted
+En pausa	Paused
 App instalada	Installed app
 Instalar {0}	Install {0}
 Falta un emulador	No emulator
@@ -1616,6 +1622,10 @@ No se puede escribir en la carpeta de partidas	The saves folder cannot be writte
 No hay sitio para la partida	There is no space for the save
 El emulador no deja cambiar la partida. Ciérralo y vuelve a intentarlo.	The emulator does not allow changing the save. Close it and try again.
 No se puede escribir {0}	{0} cannot be written
+No se puede escribir en {0}	{0} cannot be written to
+{0} ya se está descargando	{0} is already downloading
+Copia cancelada	Copy cancelled
+La copia se ha cortado	The copy was interrupted
 La consola no ha respondido	The console did not respond
 La consola no ha podido copiar las partidas	The console could not copy the saves
 Texto demasiado largo para el código	Text too long for the code
