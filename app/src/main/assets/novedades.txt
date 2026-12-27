@@ -1,5 +1,1 @@
-Movimiento 3/3: tus perfiles. En Aspecto, «Movimiento y sonido» lo junta todo, también la vibración.
-Elige entre cuatro perfiles: Minimal, Natural, Expressive e Instant. Al actualizar no cambia nada de lo que tenías.
-Ajustes nuevos: profundidad, movimiento reducido, intensidad de la vibración y vibrar al navegar. Con «Probar» lo oyes y lo notas al momento. Los sonidos van ahora con el volumen multimedia, y «Probar» dice por dónde salen o qué los impide.
-Ningún perfil enciende los sonidos ni la vibración si los tienes quitados.
-Para comprobarlo: pasa por los cuatro perfiles, pulsa «Probar» en cada uno y vuelve al tuyo.
+Una pantalla 1/7 · Formatos independientes. Cambiar la distribución, las filas o las columnas en una pantalla conserva las de la Thor en modo doble. Tipográfico sigue disponible con dos pantallas.

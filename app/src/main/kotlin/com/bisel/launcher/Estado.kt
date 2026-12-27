@@ -159,7 +159,10 @@ class Estado(
 
     private val repositorio = RepositorioAjustes(almacen)
     /** Se cambian con [cambiar] y de ninguna otra forma. */
-    val ajustes: Ajustes get() = repositorio.valor
+    var segunda by mutableStateOf<Int?>(null)
+        private set
+    private val activos by derivadoIgual { repositorio.valor.visible(doble) }
+    val ajustes: Ajustes get() = activos
     private val recorrido = Recorrido(if (ajustes.asistenteHecho) Vista.Inicio else Vista.Asistente(0), Lugares())
     override val vista: Vista get() = recorrido.vista
     val cursor: Cursor get() = recorrido.cursor
@@ -201,8 +204,6 @@ class Estado(
     /** Todavía no se sabe qué juegos hay. */
     val buscando: Boolean get() = listas.cargando || escaneo.buscando
     var acceso by mutableStateOf(false)
-        private set
-    var segunda by mutableStateOf<Int?>(null)
         private set
     val sesion: Sesion? get() = sesiones.abierta
     /** Se juega en una pantalla y Bisel se ve en la otra. */
@@ -365,14 +366,14 @@ class Estado(
     /** Qué va en cada pantalla. */
     val reparto: Reparto get() = Reparto(segunda, ajustes.dosPantallas, ajustes.intercambiar, sesion?.pantalla, enDosPaneles(vista), guia != null)
 
-    val doble: Boolean get() = segunda != null && ajustes.dosPantallas
+    val doble: Boolean get() = segunda != null && repositorio.valor.dosPantallas
 
     // Biblioteca
 
     // Las listas son de [Catalogo]. Aquí queda por dónde se piden.
 
-    private val formato by repositorio.mirar { tema }
-    private val filasInicio by repositorio.mirar { filasInicio }
+    private val formato by derivadoIgual { ajustes.tema }
+    private val filasInicio by derivadoIgual { ajustes.filasInicio }
     private val ocultas by repositorio.mirar { ocultas }
     private val appsOcultas by repositorio.mirar { appsOcultas }
     private val pestanasOcultas by repositorio.mirar { pestanasOcultas }
@@ -2649,7 +2650,8 @@ class Estado(
 
     /** Cambia los ajustes y despierta solo a quien depende de lo que ha cambiado. */
     fun cambiar(f: Ajustes.() -> Ajustes) {
-        val c = repositorio.cambiar(f) ?: return
+        val dos = doble
+        val c = repositorio.cambiar { editarVista(dos, f) } ?: return
         if (c.toca(Parte.FUENTES)) gustos()
         // Los renglones de una página de ajustes dependen de cualquiera de ellos; una lista de juegos, no de su color.
         if (c.mueveListas || vista is Vista.Lista || vista is Vista.Asistente) recolocar()

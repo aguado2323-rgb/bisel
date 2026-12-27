@@ -235,7 +235,7 @@ object Paginas {
             )
             "aspecto" -> listOfNotNull(
                 Renglon("Tema", a.conTema?.nombre ?: "Ninguno", "Fondos, colores y letra inspirados en videojuegos y consolas.", abrir = ir(e, "temas")),
-                Renglon("Formato", a.tema.nombre, a.tema.lema, cambiar = { p -> e.cambiar { copy(tema = tema.gira(p, Tema.entries)) } }),
+                Renglon("Formato", a.tema.nombre, a.tema.lema, cambiar = { p -> e.cambiar { copy(tema = tema.gira(p, Tema.entries.filter { e.doble || it != Tema.TIPOGRAFICO })) } }),
                 claridad(e),
                 Renglon("Color y selección", a.acento.nombre, "Acento, color y forma de lo elegido, y esquinas.", abrir = ir(e, "colores")),
                 Renglon("Texto y tamaño", "${a.interfaz} %", "Lo que mide la interfaz, y el tamaño, tipo y grosor de la letra.", abrir = ir(e, "letra")),
@@ -1325,7 +1325,7 @@ object Paginas {
             }
             "aspecto" -> listOf(
                 seguir(),
-                Renglon("Formato", a.tema.nombre, a.tema.lema, cambiar = { d -> e.cambiar { copy(tema = tema.gira(d, Tema.entries)) } }),
+                Renglon("Formato", a.tema.nombre, a.tema.lema, cambiar = { d -> e.cambiar { copy(tema = tema.gira(d, Tema.entries.filter { e.doble || it != Tema.TIPOGRAFICO })) } }),
                 Renglon("Tema", a.conTema?.nombre ?: "Ninguno", a.conTema?.lema ?: "Fondos, colores y letra inspirados en videojuegos y consolas.", cambiar = { d ->
                     val n = (listOf<Lamina?>(null) + Lamina.entries).let { l -> l[(l.indexOf(a.conTema) + d).mod(l.size)] }
                     e.cambiar { if (n == null) quitarTema() else poner(n) }

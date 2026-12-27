@@ -8,6 +8,18 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AjustesTest {
+    @Test
+    fun separaLasDosPantallas() {
+        val original = Ajustes(tema = Tema.TIPOGRAFICO, columnasConsolas = 7)
+        val uno = original.editarVista(false) { copy(tema = Tema.CARTEL, columnasConsolas = 1) }
+        assertEquals(Tema.ESCAPARATE, original.visible(false).tema)
+        assertEquals(Tema.TIPOGRAFICO, uno.visible(true).tema)
+        assertEquals(7, uno.visible(true).columnasConsolas)
+        val dos = uno.editarVista(true) { copy(tema = Tema.VITRINA) }
+        assertEquals(Tema.CARTEL, dos.visible(false).tema)
+        assertEquals(1, dos.visible(false).columnasConsolas)
+    }
+
     /** Un ajuste de otra versión que no se entienda no puede llevarse por delante los demás. */
     @Test
     fun leeLoQueSePuede() {
