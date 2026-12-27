@@ -270,6 +270,7 @@ Analógicos	Analog
 Digitales	Digital
 Los dos	Both
 Vibración	Vibration
+No se nota porque Android tiene quitada la respuesta al tocar. Se activa en sus ajustes, en Sonido y vibración.	You won't feel it because Android has touch feedback turned off. Turn it on in Android settings, under Sound and vibration.
 Mando como ratón	Controller as mouse
 Inicio con doble pulsación	Double press for Home
 Evita salir del juego sin querer.	Avoids leaving the game by accident.
@@ -711,6 +712,12 @@ Reconocer solo	Detect automatically
 Todo son fondos	All are backgrounds
 Decir qué contiene	Say what it contains
 Quitar los sonidos del tema	Remove the theme's sounds
+Volver a poner los sonidos del tema	Put the theme's sounds back
+Los del tema se guardan.	The theme's are kept.
+Los últimos que quitaste.	The last ones you removed.
+Vuelven los sonidos del tema	The theme's sounds are back
+No se han podido quitar	They couldn't be removed
+No se han podido poner	They couldn't be put back
 Sonidos	Sounds
 Fondo distinto en cada pantalla	Different wallpaper on each screen
 Dos pantallas	Two screens

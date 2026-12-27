@@ -1,6 +1,7 @@
-Movimiento 1/3. Lo elegido se destaca con un muelle: si cambias de dirección a mitad, sigue desde donde está, sin saltos.
-Mientras corres por una lista no crece a cada paso. Al parar, crece una sola vez.
-Lleva una sombra suave en el tema claro o cuando hay un fondo puesto. Sobre negro liso no hay ninguna.
-El logo de cada consola llega casi a su tamaño y se posa. Al cambiar de juego hay una opción nueva, Posarse, en Aspecto, Movimiento.
-Los paneles entran y se van con el mismo ritmo, y marcar un favorito da un pequeño impulso.
-Para comprobarlo: mantén la cruceta en una lista larga, suelta y pulsa A. Después cambia de consola, abre el menú rápido y marca un favorito.
+Movimiento 2/3: sonido y vibración. Llega Signature, los sonidos propios de Bisel. También suenan los menús, los favoritos, los ajustes y abrir un juego.
+Al mantener la cruceta, el sonido va bajando para no cansar.
+Si tienes puestos los sonidos de un tema, siguen sonando. Al quitarlos se guardan, por si quieres volver a ponerlos.
+Con los sonidos quitados, la bienvenida de Bisel también calla.
+Cada acción vibra distinto, según lo que sepa hacer el motor de tu consola. Si tenías la vibración quitada, sigue quitada.
+Bisel respeta la respuesta al tocar de Android: si allí está quitada, te lo dice en Pantallas y controles.
+Para comprobarlo: recorre una lista, abre el menú rápido, marca un favorito y abre un juego. Repítelo con la vibración activada.

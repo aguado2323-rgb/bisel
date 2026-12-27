@@ -24,8 +24,8 @@ object Botones {
     fun ahora(e: Estado): Map<Boton, Accion> = when {
         e.dialogo != null -> mapOf(Boton.A to Accion("Elegir") { e.responder(e.eleccion) }, Boton.B to Accion("Cancelar", orden = e::cerrarDialogo))
         e.rapido -> mapOf(
-            Boton.A to Accion("Elegir") { e.tocarRapido(e.enRapido) }, Boton.B to Accion("Cerrar", orden = e::dejarRapido), Boton.START to Accion("Cerrar", orden = e::dejarRapido),
-            Boton.SELECT to if (e.doble) Accion("Cambiar pantallas", orden = e::cambiarConStick) else Accion("Cerrar", orden = e::dejarRapido)
+            Boton.A to Accion("Elegir") { e.tocarRapido(e.enRapido) }, Boton.B to Accion("Cerrar", orden = e::cerrarRapido), Boton.START to Accion("Cerrar", orden = e::cerrarRapido),
+            Boton.SELECT to if (e.doble) Accion("Cambiar pantallas", orden = e::cambiarConStick) else Accion("Cerrar", orden = e::cerrarRapido)
         )
         else -> de(e)
     }

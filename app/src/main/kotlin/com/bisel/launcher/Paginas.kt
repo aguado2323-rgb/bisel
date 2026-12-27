@@ -194,7 +194,7 @@ object Paginas {
 
     private val variasOpciones = setOf("Esperar antes de actualizar", "Sonidos", "Agrandar lo elegido", "Atenuar lo demás", "Oscurecer", "Desenfocar", "Fondo de los datos", "Vídeo de bienvenida", "Datos sobre el juego")
 
-    private val graves = setOf("Desinstalar", "Volver al aspecto original", "Desconectar", "Olvidar la lista cargada", "Quitar", "Quitar el modelo", "Quitar los sonidos del tema", "Quitar una guía", "Cerrar el juego", "Cancelar descarga")
+    private val graves = setOf("Desinstalar", "Volver al aspecto original", "Desconectar", "Olvidar la lista cargada", "Quitar", "Quitar el modelo", "Quitar una guía", "Cerrar el juego", "Cancelar descarga")
 
     private fun vestir(id: String, l: List<Renglon>): List<Renglon> {
         val suyos = grupos[id].orEmpty()
@@ -325,7 +325,8 @@ object Paginas {
                 add(Renglon("Todo son fotos de consolas", "", "La imagen de su casilla en el inicio.", abrir = { e.cargarPaquete(Arte.PORTADA) }))
                 add(Renglon("Todo son iconos", "", "De consolas, y también de las apps y los juegos que se llamen igual.", abrir = { e.cargarPaquete(Arte.ICONO) }))
                 add(Renglon("Todo son logos", "", "Sustituyen al nombre en grande.", abrir = { e.cargarPaquete(Arte.LOGO) }))
-                if (e.sonidosPropios) add(Renglon("Quitar los sonidos del tema", "", "Vuelven los de Bisel.", verbo = "Quitar", abrir = { e.quitarSonidos() }))
+                if (e.sonidosDelTema.puestos) add(Renglon("Quitar los sonidos del tema", "", "Vuelven los de Bisel. Los del tema se guardan.", verbo = "Quitar", abrir = { e.quitarSonidos() }))
+                else if (e.sonidosDelTema.guardados) add(Renglon("Volver a poner los sonidos del tema", "", "Los últimos que quitaste.", verbo = "Poner", abrir = { e.volverASonidosDelTema() }))
             }
             "modelos" -> e.modelos.map { m -> Renglon(m.nombre, if (m.tamano > 0) Descargas.tamano(m.tamano) else "", "${m.autor}. ${m.licencia}.", imagen = m.miniatura, id = m.id, verbo = "Poner", abrir = { if (e.bajandoModelo == null) e.ponerModelo(v.dato, m) }) }
             "categorias" -> e.todas.map { c ->
@@ -460,7 +461,7 @@ object Paginas {
                 add(Renglon("Escribir desde el móvil", siNo(a.escribirMovil), "Al escribir sale un código para abrir el teclado en tu móvil. Cómodo con las claves largas.", cambiar = { e.cambiar { copy(escribirMovil = !escribirMovil) } }))
                 add(Renglon("A sobre un juego", if (a.jugarDirecto) "Jugar" else "Abrir su ficha", "En Seguir jugando siempre juega. Las opciones están en Y.", cambiar = { e.cambiar { copy(jugarDirecto = !jugarDirecto) } }))
                 add(Renglon("Sonidos", if (a.volumenInterfaz == 0) "No" else "${a.volumenInterfaz} %", "Al moverse, aceptar, volver y llegar al final.", cambiar = { p -> e.cambiar { copy(volumenInterfaz = (volumenInterfaz + p * 25).coerceIn(0, 100)) } }))
-                add(Renglon("Vibración", siNo(a.vibracion), cambiar = { e.cambiar { copy(vibracion = !vibracion) } }))
+                add(Renglon("Vibración", siNo(a.vibracion), if (a.vibracion && e.sistema.sinVibracion) "No se nota porque Android tiene quitada la respuesta al tocar. Se activa en sus ajustes, en Sonido y vibración." else "", cambiar = { e.cambiar { copy(vibracion = !vibracion) } }))
             }
             "arranque" -> listOf(
                 Renglon("Usar Bisel como inicio", if (e.esInicio) "Puesto" else "", "La consola arranca en Bisel y el botón de inicio vuelve aquí.", abrir = { e.sistema.abrir(Settings.ACTION_HOME_SETTINGS) }),
