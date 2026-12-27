@@ -17,17 +17,19 @@ PY
   adb push /tmp/a.xml /data/local/tmp/a.xml >/dev/null; adb shell "cat /data/local/tmp/a.xml > $F"; adb shell am force-stop $P; sleep 1; abrir; sleep 3; inicio
 }
 TEMAS=$(grep -oE '^    [A-Z]+\("[^"]+", "[^"]+", 0x' app/src/main/kotlin/com/bisel/launcher/Ajustes.kt | grep -oE '^ +[A-Z]+')
-# El Android virtual no aguanta los catorce seguidos por tres: cada tercio va en su trabajo.
-TEMAS=$(echo $TEMAS | tr ' ' '\n' | awk -v m=${PARTE#laminas} 'm == "" || NR % 3 == m % 3')
+# El Android virtual no aguanta los catorce seguidos por tres: van repartidos en cinco trabajos.
+TEMAS=$(echo $TEMAS | tr ' ' '\n' | awk -v m=${PARTE#laminas} 'm == "" || NR % 5 == m % 5')
 captura() { adb exec-out screencap -p > "$1"; }
 pase() { # carpeta
   mkdir -p /tmp/l/$1; sin_asistente
   for m in g p; do
     if [ $m = p ]; then adb shell wm size 1240x1080; adb shell wm density 320; sleep 3; else adb shell wm size 1920x1080; fi
-    for t in $TEMAS; do tema $t; sleep 2; captura /tmp/l/$1/$t-$m-1inicio.png; tecla $ABAJO; tecla $PAG; tecla $DER $DER; tecla $A; sleep 2; captura /tmp/l/$1/$t-$m-2consola.png; abre_ajuste 0; sleep 1.2; captura /tmp/l/$1/$t-$m-3ajustes.png; done
+    for t in $TEMAS; do tema $t; sleep 2; captura /tmp/l/$1/$t-$m-1inicio.png; tecla $DER $DER; tecla $A; sleep 2; captura /tmp/l/$1/$t-$m-2consola.png; tecla $A; sleep 2; captura /tmp/l/$1/$t-$m-2ficha.png; abre_ajuste 0; sleep 1.2; captura /tmp/l/$1/$t-$m-3ajustes.png; done
   done; adb shell wm size 1920x1080
 }
 adb shell cmd appops set com.android.systemui TOAST_WINDOW deny >/dev/null 2>&1
+# Sin red: lo que se descarga a medias cambia la imagen de una pasada a otra y no deja comparar
+adb shell svc wifi disable; adb shell svc data disable; sleep 5
 pase ahora
 adb uninstall $P >/dev/null; adb install /tmp/magenta.apk >/dev/null; pase magenta
 adb uninstall $P >/dev/null; adb install /tmp/antes/app/build/outputs/apk/pruebas/*.apk >/dev/null; pase antes

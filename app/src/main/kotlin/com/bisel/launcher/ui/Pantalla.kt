@@ -334,7 +334,7 @@ fun Hora(estado: Estado, modifier: Modifier = Modifier) {
             // Quedarse sin red es un aviso: pasa delante de la batería.
             !estado.conRed && ocupa(true, false, false, false) <= sitio -> Esquina(s, estado.conRed, Modifier, a.reloj, true, false, false, false, k)
             ocupa(false, false, a.bateria, false) <= sitio -> Esquina(s, estado.conRed, Modifier, a.reloj, false, false, a.bateria, false, k)
-            a.reloj -> Esquina(s, estado.conRed, Modifier, true, false, false, false, false, k * (sitio / hora).coerceIn(.6f, 1f))
+            a.reloj && sitio >= hora * .6f -> Esquina(s, estado.conRed, Modifier, true, false, false, false, false, k * (sitio / hora).coerceIn(.6f, 1f))
         }
     }
 }
@@ -823,7 +823,9 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
                     val lado = if (estado.ajustes.oscuro) arrayOf(0f to Color.Transparent, .16f to Color.Black.copy(alpha = .16f), .66f to Color.Black) else arrayOf(.44f to Color.Transparent, .76f to Color.Black)
                     ArteGrande(d, Modifier.fillMaxSize().fundido(*lado).fundido(0f to Color.Black, (if (conArte(x)) .5f else .4f) to Color.Black, (if (conArte(x)) .9f else .76f) to Color.Transparent, vertical = true), foco = .68f)
                     // En la ficha hay texto seguido: necesita un fondo tranquilo aunque el arte sea muy claro.
-                    if (conArte(x) && estado.ajustes.oscuro) Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to c.bg.copy(alpha = .9f), .5f to c.bg.copy(alpha = .72f), .8f to Color.Transparent)))
+                    // En la pantalla estrecha el texto llega de lado a lado, así que lo tapa por igual y el arte queda libre arriba.
+                    if (conArte(x) && !LocalGrande.current) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, .14f to c.bg.copy(alpha = .3f), .26f to c.bg.copy(alpha = .78f), 1f to c.bg.copy(alpha = .84f))))
+                    else if (conArte(x) && estado.ajustes.oscuro) Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to c.bg.copy(alpha = .9f), .5f to c.bg.copy(alpha = .78f), .72f to c.bg.copy(alpha = .55f), .92f to Color.Transparent)))
                     // Las secciones y la hora se leen sobre cualquier imagen.
                     if (estado.ajustes.oscuro) Box(Modifier.fillMaxWidth().height(104.dp).background(Brush.verticalGradient(0f to c.bg.copy(alpha = .92f), .5f to c.bg.copy(alpha = .72f), 1f to Color.Transparent)))
                 }

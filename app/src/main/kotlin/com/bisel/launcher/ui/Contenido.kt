@@ -126,7 +126,7 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
                 Arrangement.spacedBy(medio.dp), Alignment.CenterVertically
             ) {
                 Signo(simbolo(p), 19.dp, if (esta) c.ac else c.mu)
-                if (esta || conNombres) Texto(p.nombre, 16f, color = if (esta) c.fg else c.mu, peso = if (esta) 700 else 600, lineas = 1)
+                if (esta || conNombres) Texto(p.nombre, 16f * (if (grande) 1f else minOf(1f, 100f / a.letra)), color = if (esta) c.fg else c.mu, peso = if (esta) 700 else 600, lineas = 1)
             }
         }
         Spacer(Modifier.width(2.dp))
@@ -143,7 +143,7 @@ private fun simbolo(p: com.bisel.launcher.Pestana) = when (p) {
 fun Lateral(nombre: String, alTocar: () -> Unit) {
     val c = LocalColores.current
     Box(Modifier.height(56.dp).widthIn(min = 34.dp).toque(nombre, alTocar = alTocar), Alignment.Center) {
-        Box(Modifier.border(1.dp, c.ln, RoundedCornerShape(5.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) { Texto(nombre, 13f, color = c.mu, peso = 700) }
+        Box(Modifier.border(1.dp, c.ln, RoundedCornerShape(5.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) { Texto(nombre, 13f * (if (LocalGrande.current) 1f else minOf(1f, 100f / LocalAjustes.current.letra)), color = c.mu, peso = 700) }
     }
 }
 
