@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.bisel.nucleo.Archivos
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Buscar
 import com.bisel.nucleo.Commons
@@ -21,32 +22,38 @@ import com.bisel.nucleo.FichasLibretro
 import com.bisel.nucleo.Fuente
 import com.bisel.nucleo.Hallazgo
 import com.bisel.nucleo.Igdb
+import com.bisel.nucleo.Ilegible
 import com.bisel.nucleo.Juego
 import com.bisel.nucleo.JuegoRomm
 import com.bisel.nucleo.Libretro
+import com.bisel.nucleo.Modelos
 import com.bisel.nucleo.PaqueteImagenes
 import com.bisel.nucleo.Progreso
+import com.bisel.nucleo.Recambio
 import com.bisel.nucleo.Red
 import com.bisel.nucleo.RetroLogros
 import com.bisel.nucleo.Romm
 import com.bisel.nucleo.ScreenScraper
-import com.bisel.nucleo.Sketchfab
 import com.bisel.nucleo.Steam
 import com.bisel.nucleo.SteamGridDb
+import com.bisel.nucleo.Temporales
 import com.bisel.nucleo.Wikipedia
 import java.io.File
-import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -75,6 +82,8 @@ private data class JuegoGuardado(val i: String, val t: String, val c: String, va
 
 /** Cuentas del usuario. Cada una devuelve nulo si falta algún dato. */
 class Cuentas(private val s: Secretos) {
+    /** Con una seña de qué servidor y qué usuario son, para no mezclar lo de dos cuentas. */
+    val deRomm: CuentaDeRomm? get() = romm?.let { CuentaDeRomm(com.bisel.nucleo.Archivos.huella(s["romm.url"].trimEnd('/') + "\n" + s["romm.usuario"]).take(12), it) }
     val romm: Romm? get() = s["romm.url"].takeIf { it.isNotEmpty() }?.let { url -> s["romm.acceso"].takeIf { it.isNotEmpty() }?.let { Romm(CuentaRomm(url, it)) } }
     val logros: RetroLogros? get() = if (s["ra.usuario"].isNotEmpty() && s["ra.clave"].isNotEmpty()) RetroLogros(s["ra.usuario"], s["ra.clave"]) else null
 
@@ -110,7 +119,7 @@ data class Avance(val que: String, val hecho: Int, val total: Int, val detalle: 
 enum class Busqueda { NUEVOS, FALTAN, TODO }
 
 /** Datos de los juegos: catálogo de RomM, fichas y carátulas. Se guarda en disco para funcionar sin red. */
-class Biblioteca(private val contexto: Context, private val ambito: CoroutineScope, val cuentas: Cuentas) {
+class Biblioteca(private val contexto: Context, private val ambito: CoroutineScope, val cuentas: Cuentas, private val temporales: Temporales) {
     private val carpeta = File(contexto.filesDir, "biblioteca").apply { mkdirs() }
     private val archivoDatos = File(carpeta, "fichas.json")
     private val archivoRomm = File(carpeta, "romm.json")
@@ -146,40 +155,68 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     private val fichasLibretro = FichasLibretro(::guardada)
     private val wikipedia = Wikipedia()
 
-    fun cargar() {
+    /** Lo guardado de la vez anterior ya está en la memoria. Hasta entonces nadie cambia ni guarda nada: se perdería lo que aún no se ha leído. */
+    private val cargada = CompletableDeferred<Unit>()
+    private var rommOlvidado = false
+
+    /** Lee lo de la vez anterior sin detener el arranque. Devuelve la última biblioteca encontrada, para enseñarla sin esperar a buscar. */
+    suspend fun cargar(): List<Juego> {
+        try {
+            val (juegos, suyas, delServidor) = withContext(Dispatchers.IO) { leer() }
+            fichas.putAll(suyas)
+            if (!rommOlvidado) romm = delServidor
+            return juegos
+        } finally { cargada.complete(Unit) }
+    }
+
+    private fun leer(): Triple<List<Juego>, Map<String, Datos>, List<JuegoRomm>> {
+        var suyas = emptyMap<String, Datos>()
         runCatching { Ajustes.json.decodeFromString<Map<String, FichaGuardada>>(archivoDatos.readText()) }.getOrNull()?.let { m ->
-            fichas.putAll(m.mapValues { it.value.datos() })
+            suyas = m.mapValues { it.value.datos() }
             m.forEach { (id, f) -> if (f.v == 0 && f.f != null) porSeparar += id }
             sinMirar = m.values.any { it.v == 0 && it.f == null }
         }
         runCatching { Ajustes.json.decodeFromString<Map<String, Long>>(archivoBuscados.readText()) }.getOrNull()?.let(buscados::putAll)
         // Lo que no apareció con la versión anterior merece otra vuelta: ahora se pregunta en más sitios.
         if (sinMirar) buscados.keys.removeAll { it.endsWith("|${Arte.FONDO.name}") }
-        romm = runCatching { Ajustes.json.decodeFromString<List<RommGuardado>>(archivoRomm.readText()).map { JuegoRomm(it.id, it.consola, it.archivo, it.titulo, it.tamano, it.varios, it.datos.datos().let { d -> if (it.datos.v == 0) d.copy(fondo = null, captura = d.fondo) else d }, it.carpeta, it.codigo) } }.getOrDefault(emptyList())
+        val delServidor = runCatching { Ajustes.json.decodeFromString<List<RommGuardado>>(archivoRomm.readText()).map { JuegoRomm(it.id, it.consola, it.archivo, it.titulo, it.tamano, it.varios, it.datos.datos().let { d -> if (it.datos.v == 0) d.copy(fondo = null, captura = d.fondo) else d }, it.carpeta, it.codigo) } }.getOrDefault(emptyList())
+        return Triple(juegosGuardados(), suyas, delServidor)
     }
 
     /** Las imágenes de consolas están en la carpeta pública: hace falta tener el permiso de archivos. */
     suspend fun leerConsolas() = Caratulas.ponerConsolas(withContext(Dispatchers.IO) { Caratulas.leerConsolas() })
 
-    /** La última biblioteca encontrada, para enseñarla al momento al encender. */
-    fun juegosGuardados(): List<Juego> = runCatching { Ajustes.json.decodeFromString<List<JuegoGuardado>>(archivoJuegos.readText()).map { Juego(it.i, it.t, it.c, it.r, it.d) } }.getOrDefault(emptyList())
+    private fun juegosGuardados(): List<Juego> = runCatching { Ajustes.json.decodeFromString<List<JuegoGuardado>>(archivoJuegos.readText()).map { Juego(it.i, it.t, it.c, it.r, it.d) } }.getOrDefault(emptyList())
 
-    fun guardarJuegos(l: List<Juego>) = runCatching { escribir(archivoJuegos, Ajustes.json.encodeToString(l.map { JuegoGuardado(it.id, it.titulo, it.consola, it.ruta, it.discos) })) }
-
-    private fun guardarFichas() {
-        guardado?.cancel()
-        guardado = ambito.launch {
-            delay(800)
-            val copia = fichas.toMap()
-            withContext(Dispatchers.IO) { runCatching { escribir(archivoDatos, Ajustes.json.encodeToString(copia.mapValues { it.value.guardada(if (it.key in porSeparar) 0 else 1) })) } }
+    /** Falla si no se puede escribir, y entonces sigue estando la de antes. */
+    fun guardarJuegos(l: List<Juego>, vigente: () -> Boolean) {
+        Archivos.escribir(archivoJuegos, vigente) { f ->
+            f.writeText(Ajustes.json.encodeToString(l.map { JuegoGuardado(it.id, it.titulo, it.consola, it.ruta, it.discos) }))
+            if (!vigente()) throw Escaner.Interrumpido()
         }
     }
 
-    private fun escribir(destino: File, texto: String) {
-        val parte = File(destino.path + ".parte")
-        parte.writeText(texto)
-        parte.renameTo(destino)
+    private fun guardarFichas() {
+        guardado?.cancel()
+        guardado = ambito.launch { delay(800); runCatching { escribirFichas() }.onFailure { if (it is CancellationException) throw it; Log.w("Bisel", "No se han guardado las fichas", it) } }
     }
+
+    private var tandaFichas = 0L
+    private var fichasEscritas = 0L
+
+    /** Al volver, en el disco están las fichas de ahora o unas más nuevas. */
+    private suspend fun escribirFichas() {
+        cargada.await()
+        val tanda = ++tandaFichas
+        val copia = fichas.toMap()
+        withContext(Dispatchers.IO) {
+            synchronized(archivoDatos) {
+                if (tanda > fichasEscritas) { escribir(archivoDatos, Ajustes.json.encodeToString(copia.mapValues { it.value.guardada(if (it.key in porSeparar) 0 else 1) })); fichasEscritas = tanda }
+            }
+        }
+    }
+
+    private fun escribir(destino: File, texto: String) { Archivos.escribir(destino) { it.writeText(texto) } }
 
     // RomM
 
@@ -208,6 +245,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     /** Trae el catálogo entero. Devuelve cuántos juegos hay. */
     suspend fun traerRomm(): Int {
         val servidor = cuentas.romm ?: throw FalloRed("RomM no está conectado")
+        cargada.await()
         paso = "Leyendo RomM"
         try {
             val nuevos = withContext(Dispatchers.IO) {
@@ -230,6 +268,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
 
     /** Vuelve a leer un juego del servidor, por si se ha corregido allí. */
     suspend fun refrescar(j: Juego) {
+        cargada.await()
         val r = deRomm(j) ?: return
         val c = Consolas.porId(r.consola) ?: return
         val nuevo = withContext(Dispatchers.IO) { runCatching { cuentas.romm?.uno(r.id, c) }.getOrNull() } ?: return
@@ -237,6 +276,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     }
 
     fun olvidarRomm() {
+        rommOlvidado = true
         romm = emptyList()
         archivoRomm.delete()
     }
@@ -338,6 +378,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         if (juegos.isEmpty()) return
         enCola = enCola + juegos.map { it.id }
         ambito.launch {
+            cargada.await()
             val turno = Semaphore(2)
             val rotas = HashMap<String, String>()
             withContext(Dispatchers.IO) { pendientes(juegos, a(), Busqueda.NUEVOS) }.forEach { p -> launch { turno.withPermit { uno(p, a(), Busqueda.NUEVOS, rotas, HashMap()) } } }
@@ -369,6 +410,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
             val rotas = HashMap<String, String>()
             val seguidos = HashMap<String, Int>()
             try {
+                cargada.await()
                 paso = "Mirando qué falta"
                 separarCapturas(juegos)
                 val faltan = withContext(Dispatchers.IO) { pendientes(juegos, a(), modo) }
@@ -485,6 +527,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     fun pedirHero(j: Juego, a: Ajustes) {
         if (!pidiendoHero.add(j.id)) return
         ambito.launch {
+            cargada.await()
             // De paso, todo lo demás que le falte y que nadie haya buscado aún.
             withContext(Dispatchers.IO) { pendientes(listOf(j), a, Busqueda.NUEVOS) }.firstOrNull()?.let { uno(it, a, Busqueda.NUEVOS, HashMap(), HashMap()) }
             if (fichas[j.id]?.fondo != null) return@launch
@@ -593,13 +636,42 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     }
 
     /** Pone la imagen elegida. Si la carátula es de otro juego, es que el nuestro estaba mal reconocido: se cambia la ficha entera. */
-    suspend fun elegir(j: Juego, arte: Arte, h: Hallazgo) {
+    suspend fun elegir(j: Juego, arte: Arte, h: Hallazgo) = porTurno(deImagenes(j)) {
         val ficha = fichas[j.id] ?: Datos()
         val nuevos = h.datos?.takeIf { arte == Arte.PORTADA && it.titulo != null && Buscar.clave(it.titulo!!) != Buscar.clave(datos(j)?.titulo ?: "") }
         val pedido = (nuevos ?: Datos()).poner(arte, h.url)
-        val listo = withContext(Dispatchers.IO) { guardarImagenes(j, pedido, true) }
-        if (listo.de(arte) == null) throw FalloRed("No se ha podido descargar esa imagen")
-        poner(j, if (nuevos != null) listo.con(Datos(logros = ficha.logros)) else ficha.poner(arte, listo.de(arte)))
+        val listo = withContext(Dispatchers.IO) { guardarImagenes(j, pedido, arte) }
+        cambiarFicha(j, if (nuevos != null) listo.con(Datos(logros = ficha.logros)) else (fichas[j.id] ?: Datos()).poner(arte, listo.de(arte)), if (nuevos != null) Arte.entries else listOf(arte))
+    }
+
+    /** Dos cambios de lo mismo van uno detrás de otro, y queda el último que se pidió. */
+    private val turnos = HashMap<String, Mutex>()
+    private suspend fun <T> porTurno(recurso: String, f: suspend () -> T): T { cargada.await(); return turnos.getOrPut(recurso) { Mutex() }.withLock { f() } }
+    private fun deImagenes(j: Juego) = "${j.consola}/${j.nombreArchivo}"
+
+    /** Pone la ficha, la deja escrita y solo entonces quita las imágenes a las que sustituye. Si no se puede escribir, vuelve la de antes. */
+    private suspend fun cambiarFicha(j: Juego, nueva: Datos, artes: List<Arte>) {
+        val vieja = fichas[j.id]
+        fichas[j.id] = nueva
+        try { escribirFichas() } catch (e: Exception) {
+            if (fichas[j.id] === nueva) { if (vieja == null) fichas.remove(j.id) else fichas[j.id] = vieja }
+            withContext(NonCancellable + Dispatchers.IO) { artes.forEach { a -> nueva.de(a)?.takeIf { it.startsWith("/") && it != vieja?.de(a) }?.let { File(it).delete() } } }
+            throw e
+        }
+        // Dos juegos con el mismo nombre de archivo comparten carpeta: la imagen que use el otro se queda.
+        val usadas = fichas.values.flatMapTo(HashSet()) { d -> artes.mapNotNull { a -> d.de(a)?.takeIf { it.startsWith("/") } } }
+        withContext(NonCancellable + Dispatchers.IO) { artes.forEach { a -> nueva.de(a)?.takeIf { it.startsWith("/") }?.let { r -> recambio(j, a).retirar(File(r)) { it.path in usadas } } } }
+    }
+
+    private fun recambio(j: Juego, arte: Arte) = Recambio(Caratulas.propias(j, arte), temporales) { esSuya(it, j.nombreArchivo) }
+
+    /** Se abre en pequeño, que basta para saber si es una imagen y está entera sin gastar memoria. */
+    private fun comprobarImagen(f: File) {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(f.path, o)
+        if (o.outWidth <= 0 || o.outHeight <= 0) throw Ilegible("Ese archivo no es una imagen que Bisel pueda abrir")
+        val chica = BitmapFactory.Options().apply { inSampleSize = (maxOf(o.outWidth, o.outHeight) / 128).coerceAtLeast(1) }
+        (BitmapFactory.decodeFile(f.path, chica) ?: throw Ilegible("Ese archivo no es una imagen que Bisel pueda abrir")).recycle()
     }
 
     /** Baja el manual de RomM o de la primera fuente que lo tenga. Nulo si ninguna lo tiene. */
@@ -608,10 +680,13 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         val sitios = sequence { datos(j)?.manual?.let { yield(it) }; fuentes(a, j.consola).forEach { f -> f.manual(c)?.let { yield(it) } } }
         for (url in sitios) {
             val f = File(Guias.propias(j), "${j.nombreArchivo}.pdf")
-            f.parentFile?.mkdirs()
-            Red.descargar(url, f)
-            if (f.inputStream().use { it.readNBytes(1024) }.toString(Charsets.ISO_8859_1).contains("%PDF")) return@withContext f
-            f.delete()
+            f.parentFile!!.mkdirs()
+            val obra = temporales.abrir(f.parentFile!!)
+            try {
+                val nuevo = File(obra, "manual")
+                Red.descargar(url, nuevo)
+                if (nuevo.inputStream().use { it.readNBytes(1024) }.toString(Charsets.ISO_8859_1).contains("%PDF")) { Archivos.sustituir(nuevo, f); return@withContext f }
+            } finally { temporales.soltar(obra) }
         }
         null
     }
@@ -620,23 +695,17 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     suspend fun anadirGuia(j: Juego, f: File) { withContext(Dispatchers.IO) { val d = File(Guias.propias(j), j.nombreArchivo).apply { mkdirs() }; f.copyTo(File(d, f.name), true) } }
 
     /** Vuelve a la imagen que encuentre Bisel. */
-    suspend fun quitar(j: Juego, arte: Arte) {
-        withContext(Dispatchers.IO) { Caratulas.propias(j, arte).listFiles()?.filter { esSuya(it.name, j.nombreArchivo) }?.forEach { it.delete() } }
+    suspend fun quitar(j: Juego, arte: Arte) = porTurno(deImagenes(j)) {
+        fichas[j.id]?.let { fichas[j.id] = it.poner(arte, null); escribirFichas() }
         buscados.remove(marca(j, arte.name))
-        fichas[j.id]?.let { poner(j, it.poner(arte, null)) }
+        withContext(Dispatchers.IO) { Caratulas.propias(j, arte).listFiles()?.filter { esSuya(it.name, j.nombreArchivo) }?.forEach { it.delete() } }
+        Unit
     }
 
     /** Copia una imagen del usuario a la carpeta de Bisel y la pone. */
-    suspend fun propia(j: Juego, arte: Arte, f: File) {
-        val destino = withContext(Dispatchers.IO) {
-            val d = File(Caratulas.propias(j, arte), "${j.nombreArchivo}.${System.currentTimeMillis() / 1000}.${f.extension.lowercase()}")
-            d.parentFile?.mkdirs()
-            val copia = f.readBytes()
-            d.parentFile?.listFiles()?.filter { esSuya(it.name, j.nombreArchivo) }?.forEach { it.delete() }
-            d.writeBytes(copia)
-            d.absolutePath
-        }
-        poner(j, (fichas[j.id] ?: Datos()).poner(arte, destino))
+    suspend fun propia(j: Juego, arte: Arte, f: File) = porTurno(deImagenes(j)) {
+        val nueva = withContext(Dispatchers.IO) { recambio(j, arte).preparar({ "${j.nombreArchivo}.$it.${f.extension.lowercase()}" }, ::comprobarImagen) { f.copyTo(it) } }
+        cambiarFicha(j, (fichas[j.id] ?: Datos()).poner(arte, nueva.absolutePath), listOf(arte))
     }
 
     suspend fun elegirConsola(id: String, arte: Arte, h: Hallazgo) = ponerConsola(id, arte, extension(h.url)) { deDonde(h.url) }
@@ -647,28 +716,19 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     suspend fun propiaConsola(id: String, arte: Arte, f: File) = ponerConsola(id, arte, f.extension.lowercase()) { f.readBytes() }
 
     private suspend fun ponerConsola(id: String, arte: Arte, ext: String, leer: () -> ByteArray) {
-        withContext(Dispatchers.IO) {
-            val datos = leer()
-            val carpeta = File(Caratulas.carpetaConsola(id), arte.carpeta).apply { mkdirs() }
-            carpeta.listFiles()?.filter { it.name.startsWith("elegida") }?.forEach { it.delete() }
-            File(carpeta, "elegida.${System.currentTimeMillis() / 1000}.$ext").writeBytes(datos)
-        }
+        porTurno("consola/$id/$arte") { withContext(Dispatchers.IO) { ponerElegida(id, arte, ext) { it.writeBytes(leer()) } } }
         leerConsolas()
+    }
+
+    private fun ponerElegida(id: String, arte: Arte, ext: String, llenar: (File) -> Unit) {
+        val r = Recambio(File(Caratulas.carpetaConsola(id), arte.carpeta), temporales) { it.startsWith("elegida") }
+        r.retirar(r.preparar({ "elegida.$it.$ext" }, ::comprobarImagen, llenar = llenar))
     }
 
     /** Pone el modelo que [traer] deje en el archivo que se le da. */
     suspend fun ponerModelo(id: String, credito: String, traer: (File) -> Unit) {
-        withContext(Dispatchers.IO) {
-            val d = File(Caratulas.carpetaConsola(id), "3d").apply { mkdirs() }
-            val f = File(d, "modelo-${System.currentTimeMillis() / 1000}.glb")
-            val parte = File(d, "nuevo.tmp")
-            try {
-                traer(parte)
-                if (!Sketchfab.vale(parte)) throw FalloRed("Ese archivo no es un modelo GLB o pasa de 80 MB")
-                d.listFiles()?.filter { it.extension == "glb" }?.forEach { it.delete() }
-                parte.renameTo(f)
-                File(d, "credito.txt").writeText(credito)
-            } finally { parte.delete() }
+        porTurno("modelo/$id") {
+            withContext(Dispatchers.IO) { Modelos.poner(File(Caratulas.carpetaConsola(id), "3d"), temporales, credito, traer = traer) }
         }
         leerConsolas()
     }
@@ -680,14 +740,14 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     suspend fun ponerPaquete(f: File, arte: Arte?, oscuro: Boolean, apps: List<Juego>, juegos: List<Juego>, avance: (Int, Int) -> Unit): Puesto {
         val deConsolas = HashMap<Arte, Int>()
         val nuevas = ArrayList<Triple<Juego, Arte, String>>()
-        withContext(Dispatchers.IO) {
+        cargada.await()
+        try { withContext(Dispatchers.IO) {
             PaqueteImagenes.leer(f, Caratulas.extensiones.toSet() + "gif") { sueltas ->
                 val l = PaqueteImagenes.repartir(sueltas, arte, oscuro)
                 fun claves(j: Juego) = setOf(Buscar.clave(j.titulo), Buscar.clave(j.nombreArchivo.replace(Regex("""[(\[].*"""), "")))
                 val porNombre = HashMap<String, MutableList<Juego>>()
                 (juegos + apps).forEach { j -> claves(j).filter { it.isNotEmpty() }.forEach { k -> porNombre.getOrPut(k) { ArrayList() } += j } }
                 val porPaquete = (juegos + apps).filter { it.consola == Consolas.ANDROID }.associateBy { it.ruta }
-                val ahora = System.currentTimeMillis() / 1000
                 l.forEachIndexed { i, p ->
                     ensureActive()
                     avance(i, l.size)
@@ -699,22 +759,22 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
                         p.juego != null -> porNombre[Buscar.clave(p.juego!!)].orEmpty().filter { p.consola == null || it.consola == p.consola!!.id }
                         else -> emptyList()
                     }
-                    if (p.app == null && p.juego == null && p.consola != null) {
-                        val d = File(Caratulas.carpetaConsola(p.consola!!.id), clase.carpeta).apply { mkdirs() }
-                        val parte = File(d, "nueva.tmp")
-                        x.abrir().use { de -> parte.outputStream().use { de.copyTo(it, 256 * 1024) } }
-                        d.listFiles()?.filter { it.name.startsWith("elegida") }?.forEach { it.delete() }
-                        if (parte.renameTo(File(d, "elegida.$ahora.${x.extension}"))) deConsolas.merge(clase, 1, Int::plus)
-                    } else suyos.forEach { j ->
-                        val d = Caratulas.propias(j, clase).apply { mkdirs() }
-                        val destino = File(d, "${j.nombreArchivo}.$ahora.${x.extension}")
-                        x.abrir().use { de -> destino.outputStream().use { de.copyTo(it, 256 * 1024) } }
-                        nuevas += Triple(j, clase, destino.absolutePath)
-                    }
+                    val copiar = { d: File -> x.abrir().use { de -> d.outputStream().use { de.copyTo(it, 256 * 1024) } }; Unit }
+                    // Una que no se pueda abrir no estropea el resto del paquete.
+                    try {
+                        if (p.app == null && p.juego == null && p.consola != null) { ponerElegida(p.consola!!.id, clase, x.extension, copiar); deConsolas.merge(clase, 1, Int::plus) }
+                        else suyos.forEach { j -> nuevas += Triple(j, clase, recambio(j, clase).preparar({ "${j.nombreArchivo}.$it.${x.extension}" }, ::comprobarImagen, llenar = copiar).absolutePath) }
+                    } catch (e: Ilegible) { Log.i("Bisel", "paquete, ${p.juego ?: p.app ?: p.consola?.id}: ${e.message}") }
                 }
             }
+        } } catch (e: Exception) {
+            // Nadie las usa todavía.
+            withContext(NonCancellable + Dispatchers.IO) { nuevas.forEach { File(it.third).delete() } }
+            leerConsolas()
+            throw e
         }
-        nuevas.groupBy { it.first }.forEach { (j, l) -> poner(j, l.fold(fichas[j.id] ?: Datos()) { d, (_, a, r) -> d.poner(a, r) }) }
+        nuevas.groupBy { it.first }.forEach { (j, l) -> porTurno(deImagenes(j)) { fichas[j.id] = l.fold(fichas[j.id] ?: Datos()) { d, (_, a, r) -> d.poner(a, r) } } }
+        if (nuevas.isNotEmpty()) escribirFichas()
         leerConsolas()
         val (enApps, enJuegos) = nuevas.map { it.first }.distinct().partition { j -> apps.any { it.id == j.id } }
         return Puesto(deConsolas, enJuegos.size, enApps.size)
@@ -742,12 +802,12 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         }
     }
 
-    fun creditoModelo(id: String): String = runCatching { File(Caratulas.carpetaConsola(id), "3d/credito.txt").readText() }.getOrDefault("")
+    fun creditoModelo(id: String): String = Caratulas.modelo(id)?.let(Modelos::credito).orEmpty()
 
-    suspend fun quitarModelo(id: String) { withContext(Dispatchers.IO) { File(Caratulas.carpetaConsola(id), "3d").deleteRecursively() }; leerConsolas() }
+    suspend fun quitarModelo(id: String) { porTurno("modelo/$id") { withContext(Dispatchers.IO) { File(Caratulas.carpetaConsola(id), "3d").deleteRecursively() } }; leerConsolas() }
 
     suspend fun quitarConsola(id: String, arte: Arte) {
-        withContext(Dispatchers.IO) { File(Caratulas.carpetaConsola(id), arte.carpeta).listFiles()?.filter { it.name.startsWith("elegida") }?.forEach { it.delete() } }
+        porTurno("consola/$id/$arte") { withContext(Dispatchers.IO) { File(Caratulas.carpetaConsola(id), arte.carpeta).listFiles()?.filter { it.name.startsWith("elegida") }?.forEach { it.delete() } } }
         leerConsolas()
     }
 
@@ -766,8 +826,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
                     val h = Commons.elegidas(c, arte).firstOrNull() ?: return@runCatching
                     val f = File(Caratulas.carpetaConsola(c.id), "${arte.carpeta}/auto.${extension(h.url)}")
                     val datos = Red.exigir(h.url, espera = 30_000).cuerpo
-                    f.parentFile?.mkdirs()
-                    f.writeBytes(datos)
+                    Archivos.escribir(f) { it.writeBytes(datos) }
                     if (arte == Arte.PORTADA) { File(f.parentFile, ".sinblanco").delete(); sinBlanco(f.parentFile!!) }
                 }
             }
@@ -785,10 +844,9 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         m.getPixels(px, 0, m.width, 0, 0, m.width, m.height)
         val hecho = com.bisel.nucleo.Recorte.quitarBlanco(px, m.width, m.height)
         if (hecho) {
-            val nueva = File(carpeta, "recorte.tmp")
-            nueva.outputStream().use { android.graphics.Bitmap.createBitmap(px, m.width, m.height, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-            f.delete()
-            nueva.renameTo(File(carpeta, "auto.png"))
+            val nueva = File(carpeta, "auto.png")
+            Archivos.escribir(nueva) { d -> d.outputStream().use { android.graphics.Bitmap.createBitmap(px, m.width, m.height, android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+            if (f != nueva) f.delete()
         }
         visto.writeText("")
         return hecho
@@ -800,32 +858,34 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     private fun extension(url: String) = url.substringBefore('?').substringAfterLast('.').lowercase().takeIf { it in Caratulas.extensiones } ?: "jpg"
 
     /** Descarga las imágenes a Bisel/media, con la misma estructura que usa ES-DE. Si falla la red, queda la dirección. */
-    private fun guardarImagenes(j: Juego, d: Datos, sustituir: Boolean = false): Datos {
+    /** [elegida]: la que se ha escogido a mano. Las de esa vez se ponen junto a las de antes, que se retiran luego, y si falla la elegida se sabe por qué. */
+    private fun guardarImagenes(j: Juego, d: Datos, elegida: Arte? = null): Datos {
+        val sustituir = elegida != null
         fun bajar(url: String?, arte: Arte): String? {
             if (url == null || !url.startsWith("http")) return url
             // De lo que no está en la consola solo se guarda la dirección, para no llenarla de imágenes de juegos sin bajar.
             if (j.remoto != null && !sustituir && "password" !in url) return url
-            val base = File(Caratulas.propias(j, arte), j.nombreArchivo)
-            // Una marca de tiempo en el nombre evita que la pantalla enseñe la imagen anterior.
-            val f = File(base.path + (if (sustituir) "." + System.currentTimeMillis() / 1000 else "") + "." + extension(url))
             return try {
                 val r = Red.exigir(url, espera = 30_000)
-                f.parentFile?.mkdirs()
-                if (sustituir) f.parentFile?.listFiles()?.filter { esSuya(it.name, j.nombreArchivo) }?.forEach { it.delete() }
-                f.writeBytes(r.cuerpo)
-                f.absolutePath
+                // Una marca de tiempo en el nombre evita que la pantalla enseñe la imagen anterior.
+                if (sustituir) recambio(j, arte).preparar({ "${j.nombreArchivo}.$it.${extension(url)}" }, ::comprobarImagen) { it.writeBytes(r.cuerpo) }.absolutePath
+                else File(Caratulas.propias(j, arte), "${j.nombreArchivo}.${extension(url)}").also { f -> Archivos.escribir(f) { it.writeBytes(r.cuerpo) } }.absolutePath
             } catch (e: FalloRed) {
+                if (arte == elegida) throw e
                 // Si no existe, no hay nada que guardar para luego.
                 url.takeUnless { "password" in it || e.codigo in listOf(403, 404, 410) }
             } catch (e: Exception) {
+                if (arte == elegida) throw e
                 url.takeUnless { "password" in it }
             }
         }
+        // La elegida, la primera: si falla, no se ha bajado nada más.
+        elegida?.let { a -> val r = bajar(d.de(a), a); return Arte.entries.filter { it != a }.fold(d.poner(a, r)) { x, arte -> x.poner(arte, bajar(x.de(arte), arte)) } }
         return Arte.entries.fold(d) { x, arte -> x.poner(arte, bajar(x.de(arte), arte)) }
     }
 
     /** Imagen de ese juego y no de otro que empieza igual: "Super Smash Bros" y "Super Smash Bros. Melee". */
-    private fun esSuya(archivo: String, nombre: String) = archivo.startsWith("$nombre.") && Regex("""(\d+\.)?(png|jpe?g|webp)""").matches(archivo.removePrefix("$nombre."))
+    private fun esSuya(archivo: String, nombre: String) = archivo.startsWith("$nombre.") && Regex("""(\d+\.)?(png|jpe?g|webp|gif)""").matches(archivo.removePrefix("$nombre."))
 
     fun nombre(fuente: String) = nombres[fuente] ?: fuente
 
@@ -842,6 +902,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         if (!RetroLogros.admite(j.consola) || (!forzar && (j.id in progreso || j.id in sinLogros)) || !pidiendo.add(j.id)) return
         ambito.launch {
             try {
+                cargada.await()
                 val p = withContext(Dispatchers.IO) {
                     val id = datos(j)?.logros ?: buscarLogros(cuenta, j) ?: return@withContext null
                     cuenta.progreso(id)
@@ -870,7 +931,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         }
         val rom = File(j.ruta)
         val huella = if (j.consola in RetroLogros.porArchivo && rom.isFile && rom.length() < 64L * 1024 * 1024 && rom.extension.lowercase() !in listOf("zip", "7z")) {
-            MessageDigest.getInstance("MD5").digest(rom.readBytes()).joinToString("") { "%02x".format(it) }
+            Archivos.md5(rom)
         } else null
         return RetroLogros.emparejar(j.titulo, huella, lista)
     }

@@ -21,8 +21,10 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Que un corte, un servidor raro o dos cosas a la vez no estropeen ni borren nada. Todo en carpetas temporales y con servidores de mentira. */
@@ -533,6 +535,74 @@ class IntegridadTest {
             assertEquals(antes(f), Archivos.md5(f), "$n")
         }
         assertNotEquals(Archivos.huella("a"), Archivos.huella("b"))
+    }
+
+    // 06: imágenes y modelos elegidos
+
+    private fun glb(que: String) = "glTF".toByteArray() + ByteArray(20) + que.toByteArray()
+
+    private fun conModelos(f: (File, Temporales) -> Unit) = carpeta().let { d -> val privada = File(d, "privada").apply { mkdirs() }; f(File(d, "3d").apply { mkdirs() }, Temporales(File(privada, "registro"))) }
+
+    @Test fun modeloNuevoConSuCredito() = conModelos { d, t ->
+        File(d, "modelo-1700000000.glb").apply { writeBytes(glb("viejo")); setLastModified(1_000) }; File(d, "credito.txt").writeText("Ana")
+        assertEquals("Ana", Modelos.credito(Modelos.elegido(d)!!))
+        Modelos.poner(d, t, "Luis") { it.writeBytes(glb("nuevo")) }
+        assertEquals(2, d.list()!!.size); assertEquals("Luis", Modelos.credito(Modelos.elegido(d)!!)); assertContentEquals(glb("nuevo"), Modelos.elegido(d)!!.readBytes())
+    }
+
+    @Test fun siElModeloFallaSigueElDeAntes() = conModelos { d, t ->
+        Modelos.poner(d, t, "Ana") { it.writeBytes(glb("viejo")) }
+        val habia = d.list()!!.toSet()
+        assertFailsWith<IOException> { Modelos.poner(d, t, "Luis") { it.writeBytes(ByteArray(50)); throw IOException("ENOSPC") } }
+        assertFailsWith<Ilegible> { Modelos.poner(d, t, "Luis") { it.writeText("<html>") } }
+        assertFailsWith<Ilegible> { Modelos.poner(d, t, "Luis") { } }
+        assertEquals(habia, d.list()!!.toSet()); assertEquals("Ana", Modelos.credito(Modelos.elegido(d)!!)); assertContentEquals(glb("viejo"), Modelos.elegido(d)!!.readBytes())
+    }
+
+    @Test fun siNoSePuedePublicarSigueElDeAntes() = conModelos { d, t ->
+        Modelos.poner(d, t, "Ana", { 1_000 }) { it.writeBytes(glb("viejo")) }
+        val habia = d.list()!!.toSet()
+        // Alguien ocupa el nombre: el cambio de nombre falla.
+        assertFailsWith<IOException> { Modelos.poner(d, t, "Luis", { 5_000 }) { it.writeBytes(glb("nuevo")); File(d, "modelo-5000.glb").mkdirs() } }
+        assertEquals(habia + "modelo-5000.glb", d.list()!!.toSet()); assertEquals("Ana", Modelos.credito(File(d, "modelo-1000.glb")))
+    }
+
+    @Test fun dosEleccionesEnElMismoInstante() = conModelos { d, t ->
+        Modelos.poner(d, t, "Ana", { 1_000 }) { it.writeBytes(glb("uno")) }
+        Modelos.poner(d, t, "Luis", { 1_000 }) { it.writeBytes(glb("dos")) }
+        // Y con el reloj atrasado.
+        val f = Modelos.poner(d, t, "Eva", { 10 }) { it.writeBytes(glb("tres")) }
+        assertEquals("modelo-1002.glb", f.name); assertEquals(setOf("modelo-1002.glb", "modelo-1002.txt"), d.list()!!.toSet()); assertEquals("Eva", Modelos.credito(Modelos.elegido(d)!!))
+    }
+
+    /** Un cierre entre publicar el nuevo y quitar el viejo: al arrancar, modelo y crédito son del mismo. */
+    @Test fun trasUnCierreModeloYCreditoCoinciden() = conModelos { d, t ->
+        Modelos.poner(d, t, "Ana", { 1_000 }) { it.writeBytes(glb("viejo")) }.setLastModified(1_000)
+        val r = Recambio(d, t, { 2_000 }) { it.endsWith(".glb") }
+        r.preparar({ "modelo-$it.glb" }, antes = { File(d, "modelo-$it.txt").writeText("Luis") }) { it.writeBytes(glb("nuevo")) }
+        assertEquals("Luis", Modelos.credito(Modelos.elegido(d)!!)); assertContentEquals(glb("nuevo"), Modelos.elegido(d)!!.readBytes())
+        Modelos.elegido(d)!!.delete()
+        assertEquals("Ana", Modelos.credito(Modelos.elegido(d)!!))
+    }
+
+    @Test fun retirarRespetaLoQueUsaOtroYLoAjeno() = conModelos { d, t ->
+        val otro = File(d, "Juego.900.png").apply { writeText("x") }; val ajeno = File(d, "Juego 2.png").apply { writeText("x") }; File(d, "Juego.800.png").writeText("x")
+        val r = Recambio(d, t, { 1_000 }) { it.startsWith("Juego.") }
+        r.retirar(r.preparar({ "Juego.$it.png" }) { it.writeText("nueva") }) { it == otro }
+        assertEquals(setOf(otro.name, ajeno.name, "Juego.1000.png"), d.list()!!.toSet())
+    }
+
+    // 14: espacio
+
+    @Test fun espacio() {
+        val gib = 1L shl 30; val m = Espacio.MARGEN
+        assertEquals(2 * gib + m, Espacio.falta(gib, true, 0, 3 * gib / 2))
+        assertNull(Espacio.falta(gib, false, 0, 3 * gib / 2))
+        assertNull(Espacio.falta(gib, false, 0, gib + m)); assertEquals(gib + m, Espacio.falta(gib, false, 0, gib + m - 1))
+        assertNull(Espacio.falta(gib, false, gib - 10, m + 10)); assertEquals(m + 10, Espacio.falta(gib, false, gib - 10, m + 9))
+        // El .zip de un paquete no se continúa: lo que hubiera a medias no descuenta.
+        assertEquals(2 * gib + m, Espacio.falta(gib, true, gib / 2, gib))
+        assertEquals(m, Espacio.falta(0, false, 0, m - 1)); assertNull(Espacio.falta(0, true, 0, m))
     }
 
     private companion object { const val HUELLA_ANTIGUA = "dcd4d0ed08496f87e65eb5e11f01a9f9c9a50835" }

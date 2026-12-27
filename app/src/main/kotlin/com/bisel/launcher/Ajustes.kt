@@ -627,7 +627,7 @@ class Almacen(contexto: Context) {
 
     fun leerDiario(): Diario = Diario(runCatching { Ajustes.json.decodeFromString<Map<String, Map<String, Int>>>(archivoDiario.readText()) }.getOrDefault(emptyMap()))
 
-    fun guardarDiario(d: Diario) { runCatching { val parte = File(archivoDiario.path + ".parte"); parte.writeText(Ajustes.json.encodeToString(d.dias)); parte.renameTo(archivoDiario) } }
+    fun guardarDiario(d: Diario) { runCatching { com.bisel.nucleo.Archivos.escribir(archivoDiario) { it.writeText(Ajustes.json.encodeToString(d.dias)) } } }
 
     /** Número de encendido de la consola en el que ya se vio el vídeo de bienvenida. */
     var arranque: Int

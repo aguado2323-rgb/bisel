@@ -1132,11 +1132,11 @@ object Paginas {
         addAll(fotoGrande(e, "pc"))
     }
 
-    private fun descargas(e: Estado): List<Renglon> = e.descargas.cola.map { d ->
-        val valor = d.fallo?.let { "Se cortó" } ?: if (d.hecho == 0L) "En cola" else "${d.porcentaje} %"
+    private fun descargas(e: Estado): List<Renglon> = e.descargas.prefijo.let { p -> e.descargas.cola.map { d ->
+        val valor = d.fallo?.let { if (d.pausada) "En pausa" else "Se cortó" } ?: if (d.hecho == 0L) "En cola" else "${d.porcentaje} %"
         Renglon(d.titulo, valor, d.fallo ?: listOf(Consolas.porId(d.consola)?.nombre ?: "", "${Descargas.tamano(d.hecho)} de ${Descargas.tamano(d.total)}", e.descargas.ritmo(d)).filter { it.isNotEmpty() }.joinToString(". "), id = d.id,
-            parte = if (d.fallo == null) d.porcentaje / 100f else null, verbo = if (d.fallo == null) "Cancelar" else "Quitar", juego = e.porId.values.firstOrNull { it.remoto?.let { r -> "romm:${r.id}" } == d.id }, abrir = { e.cancelarDescarga(d) })
-    }.ifEmpty { listOf(Renglon("No hay descargas", "", "Lo que bajes de RomM o de una carpeta de red aparece aquí.")) }
+            parte = if (d.fallo == null) d.porcentaje / 100f else null, verbo = if (d.fallo == null) "Cancelar" else "Quitar", juego = e.porId.values.firstOrNull { it.remoto?.let { r -> "$p${r.id}" } == d.id }, abrir = { e.cancelarDescarga(d) })
+    } }.ifEmpty { listOf(Renglon("No hay descargas", "", "Lo que bajes de RomM o de una carpeta de red aparece aquí.")) }
 
     private fun avisos(e: Estado): List<Renglon> = e.avisos.map { a ->
         Renglon(a.texto, java.time.Instant.ofEpochMilli(a.cuando).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("H:mm")), a.texto, id = a.cuando.toString())

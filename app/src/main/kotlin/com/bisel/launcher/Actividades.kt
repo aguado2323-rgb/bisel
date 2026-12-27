@@ -39,6 +39,7 @@ import com.bisel.launcher.ui.Pantalla
 import com.bisel.nucleo.Direccion
 import com.bisel.nucleo.Emuladores
 import com.bisel.nucleo.Repeticion
+import com.bisel.nucleo.Temporales
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -63,12 +64,13 @@ class BiselApp : Application(), coil.ImageLoaderFactory {
         val json = assets.open("emuladores.json").bufferedReader().use { it.readText() }
         val secretos = Secretos(this)
         val cuentas = Cuentas(secretos)
-        val biblioteca = Biblioteca(this, ambito, cuentas).apply { cargar() }
+        val temporales = Temporales(java.io.File(filesDir, "temporales"))
+        val biblioteca = Biblioteca(this, ambito, cuentas, temporales)
         estado = Estado(
             sistema, Almacen(this), secretos, Emuladores.leer(json), Emuladores.leerApps(json), biblioteca,
             Sincronia(this, biblioteca) { sistema.volumenes() }, Actualizador(this, ambito), ambito
         )
-        estado.descargas = Descargas(this, ambito, cuentas) { d, ultima -> estado.avisar("${d.titulo} ya está en la consola"); if (ultima) estado.escanear() }
+        estado.descargas = Descargas(ambito, { cuentas.deRomm }, temporales, ServicioDescargas.vigia(this), alTerminar = { estado.avisar("${it.titulo} ya está en la consola") }, alAcabar = { estado.escanear() })
         estado.medidor = Medidor(this, ambito).apply { descarga = { estado.descargas.cola.firstOrNull { it.fallo == null }?.porcentaje }; desde = { estado.sesion?.inicio } }
         runCatching { assets.open("en.txt").bufferedReader().useLines { com.bisel.nucleo.Textos.cargar(it) } }
         estado.ponerLengua()
