@@ -26,6 +26,18 @@ import java.io.File
 
 /** Contenido de todas las listas: ajustes, menús de cada juego y asistente de configuración. */
 object Paginas {
+    private fun selectorFormato(e: Estado, a: Ajustes): Renglon {
+        if (e.doble) return Renglon("Formato", a.tema.nombre, a.tema.lema, cambiar = { p -> e.cambiar { copy(tema = tema.gira(p, Tema.entries)) } })
+        val extras = linkedMapOf("Signature" to "El juego en grande y una fila para seguir jugando.")
+        val temas = Tema.entries.filter { it != Tema.TIPOGRAFICO }
+        val opciones = extras.keys.toList() + temas.map { it.nombre }
+        val actual = e.inicioEspecial.takeIf { it in extras } ?: a.tema.nombre
+        return Renglon("Formato", actual, extras[actual] ?: a.tema.lema, cambiar = { paso ->
+            val nuevo = actual.gira(paso, opciones)
+            e.cambiar { copy(tema = temas.find { it.nombre == nuevo } ?: Tema.ESCAPARATE, portadaUna = if (nuevo in extras) nuevo else "") }
+        })
+    }
+
     private fun <T> T.gira(paso: Int, todos: List<T>): T = todos[(todos.indexOf(this) + paso).mod(todos.size)]
 
     private fun siNo(b: Boolean) = if (b) "Sí" else "No"
@@ -235,7 +247,7 @@ object Paginas {
             )
             "aspecto" -> listOfNotNull(
                 Renglon("Tema", a.conTema?.nombre ?: "Ninguno", "Fondos, colores y letra inspirados en videojuegos y consolas.", abrir = ir(e, "temas")),
-                Renglon("Formato", a.tema.nombre, a.tema.lema, cambiar = { p -> e.cambiar { copy(tema = tema.gira(p, Tema.entries.filter { e.doble || it != Tema.TIPOGRAFICO })) } }),
+                selectorFormato(e, a),
                 claridad(e),
                 Renglon("Color y selección", a.acento.nombre, "Acento, color y forma de lo elegido, y esquinas.", abrir = ir(e, "colores")),
                 Renglon("Texto y tamaño", "${a.interfaz} %", "Lo que mide la interfaz, y el tamaño, tipo y grosor de la letra.", abrir = ir(e, "letra")),
@@ -1325,7 +1337,7 @@ object Paginas {
             }
             "aspecto" -> listOf(
                 seguir(),
-                Renglon("Formato", a.tema.nombre, a.tema.lema, cambiar = { d -> e.cambiar { copy(tema = tema.gira(d, Tema.entries.filter { e.doble || it != Tema.TIPOGRAFICO })) } }),
+                selectorFormato(e, a),
                 Renglon("Tema", a.conTema?.nombre ?: "Ninguno", a.conTema?.lema ?: "Fondos, colores y letra inspirados en videojuegos y consolas.", cambiar = { d ->
                     val n = (listOf<Lamina?>(null) + Lamina.entries).let { l -> l[(l.indexOf(a.conTema) + d).mod(l.size)] }
                     e.cambiar { if (n == null) quitarTema() else poner(n) }

@@ -629,7 +629,10 @@ class Estado(
     private fun rejillaApps(total: Int, filas: Int) = Zona(Z_APPS, total, if (chica) 5 else 8, filas, ajustes.desplazamiento)
 
     /** El inicio de Escaparate son dos filas que se deslizan, salvo que se hayan fijado filas o columnas. */
+    val inicioEspecial: String get() = if (!doble && ajustes.tema == Tema.ESCAPARATE) ajustes.portadaUna else ""
+
     val enCintas by derivadoIgual {
+        if (inicioEspecial == "Signature") return@derivadoIgual true
         ajustes.tema == Tema.ESCAPARATE && when (ajustes.consolasEn) {
             Colocacion.FILA -> true
             Colocacion.CUADROS -> false

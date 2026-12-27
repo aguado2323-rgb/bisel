@@ -1147,6 +1147,20 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
             }
         }
         estado.zonas(v).none { it.total > 0 } -> Contenido(estado, sistema, Modifier.fillMaxSize(), v)
+        v == Vista.Inicio && estado.inicioEspecial == "Signature" -> Column(Modifier.fillMaxSize()) {
+            val accion = com.bisel.launcher.Botones.de(estado, v)[com.bisel.launcher.Boton.A]
+            Column(Modifier.weight(1.35f).fillMaxWidth(.56f), verticalArrangement = Arrangement.Center) {
+                if (d.sobre.isNotBlank()) Texto(d.sobre, 15f, peso = 600, lineas = 1)
+                Texto(d.titulo, if (d.titulo.length > 22) 29f else 46f, peso = 750, alto = 1.08f, lineas = 1)
+                Texto(d.detalle.ifBlank { d.pie }, 15f, Modifier.padding(vertical = 5.dp), lineas = 1)
+                if (accion != null && accion.texto.isNotBlank()) {
+                    Texto("A   " + accion.texto, 16f, Modifier.redondo(24).background(c.ac).toque(accion.texto) {
+                        if (estado.vista == v) estado.pulsar(com.bisel.launcher.Boton.A)
+                    }.padding(horizontal = 20.dp, vertical = 7.dp), c.on, peso = 700, lineas = 1)
+                }
+            }
+            Contenido(estado, sistema, Modifier.weight(1f).fillMaxWidth(), v)
+        }
         tema == Tema.ESCAPARATE -> Column(Modifier.fillMaxSize()) {
             // El rótulo tiene un sitio fijo: al pasar de un juego a otro no sube ni baja nada.
             Rotulo(d, Modifier.llega(0, 6, 18.dp).asoma(d.titulo).height((if (estado.enCintas && v !is Vista.Carpeta) 148.dp else 142.dp) + 36.dp * aireDeLetra()).width(640.dp), 40f, altoLogo = 62.dp, fijo = true, datos = resumen(estado, d))
