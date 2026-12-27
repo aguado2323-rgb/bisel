@@ -1,6 +1,8 @@
 package com.bisel.launcher
 
 import kotlinx.serialization.Serializable
+import com.bisel.nucleo.Desplazamiento
+import com.bisel.nucleo.FilaInicio
 
 @Serializable
 data class PerfilUna(
