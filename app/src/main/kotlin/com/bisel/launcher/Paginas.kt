@@ -197,7 +197,7 @@ object Paginas {
 
     private val variasOpciones = setOf("Esperar antes de actualizar", "Sonidos", "Agrandar lo elegido", "Atenuar lo demás", "Oscurecer", "Desenfocar", "Fondo de los datos", "Vídeo de bienvenida", "Datos sobre el juego")
 
-    private val graves = setOf("Desinstalar", "Volver al aspecto original", "Desconectar", "Olvidar la lista cargada", "Quitar", "Quitar el modelo", "Quitar los sonidos del tema", "Quitar una guía", "Cerrar el juego", "Cancelar descarga")
+    private val graves = setOf("Desinstalar", "Volver al aspecto original", "Desconectar", "Olvidar la lista cargada", "Quitar", "Quitar el modelo", "Quitar una guía", "Cerrar el juego", "Cancelar descarga")
 
     private fun vestir(id: String, l: List<Renglon>): List<Renglon> {
         val suyos = grupos[id].orEmpty()
@@ -328,7 +328,8 @@ object Paginas {
                 add(Renglon("Todo son fotos de consolas", "", "La imagen de su casilla en el inicio.", abrir = { e.cargarPaquete(Arte.PORTADA) }))
                 add(Renglon("Todo son iconos", "", "De consolas, y también de las apps y los juegos que se llamen igual.", abrir = { e.cargarPaquete(Arte.ICONO) }))
                 add(Renglon("Todo son logos", "", "Sustituyen al nombre en grande.", abrir = { e.cargarPaquete(Arte.LOGO) }))
-                if (e.sonidosPropios) add(Renglon("Quitar los sonidos del tema", "", "Vuelven los de Bisel.", verbo = "Quitar", abrir = { e.quitarSonidos() }))
+                if (e.sonidosDelTema.puestos) add(Renglon("Quitar los sonidos del tema", "", "Vuelven los de Bisel. Los del tema se guardan.", verbo = "Quitar", abrir = { e.quitarSonidos() }))
+                else if (e.sonidosDelTema.guardados) add(Renglon("Volver a poner los sonidos del tema", "", "Los últimos que quitaste.", verbo = "Poner", abrir = { e.volverASonidosDelTema() }))
             }
             "modelos" -> e.modelos.map { m -> Renglon(m.nombre, if (m.tamano > 0) Descargas.tamano(m.tamano) else "", "${m.autor}. ${m.licencia}.", imagen = m.miniatura, id = m.id, verbo = "Poner", abrir = { if (e.bajandoModelo == null) e.ponerModelo(v.dato, m) }) }
             "categorias" -> e.todas.map { c ->

@@ -10,8 +10,6 @@ import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.graphics.drawable.ColorDrawable
 import android.hardware.display.DisplayManager
-import android.media.AudioAttributes
-import android.media.SoundPool
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.Uri
@@ -22,6 +20,7 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import android.provider.Settings
+import android.util.Log
 import android.view.Display
 import android.view.InputDevice
 import android.view.KeyEvent
@@ -39,6 +38,7 @@ import com.bisel.launcher.descargas.Descargas
 import com.bisel.launcher.descargas.ServicioDescargas
 import com.bisel.launcher.preferencias.Almacen
 import com.bisel.launcher.preferencias.Secretos
+import com.bisel.launcher.respuesta.Altavoz
 import com.bisel.launcher.sesiones.Sincronia
 import com.bisel.launcher.sesiones.SitioAndroid
 import com.bisel.launcher.ui.Pantalla
@@ -47,6 +47,12 @@ import com.bisel.nucleo.Emuladores
 import com.bisel.nucleo.Mantenida
 import com.bisel.nucleo.Repeticion
 import com.bisel.nucleo.Temporales
+import com.bisel.nucleo.respuesta.Accion
+import com.bisel.nucleo.respuesta.Emisor
+import com.bisel.nucleo.respuesta.Mezclador
+import com.bisel.nucleo.respuesta.Paso
+import com.bisel.nucleo.respuesta.Sonido
+import java.util.concurrent.Executors
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -77,7 +83,7 @@ class BiselApp : Application(), coil.ImageLoaderFactory {
             sistema, Almacen(this), secretos, Emuladores.leer(json), Emuladores.leerApps(json), biblioteca,
             Sincronia(SitioAndroid(sistema), { cuentas.romm }, biblioteca::deRomm, temporales), Actualizador(this, ambito), ambito
         )
-        estado.descargas = Descargas(ambito, { cuentas.deRomm }, temporales, ServicioDescargas.vigia(this), alTerminar = { estado.avisar("${it.titulo} ya está en la consola") }, alAcabar = { estado.escanear() })
+        estado.descargas = Descargas(ambito, { cuentas.deRomm }, temporales, ServicioDescargas.vigia(this), alTerminar = { estado.avisar("${it.titulo} ya está en la consola"); estado.completado() }, alAcabar = { estado.escanear() })
         estado.descargas.alMoverse = estado::recolocar
         estado.medidor = Medidor(this, ambito).apply { descarga = { estado.descargas.cola.firstOrNull { it.fallo == null }?.porcentaje }; desde = { estado.sesion?.inicio } }
         runCatching { assets.open("en.txt").bufferedReader().useLines { com.bisel.nucleo.Textos.cargar(it) } }
@@ -108,45 +114,40 @@ class BiselApp : Application(), coil.ImageLoaderFactory {
     }
 }
 
-/** Sonidos y vibración de la interfaz. Con dos muestras y distinta altura basta para que cada cosa suene a lo que es. */
+/** Sonidos y vibración de la interfaz: une lo que pasa en Estado con lo que decide el Mezclador y lo que toca el Altavoz. */
 object Sonidos {
-    private class Golpe(val acepta: Boolean, val altura: Float, val fuerza: Float, val vibra: Int?)
+    private const val TRAZA = "BiselSonido"
 
-    private val golpes = mapOf(
-        Toque.MOVER to Golpe(false, 1f, .25f, VibrationEffect.EFFECT_TICK), Toque.SECCION to Golpe(false, 1.25f, .3f, VibrationEffect.EFFECT_TICK),
-        Toque.TOPE to Golpe(false, .6f, .3f, VibrationEffect.EFFECT_DOUBLE_CLICK), Toque.ACEPTAR to Golpe(true, 1f, .4f, VibrationEffect.EFFECT_CLICK),
-        Toque.VOLVER to Golpe(true, .8f, .35f, VibrationEffect.EFFECT_CLICK), Toque.ERROR to Golpe(true, .6f, .45f, VibrationEffect.EFFECT_DOUBLE_CLICK)
-    )
-    private var anterior = 0L
+    private val vibra = mapOf(Toque.MOVER to VibrationEffect.EFFECT_TICK, Toque.SECCION to VibrationEffect.EFFECT_TICK, Toque.TOPE to VibrationEffect.EFFECT_DOUBLE_CLICK, Toque.ERROR to VibrationEffect.EFFECT_DOUBLE_CLICK)
+    private val soloSuenan = setOf(Toque.COMPLETADO, Toque.BIENVENIDA)
 
     /** Sonidos de un tema de Cocoon que Bisel sabe usar, con sus nombres. */
     val nombres = setOf("navigate", "select", "back", "error", "folder_open")
 
     fun preparar(contexto: Context, estado: Estado) {
-        val sonidos = SoundPool.Builder().setMaxStreams(4)
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
-        val mover = sonidos.load(contexto, R.raw.mover, 1)
-        val aceptar = sonidos.load(contexto, R.raw.aceptar, 1)
-        val propios = HashMap<String, Int>()
-        fun leerPropios() {
-            propios.values.forEach(sonidos::unload); propios.clear()
-            java.io.File(Biblioteca.publica, "sonidos").listFiles()?.forEach { f -> val n = f.nameWithoutExtension; if (n in nombres) sonidos.load(f.path, 1).let { if (it != 0) propios[n] = it } }
-        }
-        runCatching { leerPropios() }
-        estado.alCambiarSonidos = { runCatching { leerPropios() } }
+        val altavoz = Altavoz(contexto, Executors.newSingleThreadExecutor()) { Log.w(TRAZA, "No se ha podido cargar $it") }
+        altavoz.leerImportados(estado.sonidosDelTema.carpeta, nombres)
+        altavoz.preparar()
+        estado.alCambiarSonidos = { altavoz.leerImportados(estado.sonidosDelTema.carpeta, nombres) }
+        estado.alCallar = altavoz::calla
+        estado.sinBienvenida = { altavoz.falta(Sonido.BIENVENIDA) }
         val vibrador = contexto.getSystemService(VibratorManager::class.java).defaultVibrator
-        estado.alTocar = tocar@{ t ->
-            val g = golpes.getValue(t)
-            val ahora = SystemClock.uptimeMillis()
-            // Corriendo por una lista, uno de cada dos: seguidos serían un zumbido.
-            if (t == Toque.MOVER && ahora - anterior < 95) return@tocar
-            anterior = ahora
-            val v = g.fuerza * estado.ajustes.volumenInterfaz / 50f
-            val suyo = when (t) { Toque.MOVER, Toque.SECCION -> propios["navigate"]; Toque.ACEPTAR -> propios["select"]; Toque.VOLVER -> propios["back"]; Toque.ERROR -> propios["error"]; Toque.TOPE -> null }
-            if (v > 0 && suyo != null) (estado.ajustes.volumenInterfaz / 100f).let { sonidos.play(suyo, it, it, 1, 0, 1f) }
-            else if (v > 0) sonidos.play(if (g.acepta) aceptar else mover, v.coerceAtMost(1f), v.coerceAtMost(1f), 1, 0, g.altura)
-            if (estado.ajustes.vibracion && g.vibra != null) vibrador.vibrate(VibrationEffect.createPredefined(g.vibra))
+        val mezclador = Mezclador()
+        var vibro = 0L
+        val emisor = Emisor(SystemClock::uptimeMillis) { s ->
+            val voz = mezclador.decide(s, estado.ajustes.volumenInterfaz, altavoz.importados)
+            val origen = voz?.let(altavoz::suena)
+            // Para medir la cadencia en la consola: adb shell setprop log.tag.BiselSonido DEBUG
+            if (Log.isLoggable(TRAZA, Log.DEBUG)) Log.d(TRAZA, "foco=${s.cuando} despacho=${SystemClock.uptimeMillis()} ${s.accion} ${s.paso} ${mezclador.motivo} ${voz?.sonido ?: "-"} ${origen ?: "-"}")
+            // La vibración lleva su propia cuenta: que algo no suene no impide que se note.
+            val t = Toque.valueOf(s.accion.name)
+            if (estado.ajustes.vibracion && t !in soloSuenan && (t != Toque.MOVER || s.cuando - vibro >= 95)) {
+                vibro = s.cuando
+                vibrador.vibrate(VibrationEffect.createPredefined(vibra[t] ?: VibrationEffect.EFFECT_CLICK))
+            }
         }
+        estado.enUnaPulsacion = { emisor.pulsacion(orden = it) }
+        estado.alTocar = { t, repetida -> emisor.emite(Accion.valueOf(t.name), if (repetida) Paso.MANTENIDA else Paso.TOQUE) }
     }
 }
 
@@ -431,7 +432,7 @@ class PrincipalActivity : Base() {
         Cierres.vigilar(this)
         super.onCreate(savedInstanceState)
         if (Arranque.seguro && savedInstanceState == null) estado.contarCierres()
-        estado.verVideo = { estado.video = true }
+        estado.verVideo = estado::verBienvenida
         estado.pedirWidget = { i ->
             val w = estado.widgets
             w.nuevoDe = i

@@ -21,6 +21,7 @@ import com.bisel.launcher.sesiones.Casa
 import com.bisel.launcher.sesiones.InfoPartida
 import com.bisel.launcher.sesiones.PartidasRomm
 import com.bisel.launcher.sesiones.Pedido
+import com.bisel.launcher.respuesta.SonidosDelTema
 import com.bisel.launcher.sesiones.RegistroDeSesion
 import com.bisel.launcher.sesiones.Sesion
 import com.bisel.launcher.sesiones.SesionGuardada
@@ -166,7 +167,7 @@ class Dialogo(val titulo: String, val texto: String, val opciones: List<Pair<Str
 class Aviso(val texto: String, val error: Boolean, val cuando: Long = System.currentTimeMillis())
 
 /** Lo que suena o vibra. */
-enum class Toque { MOVER, SECCION, TOPE, ACEPTAR, VOLVER, ERROR }
+enum class Toque { MOVER, SECCION, TOPE, ACEPTAR, VOLVER, ERROR, ABRIR_MENU, CERRAR_MENU, ACTIVAR, DESACTIVAR, FAVORITO, COMPLETADO, LANZAR, BIENVENIDA }
 
 /** Un empujón contra el final de la lista: el contenido cede un poco y vuelve. */
 class Golpe(val hacia: Direccion)
@@ -276,6 +277,16 @@ class Estado(
         private set
     /** Se está viendo el vídeo de bienvenida. */
     var video by mutableStateOf(false)
+    private var bienvenidaSonada = false
+
+    fun verBienvenida() { bienvenidaSonada = false; video = true }
+
+    /** Suena una vez por cada vez que se enseña, aunque la pantalla se vuelva a crear por medio. */
+    fun sonarBienvenida() {
+        if (!video || bienvenidaSonada || ajustes.bienvenida != Bienvenida.SONIDO) return
+        bienvenidaSonada = true
+        sonar(Toque.BIENVENIDA)
+    }
 
     /** Android ha arrancado con Bisel como inicio: el vídeo se ve una vez por encendido. */
     init { gustos() }
@@ -284,13 +295,28 @@ class Estado(
         val n = sistema.encendidos()
         if (almacen.marcas.arranque == n || SystemClock.elapsedRealtime() > 5 * 60_000L) return
         almacen.marcas.arranque = n
-        if (ajustes.bienvenida != Bienvenida.NO) video = true
+        if (ajustes.bienvenida != Bienvenida.NO) verBienvenida()
     }
 
     /** Sonido y vibración de cada cosa. Los pone la aplicación. */
-    var alTocar: ((Toque) -> Unit)? = null
+    var alTocar: ((Toque, repetida: Boolean) -> Unit)? = null
 
-    private fun sonar(t: Toque) { alTocar?.invoke(t) }
+    /** De todo lo que pase dentro solo se oye lo más importante: abrir un juego no suena además a aceptar. La pone la aplicación. */
+    var enUnaPulsacion: (() -> Unit) -> Unit = { it() }
+
+    /** Si la muestra de la bienvenida no se ha podido cargar, el vídeo conserva su propio sonido. */
+    var sinBienvenida: () -> Boolean = { true }
+
+    /** Corta lo que esté sonando. */
+    var alCallar: () -> Unit = {}
+
+    private fun sonar(t: Toque, repetida: Boolean = false) { alTocar?.invoke(t, repetida) }
+
+    /** Ha acabado algo que se estaba esperando. Con un juego en marcha no se interrumpe. */
+    fun completado() { if (sesion == null) sonar(Toque.COMPLETADO) }
+
+    /** Lo que se oye al cambiar un ajuste: encender y apagar no suenan igual que pasar por varios valores. */
+    private fun sonarValor(valor: String?, repetida: Boolean = false) = sonar(when (valor) { "Sí" -> Toque.ACTIVAR; "No" -> Toque.DESACTIVAR; else -> Toque.MOVER }, repetida)
 
     /** Cuántas veces se ha pulsado A sobre algo que responde. Lo elegido se hunde un poco con cada una. */
     var pulsacion by mutableStateOf(0)
@@ -887,18 +913,18 @@ class Estado(
         rumbo.corre = repetida
         dialogo?.let { x ->
             val n = (eleccion + if (d == Direccion.DERECHA || d == Direccion.ABAJO) 1 else -1).coerceIn(x.opciones.indices)
-            if (n != eleccion) { eleccion = n; sonar(Toque.MOVER) } else if (!repetida) sonar(Toque.TOPE)
+            if (n != eleccion) { eleccion = n; sonar(Toque.MOVER, repetida) } else if (!repetida) sonar(Toque.TOPE)
             return
         }
         if (rapido) return moverRapido(d, repetida)
-        if (vista is Vista.Leer) { if (leyendo?.mover(d) == true) sonar(Toque.MOVER) else tope(d, repetida); return }
-        if (vista is Vista.Info) { if (texto(d, .3f)) sonar(Toque.MOVER) else tope(d, repetida); return }
+        if (vista is Vista.Leer) { if (leyendo?.mover(d) == true) sonar(Toque.MOVER, repetida) else tope(d, repetida); return }
+        if (vista is Vista.Info) { if (texto(d, .3f)) sonar(Toque.MOVER, repetida) else tope(d, repetida); return }
         val z = zonas()
         val antes = cursor.ajustar(z)
         if (z.getOrNull(antes.zona)?.nombre == Z_RENGLONES && z[antes.zona].columnas == 1 && (d == Direccion.IZQUIERDA || d == Direccion.DERECHA)) {
             val r = renglones().getOrNull(antes.indice)
             val c = r?.cambiar
-            if (c != null) { if (!repetida || r.repite) { c(if (d == Direccion.DERECHA) 1 else -1); sonar(Toque.MOVER) }; return }
+            if (c != null) { if (!repetida || r.repite) { c(if (d == Direccion.DERECHA) 1 else -1); sonarValor(renglones().getOrNull(antes.indice)?.valor, repetida) }; return }
             // En Ajustes, con las secciones a la vista, la derecha entra en la que está elegida.
             if (d == Direccion.DERECHA && enDosPaneles(vista) && r?.tipo == Renglon.Tipo.ENTRA && r.abrir != null) { if (!repetida) { sonar(Toque.ACEPTAR); r.abrir.invoke() }; return }
             // Y la izquierda vuelve a la columna de la que se viene.
@@ -906,7 +932,7 @@ class Estado(
             return tope(d, repetida)
         }
         if (z.getOrNull(antes.zona)?.nombre == Z_VALORES && (d == Direccion.IZQUIERDA || d == Direccion.DERECHA)) {
-            if (!repetida) { juegoFicha?.let { valoresFicha(it).getOrNull(antes.indice) }?.cambiar?.invoke(if (d == Direccion.DERECHA) 1 else -1); sonar(Toque.MOVER) }
+            if (!repetida) { juegoFicha?.let { valoresFicha(it).getOrNull(antes.indice) }?.cambiar?.invoke(if (d == Direccion.DERECHA) 1 else -1); sonar(Toque.MOVER, repetida) }
             return
         }
         var ahora = antes.mover(d, z)
@@ -918,7 +944,7 @@ class Estado(
             ahora = if (nueva.nombre == Z_FICHAS) ahora.copy(indice = ficha.coerceIn(0, nueva.total - 1)) else puesto(nueva, vista)?.let { ahora.copy(indice = it) } ?: ahora
         }
         poner(ahora)
-        sonar(Toque.MOVER)
+        sonar(Toque.MOVER, repetida)
         alSeleccionar()
     }
 
@@ -975,15 +1001,15 @@ class Estado(
         if (dialogo != null || rapido) return
         rumbo.corre = repetida
         val hacia = if (paso > 0) Direccion.ABAJO else Direccion.ARRIBA
-        if (vista is Vista.Leer) { if (leyendo?.pasar(paso) == true) sonar(Toque.MOVER) else tope(hacia, repetida); return }
-        if (vista is Vista.Info) { if (texto(hacia, .85f)) sonar(Toque.MOVER) else tope(hacia, repetida); return }
+        if (vista is Vista.Leer) { if (leyendo?.pasar(paso) == true) sonar(Toque.MOVER, repetida) else tope(hacia, repetida); return }
+        if (vista is Vista.Info) { if (texto(hacia, .85f)) sonar(Toque.MOVER, repetida) else tope(hacia, repetida); return }
         val z = zonas()
         val antes = cursor.ajustar(z)
         val aqui = z.getOrNull(antes.zona)?.takeIf { it.total > 0 } ?: return
         val n = (antes.indice + paso * aqui.porPagina).coerceIn(0, aqui.total - 1)
         if (n == antes.indice) return tope(hacia, repetida)
         poner(antes.copy(indice = n))
-        sonar(Toque.MOVER)
+        sonar(Toque.MOVER, repetida)
         alSeleccionar()
     }
 
@@ -1008,7 +1034,7 @@ class Estado(
             (fin downTo 0).takeWhile { inicial(lista[it]) == suya }.last()
         }
         poner(cursor.ajustar(zonas()).copy(indice = n))
-        sonar(Toque.MOVER)
+        sonar(Toque.MOVER, repetida)
         letra = inicial(lista[n])
         quitarLetra?.cancel()
         quitarLetra = ambito.launch { delay(700); letra = null }
@@ -1036,7 +1062,9 @@ class Estado(
     fun queMantiene(): Sujeto? = if (abriendo != null || dialogo != null || rapido) null else Botones.de(this)[Boton.JUGAR]?.let { Sujeto(vista, zonaActual()?.first.orEmpty(), it.texto, it.de) }
 
     /** Un botón del mando. Primero lo que esté encima de todo: una pregunta o el menú rápido. */
-    fun pulsar(b: Boton) {
+    fun pulsar(b: Boton) = enUnaPulsacion { alPulsar(b) }
+
+    private fun alPulsar(b: Boton) {
         if (abriendo != null) return
         dialogo?.let { x ->
             when (b) { Boton.A -> responder(eleccion); Boton.B -> { sonar(Toque.VOLVER); dialogo = null }; else -> sonar(Toque.TOPE) }
@@ -1044,8 +1072,8 @@ class Estado(
         }
         if (rapido) return when (b) {
             Boton.A -> tocarRapido(enRapido)
-            Boton.B, Boton.START -> { sonar(Toque.VOLVER); rapido = false }
-            Boton.SELECT -> if (doble) cambiarConStick() else { sonar(Toque.VOLVER); rapido = false }
+            Boton.B, Boton.START -> cerrarRapido()
+            Boton.SELECT -> if (doble) cambiarConStick() else cerrarRapido()
             else -> sonar(Toque.TOPE)
         }
         (Botones.de(this)[b] ?: return sonar(Toque.TOPE)).orden()
@@ -1057,7 +1085,9 @@ class Estado(
     var eleccion by mutableStateOf(0)
         private set
 
-    fun responder(i: Int) {
+    fun responder(i: Int) = enUnaPulsacion { alResponder(i) }
+
+    private fun alResponder(i: Int) {
         val x = dialogo ?: return
         dialogo = null
         pulsacion++
@@ -1338,6 +1368,7 @@ class Estado(
         val id = j.ruta.substringAfter("widget-").toIntOrNull() ?: return
         var como = Widgets.Pulsado.VACIO
         if (sesiones.ocupada) return
+        sonar(Toque.LANZAR)
         cruce = null
         sesiones.abrirSuelto(j, if (quieto) 0 else 450, {
             val toque = ajustes.juegosPs5.firstOrNull { it.widget == id }?.toque ?: -1
@@ -1412,26 +1443,28 @@ class Estado(
         private set
     val renglonesRapido by derivado { if (rapido) Paginas.rapido(this) else emptyList() }
 
-    fun abrirRapido() { enRapido = 0; rapido = true; sonar(Toque.ACEPTAR); leerControles() }
+    fun abrirRapido() { enRapido = 0; rapido = true; sonar(Toque.ABRIR_MENU); leerControles() }
 
-    fun cerrarRapido() { rapido = false }
+    fun cerrarRapido() { if (rapido) sonar(Toque.CERRAR_MENU); rapido = false }
 
     private fun moverRapido(d: Direccion, repetida: Boolean) {
         val lista = renglonesRapido
         when (d) {
             Direccion.ARRIBA, Direccion.ABAJO -> {
                 val n = (enRapido + if (d == Direccion.ABAJO) 1 else -1).coerceIn(0, (lista.size - 1).coerceAtLeast(0))
-                if (n != enRapido) { enRapido = n; sonar(Toque.MOVER) } else if (!repetida) sonar(Toque.TOPE)
+                if (n != enRapido) { enRapido = n; sonar(Toque.MOVER, repetida) } else if (!repetida) sonar(Toque.TOPE)
             }
-            else -> lista.getOrNull(enRapido)?.let { r -> if (r.cambiar == null) { if (!repetida) sonar(Toque.TOPE) } else if (!repetida || r.repite) { r.cambiar.invoke(if (d == Direccion.DERECHA) 1 else -1); sonar(Toque.MOVER) } }
+            else -> lista.getOrNull(enRapido)?.let { r -> if (r.cambiar == null) { if (!repetida) sonar(Toque.TOPE) } else if (!repetida || r.repite) { r.cambiar.invoke(if (d == Direccion.DERECHA) 1 else -1); sonarValor(renglonesRapido.getOrNull(enRapido)?.valor, repetida) } }
         }
     }
 
-    fun tocarRapido(i: Int) {
+    fun tocarRapido(i: Int) = enUnaPulsacion { alTocarRapido(i) }
+
+    private fun alTocarRapido(i: Int) {
         val r = renglonesRapido.getOrNull(i) ?: return
         enRapido = i
         if (r.abrir != null || r.cambiar != null) pulsacion++
-        if (r.abrir != null) { sonar(Toque.ACEPTAR); rapido = false; r.abrir.invoke() } else if (r.cambiar != null) { sonar(Toque.MOVER); r.cambiar.invoke(1) } else sonar(Toque.TOPE)
+        if (r.abrir != null) { sonar(Toque.ACEPTAR); rapido = false; r.abrir.invoke() } else if (r.cambiar != null) { r.cambiar.invoke(1); sonarValor(renglonesRapido.getOrNull(i)?.valor) } else sonar(Toque.TOPE)
     }
 
     /** Por qué no hay ningún juego a la vista y qué lo arregla. Sin [orden], no hay nada que pulsar. */
@@ -1450,7 +1483,9 @@ class Estado(
         else -> SinNada("No hay juegos en tus carpetas", "Cada consola va en una subcarpeta con su nombre: ps2, switch, 3ds.", "Revisar carpetas") { ir(Vista.Lista("biblioteca")) }
     }
 
-    fun aceptar() {
+    fun aceptar() = enUnaPulsacion { alAceptar() }
+
+    private fun alAceptar() {
         if (vista is Vista.Leer || vista is Vista.Info) return mover(Direccion.ABAJO)
         val actual = zonaActual()
         if (actual == null) {
@@ -1474,7 +1509,7 @@ class Estado(
             Z_ARTES -> if (hallazgos.isNotEmpty()) mover(Direccion.ABAJO)
             Z_OPCIONES -> hallazgos.getOrNull(i)?.let(::ponerImagen)
             Z_PIE -> (vista as? Vista.Imagenes)?.let { v -> pieImagenes(v, i) }
-            Z_RENGLONES -> renglones().getOrNull(i)?.let { r -> r.abrir?.invoke() ?: r.cambiar?.let { pasar(i, it) } }
+            Z_RENGLONES -> renglones().getOrNull(i)?.let { r -> r.abrir?.invoke() ?: r.cambiar?.let { pasar(i, it); renglones().getOrNull(i)?.valor.let { v -> if (v == "Sí" || v == "No") sonarValor(v) } } }
         }
     }
 
@@ -1498,10 +1533,10 @@ class Estado(
         if (n < 0) return
         poner(Cursor(n, i))
         c(paso)
-        sonar(Toque.MOVER)
+        sonarValor(renglones().getOrNull(i)?.valor)
     }
 
-    fun tocarValorRapido(i: Int, paso: Int) { renglonesRapido.getOrNull(i)?.cambiar?.let { enRapido = i; it(paso); sonar(Toque.MOVER) } }
+    fun tocarValorRapido(i: Int, paso: Int) { renglonesRapido.getOrNull(i)?.cambiar?.let { enRapido = i; it(paso); sonarValor(renglonesRapido.getOrNull(i)?.valor) } }
 
     fun verCierre() {
         val t = Cierres.ultimo(sistema.contexto) ?: return avisar("Bisel no se ha cerrado solo")
@@ -1742,7 +1777,7 @@ class Estado(
 
     fun marcarFavorito(j: Juego) {
         val quitar = j.id in ajustes.favoritos
-        sonar(Toque.ACEPTAR)
+        sonar(if (quitar) Toque.DESACTIVAR else Toque.FAVORITO)
         cambiar { copy(favoritos = if (quitar) favoritos - j.id else favoritos + j.id) }
         avisar(if (quitar) "Quitado de favoritos" else "Añadido a favoritos")
         // Al quitar el último desde la propia lista de favoritos, la lista desaparece.
@@ -1823,6 +1858,7 @@ class Estado(
             return if (deNuevo) preguntar("¿Empezar ${juego.titulo} de nuevo?", "Lo que no hayas guardado dentro del juego se perderá.", "Empezar de nuevo") { jugar(juego, true, true) }
             else preguntar("¿Cerrar ${abierto.titulo}?", "Lo que no hayas guardado dentro del juego se perderá.", "Cerrar y abrir ${juego.titulo}") { jugar(juego, deNuevo, true) }
         }
+        sonar(Toque.LANZAR)
         repositorio.urgir()
         val quieto = quieto
         val pantalla = pantallaDe(destino(juego))
@@ -2257,7 +2293,7 @@ class Estado(
                 }
                 val c = p.consolas.values.sum()
                 val partes = listOfNotNull(if (c > 0) "$c de consolas" else null, if (p.juegos > 0) "${p.juegos} juegos" else null, if (p.apps > 0) "${p.apps} apps" else null)
-                if (partes.isNotEmpty()) avisar("Imágenes puestas: ${partes.joinToString(", ")}") else if (tema != null) avisar("Tema puesto") else avisar("Ningún archivo se llama como una consola, un juego o una app de aquí", true)
+                if (partes.isNotEmpty()) { avisar("Imágenes puestas: ${partes.joinToString(", ")}"); completado() } else if (tema != null) { avisar("Tema puesto"); completado() } else avisar("Ningún archivo se llama como una consola, un juego o una app de aquí", true)
             } catch (x: kotlinx.coroutines.CancellationException) { throw x } catch (x: Exception) { avisar(explicar(x), true) } finally { bajandoModelo = null }
         }
     }
@@ -2265,9 +2301,11 @@ class Estado(
     /** Lo pone la aplicación, que es quien carga los sonidos. */
     var alCambiarSonidos: () -> Unit = {}
 
-    val sonidosPropios: Boolean get() = File(Biblioteca.publica, "sonidos").list()?.isNotEmpty() == true
+    val sonidosDelTema = SonidosDelTema(File(Biblioteca.publica, "sonidos"))
 
-    fun quitarSonidos() { File(Biblioteca.publica, "sonidos").deleteRecursively(); alCambiarSonidos(); avisar("Vuelven los sonidos de Bisel") }
+    fun quitarSonidos() { val bien = sonidosDelTema.quitar(); alCambiarSonidos(); if (bien) avisar("Vuelven los sonidos de Bisel") else avisar("No se han podido quitar", true); recolocar() }
+
+    fun volverASonidosDelTema() { val bien = sonidosDelTema.volverAPoner(); alCambiarSonidos(); if (bien) avisar("Vuelven los sonidos del tema") else avisar("No se han podido poner", true); recolocar() }
 
     fun quitarModelo(consola: String) { ambito.launch { biblioteca.quitarModelo(consola); avisar("Modelo quitado") } }
 
@@ -2728,6 +2766,7 @@ class Estado(
         // Los renglones de una página de ajustes dependen de cualquiera de ellos; una lista de juegos, no de su color.
         if (c.mueveListas || vista is Vista.Lista || vista is Vista.Asistente) recolocar()
         if (c.toca(Parte.LENGUA)) ponerLengua()
+        if (c.ahora.volumenInterfaz == 0 && c.antes.volumenInterfaz != 0) alCallar()
         if (c.toca(Parte.IMAGENES, Parte.DISTRIBUCION)) buscarLoQueSeEnsena(c)
         if (c.antes.dosPantallas != c.ahora.dosPantallas) revisarPantallas?.invoke()
     }

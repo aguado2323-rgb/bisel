@@ -4,19 +4,26 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
 import com.bisel.launcher.R
+import com.bisel.nucleo.respuesta.Carga
+import com.bisel.nucleo.respuesta.Identidad
+import com.bisel.nucleo.respuesta.Origen
 import com.bisel.nucleo.respuesta.Sonido
 import com.bisel.nucleo.respuesta.Voz
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
 
-/** Hace sonar lo que decide el Mezclador. Las muestras se cargan en [aparte], nunca en el hilo que dibuja, y hasta que una no está lista no suena. */
-class Altavoz(private val contexto: Context, private val aparte: Executor) {
+/**
+ * Hace sonar lo que decide el Mezclador. Las muestras se cargan en [aparte], nunca en el hilo que dibuja, y hasta que una no
+ * está lista no suena. [alFallar] recibe lo que no se ha podido cargar.
+ */
+class Altavoz(private val contexto: Context, private val aparte: Executor, private val alFallar: (String) -> Unit) {
     private val sonidos = SoundPool.Builder().setMaxStreams(VOCES)
         .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
-    private val deBisel = ConcurrentHashMap<Sonido, Int>()
+    private val signature = ConcurrentHashMap<Sonido, Int>()
     private val propios = ConcurrentHashMap<String, Int>()
-    private val listos = ConcurrentHashMap.newKeySet<Int>()
+    private val antiguos = ConcurrentHashMap<Boolean, Int>()
+    private val cargas = ConcurrentHashMap<Int, Carga>()
 
     /** Las últimas voces que han empezado. Como suena y calla, solo se toca desde un hilo. */
     private val suenan = ArrayDeque<Int>()
@@ -25,20 +32,53 @@ class Altavoz(private val contexto: Context, private val aparte: Executor) {
     val importados: Set<String> get() = propios.keys
 
     init {
-        sonidos.setOnLoadCompleteListener { _, id, fallo -> if (fallo == 0) listos += id }
-        aparte.execute { ARCHIVOS.forEach { (s, r) -> runCatching { sonidos.load(contexto, r, 1) }.getOrNull()?.takeIf { it != 0 }?.let { deBisel[s] = it } } }
+        sonidos.setOnLoadCompleteListener { _, id, fallo ->
+            cargas[id] = if (fallo == 0) Carga.LISTA else Carga.FALLIDA
+            if (fallo != 0) alFallar(propios.entries.firstOrNull { it.value == id }?.key ?: signature.entries.firstOrNull { it.value == id }?.key?.name ?: "$id")
+        }
+    }
+
+    /** Carga los de Bisel. Va después de [leerImportados], para que al arrancar no suene uno que está sustituido. */
+    fun preparar() = aparte.execute {
+        ARCHIVOS.forEach { (s, r) -> signature[s] = carga(s.name) { sonidos.load(contexto, r, 1) } }
+        antiguos[false] = carga("mover") { sonidos.load(contexto, R.raw.mover, 1) }
+        antiguos[true] = carga("aceptar") { sonidos.load(contexto, R.raw.aceptar, 1) }
     }
 
     /** Vuelve a leer los importados de [carpeta]. Solo cuentan los de [nombres]. */
     fun leerImportados(carpeta: File, nombres: Set<String>) = aparte.execute {
-        propios.values.toList().also { propios.clear() }.forEach { listos -= it; sonidos.unload(it) }
-        carpeta.listFiles()?.forEach { f -> val n = f.nameWithoutExtension; if (n in nombres) runCatching { sonidos.load(f.path, 1) }.getOrNull()?.takeIf { it != 0 }?.let { propios[n] = it } }
+        propios.values.toList().also { propios.clear() }.forEach { cargas -= it; sonidos.unload(it) }
+        carpeta.listFiles()?.forEach { f -> val n = f.nameWithoutExtension; if (n in nombres) carga(n) { sonidos.load(f.path, 1) }.let { if (it != NINGUNA) propios[n] = it } }
     }
 
-    fun suena(v: Voz) {
-        // Si el importado no se ha podido leer, suena el de Bisel.
-        val id = v.propio?.let(propios::get)?.takeIf { it in listos } ?: deBisel[v.sonido]?.takeIf { it in listos } ?: return
-        val voz = sonidos.play(id, v.ganancia, v.ganancia, if (v.sonido == Sonido.RAPIDO || v.sonido.name.startsWith("MOVER")) 0 else 1, 0, 1f)
+    private fun carga(que: String, abre: () -> Int): Int {
+        val id = runCatching(abre).getOrDefault(0)
+        if (id == 0) { alFallar(que); return NINGUNA }
+        // El aviso de que está lista puede haber llegado ya.
+        cargas.putIfAbsent(id, Carga.PENDIENTE)
+        return id
+    }
+
+    private fun carga(id: Int?): Carga = when (id) { null -> Carga.PENDIENTE; NINGUNA -> Carga.FALLIDA; else -> cargas[id] ?: Carga.PENDIENTE }
+
+    /** Si el sonido de Bisel no se ha podido cargar. Mientras se está cargando, no. */
+    fun falta(s: Sonido): Boolean = carga(signature[s]) == Carga.FALLIDA
+
+    /** Dice de dónde ha salido lo que se oye. */
+    fun suena(v: Voz): Origen {
+        val propio = v.propio?.let(propios::get)
+        val origen = Identidad.resuelve(if (propio == null) Carga.FALTA else carga(propio), carga(signature[v.sonido]))
+        when (origen) {
+            Origen.IMPORTADO -> toca(propio!!, v, v.ganancia, 1f)
+            Origen.SIGNATURE -> toca(signature.getValue(v.sonido), v, v.ganancia, 1f)
+            Origen.RESPALDO -> Identidad.respaldo(v.sonido)?.let { r -> antiguos[r.acepta]?.takeIf { carga(it) == Carga.LISTA }?.let { toca(it, v, v.ganancia * r.fuerza, r.altura) } }
+            Origen.NADA -> Unit
+        }
+        return origen
+    }
+
+    private fun toca(id: Int, v: Voz, ganancia: Float, altura: Float) {
+        val voz = sonidos.play(id, ganancia, ganancia, if (v.sonido == Sonido.RAPIDO || v.sonido.name.startsWith("MOVER")) 0 else 1, 0, altura)
         if (voz != 0) { suenan += voz; if (suenan.size > VOCES) suenan.removeFirst() }
     }
 
@@ -49,6 +89,7 @@ class Altavoz(private val contexto: Context, private val aparte: Executor) {
 
     private companion object {
         const val VOCES = 4
+        const val NINGUNA = -1
         // Por su nombre de R: buscados por texto, el compilador los daría por no usados y no irían en la app.
         val ARCHIVOS = mapOf(
             Sonido.MOVER_1 to R.raw.ui_mover_1, Sonido.MOVER_2 to R.raw.ui_mover_2, Sonido.MOVER_3 to R.raw.ui_mover_3, Sonido.RAPIDO to R.raw.ui_rapido,

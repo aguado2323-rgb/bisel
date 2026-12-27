@@ -710,6 +710,12 @@ Reconocer solo	Detect automatically
 Todo son fondos	All are backgrounds
 Decir qué contiene	Say what it contains
 Quitar los sonidos del tema	Remove the theme's sounds
+Volver a poner los sonidos del tema	Put the theme's sounds back
+Los del tema se guardan.	The theme's are kept.
+Los últimos que quitaste.	The last ones you removed.
+Vuelven los sonidos del tema	The theme's sounds are back
+No se han podido quitar	They couldn't be removed
+No se han podido poner	They couldn't be put back
 Sonidos	Sounds
 Fondo distinto en cada pantalla	Different wallpaper on each screen
 Dos pantallas	Two screens

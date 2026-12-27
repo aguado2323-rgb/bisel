@@ -14,6 +14,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -26,6 +27,9 @@ import com.bisel.launcher.R
 import java.io.File
 import kotlinx.coroutines.delay
 
+/** Cuándo se forma la B en el vídeo de Bisel. Ahí empieza su firma sonora. */
+private const val LOGO = 1_900
+
 /**
  * Vídeo de bienvenida. La pantalla principal lleva el sonido; la segunda, su propia imagen. Si algo
  * falla, se pasa directamente al inicio: nunca debe dejar la consola parada.
@@ -36,6 +40,12 @@ fun Video(estado: Estado, principal: Boolean) {
     // Pase lo que pase, el vídeo se acaba: a los 15 segundos o, si es propio y más largo, al terminar (un minuto como mucho).
     var limite by remember { mutableLongStateOf(15_000L) }
     LaunchedEffect(limite) { delay(limite); estado.video = false }
+    // El vídeo de Bisel va en silencio y suena la firma. El de cada cual conserva su sonido, y nunca se oyen los dos.
+    var conFirma by remember { mutableStateOf(false) }
+    if (conFirma) LaunchedEffect(Unit) {
+        while ((runCatching { caja[0]?.currentPosition }.getOrNull() ?: return@LaunchedEffect) < LOGO) delay(10)
+        estado.sonarBienvenida()
+    }
     DisposableEffect(Unit) { onDispose { caja[0]?.release(); caja[0] = null } }
     Box(Modifier.fillMaxSize().background(Color.Black).toque("Saltar") { estado.video = false }) {
         AndroidView(
@@ -50,9 +60,10 @@ fun Video(estado: Estado, principal: Boolean) {
                                 caja[0] = MediaPlayer().apply {
                                     setDataSource(contexto, origen)
                                     setSurface(Surface(s))
-                                    if (!principal || estado.ajustes.bienvenida == Bienvenida.SILENCIO) setVolume(0f, 0f)
+                                    val firma = principal && propio == null && !estado.sinBienvenida()
+                                    if (!principal || firma || estado.ajustes.bienvenida == Bienvenida.SILENCIO || propio == null && estado.ajustes.volumenInterfaz == 0) setVolume(0f, 0f)
                                     setOnVideoSizeChangedListener { _, w, h -> if (w > 0 && h > 0) encajar(lienzo, ancho, alto, w, h) }
-                                    setOnPreparedListener { if (principal) limite = (it.duration + 2_000L).coerceIn(15_000L, 60_000L); it.start() }
+                                    setOnPreparedListener { if (principal) limite = (it.duration + 2_000L).coerceIn(15_000L, 60_000L); it.start(); conFirma = firma }
                                     setOnCompletionListener { if (principal) estado.video = false }
                                     setOnErrorListener { _, _, _ -> if (principal) estado.video = false; true }
                                     prepareAsync()
