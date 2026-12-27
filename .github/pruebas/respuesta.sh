@@ -15,7 +15,8 @@ import json, os, sys, xml.etree.ElementTree as E
 t = E.parse('/tmp/a.xml'); r = t.getroot()
 n = next((x for x in r if x.get('name') == 'ajustes'), None)
 if n is None: n = E.SubElement(r, 'string', name='ajustes'); n.text = '{}'
-a = {**json.loads(n.text), **json.loads(sys.argv[1])}
+# Siempre con el mismo formato y tamaño: si no, los renglones cambian de sitio y se acaba midiendo otra cosa.
+a = {**json.loads(n.text), 'tema': 'ESCAPARATE', 'interfaz': 100, **json.loads(sys.argv[1])}
 h = {k: v for k, v in a.get('historial', {}).items() if not k.startswith('ps2:Inventado')}
 h.update({f'ps2:Inventado número {i}.iso': {'ultima': 1000 + i, 'minutos': i} for i in range(int(os.environ['HISTORIAL']))})
 a['historial'] = h; n.text = json.dumps(a, ensure_ascii=False)
@@ -76,10 +77,11 @@ adb shell dumpsys package $P | grep -m1 versionName; adb install -r app/build/ou
 abrir; sleep 6; tecla $B; inicio; foto r-encima 2
 [ -n "$antes" ] && [ "$antes" = "$(vale "json.dumps({k: a.get(k) for k in ('favoritos','ordenJuegos','acento','carpetaPartidas','letra','raices','historial')}, sort_keys=True)")" ] && anota 'Al instalar encima, todo sigue: BIEN' || anota 'Al instalar encima, todo sigue: MAL'
 anota "Versión: $(adb shell dumpsys package $P | grep -m1 versionName | tr -s ' ')"
-pon '{}'; todo ahora
+# Desde cero, como la de antes
+sin_asistente; todo ahora
 
 # Dos veces A muy seguidas: se abre una vez
-pon '{"ritmo":"NINGUNO"}'; adb logcat -c; adb shell input keyevent $A $A $A; sleep 3; anota "Veces que se abre con tres A: $(adb logcat -d | grep 'START u0' | grep -c 'org.ppsspp') (1 es correcto)"; tecla 4; sleep 4
+pon '{"ritmo":"NINGUNO","favoritos":[]}'; adb logcat -c; adb shell input keyevent $A $A $A; sleep 3; anota "Veces que se abre con tres A: $(adb logcat -d | grep 'START u0' | grep -c 'org.ppsspp') (1 es correcto)"; tecla 4; sleep 4
 # Start mantenido sobre un juego, y al volver el mando sigue mandando
 psp 1; adb logcat -c; jugar; sleep 3; anota "Con Start mantenido: $(adb logcat -d | grep 'START u0' | grep -c 'org.ppsspp') (1 es correcto)"; tecla 4; sleep 2; tecla $B; foto r-foco 1
 # El último ajuste, y la consola se queda sin Bisel nada más irse de él
