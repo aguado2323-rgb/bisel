@@ -81,6 +81,13 @@ def natural_bienvenida(t):
     m=.40*madera(t,LA*.75,0,14,95)+.35*cuerpo(t,SUELO,0,14,60)+.70*madera(t,LA*1.125,175,8,120)+.34*madera(t,LA*.75,182,10,140)
     m=m+.72*madera(t,LA*1.25,430,14,185)+.45*madera(t,SUELO,424,18,170)+.10*cristal(t,LA*2.5,446,18,130)+.34*madera(t,LA*.75,440,20,190)
     return sala(abre(m,.07*madera(t,LA*1.252,430,14,230)),.14)
+def natural_completado(t):
+    m=.45*cuerpo(t,SUELO,0,6,30)+.62*madera(t,LA*.75,0,7,48)+.70*madera(t,LA*1.25,62,10,55)
+    return sala(abre(m,.06*madera(t,LA*1.252,62,10,55)),.12)
+def expressive_completado(t):
+    m=.55*cuerpo(t,SUELO,0,7,34)+.50*velo(t,LA*.75,0,75,238,.02,.7)+.46*velo(t,LA*1.125,30,105,240,.02,.5)+.28*velo(t,LA*1.875,50,120,240,.01,.3)+.12*cristal(t,LA*3,70,14,40)
+    p=((0,900),(110,2600),(240,1100)); e=oleada(t,15,105,225)
+    return sala(abre(m+.07*aire(t,p,75)*e,.13*velo(t,LA*1.1275,30,105,240,.02,.5)+.05*aire(t,p,76)*e),.18)
 def expressive_lanzar(t):
     m=1.15*cuerpo(t,SUELO,0,3,15)+.42*velo(t,SUELO,12,95,330,.02,.8)+.58*velo(t,LA*.75,20,130,370,.03,.7)+.46*velo(t,LA*1.125,55,165,375,.03,.5)+.28*velo(t,LA*1.875,80,195,375,.02,.3)+.12*cristal(t,LA*3,105,22,60)
     p=((60,900),(200,3000),(370,1200)); e=oleada(t,45,165,330)
@@ -116,7 +123,7 @@ V2=[
  ('abrir_menu','Abrir menú',-3,125,abrir_menu),('cerrar_menu','Cerrar menú',-4,100,cerrar_menu),('activar','Activar',-3,70,activar),
  ('desactivar','Desactivar',-4,None,None),('favorito','Favorito',0,172,favorito),('tope','Tope',-5,None,None),('error','Error',-1,None,None),
  ('completado','Completado',0,240,completado),('lanzar','Lanzar',1,370,signature_lanzar),('bienvenida','Bienvenida',1,1140,signature_bienvenida)]
-PROPUESTAS={'Natural':(natural_lanzar,350,natural_bienvenida,1080),'Expressive':(expressive_lanzar,380,expressive_bienvenida,1180),'Signature':(signature_lanzar,370,signature_bienvenida,1140)}
+PROPUESTAS={'Natural':(natural_lanzar,350,natural_bienvenida,1080,natural_completado),'Expressive':(expressive_lanzar,380,expressive_bienvenida,1180,expressive_completado),'Signature':(signature_lanzar,370,signature_bienvenida,1140,completado)}
 MARGEN={'rapido':(16,24),'seccion':(110,150),'aceptar':(75,95),'volver':(70,90),'abrir_menu':(100,145),'cerrar_menu':(75,105),'activar':(60,80),'desactivar':(50,70),
  'favorito':(140,190),'tope':(50,60),'error':(150,170),'completado':(180,260),'lanzar':(300,400),'bienvenida':(900,1200),'mover_1':(30,38),'mover_2':(30,38),'mover_3':(30,38)}
 
@@ -225,7 +232,7 @@ def reloj(s): return '%d:%04.1f'%(s//60,s%60)
 def todo():
     """Los sonidos finales y las tres propuestas"""
     s={n:conservado(n,rel) if f is None else crear(f,ms,rel) for n,_,rel,ms,f in V2}
-    return s,{q:{'lanzar':crear(l,a,1),'bienvenida':crear(b,c,1)} for q,(l,a,b,c) in PROPUESTAS.items()}
+    return s,{q:{'lanzar':crear(l,a,1),'bienvenida':crear(b,c,1),'completado':crear(f,240,0)} for q,(l,a,b,c,f) in PROPUESTAS.items()}
 def paquete(destino):
     raiz=os.path.join(destino,'Bisel_Sound_Design_V2'); assert not os.path.exists(raiz),raiz+' ya existe'
     D=lambda *p:os.path.join(raiz,*p); s,prop=todo(); medidas=[]; mal=0
@@ -234,8 +241,7 @@ def paquete(destino):
     for i,(n,*_) in enumerate(V2,1):
         for b,c in ((24,'Master_24bit'),(16,'App_16bit')): guarda(D('02_Individual_V2',c,f'ui_{n}.wav'),s[n],b)
     for q,p in prop.items():
-        for n,x in {**p,'completado':s['completado']}.items():
-            if n!='completado' or q=='Signature': guarda(D('03_Identity_Proposals',q,f'{q}_{n}.wav'),x,24)
+        for n,x in p.items(): guarda(D('03_Identity_Proposals',q,f'{q}_{n}.wav'),x,24)
     c=[s['completado'],prop['Signature']['lanzar'],prop['Signature']['bienvenida']]
     guarda(D('03_Identity_Proposals','Signature','Signature_tres_juntos.wav'),hilera([c],700)[0],24)
     originales={n:v1.leer('ui_'+n)/32768 for n,*_ in V2}
@@ -245,6 +251,9 @@ def paquete(destino):
     pistas['Bisel_Identity_ABC'],ma=hilera([[p[k]]*2 for k in ('lanzar','bienvenida') for p in prop.values()]+[c],500,1400)
     for n,x in pistas.items(): guarda(D('04_Comparisons',n+'.wav'),x,16)
     u=usos(s)
+    # La misma sesión, con las mismas pulsaciones, cambiando solo los tres sonidos de identidad.
+    for q,p in prop.items(): u['Full_Session_'+q]=usos({**s,**p})['Full_Session']
+    del u['Full_Session']
     for n,x in u.items(): guarda(D('05_Real_Usage',n+'.wav'),x,16)
     for q,lista in (('V1',originales),('V2',s),*((q,p) for q,p in prop.items())):
         for n,x in lista.items():
@@ -278,7 +287,7 @@ Son muestras para decidir. **No están en la app y no se publican hasta que Aldo
 1. `04_Comparisons/Bisel_Identity_ABC.wav`: elegir entre A, B y C.
 2. `04_Comparisons/Bisel_V1_vs_V2.wav`: cada acción, la V1 dos veces y la V2 dos veces.
 3. `05_Real_Usage/Navigation_Sustained.wav`: {reloj(len(pistas['Navigation_Sustained'])/HZ)} de navegación seguida, para saber si cansa.
-4. `05_Real_Usage/Full_Session.wav`: una sesión entera.
+4. `05_Real_Usage/Full_Session_Natural.wav`, `_Expressive` y `_Signature`: la misma sesión entera con cada identidad.
 
 Si puede ser, en la Thor y en la Portal, con su altavoz.
 
@@ -294,7 +303,9 @@ En `Bisel_Identity_ABC.wav` cada sonido se oye dos veces.
 - **B · Expressive:** voces que crecen, más aire y más anchura.
 - **C · Signature:** golpe preciso delante y profundidad detrás. Dos notas vecinas se abren hacia fuera, una hacia abajo y otra hacia arriba. Completado hace el mismo gesto en pequeño.
 
-**En las simulaciones y en `02_Individual_V2` se usa C · Signature, de forma provisional.**
+Cada propuesta tiene su propio completado.
+
+**En las demás simulaciones y en `02_Individual_V2` se usa C · Signature, de forma provisional.**
 
 ## Minutos de las comparativas
 
@@ -306,7 +317,7 @@ En `Bisel_Identity_ABC.wav` cada sonido se oye dos veces.
 
 - `01_Original_V1`: los 17 originales y el programa que los hizo, sin cambios. No falta ninguno.
 - `02_Individual_V2`: `Master_24bit` (48 kHz, 24 bits) y `App_16bit`, listos para la app. Cada uno se puede cambiar o recuperar por separado.
-- `03_Identity_Proposals`: lanzar y bienvenida de cada propuesta, y los tres sonidos de Signature juntos.
+- `03_Identity_Proposals`: lanzar, bienvenida y completado de cada propuesta, y los tres sonidos de Signature juntos.
 - `06_Technical_Report`: medidas, cambios y lo que falta por probar.
 
 Todo es síntesis original: ni grabaciones, ni muestras, ni melodías de nadie. Se rehace con `herramientas/sonidos_v2.py`.
@@ -360,7 +371,7 @@ Están dentro de los archivos: al ponerlos en la app, cada uno se reproduce solo
 | Duraciones pedidas | Medidas | bien |
 | Graves, zona de 2 a 5 kHz y agudos | Reparto de energía | bien |
 | Suma en mono y fase | Pérdida de nivel y correlación entre canales | bien |
-| Mezclas sin saturar | Pico de las tres comparativas y las siete simulaciones, por debajo de −1 dBFS | bien |
+| Mezclas sin saturar | Pico de las tres comparativas y las nueve simulaciones, por debajo de −1 dBFS | bien |
 | Reglas de navegación | Pruebas automáticas de `Mezclador.kt` | bien |
 
 Las simulaciones aplican en Python las mismas reglas que la app, con sus tiempos de repetición (300, 110, 70 y 45 ms). No son grabaciones de Bisel.
