@@ -61,6 +61,7 @@ Empujar	Push
 Android tiene las animaciones quitadas	Android has animations turned off
 Por eso en Bisel no se mueve nada, elijas lo que elijas. Se activan en Accesibilidad, en Quitar animaciones, o en Opciones para desarrolladores.	That is why nothing moves in Bisel, whatever you choose. Turn them on in Accessibility, under Remove animations, or in Developer options.
 Fundido	Fade
+Posarse	Settle
 Una se desvanece mientras aparece la otra.	One fades out while the other appears.
 Deslizar	Slide
 Entra por un lado y, al volver, por el contrario.	Enters from one side and, going back, from the other.

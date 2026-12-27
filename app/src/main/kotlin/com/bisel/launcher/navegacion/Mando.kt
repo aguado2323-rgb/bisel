@@ -41,6 +41,8 @@ interface Mandado {
     fun mover(d: Direccion, repetida: Boolean = false)
     fun saltar(paso: Int, repetida: Boolean = false)
     fun saltarLetra(paso: Int, repetida: Boolean = false)
+    /** Se ha soltado lo que se estaba repitiendo, o ya no se sabe si sigue apretado. */
+    fun soltado()
     fun cambiarConStick()
     fun teclear(t: String)
     fun borrar()
@@ -78,7 +80,7 @@ class Mando(private val quien: Mandado, private val reloj: Reloj) {
         reloj.programar(Repeticion.espera(0, tipo()), ::otra)
     }
 
-    fun soltar(que: Int = pulsado) { if (que == pulsado) { pulsado = 0; turno++ } }
+    fun soltar(que: Int = pulsado) { if (que == pulsado && que != 0) { pulsado = 0; turno++; quien.soltado() } }
 
     /** Bisel deja de recibir los botones: lo que estuviera apretado ya no se sabe cómo acaba. */
     fun perderFoco() { olvidarStart(); soltar() }

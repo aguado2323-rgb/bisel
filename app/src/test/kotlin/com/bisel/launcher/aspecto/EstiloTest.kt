@@ -145,4 +145,16 @@ class EstiloTest {
         assertEquals(1.4f, Estilo.de(a, Superficie(true, true)).escala); assertEquals(.6f, Estilo.de(a, Superficie(false, true)).escala)
         assertNotEquals(Estilo.de(a, Superficie(true, false)), Estilo.de(a, Superficie(true, false, grande = false)))
     }
+
+    /** En negro liso no se vería; el resplandor y la línea ya señalan por su cuenta. */
+    @Test
+    fun laSombraSoloDondeSeVe() {
+        fun sombra(a: Ajustes) = Estilo.de(a, Superficie(doble = false, arriba = true)).sombra
+        val negro = Ajustes(oscuro = true, fondo = Fondo.LISO, marca = Marca.AUTOMATICA)
+        assertEquals(false, sombra(negro))
+        assertEquals(true, sombra(negro.copy(oscuro = false)))
+        assertEquals(true, sombra(negro.copy(fondo = Fondo.VELADO)))
+        assertEquals(false, sombra(negro.copy(oscuro = false, marca = Marca.RESPLANDOR)))
+        assertEquals(false, sombra(negro.copy(oscuro = false, marca = Marca.LINEA)))
+    }
 }

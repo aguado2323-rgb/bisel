@@ -7,12 +7,15 @@ import com.bisel.launcher.Vista
 import com.bisel.nucleo.Cursor
 import com.bisel.nucleo.Direccion
 import com.bisel.nucleo.Zona
+import com.bisel.nucleo.respuesta.Paso
 
-/** Hacia dónde se ha movido lo elegido y si el botón sigue pulsado. Solo se mira al empezar un movimiento: no redibuja nada. */
+/** Hacia dónde se ha movido lo elegido y si el botón sigue pulsado. [lado] y [corre] solo se miran al empezar un movimiento: no redibujan nada. */
 class Rumbo {
     /** 1 adelante, -1 atrás. */
     var lado = 1
     var corre = false
+    /** Un toque, varios muy seguidos o el botón mantenido. Lo mira lo elegido, que corriendo se destaca menos. */
+    var paso by mutableStateOf(Paso.TOQUE)
 }
 
 /** Qué hay en cada vista. */
@@ -164,6 +167,7 @@ class Recorrido(empieza: Vista, private val contenido: Contenido) {
         lateral = deLado
         rumbo.lado = direccion
         rumbo.corre = false
+        rumbo.paso = Paso.TOQUE
         caminos[v] = pila.toList()
         vista = v
         contenido.alEntrar(v)

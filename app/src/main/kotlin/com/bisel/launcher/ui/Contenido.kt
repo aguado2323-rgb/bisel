@@ -968,7 +968,7 @@ fun cabeDetalle(a: Estado.AccionFicha): Boolean = anchoDe(listOf(com.bisel.nucle
 @Composable
 fun BotonFicha(a: Estado.AccionFicha, elegido: Boolean, principal: Boolean, modifier: Modifier, alTocar: () -> Unit) {
     val c = LocalColores.current
-    CajaMedida(modifier.fillMaxHeight().marco(elegido, if (principal) 16 else 14, true).then(if (principal) Modifier.lugar(true) else Modifier).redondo(if (principal) 12 else 10).background(if (principal || a.activa) c.ac else c.s2).toque(a.texto, a.activa, alTocar = alTocar), Alignment.CenterStart) { ancho ->
+    CajaMedida(modifier.fillMaxHeight().then(if (principal) Modifier else Modifier.impulso(a.activa)).marco(elegido, if (principal) 16 else 14, true).then(if (principal) Modifier.lugar(true) else Modifier).redondo(if (principal) 12 else 10).background(if (principal || a.activa) c.ac else c.s2).toque(a.texto, a.activa, alTocar = alTocar), Alignment.CenterStart) { ancho ->
         val color = if (principal || a.activa) c.ao else c.fg
         if (a.avance != null) Box(Modifier.fillMaxWidth(a.avance.coerceIn(0f, 1f)).fillMaxHeight().background(c.ao.copy(alpha = .28f)))
         if (principal) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {

@@ -61,6 +61,9 @@ data class Estilo(
     /** Lo elegido en una lista lleva una placa del color del foco, y su letra, la contraria. */
     val rellena: Boolean get() = marca == Marca.AUTOMATICA || marca == Marca.RELLENO
 
+    /** Lo elegido se despega un poco del fondo. Sobre negro liso no se vería, y el resplandor y la línea ya hacen de luz. */
+    val sombra: Boolean get() = (rellena || marca == Marca.MARCO) && (!oscuro || fondo.hay)
+
     companion object {
         /** Primero manda la pantalla, después lo que se haya cambiado a mano y por último el tema, que al ponerse solo escribe esos mismos ajustes. */
         fun de(ajustes: Ajustes, donde: Superficie): Estilo {
