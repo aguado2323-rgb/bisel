@@ -20,6 +20,17 @@ object Botones {
     /** De una descarga se dice también lo que ocupa: es lo que se va a gastar. */
     private fun contado(p: Estado.Paso) = if (p.verbo == "Descargar" && p.detalle.isNotEmpty()) "Descargar · ${p.detalle}" else p.verbo
 
+    /** Lo que hace cada botón en este momento, contando lo que haya delante de la vista: una pregunta va antes que el menú rápido, y los dos, antes que lo demás. */
+    fun ahora(e: Estado): Map<Boton, Accion> = when {
+        e.dialogo != null -> mapOf(Boton.A to Accion("Elegir") { e.responder(e.eleccion) }, Boton.B to Accion("Cancelar", orden = e::cerrarDialogo))
+        e.rapido -> mapOf(
+            Boton.A to Accion("Elegir") { e.tocarRapido(e.enRapido) }, Boton.B to Accion("Cerrar", orden = e::dejarRapido), Boton.START to Accion("Cerrar", orden = e::dejarRapido),
+            Boton.SELECT to if (e.doble) Accion("Cambiar pantallas", orden = e::cambiarConStick) else Accion("Cerrar", orden = e::dejarRapido)
+        )
+        else -> de(e)
+    }
+
+    /** Lo que hace cada botón en una vista, sin nada delante. */
     fun de(e: Estado, v: Vista = e.vista): Map<Boton, Accion> = buildMap {
         fun pon(b: Boton, texto: String, de: String = "", orden: () -> Unit) { put(b, Accion(texto, de, orden)) }
         fun letras() { pon(Boton.L2, "") { e.saltarLetra(-1) }; pon(Boton.R2, "Letra") { e.saltarLetra(1) } }

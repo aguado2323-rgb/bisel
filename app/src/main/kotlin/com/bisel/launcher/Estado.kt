@@ -16,6 +16,13 @@ import com.bisel.launcher.preferencias.RepositorioAjustes
 import com.bisel.launcher.preferencias.Secretos
 import com.bisel.launcher.red.CarpetaDeRed
 import com.bisel.launcher.red.ServidorRomm
+import com.bisel.launcher.navegacion.Contenido
+import com.bisel.launcher.navegacion.Escritura
+import com.bisel.launcher.navegacion.Mandado
+import com.bisel.launcher.navegacion.Recorrido
+import com.bisel.launcher.navegacion.Reparto
+import com.bisel.launcher.navegacion.Rumbo
+import com.bisel.launcher.navegacion.Texto
 import com.bisel.launcher.sesiones.AparatoAndroid
 import com.bisel.launcher.sesiones.Casa
 import com.bisel.launcher.sesiones.InfoPartida
@@ -79,39 +86,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-enum class Pestana(val nombre: String) { JUGANDO("Jugando"), JUEGOS("Juegos"), PC("PC"), STREAMING("Streaming"), PS5("PS5"), APPS("Apps"), BUSCAR("Buscar"), AJUSTES("Ajustes") }
-
-/** Elegir un archivo o una carpeta con el explorador de Bisel. */
-class Exploracion(val titulo: String, val explicacion: String, /** Vacío: se elige una carpeta. */ val extensiones: Set<String>, val alElegir: (File) -> Unit)
-
-sealed interface Vista {
-    data object Inicio : Vista
-    data class Carpeta(val categoria: String) : Vista
-    data class Ficha(val juego: String) : Vista
-    data class Logros(val juego: String) : Vista
-
-    /** Elegir las imágenes de un juego o de una consola. */
-    data class Imagenes(val id: String, val deConsola: Boolean, val arte: Arte) : Vista
-    /** El lector de manuales y guías. Lo que se lee está en [Estado.leyendo]. */
-    data class Leer(val juego: String) : Vista
-    /** Todo lo que se sabe de un juego, con su descripción entera. */
-    data class Info(val juego: String) : Vista
-    data object Pc : Vista
-    /** Juegos que corren en otro PC. */
-    data object Streaming : Vista
-    data object Ps5 : Vista
-    data object Apps : Vista
-    data object Buscar : Vista
-    data object Escribir : Vista
-
-    /** Una lista de opciones. Todas las páginas de ajustes y los menús son de este tipo. */
-    data class Lista(val id: String, val dato: String = "") : Vista
-    data class Asistente(val paso: Int) : Vista
-}
-
-/** PC, Streaming y PS5 se ven igual: sus juegos, sus aparatos y sus apps. */
-val Vista.deAparatos: Boolean get() = this == Vista.Pc || this == Vista.Streaming || this == Vista.Ps5
-
 /** Un renglón de una lista. Izquierda y derecha cambian el valor; aceptar pasa al siguiente o abre. */
 class Renglon(
     val titulo: String, val valor: String = "", val explicacion: String = "", val imagen: Any? = null, val principal: Boolean = false, /** Se dibuja con su carátula. */ val juego: Juego? = null,
@@ -171,40 +145,6 @@ enum class Toque { MOVER, SECCION, TOPE, ACEPTAR, VOLVER, ERROR }
 /** Un empujón contra el final de la lista: el contenido cede un poco y vuelve. */
 class Golpe(val hacia: Direccion)
 
-/** Hacia dónde se ha movido lo elegido y si el botón sigue pulsado. Solo se mira al empezar un movimiento: no redibuja nada. */
-class Rumbo {
-    /** 1 adelante, -1 atrás. */
-    var lado = 1
-    var corre = false
-}
-
-/**
- * Un campo que se está rellenando. Lo escrito vive solo aquí: no pasa por la búsqueda, y al salir se tira junto con lo
- * que se iba a hacer con ello.
- */
-class Escritura(val titulo: String, val explicacion: String, val secreto: Boolean, /** Quita los espacios de los lados. En una contraseña también cuentan. */ private val recorta: Boolean, valor: String, alTerminar: (String) -> Unit) {
-    var texto by mutableStateOf(valor)
-        private set
-    private var alTerminar: ((String) -> Unit)? = alTerminar
-
-    /** Falso si no cabe: medio valor sería otro valor. */
-    fun anadir(t: String): Boolean { texto = Tecleo.anadir(texto, t, Tecleo.CAMPO) ?: return false; return true }
-    fun borrar() { texto = Tecleo.borrar(texto) }
-
-    /** Lo que llega entero desde el móvil. */
-    fun poner(t: String): Boolean { texto = Tecleo.anadir("", t, Tecleo.CAMPO) ?: return false; return true }
-
-    /** Lo que hay que hacer con lo escrito. Se entrega una sola vez, y después aquí ya no queda nada. */
-    fun entregar(): (() -> Unit)? {
-        val f = alTerminar ?: return null
-        val valor = if (recorta) texto.trim() else texto
-        cerrar()
-        return { f(valor) }
-    }
-
-    fun cerrar() { alTerminar = null; texto = "" }
-}
-
 /**
  * Estado único del launcher. Las dos pantallas leen de aquí y las dos mandan aquí sus teclas, así que
  * da igual cuál tenga el foco.
@@ -212,16 +152,15 @@ class Escritura(val titulo: String, val explicacion: String, val secreto: Boolea
 class Estado(
     val sistema: Sistema, private val almacen: Almacen, val secretos: Secretos, val catalogo: List<Emulador>, private val otrasApps: Map<String, Origen>,
     val biblioteca: Biblioteca, val sincronia: Sincronia, val actualizador: Actualizador, private val ambito: CoroutineScope
-) {
+) : Mandado {
     private var avisoPendiente: Job? = null
 
     private val repositorio = RepositorioAjustes(almacen)
     /** Se cambian con [cambiar] y de ninguna otra forma. */
     val ajustes: Ajustes get() = repositorio.valor
-    var vista by mutableStateOf<Vista>(if (ajustes.asistenteHecho) Vista.Inicio else Vista.Asistente(0))
-        private set
-    var cursor by mutableStateOf(Cursor())
-        private set
+    private val recorrido = Recorrido(if (ajustes.asistenteHecho) Vista.Inicio else Vista.Asistente(0), Lugares())
+    override val vista: Vista get() = recorrido.vista
+    val cursor: Cursor get() = recorrido.cursor
     var ficha by mutableStateOf(0)
         private set
     private val listas = Catalogo(
@@ -275,7 +214,7 @@ class Estado(
     var esInicio by mutableStateOf(sistema.esInicio())
         private set
     /** Se está viendo el vídeo de bienvenida. */
-    var video by mutableStateOf(false)
+    override var video by mutableStateOf(false)
 
     /** Android ha arrancado con Bisel como inicio: el vídeo se ve una vez por encendido. */
     init { gustos() }
@@ -306,12 +245,7 @@ class Estado(
     init { almacen.alFallar = { ambito.launch { avisar("No se han podido guardar los ajustes. Mira si queda sitio en la consola.", true) } } }
     init { if (almacen.perdidos) sincronia.olvidarAcuerdo() }
 
-    private val pila = ArrayDeque<Vista>()
-
-    /** Por dónde se llegó a cada vista. Se guarda aparte porque la pila cambia antes de que la vista anterior deje de verse. */
-    private val caminos = HashMap<Vista, List<Vista>>()
-
-    fun detras(v: Vista): List<Vista> = caminos[v] ?: emptyList()
+    fun detras(v: Vista): List<Vista> = recorrido.detras(v)
 
     /** Lo que se abre con Y sobre un juego, una consola o una app: un panel a un lado, sin quitar de la vista de qué trata. */
     fun enHoja(v: Vista): Boolean = v is Vista.Lista && v.id in HOJAS && !enAsistente
@@ -330,109 +264,61 @@ class Estado(
         return ((if (enHoja(v) && antes.isNotEmpty()) emptyList() else listOf(raiz)) + listOfNotNull(seccion) + nombres + suyo).distinct()
     }
 
-    /** Dónde estaba el cursor en las últimas vistas: mientras una se va, tiene que seguir viéndose igual. */
-    private val ultimos = LinkedHashMap<Vista, Cursor>()
+    /** Qué hay en cada vista, para saber por dónde se va. */
+    private inner class Lugares : Contenido {
+        override fun zonas(v: Vista): List<Zona> = this@Estado.zonas(v)
 
-    /** En qué zona se estaba en una vista y qué había elegido en cada zona. Se guarda qué era, no en qué puesto: las listas cambian. */
-    private class Sitio { var zona = ""; val elegidos = HashMap<String, Pair<String, Int>>() }
+        override fun idDe(zona: String, i: Int, v: Vista): String? = when (zona) {
+            Z_RECIENTES -> filaReciente.getOrNull(i)?.id
+            Z_FAVORITOS -> filaFavoritos.getOrNull(i)?.id
+            Z_EMPEZAR -> filaEmpezar.getOrNull(i)?.id
+            Z_MAS_JUGADOS -> filaMas.getOrNull(i)?.id
+            Z_JUEGOS -> listaJuegos(v).getOrNull(i)?.id
+            Z_PC -> juegosDe(v).getOrNull(i)?.id
+            Z_EQUIPOS -> fichasDe(v).getOrNull(i)?.id
+            Z_ENCONTRADOS -> encontrados.getOrNull(i)?.id
+            Z_CONSOLAS, Z_FICHAS -> carpetas.getOrNull(i)?.id
+            Z_APPS -> appsDe(v).getOrNull(i)?.paquete
+            Z_RENGLONES -> renglones(v).getOrNull(i)?.id
+            Z_ACCIONES, Z_MAS -> juegoDe(v)?.let { j -> accionesFicha(j).getOrNull(if (zona == Z_MAS) i + 1 else i)?.clave }
+            else -> null
+        }
 
-    private val recuerdos = HashMap<Any, Sitio>()
-
-    private fun clave(v: Vista): Any = if (v is Vista.Imagenes) "imagenes" + v.id else v
-
-    private fun sitio(v: Vista) = recuerdos.getOrPut(clave(v)) { Sitio() }
-
-    private fun idDe(zona: String, i: Int, v: Vista): String = when (zona) {
-        Z_RECIENTES -> filaReciente.getOrNull(i)?.id
-        Z_FAVORITOS -> filaFavoritos.getOrNull(i)?.id
-        Z_EMPEZAR -> filaEmpezar.getOrNull(i)?.id
-        Z_MAS_JUGADOS -> filaMas.getOrNull(i)?.id
-        Z_JUEGOS -> listaJuegos(v).getOrNull(i)?.id
-        Z_PC -> juegosDe(v).getOrNull(i)?.id
-        Z_EQUIPOS -> fichasDe(v).getOrNull(i)?.id
-        Z_ENCONTRADOS -> encontrados.getOrNull(i)?.id
-        Z_CONSOLAS, Z_FICHAS -> carpetas.getOrNull(i)?.id
-        Z_APPS -> appsDe(v).getOrNull(i)?.paquete
-        Z_RENGLONES -> renglones(v).getOrNull(i)?.id
-        Z_ACCIONES, Z_MAS -> juegoDe(v)?.let { j -> accionesFicha(j).getOrNull(if (zona == Z_MAS) i + 1 else i)?.clave }
-        else -> null
-    } ?: i.toString()
-
-    /** Dónde está ahora lo que se había elegido en esa zona. Nulo si nunca se estuvo en ella. */
-    private fun puesto(z: Zona, v: Vista): Int? {
-        val (id, i) = sitio(v).elegidos[z.nombre] ?: return null
-        if (i < z.total && idDe(z.nombre, i, v) == id) return i
         // La lista se filtra una sola vez: con mil juegos, hacerlo por cada uno se nota.
-        if (z.nombre == Z_JUEGOS) return listaJuegos(v).indexOfFirst { it.id == id }.takeIf { it in 0 until z.total } ?: i.coerceIn(0, (z.total - 1).coerceAtLeast(0))
-        return (0 until z.total).firstOrNull { idDe(z.nombre, it, v) == id } ?: if (v is Vista.Ficha) 0 else i.coerceIn(0, (z.total - 1).coerceAtLeast(0))
+        override fun buscar(z: Zona, id: String, v: Vista): Int? =
+            if (z.nombre == Z_JUEGOS) listaJuegos(v).indexOfFirst { it.id == id }.takeIf { it >= 0 } else (0 until z.total).firstOrNull { (idDe(z.nombre, it, v) ?: it.toString()) == id }
+
+        /** En Vitrina, qué juegos hay depende de la consola que se esté viendo. */
+        override fun alEntrar(v: Vista) { if (v == Vista.Inicio && ajustes.tema == Tema.VITRINA) zonas(v).firstOrNull { it.nombre == Z_FICHAS }?.let { z -> recorrido.puesto(z, v)?.let { ficha = it } } }
     }
 
-    private fun recordar() {
-        val (zona, i) = zonaActual() ?: return
-        sitio(vista).let { s -> s.zona = zona; s.elegidos[zona] = idDe(zona, i, vista) to i }
-    }
+    val rumbo: Rumbo get() = recorrido.rumbo
+    val sentido: Int get() = recorrido.sentido
+    val lateral: Boolean get() = recorrido.lateral
 
-    val rumbo = Rumbo()
+    private fun poner(c: Cursor) = recorrido.poner(c)
+    fun recolocar() = recorrido.recolocar()
 
-    private fun poner(c: Cursor) {
-        val n = if (c.zona != cursor.zona) c.zona - cursor.zona else c.indice - cursor.indice
-        if (n != 0) rumbo.lado = if (n > 0) 1 else -1
-        cursor = c
-        recordar()
-    }
-
-    /** El cursor que corresponde a una vista según lo que se recuerda de ella. */
-    private fun recordado(v: Vista): Cursor {
-        val s = recuerdos[clave(v)] ?: return Cursor()
-        val z = zonas(v)
-        val n = z.indexOfFirst { it.nombre == s.zona && it.total > 0 }
-        return if (n < 0) Cursor().ajustar(z) else Cursor(n, puesto(z[n], v) ?: 0)
-    }
-
-    /** Las listas han cambiado: el cursor sigue sobre lo mismo, esté donde esté ahora. */
-    fun recolocar() {
-        if (clave(vista) !in recuerdos || vista == Vista.Escribir) return
-        if (vista == Vista.Inicio && ajustes.tema == Tema.VITRINA) fichaRecordada()
-        cursor = recordado(vista)
-    }
-
-    private fun fichaRecordada() { zonas(Vista.Inicio).firstOrNull { it.nombre == Z_FICHAS }?.let { z -> puesto(z, Vista.Inicio)?.let { ficha = it } } }
-
-    /** Hacia dónde va el último cambio de vista: 1 adelante, -1 atrás. */
-    var sentido = 1
-        private set
-    /** El cambio es entre vistas del mismo nivel, como dos pestañas. */
-    var lateral = false
-        private set
-
-    private fun cambiarVista(v: Vista, c: Cursor?, direccion: Int, deLado: Boolean = false) {
+    /** Todo cambio de vista pasa por aquí: lo que solo tenía sentido en la de antes se cierra. */
+    private fun <T> cambiandoDeVista(f: Recorrido.() -> T): T {
         if (vista is Vista.Leer) guardarLectura()
-        ultimos.remove(vista)
-        ultimos[vista] = cursor
-        while (ultimos.size > 12) ultimos.remove(ultimos.keys.first())
-        sentido = direccion
-        lateral = deLado
-        rumbo.lado = direccion
-        rumbo.corre = false
-        caminos[v] = pila.toList()
-        vista = v
-        if (v == Vista.Inicio && ajustes.tema == Tema.VITRINA) fichaRecordada()
-        cursor = c ?: recordado(v)
-        recordar()
-        if (v != Vista.Escribir) cerrarEscritura()
-        if (v != APROBAR) servidorRomm.dejar()
+        return recorrido.f().also {
+            if (vista != Vista.Escribir) cerrarEscritura()
+            if (vista != APROBAR) servidorRomm.dejar()
+        }
     }
-
-    private fun cursorDe(v: Vista): Cursor = if (v == vista) cursor else ultimos[v] ?: recuerdos[clave(v)]?.let { recordado(v) } ?: Cursor()
 
     /** Vuelve a los juegos de una sección, para que en la muestra se vea lo que se está cambiando. */
-    fun aSusJuegos(v: Vista) { val c = Cursor(zonas(v).indexOfFirst { it.nombre == Z_PC }.coerceAtLeast(0)); recuerdos.remove(clave(v)); ultimos[v] = c }
+    fun aSusJuegos(v: Vista) = recorrido.verEn(v, Cursor(zonas(v).indexOfFirst { it.nombre == Z_PC }.coerceAtLeast(0)))
 
     /** Se está configurando Bisel por primera vez, aunque se haya entrado en otra página desde ahí. */
-    val enAsistente: Boolean get() = vista is Vista.Asistente || pila.firstOrNull() is Vista.Asistente
+    val enAsistente: Boolean get() = vista is Vista.Asistente || recorrido.primera is Vista.Asistente
 
     /** Ajustes con una pantalla: las secciones a la izquierda y la que se está viendo, a la derecha. */
     fun enDosPaneles(v: Vista): Boolean = (!doble || sesion == null) && !enAsistente && (v == AJUSTES || Paginas.seccionDe(v) != null)
+
+    /** Qué va en cada pantalla. */
+    val reparto: Reparto get() = Reparto(segunda, ajustes.dosPantallas, ajustes.intercambiar, sesion?.pantalla, enDosPaneles(vista), guia != null)
 
     /** Con dos pantallas, los ajustes van en la grande y la pequeña enseña cómo queda. */
     val ajustesArriba: Boolean get() = doble && enDosPaneles(vista)
@@ -533,7 +419,7 @@ class Estado(
             Vista.Apps -> Pestana.APPS
             Vista.Buscar -> Pestana.BUSCAR
             VISTA_JUEGO -> Pestana.JUGANDO
-            is Vista.Lista, Vista.Escribir, is Vista.Imagenes, is Vista.Leer, is Vista.Info, is Vista.Logros -> when (pila.firstOrNull()) { VISTA_JUEGO -> Pestana.JUGANDO; null, is Vista.Lista -> Pestana.AJUSTES; Vista.Apps -> Pestana.APPS; Vista.Pc -> Pestana.PC; Vista.Streaming -> Pestana.STREAMING; Vista.Ps5 -> Pestana.PS5; else -> Pestana.JUEGOS }
+            is Vista.Lista, Vista.Escribir, is Vista.Imagenes, is Vista.Leer, is Vista.Info, is Vista.Logros -> when (recorrido.primera) { VISTA_JUEGO -> Pestana.JUGANDO; null, is Vista.Lista -> Pestana.AJUSTES; Vista.Apps -> Pestana.APPS; Vista.Pc -> Pestana.PC; Vista.Streaming -> Pestana.STREAMING; Vista.Ps5 -> Pestana.PS5; else -> Pestana.JUEGOS }
             else -> Pestana.JUEGOS
         }
 
@@ -541,36 +427,25 @@ class Estado(
 
     // Búsqueda y escritura
 
-    /** Lo que se busca. Rellenar un campo no lo toca. */
-    var busqueda by mutableStateOf("")
-        private set
-    var escritura by mutableStateOf<Escritura?>(null)
-        private set
-    /** Cómo se llama el último campo y para qué es: mientras su vista se va, se sigue leyendo. */
-    var campo by mutableStateOf("" to "")
-        private set
-    var teclado by mutableStateOf(0)
-        private set
+    private val texto = Texto { sonar(Toque.TOPE); avisar(it) }
+    val busqueda: String get() = texto.busqueda
+    val escritura: Escritura? get() = texto.campo
+    val campo: Pair<String, String> get() = texto.rotulo
+    val teclado: Int get() = texto.teclado
 
     val encontrados by derivado { listas.buscar(busqueda) }
 
     /** [recorta]: falso en las contraseñas, donde un espacio al final es parte de la clave. */
     fun escribir(titulo: String, explicacion: String, valor: String = "", secreto: Boolean = false, recorta: Boolean = !secreto, alTerminar: (String) -> Unit) {
         cerrarEscritura()
-        apilar()
         val e = Escritura(titulo, explicacion, secreto, recorta, valor, alTerminar)
-        escritura = e
-        campo = titulo to explicacion
-        teclado = 0
-        cambiarVista(Vista.Escribir, Cursor(0, Teclado.INICIO), 1)
+        texto.abrir(e)
+        cambiandoDeVista { entrar(Vista.Escribir, Cursor(0, Teclado.INICIO)) }
         abrirMovil(e)
     }
 
-    /** Un campo a medias no es un sitio al que se vuelva. */
-    private fun apilar() { if (vista != Vista.Escribir) pila.addLast(vista) }
-
     /** Se sale del campo por donde sea: se tira lo escrito, lo que se iba a hacer con ello y la página del móvil. */
-    private fun cerrarEscritura() { cerrarMovil(); escritura?.cerrar(); escritura = null }
+    private fun cerrarEscritura() { cerrarMovil(); texto.cerrar() }
 
     /** Página para escribir desde el móvil. Existe solo mientras se ve el teclado. */
     var movil by mutableStateOf<DesdeMovil?>(null)
@@ -606,32 +481,25 @@ class Estado(
 
     fun rommListo() { traerRomm() }
 
-    fun teclear(t: String) {
-        val e = escritura
-        if (e != null) { if (!e.anadir(t)) noCabe("No cabe entero, así que no se ha escrito nada"); return }
-        val todo = busqueda + Tecleo.limpio(t)
-        busqueda = Tecleo.principio(todo, Tecleo.BUSQUEDA)
-        if (busqueda.length < todo.length) noCabe("La búsqueda no admite más letras")
-    }
-    private fun noCabe(aviso: String) { sonar(Toque.TOPE); avisar(aviso) }
-    fun borrar() { escritura?.borrar() ?: run { busqueda = Tecleo.borrar(busqueda) } }
+    override fun teclear(t: String) = texto.teclear(t)
+    override fun borrar() = texto.borrar()
 
     private fun pulsar(i: Int) {
         when (val t = Teclado.tecla(teclado, i)) {
-            Teclado.MAYUSCULAS -> teclado = if (teclado == 1) 0 else 1
-            Teclado.SIGNOS -> teclado = if (teclado == 2) 0 else 2
+            Teclado.MAYUSCULAS -> texto.mayusculas()
+            Teclado.SIGNOS -> texto.signos()
             Teclado.ESPACIO -> teclear(" ")
             Teclado.BORRAR -> borrar()
             Teclado.PEGAR -> sistema.portapapeles()?.let { teclear(if (escritura != null) it else it.trim()) } ?: avisar("No hay nada copiado")
             Teclado.HECHO -> terminarEscritura()
-            else -> { teclear(t); if (teclado == 1) teclado = 0 }
+            else -> texto.letra(t)
         }
     }
 
     /** El juego sigue abierto en su emulador, o lo estaba la última vez que Bisel lo vio. */
     fun seguir(j: Juego): Boolean = j.remoto == null && emulador(j)?.let { sesiones.ultimo(it.paquete) == j.id } == true
 
-    fun terminarEscritura() {
+    override fun terminarEscritura() {
         if (vista == Vista.Buscar) { if (encontrados.isNotEmpty()) poner(Cursor(0, 0)) else sonar(Toque.TOPE); return }
         // Se recoge antes de volver, que lo cierra. Lo que se haga con ello puede abrir otro campo, y ese ya no se toca.
         val hacer = escritura?.takeIf { vista == Vista.Escribir }?.entregar() ?: return
@@ -713,7 +581,7 @@ class Estado(
     private fun fila(nombre: String, total: Int) = Zona(nombre, total, total.coerceAtLeast(1), 1, Desplazamiento.HORIZONTAL)
 
     /** Las listas están en la pantalla pequeña. Con las pantallas cambiadas hay casi el doble de ancho. */
-    val chica: Boolean get() = doble && (sesion?.let { it.pantalla == Display.DEFAULT_DISPLAY } ?: !ajustes.intercambiar)
+    val chica: Boolean get() = reparto.chica
 
     private fun rejillaApps(total: Int, filas: Int) = Zona(Z_APPS, total, if (chica) 5 else 8, filas, ajustes.desplazamiento)
 
@@ -803,22 +671,11 @@ class Estado(
 
     private fun Int.siNo(automatico: Int) = if (this > 0) this else automatico
 
-    fun seleccion(zona: String, v: Vista = vista): Int {
-        val z = zonas(v)
-        val c = cursorDe(v).ajustar(z)
-        return if (z.getOrNull(c.zona)?.nombre == zona) c.indice else -1
-    }
-
+    fun seleccion(zona: String, v: Vista = vista): Int = recorrido.seleccion(zona, v)
     fun zonaDe(v: Vista): Pair<String, Int>? = zonaActual(v)
-
     /** Por dónde va una zona aunque ahora no se esté en ella. */
-    fun lugarEn(zona: String, v: Vista): Int = seleccion(zona, v).let { if (it >= 0) it else zonas(v).firstOrNull { z -> z.nombre == zona }?.let { z -> puesto(z, v) } ?: 0 }
-
-    private fun zonaActual(v: Vista = vista): Pair<String, Int>? {
-        val z = zonas(v)
-        val c = cursorDe(v).ajustar(z)
-        return z.getOrNull(c.zona)?.takeIf { it.total > 0 }?.let { it.nombre to c.indice }
-    }
+    fun lugarEn(zona: String, v: Vista): Int = recorrido.lugarEn(zona, v)
+    private fun zonaActual(v: Vista = vista): Pair<String, Int>? = recorrido.zonaActual(v)
 
     /** Lo que debe enseñar la pantalla de arriba. */
     fun categoriaDestacada(v: Vista = vista): Categoria? = zonaActual(v)?.takeIf { it.first == Z_CONSOLAS || it.first == Z_FICHAS }?.let { carpetas.getOrNull(it.second) }
@@ -883,7 +740,7 @@ class Estado(
     // Órdenes del mando y de los toques
 
     /** [repetida]: el botón sigue pulsado desde el paso anterior. */
-    fun mover(d: Direccion, repetida: Boolean = false) {
+    override fun mover(d: Direccion, repetida: Boolean) {
         rumbo.corre = repetida
         dialogo?.let { x ->
             val n = (eleccion + if (d == Direccion.DERECHA || d == Direccion.ABAJO) 1 else -1).coerceIn(x.opciones.indices)
@@ -892,7 +749,7 @@ class Estado(
         }
         if (rapido) return moverRapido(d, repetida)
         if (vista is Vista.Leer) { if (leyendo?.mover(d) == true) sonar(Toque.MOVER) else tope(d, repetida); return }
-        if (vista is Vista.Info) { if (texto(d, .3f)) sonar(Toque.MOVER) else tope(d, repetida); return }
+        if (vista is Vista.Info) { if (bajarTexto(d, .3f)) sonar(Toque.MOVER) else tope(d, repetida); return }
         val z = zonas()
         val antes = cursor.ajustar(z)
         if (z.getOrNull(antes.zona)?.nombre == Z_RENGLONES && z[antes.zona].columnas == 1 && (d == Direccion.IZQUIERDA || d == Direccion.DERECHA)) {
@@ -902,21 +759,18 @@ class Estado(
             // En Ajustes, con las secciones a la vista, la derecha entra en la que está elegida.
             if (d == Direccion.DERECHA && enDosPaneles(vista) && r?.tipo == Renglon.Tipo.ENTRA && r.abrir != null) { if (!repetida) { sonar(Toque.ACEPTAR); r.abrir.invoke() }; return }
             // Y la izquierda vuelve a la columna de la que se viene.
-            if (d == Direccion.IZQUIERDA && enDosPaneles(vista) && vista != AJUSTES && pila.isNotEmpty()) { if (!repetida) volver(); return }
+            if (d == Direccion.IZQUIERDA && enDosPaneles(vista) && vista != AJUSTES && recorrido.anterior != null) { if (!repetida) volver(); return }
             return tope(d, repetida)
         }
         if (z.getOrNull(antes.zona)?.nombre == Z_VALORES && (d == Direccion.IZQUIERDA || d == Direccion.DERECHA)) {
             if (!repetida) { juegoFicha?.let { valoresFicha(it).getOrNull(antes.indice) }?.cambiar?.invoke(if (d == Direccion.DERECHA) 1 else -1); sonar(Toque.MOVER) }
             return
         }
-        var ahora = antes.mover(d, z)
-        if (ahora == antes && vista == TEMAS && d == Direccion.IZQUIERDA && pila.isNotEmpty()) { if (!repetida) volver(); return }
-        if (ahora == antes) return tope(d, repetida)
-        if (ahora.zona != antes.zona) {
-            // Al volver a una zona se sigue donde se dejó. En Vitrina, siempre en la consola que se está viendo.
-            val nueva = z[ahora.zona]
-            ahora = if (nueva.nombre == Z_FICHAS) ahora.copy(indice = ficha.coerceIn(0, nueva.total - 1)) else puesto(nueva, vista)?.let { ahora.copy(indice = it) } ?: ahora
-        }
+        var ahora = recorrido.paso(d)
+        if (ahora == null && vista == TEMAS && d == Direccion.IZQUIERDA && recorrido.anterior != null) { if (!repetida) volver(); return }
+        if (ahora == null) return tope(d, repetida)
+        // En Vitrina, siempre en la consola que se está viendo.
+        if (ahora.zona != antes.zona && z[ahora.zona].nombre == Z_FICHAS) ahora = ahora.copy(indice = ficha.coerceIn(0, z[ahora.zona].total - 1))
         poner(ahora)
         sonar(Toque.MOVER)
         alSeleccionar()
@@ -928,7 +782,7 @@ class Estado(
     var topeInfo = 0
     var hojaInfo = 0
 
-    private fun texto(d: Direccion, cuanto: Float): Boolean {
+    private fun bajarTexto(d: Direccion, cuanto: Float): Boolean {
         if (d == Direccion.IZQUIERDA || d == Direccion.DERECHA) return false
         val n = (altoInfo + (hojaInfo * cuanto).toInt() * if (d == Direccion.ABAJO) 1 else -1).coerceIn(0, topeInfo)
         return (n != altoInfo).also { altoInfo = n }
@@ -951,7 +805,7 @@ class Estado(
 
     private fun alSeleccionar() {
         zonaActual()?.let { (zona, i) ->
-            if (zona == Z_FICHAS && ficha != i) { ficha = i; recuerdos[Vista.Inicio]?.elegidos?.remove(Z_JUEGOS) }
+            if (zona == Z_FICHAS && ficha != i) { ficha = i; recorrido.olvidar(Vista.Inicio, Z_JUEGOS) }
             // Las clases de imagen cambian solas al pasar por encima, como las consolas de Vitrina.
             (vista as? Vista.Imagenes)?.let { v -> if (zona == Z_ARTES && Arte.entries[i] != v.arte) verImagenes(v.copy(arte = Arte.entries[i])) }
         }
@@ -971,18 +825,14 @@ class Estado(
     }
 
     /** Stick derecho arriba y abajo: una pantalla entera cada vez. */
-    fun saltar(paso: Int, repetida: Boolean = false) {
+    override fun saltar(paso: Int, repetida: Boolean) {
         if (dialogo != null || rapido) return
         rumbo.corre = repetida
         val hacia = if (paso > 0) Direccion.ABAJO else Direccion.ARRIBA
         if (vista is Vista.Leer) { if (leyendo?.pasar(paso) == true) sonar(Toque.MOVER) else tope(hacia, repetida); return }
-        if (vista is Vista.Info) { if (texto(hacia, .85f)) sonar(Toque.MOVER) else tope(hacia, repetida); return }
-        val z = zonas()
-        val antes = cursor.ajustar(z)
-        val aqui = z.getOrNull(antes.zona)?.takeIf { it.total > 0 } ?: return
-        val n = (antes.indice + paso * aqui.porPagina).coerceIn(0, aqui.total - 1)
-        if (n == antes.indice) return tope(hacia, repetida)
-        poner(antes.copy(indice = n))
+        if (vista is Vista.Info) { if (bajarTexto(hacia, .85f)) sonar(Toque.MOVER) else tope(hacia, repetida); return }
+        if (zonaActual() == null) return
+        poner(recorrido.pagina(paso) ?: return tope(hacia, repetida))
         sonar(Toque.MOVER)
         alSeleccionar()
     }
@@ -993,7 +843,7 @@ class Estado(
     private var quitarLetra: Job? = null
 
     /** Gatillos y stick derecho a los lados: al primer juego de la letra siguiente o de la anterior. */
-    fun saltarLetra(paso: Int, repetida: Boolean = false) {
+    override fun saltarLetra(paso: Int, repetida: Boolean) {
         if (dialogo != null || rapido) return
         val (zona, i) = zonaActual() ?: return
         if (zona != Z_JUEGOS || ajustes.ordenJuegos != OrdenJuegos.TITULO) return saltar(paso, repetida)
@@ -1027,29 +877,25 @@ class Estado(
         if (directo || repetido) aceptar()
     }
 
-    /** Start puede ser dos cosas aquí: pulsado, el menú; mantenido, jugar. */
-    fun conJugar(): Boolean = queMantiene() != null
-
     /** Lo que se haría al mantener Start, sobre qué juego y desde dónde. Si algo de esto cambia, es otra cosa. */
     data class Sujeto(val vista: Vista, val zona: String, val accion: String, val de: String)
 
-    fun queMantiene(): Sujeto? = if (abriendo != null || dialogo != null || rapido) null else Botones.de(this)[Boton.JUGAR]?.let { Sujeto(vista, zonaActual()?.first.orEmpty(), it.texto, it.de) }
+    override fun queMantiene(): Sujeto? = if (ocupado || tapado) null else Botones.de(this)[Boton.JUGAR]?.let { Sujeto(vista, zonaActual()?.first.orEmpty(), it.texto, it.de) }
 
-    /** Un botón del mando. Primero lo que esté encima de todo: una pregunta o el menú rápido. */
-    fun pulsar(b: Boton) {
-        if (abriendo != null) return
-        dialogo?.let { x ->
-            when (b) { Boton.A -> responder(eleccion); Boton.B -> { sonar(Toque.VOLVER); dialogo = null }; else -> sonar(Toque.TOPE) }
-            return
-        }
-        if (rapido) return when (b) {
-            Boton.A -> tocarRapido(enRapido)
-            Boton.B, Boton.START -> { sonar(Toque.VOLVER); rapido = false }
-            Boton.SELECT -> if (doble) cambiarConStick() else { sonar(Toque.VOLVER); rapido = false }
-            else -> sonar(Toque.TOPE)
-        }
-        (Botones.de(this)[b] ?: return sonar(Toque.TOPE)).orden()
+    // Lo que necesita saber el mando
+    override val tapado: Boolean get() = dialogo != null || rapido
+    override val ocupado: Boolean get() = abriendo != null
+    override val puedeCambiar: Boolean get() = segunda != null && !enAsistente
+    override val cambiados: Boolean get() = ajustes.botonesCambiados
+    override val enTeclas: Boolean get() = seleccion(Z_TECLAS) >= 0
+
+    /** Un botón del mando. */
+    override fun pulsar(b: Boton) {
+        if (ocupado) return
+        (Botones.ahora(this)[b] ?: return sonar(Toque.TOPE)).orden()
     }
+
+    fun cerrarDialogo() { sonar(Toque.VOLVER); dialogo = null }
 
     var dialogo by mutableStateOf<Dialogo?>(null)
         private set
@@ -1386,7 +1232,7 @@ class Estado(
      * El stick derecho apretado, que sirve en cualquier sitio, con las mismas condiciones que Select: detrás de una
      * pregunta, abriendo un juego o a medio escribir no se mueve nada. El menú rápido se cierra primero.
      */
-    fun cambiarConStick() {
+    override fun cambiarConStick() {
         if (abriendo != null) return
         if (dialogo != null || vista == Vista.Escribir) return sonar(Toque.TOPE)
         rapido = false
@@ -1395,18 +1241,18 @@ class Estado(
 
     /** Lo de arriba pasa abajo y lo de abajo, arriba. Con un juego en marcha, cambia de sitio el juego. */
     fun cambiarPantallas() {
-        when {
-            segunda == null -> { sonar(Toque.TOPE); avisar("Esta consola tiene una sola pantalla") }
-            sesion != null && Consola.disponible -> { sonar(Toque.SECCION); pasarDePantalla() }
-            sesion != null -> { sonar(Toque.TOPE); avisar("Aquí no se puede mover un juego en marcha") }
-            !ajustes.dosPantallas -> { sonar(Toque.TOPE); avisar("Activa antes las dos pantallas en Ajustes, Pantallas y controles") }
-            else -> { sonar(Toque.SECCION); intercambiar() }
+        when (reparto.alCambiar(Consola.disponible)) {
+            Reparto.Cambio.UNA_SOLA -> { sonar(Toque.TOPE); avisar("Esta consola tiene una sola pantalla") }
+            Reparto.Cambio.MUEVE_EL_JUEGO -> { sonar(Toque.SECCION); pasarDePantalla() }
+            Reparto.Cambio.JUEGO_FIJO -> { sonar(Toque.TOPE); avisar("Aquí no se puede mover un juego en marcha") }
+            Reparto.Cambio.APAGADA -> { sonar(Toque.TOPE); avisar("Activa antes las dos pantallas en Ajustes, Pantallas y controles") }
+            Reparto.Cambio.CAMBIA -> { sonar(Toque.SECCION); intercambiar() }
         }
     }
 
     // Menú rápido
 
-    var rapido by mutableStateOf(false)
+    override var rapido by mutableStateOf(false)
         private set
     var enRapido by mutableStateOf(0)
         private set
@@ -1415,6 +1261,8 @@ class Estado(
     fun abrirRapido() { enRapido = 0; rapido = true; sonar(Toque.ACEPTAR); leerControles() }
 
     fun cerrarRapido() { rapido = false }
+
+    fun dejarRapido() { sonar(Toque.VOLVER); rapido = false }
 
     private fun moverRapido(d: Direccion, repetida: Boolean) {
         val lista = renglonesRapido
@@ -1568,9 +1416,7 @@ class Estado(
             is Vista.Lista -> cambios[v.dato]?.let { Vista.Lista(v.id, it) }
             else -> null
         } ?: v
-        pila.indices.forEach { pila[it] = de(pila[it]) }
-        vista = de(vista).also { nueva -> if (nueva != vista) { caminos[nueva] = pila.toList(); recuerdos[clave(vista)]?.let { recuerdos[clave(nueva)] = it } } }
-        recuerdos.values.forEach { s -> s.elegidos.entries.forEach { x -> cambios[x.value.first]?.let { x.setValue(it to x.value.second) } } }
+        recorrido.renombrar(cambios, ::de)
         val a = ajustes
         if (cambios.keys.any { it in a.favoritos || it in a.ocultos || it in a.notas || it in a.titulos }) cambiar {
             copy(favoritos = favoritos.mapTo(LinkedHashSet()) { cambios[it] ?: it }, ocultos = ocultos.mapTo(LinkedHashSet()) { cambios[it] ?: it }, notas = notas.mapKeys { cambios[it.key] ?: it.key }, titulos = titulos.mapKeys { cambios[it.key] ?: it.key })
@@ -1583,8 +1429,8 @@ class Estado(
     /** Los juegos entre los que estaba el de la ficha, en el mismo orden. */
     fun vecinos(): List<Juego> {
         if (vista !is Vista.Ficha) return emptyList()
-        val v = pila.lastOrNull() ?: return emptyList()
-        return when (recuerdos[clave(v)]?.zona) { Z_RECIENTES -> filaReciente; Z_FAVORITOS -> filaFavoritos; Z_EMPEZAR -> filaEmpezar; Z_MAS_JUGADOS -> filaMas; Z_JUEGOS -> listaJuegos(v); Z_PC -> juegosDe(v); Z_ENCONTRADOS -> encontrados; else -> emptyList() }
+        val v = recorrido.anterior ?: return emptyList()
+        return when (recorrido.zonaRecordada(v)) { Z_RECIENTES -> filaReciente; Z_FAVORITOS -> filaFavoritos; Z_EMPEZAR -> filaEmpezar; Z_MAS_JUGADOS -> filaMas; Z_JUEGOS -> listaJuegos(v); Z_PC -> juegosDe(v); Z_ENCONTRADOS -> encontrados; else -> emptyList() }
     }
 
     /** L1 y R1 en una ficha: el juego de al lado, sin volver a la lista. */
@@ -1592,9 +1438,9 @@ class Estado(
         val lista = vecinos()
         val i = lista.indexOfFirst { it.id == juegoFicha?.id }
         val j = lista.getOrNull(i + paso)?.takeIf { i >= 0 } ?: return tope(if (paso > 0) Direccion.DERECHA else Direccion.IZQUIERDA, false)
-        pila.lastOrNull()?.let { v -> sitio(v).let { s -> s.elegidos[s.zona] = j.id to i + paso } }
+        recorrido.anterior?.let { recorrido.dejar(it, j.id, i + paso) }
         sonar(Toque.SECCION)
-        cambiarVista(Vista.Ficha(j.id), Cursor(), paso, true)
+        cambiandoDeVista { alLado(Vista.Ficha(j.id), Cursor(), paso) }
         alVerFicha(j)
     }
 
@@ -1602,9 +1448,9 @@ class Estado(
     fun otraConsola(paso: Int) {
         val i = carpetas.indexOfFirst { it.id == (vista as? Vista.Carpeta)?.categoria }
         val k = carpetas.getOrNull(i + paso)?.takeIf { i >= 0 } ?: return tope(if (paso > 0) Direccion.DERECHA else Direccion.IZQUIERDA, false)
-        sitio(Vista.Inicio).elegidos[Z_CONSOLAS] = k.id to i + paso
+        recorrido.dejar(Vista.Inicio, k.id, i + paso, Z_CONSOLAS)
         sonar(Toque.SECCION)
-        cambiarVista(Vista.Carpeta(k.id), null, paso, true)
+        cambiandoDeVista { alLado(Vista.Carpeta(k.id), null, paso) }
     }
 
     private fun verFicha(j: Juego) {
@@ -1688,12 +1534,10 @@ class Estado(
     }
 
     fun volver() {
-        (vista as? Vista.Asistente)?.let { v -> if (v.paso > 0 && pila.isEmpty()) { sonar(Toque.VOLVER); raiz(Vista.Asistente(v.paso - 1), -1); return } else if (pila.isEmpty()) return sonar(Toque.TOPE) }
+        (vista as? Vista.Asistente)?.let { v -> if (v.paso > 0 && recorrido.anterior == null) { sonar(Toque.VOLVER); raiz(Vista.Asistente(v.paso - 1), -1); return } else if (recorrido.anterior == null) return sonar(Toque.TOPE) }
         // En la búsqueda, primero se vuelve al teclado.
-        if (vista == Vista.Buscar && seleccion(Z_ENCONTRADOS) >= 0) { sonar(Toque.VOLVER); return poner(Cursor(1, puesto(zonas()[1], vista) ?: Teclado.INICIO)) }
-        while (pila.isNotEmpty() && !existe(pila.last())) pila.removeLast()
-        val anterior = pila.removeLastOrNull()
-        if (anterior != null) { sonar(Toque.VOLVER); cambiarVista(anterior, null, -1) }
+        if (vista == Vista.Buscar && seleccion(Z_ENCONTRADOS) >= 0) { sonar(Toque.VOLVER); return poner(Cursor(1, recorrido.puesto(zonas()[1]) ?: Teclado.INICIO)) }
+        if (cambiandoDeVista { atras(::existe) }) sonar(Toque.VOLVER)
         else if (vista != Vista.Inicio) { sonar(Toque.VOLVER); raiz(Vista.Inicio, -1) }
         else {
             // Ya se está en el inicio: arriba del todo.
@@ -1702,7 +1546,7 @@ class Estado(
             val primera = z.indexOfFirst { it.total > 0 }
             // Sin nada que elegir ya se está donde B llevaría.
             if (primera < 0) return tope(Direccion.ARRIBA, false)
-            val destino = if (aqui.zona > primera) Cursor(primera, if (z[primera].nombre == Z_FICHAS) ficha else puesto(z[primera], vista) ?: 0) else Cursor(primera, 0)
+            val destino = if (aqui.zona > primera) Cursor(primera, if (z[primera].nombre == Z_FICHAS) ficha else recorrido.puesto(z[primera]) ?: 0) else Cursor(primera, 0)
             if (destino == aqui) return tope(Direccion.ARRIBA, false)
             sonar(Toque.VOLVER)
             poner(destino)
@@ -1716,7 +1560,7 @@ class Estado(
         dialogo = null
         rapido = false
         if (enAsistente) return
-        recuerdos.remove(Vista.Inicio)
+        recorrido.olvidar(Vista.Inicio)
         raiz(Vista.Inicio, -1)
     }
 
@@ -1725,19 +1569,18 @@ class Estado(
         val direccion = if (pestanas.indexOf(p) >= pestanas.indexOf(pestana)) 1 else -1
         sonar(Toque.SECCION)
         val v = when (p) { Pestana.JUGANDO -> VISTA_JUEGO; Pestana.JUEGOS -> Vista.Inicio; Pestana.PC -> Vista.Pc; Pestana.STREAMING -> Vista.Streaming; Pestana.PS5 -> Vista.Ps5; Pestana.APPS -> Vista.Apps; Pestana.BUSCAR -> Vista.Buscar; Pestana.AJUSTES -> AJUSTES }
-        if (p == Pestana.BUSCAR && recuerdos[Vista.Buscar] == null) return raiz(v, direccion, Cursor(1, Teclado.INICIO))
+        if (p == Pestana.BUSCAR && !recorrido.conoce(Vista.Buscar)) return raiz(v, direccion, Cursor(1, Teclado.INICIO))
         raiz(v, direccion)
     }
 
     fun pestana(paso: Int) = pestanas.let { p -> abrir(p[(p.indexOf(pestana).coerceAtLeast(0) + paso).mod(p.size)]) }
 
     /** Cada sección se encuentra como se dejó. */
-    fun raiz(v: Vista, direccion: Int = 1, donde: Cursor? = null) { pila.clear(); if (v is Vista.Asistente) recuerdos.remove(v); cambiarVista(v, donde, direccion, true) }
+    fun raiz(v: Vista, direccion: Int = 1, donde: Cursor? = null) { if (v is Vista.Asistente) recorrido.olvidar(v); cambiandoDeVista { empezar(v, donde, direccion) } }
 
     fun ir(v: Vista) {
-        apilar()
         // Las listas de juegos recuerdan el último que se miró; las páginas empiezan por arriba.
-        cambiarVista(v, if (v is Vista.Carpeta) null else Cursor(), 1)
+        cambiandoDeVista { entrar(v, if (v is Vista.Carpeta) null else Cursor()) }
     }
 
     fun marcarFavorito(j: Juego) {
@@ -1765,7 +1608,7 @@ class Estado(
     }
 
     /** La vista de la que se viene es la ficha del mismo juego. */
-    val vieneDeFicha: Boolean get() = pila.lastOrNull() is Vista.Ficha
+    val vieneDeFicha: Boolean get() = recorrido.anterior is Vista.Ficha
 
     fun intercambiar() = cambiar { copy(intercambiar = !intercambiar) }
 
@@ -1872,7 +1715,7 @@ class Estado(
         secretos["red.direccion"] = direccion
         secretos["red.usuario"] = usuario
         secretos["red.clave"] = clave
-        while (pila.lastOrNull().let { it is Vista.Lista && it.id == "red" }) pila.removeLast()
+        recorrido.saltarse { it is Vista.Lista && it.id == "red" }
         abrirRed(Samba.partes(direccion)!!.third)
     }
 
@@ -1891,7 +1734,7 @@ class Estado(
 
     fun pantallaDeJuego(j: Juego): Int = pantallaDe(destino(j))
 
-    private fun pantallaDe(d: Destino): Int = if (d == Destino.ABAJO) segunda ?: Display.DEFAULT_DISPLAY else Display.DEFAULT_DISPLAY
+    private fun pantallaDe(d: Destino): Int = reparto.pantallaDe(d)
 
     fun alSalir(pantalla: Int) { repositorio.urgir(); sesiones.alSalir(pantalla) }
 
@@ -2094,7 +1937,7 @@ class Estado(
 
     fun pasarDePantalla() {
         val s = sesion ?: return
-        val otra = if (s.pantalla == Display.DEFAULT_DISPLAY) segunda ?: return else Display.DEFAULT_DISPLAY
+        val otra = reparto.libre ?: return
         sesiones.mover(otra) {
             if (!it) avisar("La consola no ha querido mover el juego")
             else if (ajustes.encima != Encima.NO) ambito.launch { sistema.encima(false); delay(400); sistema.encima(true) }
@@ -2275,7 +2118,7 @@ class Estado(
 
     /** Pregunta a todos los sitios. Cada uno añade lo suyo cuando responde, sin mover lo que ya se ve. */
     private fun verImagenes(v: Vista.Imagenes, nueva: Boolean = false) {
-        if (nueva) ir(v) else vista = v
+        if (nueva) ir(v) else recorrido.sustituir(v)
         todosHallazgos = emptyList()
         if (nueva) sitio = ""
         buscandoImagenes = true
@@ -2450,7 +2293,7 @@ class Estado(
     /** Cierra el explorador, esté en la carpeta que esté, y entrega lo elegido. */
     fun elegido(f: File) {
         val x = exploracion ?: return
-        while (pila.lastOrNull().let { it is Vista.Lista && it.id == "explorar" }) pila.removeLast()
+        recorrido.saltarse { it is Vista.Lista && it.id == "explorar" }
         volver()
         x.alElegir(f)
     }

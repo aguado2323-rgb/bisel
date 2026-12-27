@@ -77,6 +77,7 @@ import com.bisel.launcher.Sitio
 import com.bisel.launcher.Tema
 import com.bisel.launcher.Vista
 import com.bisel.launcher.deAparatos
+import com.bisel.launcher.navegacion.Papel
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Categoria
 import com.bisel.nucleo.Consola
@@ -245,22 +246,18 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
             LocalIcono provides { p -> estado.app(p)?.let(sistema::icono) }, LocalSentido provides remember(estado) { { estado.sentido to estado.lateral } }, LocalGrande provides ancha, LocalLengua provides estado.enIngles, LocalSobreImagen provides sobreImagen,
             LocalPulso provides recordarPulso(estado), LocalLugares provides lugares, LocalRumbo provides estado.rumbo
         ) {
-            val sesion = estado.sesion
             if (!estado.video) FondoPantalla(estado, principal)
-            when {
-                estado.video -> Video(estado, principal)
-                // Con un juego en la otra pantalla, en esta va lo que se maneja.
-                sesion != null && estado.doble && sesion.pantalla != pantalla -> Abajo(estado, sistema, ancha, estado.vista)
-                estado.guia != null && estado.doble && pantalla != android.view.Display.DEFAULT_DISPLAY -> Pasos(estado.guia!!)
-                !estado.doble -> if (principal) { Una(estado, sistema, estado.baseDe(estado.vista)); Hoja(estado, sistema, estado.vista) }
-                estado.ajustesArriba -> if (principal) Una(estado, sistema, estado.vista) else MientrasSeAjusta(estado, sistema, estado.vista)
-                principal != ajustes.intercambiar -> Arriba(estado, sistema, estado.baseDe(estado.vista))
-                else -> Abajo(estado, sistema, ancha, estado.vista)
+            val reparto = estado.reparto
+            if (estado.video) Video(estado, principal) else when (reparto.papel(pantalla, principal)) {
+                Papel.LISTAS -> Abajo(estado, sistema, ancha, estado.vista)
+                Papel.PASOS -> Pasos(estado.guia!!)
+                Papel.TODO -> if (reparto.doble) Una(estado, sistema, estado.vista) else { Una(estado, sistema, estado.baseDe(estado.vista)); Hoja(estado, sistema, estado.vista) }
+                Papel.MUESTRA -> MientrasSeAjusta(estado, sistema, estado.vista)
+                Papel.ARTE -> Arriba(estado, sistema, estado.baseDe(estado.vista))
+                Papel.NINGUNO -> Unit
             }
-            // Con dos pantallas, el aviso sale donde están las listas; si se está jugando, en la que queda libre.
-            val aqui = if (!estado.doble) principal else if (sesion != null) sesion.pantalla != pantalla else if (estado.ajustesArriba) principal else principal == ajustes.intercambiar
-            // El menú rápido, siempre en la grande, estén donde estén las listas.
-            if (!estado.video && if (estado.doble && sesion == null) principal else aqui) MenuRapido(estado)
+            val aqui = reparto.avisa(pantalla, principal)
+            if (!estado.video && reparto.conMenu(pantalla, principal)) MenuRapido(estado)
             if (!estado.video && aqui) { estado.letra?.let { Letrero(it) }; Avisar(estado); Pregunta(estado) }
             // El arte llena la pantalla en la que se va a jugar. Si está en la otra, pasa de una a la otra.
             val cruce = estado.cruce
