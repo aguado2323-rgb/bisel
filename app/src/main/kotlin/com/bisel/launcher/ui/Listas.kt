@@ -144,7 +144,7 @@ fun Opcion(r: Renglon, elegido: Boolean, modifier: Modifier, conValor: Boolean =
     val color = tintaFila(elegido, if (tipo == Renglon.Tipo.INFORMA) c.mu else c.fg)
     val tinta = if (elegido) color else if (!conValor) color else if (r.grave) c.gr else if (tipo == Renglon.Tipo.HACE && r.tinta) c.ac else color
     Box(modifier.then(if (abierto) Modifier.background(c.ac.copy(alpha = .16f), esquina(10)).drawBehind { val w = 3.5.dp.toPx(); drawLine(c.ac, Offset(w / 2, size.height * .22f), Offset(w / 2, size.height * .78f), w, StrokeCap.Round) } else Modifier)
-        .fila(elegido, 10, if (r.principal) c.s2 else Color.Transparent, false).toque(r.titulo + " " + r.valor, elegido, alTocar)) {
+        .fila(elegido, 10, if (r.principal) c.s2 else Color.Transparent, false).toque(leido(r.titulo, r.valor), elegido, alTocar = alTocar)) {
         Row(Modifier.fillMaxSize().padding(start = 14.dp, end = 13.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             if (r.mueve) Texto("↕", 17f, color = color.copy(alpha = if (elegido) .9f else .45f), peso = 600)
             if (r.icono != null) Signo(r.icono!!, 21.dp, if (elegido) color else if (abierto) c.ac else if (r.grave) tinta else c.mu) else if (conIcono) Spacer(Modifier.width(21.dp))

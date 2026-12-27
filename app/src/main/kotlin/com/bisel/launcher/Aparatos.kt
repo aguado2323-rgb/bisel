@@ -43,7 +43,7 @@ import kotlinx.coroutines.withContext
 
 /** Una casilla de PC, Streaming o PS5 que no es un juego ni una app: un aparato o algo que hacer. */
 class FichaAparato(
-    val id: String, val titulo: String, val detalle: String, /** Nulo: sin dibujo. */ val icono: Icono?, /** Verde, ámbar o apagado. Nulo: no es un aparato. */ val estado: EstadoEquipo? = null, val verbo: String = "Abrir",
+    val id: String, val titulo: String, val detalle: String, /** Nulo: sin dibujo. */ val icono: Icono?, /** Nulo: no es un aparato. */ val estado: EstadoEquipo? = null, val verbo: String = "Abrir",
     /** Página con lo demás que se puede hacer. */ val pagina: Vista? = null, /** De quién son las imágenes que se le hayan puesto. */ val clave: String = "", val orden: () -> Unit
 )
 

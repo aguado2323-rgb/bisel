@@ -49,10 +49,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -119,8 +121,8 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
             // La sección en la que se está lleva su placa, su nombre y el color de acento. Las demás, solo el dibujo si no caben.
             Row(
                 // Se puede tocar toda la altura de la barra, no solo la placa.
-                Modifier.height(56.dp).toque(p.nombre, esta) { estado.abrir(p) }.padding(horizontal = 2.dp, vertical = 9.dp)
-                    .background(if (esta) c.ac.copy(alpha = if (LocalAjustes.current.oscuro) .2f else .16f) else Color.Transparent, CircleShape).padding(horizontal = hueco.dp),
+                Modifier.height(56.dp).toque(p.nombre, esta, null) { estado.abrir(p) }.padding(horizontal = 2.dp, vertical = 9.dp)
+                    .background(if (esta) acentuada() else Color.Transparent, CircleShape).padding(horizontal = hueco.dp),
                 Arrangement.spacedBy(medio.dp), Alignment.CenterVertically
             ) {
                 Signo(simbolo(p), 19.dp, if (esta) c.ac else c.mu)
@@ -185,7 +187,9 @@ fun Pistas(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.vist
 /** Todo lo que se maneja con el mando: listas, rejillas y botones de la vista actual. */
 @Composable
 fun Contenido(estado: Estado, sistema: Sistema, modifier: Modifier = Modifier, v: Vista = estado.vista) {
-    Column(if (v == estado.vista) modifier.cede(estado) else modifier) {
+    // El verbo de A es el mismo en el pie, al tocar y para un lector de pantalla.
+    val verbo = if (v == estado.vista) Botones.de(estado, v)[Boton.A]?.texto?.ifEmpty { null } else null
+    CompositionLocalProvider(LocalVerbo provides verbo) { Column(if (v == estado.vista) modifier.cede(estado) else modifier) {
         when (v) {
             Vista.Inicio, is Vista.Carpeta -> if (estado.zonas(v).none { it.total > 0 }) Vacio(estado, v) else Juegos(estado, v)
             is Vista.Ficha -> Ficha(estado, v)
@@ -199,7 +203,7 @@ fun Contenido(estado: Estado, sistema: Sistema, modifier: Modifier = Modifier, v
             is Vista.Info -> Info(estado, v, Modifier.weight(1f).fillMaxWidth())
             is Vista.Lista, is Vista.Asistente -> Renglones(estado, v)
         }
-    }
+    } }
 }
 
 @Composable
@@ -245,11 +249,11 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
         Fila(z, sel, 46.dp) { i, m ->
             estado.carpetas.getOrNull(i)?.let { k ->
                 val activa = i == estado.ficha
-                // La consola abierta lleva el color de la selección aunque el cursor esté en sus juegos.
-                Box(m.border(2.dp, if (i == sel) c.se else Color.Transparent, esquina(12)).padding(4.dp).background(if (activa) c.se else Color.Transparent, esquina(9)).toque(k.nombre, activa) { estado.tocar(Estado.Z_FICHAS, i) }.padding(horizontal = 11.dp), Alignment.Center) {
+                // La consola abierta lleva el acento aunque el cursor esté en sus juegos; el marco dice dónde está el mando.
+                Box(m.marco(i == sel, 12, true).background(if (activa) acentuada() else Color.Transparent, esquina(9)).toque(k.nombre, activa, null) { estado.tocar(Estado.Z_FICHAS, i) }.padding(horizontal = 11.dp), Alignment.Center) {
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (Caratulas.conIcono(k.id)) DibujoConsola(Consolas.porId(k.id)!!, Arte.ICONO, Modifier.size(24.dp))
-                        Texto(k.corto, 15f, color = if (activa) c.so else c.fg, peso = 600, lineas = 1)
+                        Texto(k.corto, 15f, color = if (i == sel && LocalAjustes.current.marca == com.bisel.launcher.Marca.RELLENO && !activa) c.so else c.fg, peso = if (activa) 700 else 600, lineas = 1)
                     }
                 }
             }
@@ -272,13 +276,14 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
         }
     }
     val filtros = estado.filtros(v)
-    if (filtros.isNotEmpty() && (LocalGrande.current || v !is Vista.Carpeta)) Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).height(32.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+    if (filtros.isNotEmpty() && (LocalGrande.current || v !is Vista.Carpeta)) Row(Modifier.fillMaxWidth().padding(bottom = 2.dp).height(if (LocalGrande.current) 48.dp else 56.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         Lateral("L2") { estado.otroFiltro(-1) }
         filtros.forEach { (f, n) ->
             val esta = f == estado.filtro
-            Row(Modifier.fillMaxHeight().background(if (esta) c.ac.copy(alpha = .2f) else Color.Transparent, CircleShape).toque(f.nombre, esta) { estado.ponerFiltro(f) }.padding(horizontal = if (!LocalGrande.current) 9.dp else 13.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            // Se toca toda la altura; la placa sigue siendo la pequeña.
+            Row(Modifier.fillMaxHeight().toque(leido(f.nombre, "$n"), esta, null) { estado.ponerFiltro(f) }.padding(vertical = if (LocalGrande.current) 8.dp else 12.dp).background(if (esta) acentuada() else Color.Transparent, CircleShape).padding(horizontal = if (!LocalGrande.current) 9.dp else 13.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                 Texto(f.nombre, 15f, color = if (esta) c.fg else c.mu, peso = if (esta) 700 else 600, lineas = 1)
-                if (LocalGrande.current || esta) Texto("$n", 14f, color = if (esta) c.ac else c.mu.copy(alpha = .7f), peso = 650, lineas = 1)
+                if (LocalGrande.current || esta) Texto("$n", 14f, color = if (esta) c.fg else c.mu, peso = 650, lineas = 1)
             }
         }
         Lateral("R2") { estado.otroFiltro(1) }
@@ -379,27 +384,35 @@ private fun ColumnScope.Tiras(estado: Estado, v: Vista, ajustes: com.bisel.launc
     }
 }
 
-/** Un PC, una PS5 o algo que hacer con ellos. El punto dice si está encendido. */
+/** Un PC, una PS5 o algo que hacer con ellos. La marca dice si está encendido. */
 @Composable
 private fun CasillaAparato(f: com.bisel.launcher.FichaAparato, elegida: Boolean, modifier: Modifier, alTocar: () -> Unit) {
     val c = LocalColores.current
-    val punto = when (f.estado) { null -> null; com.bisel.nucleo.EstadoEquipo.ENCENDIDO -> Color(0xFF3FBF6A); com.bisel.nucleo.EstadoEquipo.REPOSO -> Color(0xFFE0A030); else -> c.mu.copy(alpha = .5f) }
     val suyo = if (f.clave.isEmpty()) null else LocalDatos.current(Juego("${Consolas.ANDROID}:${f.clave}", "", Consolas.ANDROID, f.clave))
     val portada = suyo?.portada?.takeIf { it.startsWith("/") }?.let { java.io.File(it) }
     val propio = suyo?.icono?.takeIf { it.startsWith("/") }?.let { java.io.File(it) }
-    BoxWithConstraints(modifier.marco(elegida, 14).redondo(10).background(c.s1).toque(f.titulo + " " + f.detalle, elegida, alTocar)) {
+    BoxWithConstraints(modifier.marco(elegida, 14).redondo(10).background(c.s1).toque(leido(f.titulo, f.detalle), elegida, alTocar = alTocar)) {
         if (portada != null) {
             // Con imagen propia, la casilla es la imagen: el nombre va debajo, sobre un velo.
             AsyncImage(portada, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(.45f to Color.Transparent, 1f to Color.Black.copy(alpha = .82f))))
-            if (punto != null) Box(Modifier.align(Alignment.TopEnd).padding(12.dp).size(12.dp).background(punto, CircleShape))
-            Texto(f.titulo, if (maxHeight < 110.dp) 15f else 20f, Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp, vertical = 9.dp), Color.White, peso = 700, lineas = 1)
+            // Sobre una imagen cualquiera, la marca necesita su propio fondo.
+            if (f.estado != null) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(24.dp).background(c.bg.copy(alpha = .92f), CircleShape), Alignment.Center) { MarcaEstado(f.estado, 13.dp) }
+            Column(Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp, vertical = 9.dp)) {
+                Texto(f.titulo, if (this@BoxWithConstraints.maxHeight < 110.dp) 15f else 20f, color = Color.White, peso = 700, alto = 1.15f, lineas = 1)
+                if (elegida && f.estado != null) Texto(f.detalle, 14f, color = Color.White, peso = 600, alto = 1.2f, lineas = 1)
+            }
         } else if (maxHeight < 110.dp) Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             if (propio != null) AsyncImage(propio, null, Modifier.size(30.dp).redondo(6), contentScale = ContentScale.Fit) else if (f.icono != null) Signo(f.icono, 22.dp, if (f.estado != null) c.fg else c.ac)
-            Texto(f.titulo, 15f, Modifier.weight(1f), peso = 650, alto = 1.15f, lineas = 2)
-            if (punto != null) Box(Modifier.size(9.dp).background(punto, CircleShape))
+            // Aquí no cabe todo: el estado se lee al elegirla y, mientras, lo dice la forma de la marca.
+            Column(Modifier.weight(1f)) {
+                val conEstado = elegida && f.estado != null
+                Texto(f.titulo, 15f, peso = 650, alto = 1.15f, lineas = if (conEstado) 1 else 2)
+                if (conEstado) Texto(f.detalle, 14f, color = c.mu, peso = 600, alto = 1.2f, lineas = 1)
+            }
+            if (f.estado != null) MarcaEstado(f.estado, 13.dp)
         } else Column(Modifier.fillMaxSize().padding(18.dp), Arrangement.SpaceBetween) {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { if (propio != null) AsyncImage(propio, null, Modifier.size(64.dp).redondo(8), contentScale = ContentScale.Fit) else if (f.icono != null) Signo(f.icono, 38.dp, if (f.estado != null) c.fg else c.ac) else Spacer(Modifier.size(1.dp)); if (punto != null) Box(Modifier.size(12.dp).background(punto, CircleShape)) }
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { if (propio != null) AsyncImage(propio, null, Modifier.size(64.dp).redondo(8), contentScale = ContentScale.Fit) else if (f.icono != null) Signo(f.icono, 38.dp, if (f.estado != null) c.fg else c.ac) else Spacer(Modifier.size(1.dp)); if (f.estado != null) MarcaEstado(f.estado, 15.dp) }
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Texto(f.titulo, 20f, peso = 700, alto = 1.12f, lineas = 2)
                 if (f.detalle.isNotEmpty() && (elegida || f.estado != null)) Texto(f.detalle, 15f, color = c.mu, alto = 1.25f, lineas = if (this@BoxWithConstraints.maxHeight < 170.dp) 1 else 2)
@@ -408,9 +421,26 @@ private fun CasillaAparato(f: com.bisel.launcher.FichaAparato, elegida: Boolean,
     }
 }
 
+/** El estado de un aparato por su forma: lleno, a medias, hueco o de puntos. El color solo lo refuerza. */
+@Composable
+private fun MarcaEstado(estado: com.bisel.nucleo.EstadoEquipo, lado: Dp) {
+    val c = LocalColores.current
+    Canvas(Modifier.size(lado)) {
+        val g = size.minDimension * .17f
+        val aro = Size(size.width - g, size.height - g)
+        fun aro(color: Color, trazos: androidx.compose.ui.graphics.PathEffect? = null) = drawArc(color, -90f, 360f, false, Offset(g / 2, g / 2), aro, style = Stroke(g, pathEffect = trazos))
+        when (estado) {
+            com.bisel.nucleo.EstadoEquipo.ENCENDIDO -> drawCircle(c.vivo)
+            com.bisel.nucleo.EstadoEquipo.REPOSO -> { aro(c.espera); drawArc(c.espera, 90f, 180f, true) }
+            com.bisel.nucleo.EstadoEquipo.APAGADO -> aro(c.mu)
+            com.bisel.nucleo.EstadoEquipo.SIN_COMPROBAR -> (Math.PI.toFloat() * aro.width / 12).let { aro(c.mu, androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(it, it))) }
+        }
+    }
+}
+
 @Composable
 private fun CasillaApp(app: com.bisel.launcher.AppInstalada, elegida: Boolean, modifier: Modifier, alTocar: () -> Unit) {
-    BoxWithConstraints(modifier.marco(elegida, 14).redondo(10).background(LocalColores.current.s1).toque(app.nombre, elegida, alTocar), Alignment.Center) {
+    BoxWithConstraints(modifier.marco(elegida, 14).redondo(10).background(LocalColores.current.s1).toque(app.nombre, elegida, alTocar = alTocar), Alignment.Center) {
         val baja = maxHeight < 110.dp
         val lado = if (baja) maxHeight * .66f else minOf(maxWidth * .52f, maxHeight * .46f)
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (maxHeight < 150.dp) 8.dp else 12.dp)) {
@@ -462,7 +492,7 @@ private fun Cinta(
 }
 
 /** Ocupa también los márgenes de la pantalla, para que la fila llegue hasta el borde. */
-private fun Modifier.desborda(margen: Dp) = layout { pieza, limites ->
+internal fun Modifier.desborda(margen: Dp) = layout { pieza, limites ->
     val m = margen.roundToPx()
     val p = pieza.measure(limites.copy(minWidth = limites.maxWidth + m * 2, maxWidth = limites.maxWidth + m * 2))
     layout(limites.maxWidth, p.height) { p.place(-m, 0) }
@@ -500,7 +530,7 @@ fun Portada(juego: Juego, elegida: Boolean, modifier: Modifier, conTitulo: Boole
     val a = LocalAjustes.current
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.weight(1f, false), Alignment.Center) {
-            Box(Modifier.aspectRatio(Caratulas.proporcion(a, juego.consola), matchHeightConstraintsFirst = true).marco(elegida).toque(juego.titulo, elegida, alTocar)) {
+            Box(Modifier.aspectRatio(Caratulas.proporcion(a, juego.consola), matchHeightConstraintsFirst = true).marco(elegida).toque(juego.titulo, elegida, alTocar = alTocar)) {
                 val apagado = if (juego.remoto != null && !elegida) .5f else 1f
                 when (a.imagenJuegos) {
                     // El logo va sobre una placa lisa; si no hay, el título escrito.
@@ -534,7 +564,7 @@ private fun Casilla(k: Categoria, elegida: Boolean, modifier: Modifier, alTocar:
     val c = LocalColores.current
     val como = Caratulas.modo(k.id, LocalAjustes.current)
     val suya = Consolas.porId(k.id)
-    BoxWithConstraints(modifier.marco(elegida, 14).redondo(10).background(c.s1).toque(k.nombre, elegida, alTocar)) {
+    BoxWithConstraints(modifier.marco(elegida, 14).redondo(10).background(c.s1).toque(k.nombre, elegida, alTocar = alTocar)) {
         val estrecha = maxWidth < 84.dp
         // Esperando en pequeño: solo la imagen.
         if (maxHeight < 110.dp && maxWidth > maxHeight * 1.15f) return@BoxWithConstraints Box(Modifier.fillMaxSize(), Alignment.Center) {
@@ -613,7 +643,7 @@ private fun Titulos(k: Categoria, tam: Float) {
 private fun Ancha(titulo: String, detalle: String, juegos: List<Juego>, elegida: Boolean, modifier: Modifier, categoria: Categoria?, alTocar: () -> Unit) {
     val c = LocalColores.current
     val j = juegos.first()
-    Column(modifier.toque(titulo, elegida, alTocar)) {
+    Column(modifier.toque(titulo, elegida, alTocar = alTocar)) {
         Box(Modifier.weight(1f).fillMaxWidth().marco(elegida)) {
             val como = categoria?.let { Caratulas.modo(it.id, LocalAjustes.current) } ?: ImagenConsola.JUEGOS
             val suya = categoria?.let { Consolas.porId(it.id) }?.takeIf { como != ImagenConsola.JUEGOS }
@@ -635,7 +665,7 @@ private fun Linea(titulo: String, detalle: String, juegos: List<Juego>?, elegido
     val c = LocalColores.current
     val color = tintaFila(elegido, if (apagado) c.mu else c.fg)
     Row(
-        modifier.fila(elegido).toque(titulo, elegido, alTocar).padding(start = if (juegos != null) 6.dp else 14.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
+        modifier.fila(elegido).toque(titulo, elegido, alTocar = alTocar).padding(start = if (juegos != null) 6.dp else 14.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically
     ) {
         val suya = categoria?.takeIf { Caratulas.conIcono(it.id) }?.let { Consolas.porId(it.id) }
@@ -657,7 +687,7 @@ private fun Letra(k: Categoria, elegida: Boolean, enLista: Boolean, modifier: Mo
     if (enLista) return Linea(k.nombre, cuantos(k.juegos.size), null, elegida, true, modifier, 21f, false, null, alTocar)
     val color = tintaFila(elegida)
     Row(
-        modifier.fila(elegida, 10).toque(k.nombre, elegida, alTocar).padding(horizontal = 14.dp, vertical = 8.dp),
+        modifier.fila(elegida, 10).toque(k.nombre, elegida, alTocar = alTocar).padding(horizontal = 14.dp, vertical = 8.dp),
         Arrangement.spacedBy(8.dp), Alignment.Bottom
     ) {
         Texto(k.corto, if (k.corto.length > 8) 34f else 46f, Modifier.weight(1f), color, peso = 750, alto = 1f, juntar = -.04f, lineas = 1)
@@ -790,9 +820,7 @@ private fun ColumnScope.Logros(estado: Estado, v: Vista.Logros) {
 private fun ColumnScope.Imagenes(estado: Estado, v: Vista.Imagenes) {
     val c = LocalColores.current
     val arriba = estado.seleccion(Estado.Z_ARTES, v)
-    Row(Modifier.fillMaxWidth().height(50.dp)) {
-        Arte.entries.forEachIndexed { i, arte -> Pulsador(if (v.deConsola && arte == Arte.PORTADA) "Imagen" else arte.nombre, i == arriba, arte == v.arte, Modifier.weight(1f)) { estado.tocar(Estado.Z_ARTES, i) } }
-    }
+    Pulsadores(Arte.entries.map { if (v.deConsola && it == Arte.PORTADA) "Imagen" else it.nombre }, arriba, Arte.entries.indexOf(v.arte), Modifier.fillMaxWidth().height(50.dp)) { estado.tocar(Estado.Z_ARTES, it) }
     Spacer(Modifier.height(8.dp))
     val lista = estado.hallazgos
     val sobreLiso = v.arte == Arte.LOGO || v.arte == Arte.ICONO || v.deConsola
@@ -813,9 +841,7 @@ private fun ColumnScope.Imagenes(estado: Estado, v: Vista.Imagenes) {
         }
     }
     val pie = estado.seleccion(Estado.Z_PIE, v)
-    Row(Modifier.fillMaxWidth().height(54.dp).padding(top = 4.dp)) {
-        listOf(if (v.deConsola || v.id.startsWith("android:equipo")) "Buscar otra cosa" else "Buscar otro título", "Elegir un archivo", "Dejar vacía", "La automática").forEachIndexed { i, t -> Pulsador(t, i == pie, false, Modifier.weight(1f)) { estado.tocar(Estado.Z_PIE, i) } }
-    }
+    Pulsadores(listOf(if (v.deConsola || v.id.startsWith("android:equipo")) "Otra búsqueda" else "Otro título", "Elegir archivo", "Dejar vacía", "La automática"), pie, -1, Modifier.fillMaxWidth().height(54.dp).padding(top = 4.dp)) { estado.tocar(Estado.Z_PIE, it) }
 }
 
 /** Cabecera del panel que acompaña al juego: qué se juega, desde cuándo y cómo va la consola. */
@@ -897,11 +923,33 @@ fun Paleta(estado: Estado, cual: String) {
 
 // Ficha
 
+/** Una fila de botones iguales. Si con la letra elegida no caben enteros, la fila corre y el que lleva el mando queda siempre a la vista. */
+@Composable
+private fun Pulsadores(textos: List<String>, elegido: Int, puesto: Int, modifier: Modifier, alTocar: (Int) -> Unit) = BoxWithConstraints(modifier) {
+    val a = LocalAjustes.current
+    // El margen de dentro, el del marco y el aire de los lados.
+    val anchos = textos.map { (anchoDe(listOf(com.bisel.nucleo.Textos.de(it)), 15f, 700) + 24 + (3 + a.grosor) * 2 + 2).dp }
+    val caben = anchos.all { it <= maxWidth / textos.size }
+    val s = rememberScrollState()
+    val donde = if (elegido >= 0) elegido else puesto
+    val d = LocalDensity.current
+    LaunchedEffect(donde, caben, anchos) {
+        if (caben || donde < 0) return@LaunchedEffect
+        val (de, hasta, hueco) = with(d) { Triple(anchos.take(donde).sumOf { it.toPx().toDouble() }.toFloat(), anchos.take(donde + 1).sumOf { it.toPx().toDouble() }.toFloat(), maxWidth.toPx()) }
+        deslizar(a.ritmo.milis, { (if (de < s.value) de else if (hasta > s.value + hueco) hasta - hueco else s.value.toFloat()) - s.value }) { s.scrollBy(it) }
+    }
+    Row(if (caben) Modifier.fillMaxSize() else Modifier.fillMaxHeight().horizontalScroll(s)) {
+        textos.forEachIndexed { i, t -> Pulsador(t, i == elegido, i == puesto, if (caben) Modifier.weight(1f) else Modifier.width(anchos[i])) { alTocar(i) } }
+    }
+}
+
+/** [puesto]: es el que se está viendo. Lleva el acento y una raya debajo; el color del foco queda solo para el mando. */
 @Composable
 private fun Pulsador(texto: String, elegido: Boolean, puesto: Boolean, modifier: Modifier, alTocar: () -> Unit) {
     val c = LocalColores.current
-    Box(modifier.fillMaxHeight().marco(elegido, 14, true).background(if (puesto) c.fg else c.s1, esquina(10)).toque(texto, puesto, alTocar), Alignment.Center) {
-        Texto(texto, 15f, color = if (puesto) c.on else c.fg, peso = 600, lineas = 1)
+    Box(modifier.fillMaxHeight().marco(elegido, 14, true).redondo(10).background(c.s1).then(if (puesto) Modifier.background(acentuada()).drawBehind { drawRect(c.ac, Offset(0f, size.height - 3.dp.toPx()), Size(size.width, 3.dp.toPx())) } else Modifier)
+        .toque(texto, puesto, if (elegido) LocalVerbo.current else null, alTocar), Alignment.Center) {
+        Texto(texto, 15f, Modifier.padding(horizontal = 12.dp), c.fg, peso = if (puesto) 700 else 600, lineas = 1)
     }
 }
 
@@ -909,7 +957,7 @@ private fun Pulsador(texto: String, elegido: Boolean, puesto: Boolean, modifier:
 @Composable
 fun BotonFicha(a: Estado.AccionFicha, elegido: Boolean, principal: Boolean, modifier: Modifier, alTocar: () -> Unit) {
     val c = LocalColores.current
-    Box(modifier.fillMaxHeight().marco(elegido, if (principal) 16 else 14, true).then(if (principal) Modifier.lugar(true) else Modifier).redondo(if (principal) 12 else 10).background(if (principal || a.activa) c.ac else c.s2).toque(a.texto, a.activa, alTocar), Alignment.CenterStart) {
+    Box(modifier.fillMaxHeight().marco(elegido, if (principal) 16 else 14, true).then(if (principal) Modifier.lugar(true) else Modifier).redondo(if (principal) 12 else 10).background(if (principal || a.activa) c.ac else c.s2).toque(a.texto, a.activa, alTocar = alTocar), Alignment.CenterStart) {
         val color = if (principal || a.activa) c.ao else c.fg
         if (a.avance != null) Box(Modifier.fillMaxWidth(a.avance.coerceIn(0f, 1f)).fillMaxHeight().background(c.ao.copy(alpha = .28f)))
         if (principal) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
@@ -955,7 +1003,7 @@ private fun ColumnScope.Ficha(estado: Estado, v: Vista.Ficha) {
         valores.forEachIndexed { i, x ->
             val esta = i == sel
             val t = tintaFila(esta)
-            Row(Modifier.fillMaxWidth().height(50.dp).fila(esta, 12, atenua = false).toque(x.nombre + " " + x.valor, esta) { estado.tocar(Estado.Z_VALORES, i) }.padding(start = 16.dp, end = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(50.dp).fila(esta, 12, atenua = false).toque(leido(x.nombre, x.valor), esta) { estado.tocar(Estado.Z_VALORES, i) }.padding(start = 16.dp, end = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 Texto(x.nombre, 16f, color = t, peso = 600, lineas = 1)
                 Texto(x.nota, 14f, Modifier.weight(1f), t.copy(alpha = .62f), lineas = 1)
                 Texto("‹", 19f, color = t.copy(alpha = .7f), peso = 600, lineas = 1)

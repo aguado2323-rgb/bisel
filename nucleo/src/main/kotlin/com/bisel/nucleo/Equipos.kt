@@ -10,7 +10,8 @@ data class Equipo(val nombre: String, val tipo: Tipo, val direccion: String, val
     enum class Tipo(val nombre: String) { PC("PC"), PS5("PS5") }
 }
 
-enum class EstadoEquipo(val nombre: String) { ENCENDIDO("Encendido"), REPOSO("En reposo"), APAGADO("Apagado o sin conexión") }
+/** [SIN_COMPROBAR]: aún no se le ha preguntado, que no es lo mismo que no haber contestado. */
+enum class EstadoEquipo(val nombre: String) { ENCENDIDO("Encendido"), REPOSO("En reposo"), APAGADO("Apagado o sin conexión"), SIN_COMPROBAR("Sin comprobar") }
 
 /** Una PlayStation que ha contestado en la red y, si está encendida, el juego que tiene puesto. */
 data class Ps5(val nombre: String, val direccion: String, val estado: EstadoEquipo, val juego: String?, val tipo: String = "PS5")

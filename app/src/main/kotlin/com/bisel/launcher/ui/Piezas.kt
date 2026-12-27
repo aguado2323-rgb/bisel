@@ -64,6 +64,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -167,11 +168,12 @@ import kotlinx.coroutines.withContext
  */
 data class Colores(
     val bg: Color, val s1: Color, val s2: Color, val fg: Color, val mu: Color, val ln: Color, val ac: Color, val on: Color,
-    val ao: Color = on, val se: Color = fg, val so: Color = on, val gr: Color = Color(0xFFFF6B60)
+    val ao: Color = on, val se: Color = fg, val so: Color = on, val gr: Color = Color(0xFFFF6B60),
+    /** Encendido, conectado. */ val vivo: Color = Color(0xFF4CCB78), /** En reposo, pendiente. */ val espera: Color = Color(0xFFE8AE45)
 )
 
 val Oled = Colores(Color.Black, Color(0xFF121214), Color(0xFF1E1E21), Color(0xFFF5F5F2), Color(0xFFA5A5A1), Color(0xFF2B2B2E), Color(0xFFFF7033), Color.Black)
-val Claro = Colores(Color(0xFFF7F7F5), Color.White, Color(0xFFE8E8E4), Color(0xFF131314), Color(0xFF5C5C58), Color(0xFFD8D8D3), Color(0xFFB53C06), Color.White, gr = Color(0xFFB3261E))
+val Claro = Colores(Color(0xFFF7F7F5), Color.White, Color(0xFFE8E8E4), Color(0xFF131314), Color(0xFF5C5C58), Color(0xFFD8D8D3), Color(0xFFB53C06), Color.White, gr = Color(0xFFB3261E), vivo = Color(0xFF176B30), espera = Color(0xFF7A5200))
 
 private fun rgb(c: Color) = c.toArgb() and 0xFFFFFF
 private fun color(rgb: Int) = Color(0xFF000000 or rgb.toLong())
@@ -273,13 +275,24 @@ fun Texto(
 fun Titular(texto: String, tam: Float, modifier: Modifier = Modifier, color: Color = LocalColores.current.fg, lineas: Int = 3, alinear: TextAlign = TextAlign.Start, cerco: Dp = 0.dp) =
     Texto(texto, tam * LocalAjustes.current.titulares / 100f, modifier, color, peso = 700, ancho = 108, alto = 1.02f, juntar = -.02f, lineas = lineas, alinear = alinear, cerco = cerco)
 
-/** Un toque que no roba el foco del mando. */
-fun Modifier.toque(etiqueta: String, elegido: Boolean = false, alTocar: () -> Unit): Modifier = this
-    .semantics {
+/** Lo que hace A sobre lo elegido, con las mismas palabras que el pie. Se lo dice también a quien usa un lector de pantalla. */
+val LocalVerbo = compositionLocalOf<String?> { null }
+
+/** Varias cosas que se leen seguidas, cada una en su idioma. */
+fun leido(vararg trozos: String): String = com.bisel.nucleo.Textos.run { tal(trozos.filter { it.isNotEmpty() }.joinToString(", ") { de(it) }) }
+
+/** La placa de lo que está puesto o abierto. El color del foco nunca se usa para esto: dice dónde está el mando. */
+@Composable
+fun acentuada(): Color = LocalColores.current.ac.copy(alpha = if (LocalAjustes.current.oscuro) .2f else .16f)
+
+/** Un toque que no roba el foco del mando. Se lee de una vez, sin repetir los textos de dentro. */
+@Composable
+fun Modifier.toque(etiqueta: String, elegido: Boolean = false, /** Lo que pasa al tocarlo, si no lo dice ya su nombre. */ verbo: String? = if (elegido) LocalVerbo.current else null, alTocar: () -> Unit): Modifier = this
+    .semantics(mergeDescendants = true) {
         role = Role.Button
         contentDescription = com.bisel.nucleo.Textos.de(etiqueta)
         selected = elegido
-        onClick { alTocar(); true }
+        onClick(verbo?.let(com.bisel.nucleo.Textos::de)) { alTocar(); true }
     }
     .pointerInput(etiqueta, alTocar) { detectTapGestures { alTocar() } }
 
