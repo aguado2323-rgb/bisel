@@ -566,7 +566,7 @@ private fun DesdeElMovil(estado: Estado, lado: Dp) {
 /** Código para aprobar Bisel en RomM, que también se puede escribir a mano. */
 @Composable
 private fun ParaAprobar(estado: Estado, lado: Dp) {
-    val m = estado.emparejando ?: return
+    val m = estado.servidorRomm.emparejando ?: return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         CodigoQr(m.enlace, Modifier.size(lado))
         Texto(m.codigo.chunked(4).joinToString(" "), 30f, peso = 750, lineas = 1)
@@ -887,7 +887,7 @@ private fun datosDe(estado: Estado, j: Juego, cuales: Set<DatoFicha>): List<Dato
         pon(DatoFicha.SAGA, d?.saga)
         pon(DatoFicha.REGION, com.bisel.nucleo.Region.de(j.ruta.substringAfterLast('/')).joinToString(", ") { it.nombre })
         pon(DatoFicha.EMULADOR, estado.emulador(j)?.takeIf { j.remoto == null }?.let(estado::nombre))
-        pon(DatoFicha.TAMANO, (j.remoto?.tamano ?: estado.tamano(j)).takeIf { it > 0 }?.let { com.bisel.launcher.Descargas.tamano(it) })
+        pon(DatoFicha.TAMANO, (j.remoto?.tamano ?: estado.tamano(j)).takeIf { it > 0 }?.let { com.bisel.launcher.descargas.Descargas.tamano(it) })
     }
 }
 

@@ -1,5 +1,4 @@
-Arquitectura 2/7: biblioteca, filtros y búsqueda. Bisel sigue ordenándose por dentro. Tus juegos salen en las mismas listas y en el mismo orden.
-Para comprobarlo: busca un juego por sus iniciales, abre el último resultado, vuelve, cambia el orden y reabre Bisel sin red.
-Buscar es más ligero si tienes miles de juegos.
-Si tus carpetas están pero no se dejan leer, Bisel lo dice en vez de decir que no hay juegos.
-Un juego de RomM que hayas ocultado sigue oculto al descargarlo.
+Arquitectura 3/7: descargas y servicios de red. Bisel sigue ordenándose por dentro. Bajar juegos funciona igual.
+Para comprobarlo: descarga dos juegos y cancela el segundo. Si tienes dos carpetas de red, mira la misma ruta en las dos.
+Copiar todos los archivos de una carpeta de red vuelve a intentar los que habían fallado.
+Un juego de varios discos conserva su nota al descargarse.

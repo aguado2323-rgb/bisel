@@ -1,5 +1,9 @@
-package com.bisel.launcher
+package com.bisel.launcher.descargas
 
+import com.bisel.launcher.HiloManual
+import com.bisel.launcher.enCarpeta
+import com.bisel.launcher.nombres
+import com.bisel.launcher.red.CuentaDeRomm
 import com.bisel.nucleo.CuentaRomm
 import com.bisel.nucleo.Datos
 import com.bisel.nucleo.JuegoRomm
@@ -48,8 +52,8 @@ class DescargasTest {
 
     private fun banco(f: Banco.() -> Unit) = enCarpeta { Banco(it).f() }
 
-    private fun bien(id: String, total: Long = 3) = Descarga(id, id, "psp", "$id.iso", total) { d, _, _ -> d.writeText(id) }
-    private fun mal(id: String) = Descarga(id, id, "psp", "$id.iso", 3) { _, _, _ -> throw IOException("sin red") }
+    private fun bien(id: String, total: Long = 3) = baja(id, id, "psp", "$id.iso", total) { d, _, _ -> d.writeText(id) }
+    private fun mal(id: String) = baja(id, id, "psp", "$id.iso", 3) { _, _, _ -> throw IOException("sin red") }
 
     @Test fun unaActualizacionPorTanda() = banco {
         pedir(bien("a")); pedir(bien("b")); hilo.correr()
@@ -66,7 +70,7 @@ class DescargasTest {
 
     @Test fun loQueLlegaSeEnsenaAunqueSeCanceleLaUltima() = banco {
         pedir(bien("a"))
-        pedir(Descarga("b", "b", "psp", "b.iso", 3) { _, seguir, _ -> descargas.cancelar("b"); assertFalse(seguir()); throw IOException("Descarga cancelada") })
+        pedir(baja("b", "b", "psp", "b.iso", 3) { _, seguir, _ -> descargas.cancelar("b"); assertFalse(seguir()); throw IOException("Descarga cancelada") })
         hilo.correr()
         assertEquals(1, tandas); assertTrue(descargas.cola.isEmpty()); assertTrue(avisos.isEmpty(), "Cancelar no es un fallo")
     }
@@ -85,7 +89,7 @@ class DescargasTest {
 
     @Test fun reintentarCuentaComoOtraTanda() = banco {
         var red = false
-        val d = Descarga("a", "a", "psp", "a.iso", 3) { f, _, _ -> if (red) f.writeText("a") else throw IOException("sin red") }
+        val d = baja("a", "a", "psp", "a.iso", 3) { f, _, _ -> if (red) f.writeText("a") else throw IOException("sin red") }
         pedir(d); hilo.correr(); assertEquals(0, tandas)
         red = true; pedir(d); hilo.correr()
         assertEquals(1, tandas); assertTrue(descargas.cola.isEmpty())
@@ -99,7 +103,7 @@ class DescargasTest {
 
     @Test fun sinTarjetaEsperaYNoSeVaAOtroSitio() = banco {
         val fuera = File(dir, "fuera")
-        pedir(Descarga("a", "a", "psp", "a.iso", 1) { d, _, _ -> d.writeText("a"); assertTrue(sd.renameTo(fuera)) }, listOf(sd, interna))
+        pedir(baja("a", "a", "psp", "a.iso", 1) { d, _, _ -> d.writeText("a"); assertTrue(sd.renameTo(fuera)) }, listOf(sd, interna))
         pedir(bien("b"), listOf(sd, interna)); hilo.correr()
         val b = assertNotNull(descargas.de("b"))
         assertTrue(b.pausada); assertTrue(b.fallo!!.startsWith("Falta la tarjeta")); assertTrue(interna.nombres().isEmpty()); assertFalse(sd.exists(), "No se crea una carpeta donde estaba la tarjeta")
@@ -144,7 +148,7 @@ class DescargasTest {
     @Test fun quitarSoloBorraLoSuyo() = banco {
         val ajeno = File(sd, "psp/a.iso.parte").apply { parentFile!!.mkdirs(); writeText("del usuario") }
         val borradas = ArrayList<File>()
-        val d = mal("a").copy(descartar = { borradas += it })
+        val d = baja("a", "a", "psp", "a.iso", 3, descartar = { borradas += it }) { _, _, _ -> throw IOException("sin red") }
         pedir(d, listOf(sd)); hilo.correr()
         // Las carpetas han cambiado: se borra donde se estaba bajando, no donde se bajaría ahora.
         descargas.quitar(descargas.de("a")!!); hilo.correr()
@@ -154,14 +158,14 @@ class DescargasTest {
     private fun paquete(): ByteArray = ByteArrayOutputStream().also { o -> ZipOutputStream(o).use { z -> z.putNextEntry(ZipEntry("disco.bin")); z.write(ByteArray(3_000_000) { (it % 251).toByte() }); z.closeEntry() } }.toByteArray()
 
     @Test fun unPaqueteQuedaEnteroYSinRestos() = banco {
-        pedir(Descarga("p", "p", "psp", "Juego", 100, true) { d, _, _ -> d.writeBytes(paquete()) }); hilo.correr()
+        pedir(baja("p", "p", "psp", "Juego", 100, true) { d, _, _ -> d.writeBytes(paquete()) }); hilo.correr()
         assertEquals(setOf("psp", "psp/Juego", "psp/Juego/disco.bin"), sd.nombres()); assertEquals(3_000_000, File(sd, "psp/Juego/disco.bin").length())
     }
 
     /** Punto 07, visto desde la cola: cancelar mientras se saca el último archivo. */
     @Test fun cancelarAlDescomprimirNoDejaNada() = banco {
         val p = paquete()
-        pedir(Descarga("p", "p", "psp", "Juego", 100, true) { d, _, _ -> d.writeBytes(p); descargas.cancelar("p") }); hilo.correr()
+        pedir(baja("p", "p", "psp", "Juego", 100, true) { d, _, _ -> d.writeBytes(p); descargas.cancelar("p") }); hilo.correr()
         assertEquals(setOf("psp"), sd.nombres()); assertTrue(llegadas.isEmpty()); assertEquals(0, tandas); assertTrue(descargas.cola.isEmpty())
     }
 
@@ -170,7 +174,7 @@ class DescargasTest {
         val ajenos = listOf("Coleccion.bisel.zip/rom.iso", "x.bisel-tmp/rom.iso", "y.parte/rom.iso", "psp/z.iso.parte", "psp/z.iso.parte.sello").map { File(sd, it).apply { parentFile!!.mkdirs(); writeText("mio") } }
         val abandonada = Temporales(File(privada, "temporales")).abrir(File(sd, "psp")).also { File(it, "paquete.zip").writeText("a medias") }
         var viva: File? = null
-        pedir(Descarga("p", "p", "psp", "Juego", 100, true) { d, _, _ -> descargas.limpiar(); assertTrue(d.parentFile!!.isDirectory); viva = d.parentFile; d.writeBytes(paquete()) }); hilo.correr()
+        pedir(baja("p", "p", "psp", "Juego", 100, true) { d, _, _ -> descargas.limpiar(); assertTrue(d.parentFile!!.isDirectory); viva = d.parentFile; d.writeBytes(paquete()) }); hilo.correr()
         assertFalse(abandonada.exists()); assertFalse(viva!!.exists()); assertTrue(File(sd, "psp/Juego/disco.bin").isFile)
         ajenos.forEach { assertEquals("mio", it.readText()) }
     }
@@ -200,7 +204,7 @@ class DescargasTest {
         libre = 200L shl 20
         val d = bien("a", 1L shl 30)
         pedir(d); hilo.correr(); assertNotNull(descargas.de("a")?.fallo)
-        pedir(d.copy(aMedias = { (1L shl 30) - (100L shl 20) })); hilo.correr()
+        pedir(baja("a", "a", "psp", "a.iso", 1L shl 30, aMedias = { (1L shl 30) - (100L shl 20) }) { f, _, _ -> f.writeText("a") }); hilo.correr()
         assertContentEquals("a".toByteArray(), File(sd, "psp/a.iso").readBytes())
     }
 
@@ -209,11 +213,11 @@ class DescargasTest {
         val visto = ArrayList<String>()
         fun mira(id: String) { hilo.correr(); visto += descargas.de(id)!!.estado }
         val p = paquete()
-        pedir(Descarga("a", "a", "psp", "Juego", 200, true) { d, seguir, avanza ->
+        pedir(baja("a", "a", "psp", "Juego", 200, true) { d, seguir, avanza ->
             mira("a"); mira("b"); avanza(50, 200); mira("a"); assertEquals(25, descargas.de("a")?.porcentaje); assertTrue(seguir()); d.writeBytes(p)
         })
         // El servidor no dice cuánto ocupa: se sabe que baja, no cuánto falta.
-        pedir(Descarga("b", "b", "psp", "b.iso", 0) { d, _, avanza -> mira("b"); avanza(5_000, 0); mira("b"); assertNull(descargas.de("b")?.porcentaje); assertNull(descargas.de("b")?.parte); d.writeText("b") })
+        pedir(baja("b", "b", "psp", "b.iso", 0) { d, _, avanza -> mira("b"); avanza(5_000, 0); mira("b"); assertNull(descargas.de("b")?.porcentaje); assertNull(descargas.de("b")?.parte); d.writeText("b") })
         assertEquals("En cola", descargas.de("a")?.estado)
         hilo.correr()
         assertEquals(listOf("Preparando", "En cola", "Bajando 25 %", "Preparando", "Bajando"), visto); assertEquals(listOf("a", "b"), llegadas)
@@ -226,7 +230,7 @@ class DescargasTest {
     }
 
     @Test fun cadaFalloDiceSuCausa() = banco {
-        fun falla(id: String, x: Throwable): Descarga { pedir(Descarga(id, id, "psp", "$id.iso", 3) { _, _, _ -> throw x }); hilo.correr(); return descargas.de(id)!! }
+        fun falla(id: String, x: Throwable): Descarga { pedir(baja(id, id, "psp", "$id.iso", 3) { _, _, _ -> throw x }); hilo.correr(); return descargas.de(id)!! }
         falla("a", java.net.UnknownHostException("servidor")).let { assertEquals("Sin conexión", it.estado); assertEquals("No se llega al servidor. Revisa la conexión y reinténtalo.", it.fallo) }
         falla("b", java.net.SocketException("Connection reset")).let { assertEquals("Se cortó", it.estado); assertFalse("reset" in it.fallo!!) }
         falla("c", IOException("write failed: ENOSPC (No space left on device)")).let { assertEquals("Sin espacio", it.estado); assertFalse("ENOSPC" in it.fallo!!) }
@@ -239,5 +243,36 @@ class DescargasTest {
 
     @Test fun loQueFaltaNuncaSaleIgualQueLoQueQueda() {
         for (b in listOf(999_999L, 1_000_000L, 1_549_999_999L, 1_550_000_000L)) assertTrue(Descargas.redondo(b + 1, true) > Descargas.redondo(b, false))
+    }
+
+    /** Entre varias, las que chocan se devuelven y no entran; una que había fallado se vuelve a intentar. */
+    @Test fun variasALaVez() = banco {
+        var red = false
+        val a = baja("a", "a", "psp", "a.iso", 1) { d, _, _ -> if (red) d.writeText("a") else throw IOException("sin red") }
+        pedir(a); hilo.correr(); assertEquals("sin red", descargas.de("a")?.fallo)
+        red = true
+        val otra = baja("x", "x", "psp", "B.iso", 1) { d, _, _ -> d.writeText("x") }
+        assertEquals(listOf("x" to "b"), descargas.pedirVarias(listOf(a, bien("b"), otra), listOf(sd.path)) {}.map { it.first.id to it.second.id })
+        hilo.correr()
+        assertEquals(setOf("psp", "psp/a.iso", "psp/b.iso"), sd.nombres()); assertEquals(1, tandas); assertTrue(descargas.cola.isEmpty())
+    }
+
+    /** El progreso no avisa a quien coloca el cursor: solo lo que entra, sale o falla. */
+    @Test fun elProgresoNoMueveElCursor() = banco {
+        var veces = 0
+        descargas.alMoverse = { veces++ }
+        pedir(baja("a", "a", "psp", "a.iso", 100) { d, _, avance -> repeat(5) { avance(it * 20L, 100); Thread.sleep(260) }; d.writeText("a") })
+        assertEquals(1, veces); hilo.correr(); assertEquals(2, veces)
+    }
+
+    @Test fun ritmo() {
+        var ahora = 0L
+        val r = Ritmo { ahora }
+        val d = baja("a", "a", "psp", "a.iso", 100_000_000) { _, _, _ -> }.copy(fase = Descarga.Fase.BAJANDO)
+        r.medir("a", 0); assertEquals("", r.de(d))
+        ahora = 1_000; r.medir("a", 10_000_000)
+        assertEquals("10 MB por segundo, menos de un minuto", r.de(d.copy(hecho = 10_000_000)))
+        assertEquals("", r.de(d.copy(id = "b")))
+        r.medir("b", 0); assertEquals("", r.de(d))
     }
 }

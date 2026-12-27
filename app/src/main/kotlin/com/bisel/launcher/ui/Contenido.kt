@@ -68,7 +68,7 @@ import com.bisel.launcher.Boton
 import com.bisel.launcher.Botones
 import com.bisel.launcher.Caratulas
 import com.bisel.launcher.Dato
-import com.bisel.launcher.Descargas
+import com.bisel.launcher.descargas.Descargas
 import com.bisel.launcher.Estado
 import com.bisel.launcher.Icono
 import com.bisel.launcher.ImagenConsola

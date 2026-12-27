@@ -7,11 +7,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.bisel.launcher.biblioteca.Catalogo
+import com.bisel.launcher.descargas.Descarga
+import com.bisel.launcher.descargas.Descargas
 import com.bisel.launcher.preferencias.Almacen
 import com.bisel.launcher.preferencias.Cambio
 import com.bisel.launcher.preferencias.Parte
 import com.bisel.launcher.preferencias.RepositorioAjustes
 import com.bisel.launcher.preferencias.Secretos
+import com.bisel.launcher.red.CarpetaDeRed
+import com.bisel.launcher.red.ServidorRomm
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Buscar
 import com.bisel.nucleo.Categoria
@@ -52,8 +56,6 @@ import com.bisel.nucleo.Rgb
 import com.bisel.nucleo.Tecleo
 import com.bisel.nucleo.Turnos
 import com.bisel.nucleo.Zona
-import com.bisel.nucleo.menores
-import com.bisel.nucleo.porTitulo
 import com.bisel.samba.Samba
 import java.io.File
 import java.time.LocalDate
@@ -415,7 +417,7 @@ class Estado(
         cursor = c ?: recordado(v)
         recordar()
         if (v != Vista.Escribir) cerrarEscritura()
-        if (v != APROBAR) { aprobacion?.cancel(); aprobacion = null; emparejando = null }
+        if (v != APROBAR) servidorRomm.dejar()
     }
 
     private fun cursorDe(v: Vista): Cursor = if (v == vista) cursor else ultimos[v] ?: recuerdos[clave(v)]?.let { recordado(v) } ?: Cursor()
@@ -586,47 +588,17 @@ class Estado(
 
     // RomM
 
-    /** Código que espera a que lo aprueben en el móvil. */
-    var emparejando by mutableStateOf<Romm.Companion.Emparejamiento?>(null)
-        private set
-    private var aprobacion: Job? = null
+    val servidorRomm = ServidorRomm(ambito, secretos::get, secretos::set, { url, aparato -> Romm.aprobarEnMovil(url, aparato, sistema.modelo, sistema.version).also { Log.i("Bisel", "Código ${it.codigo}") } })
 
     fun aprobarRomm(s: Romm.Companion.Servidor) {
         ir(APROBAR)
-        aprobacion = ambito.launch {
-            runCatching {
-                val m = withContext(Dispatchers.IO) { Romm.aprobarEnMovil(s.url, secretos["aparato"].ifEmpty { "bisel-" + java.util.UUID.randomUUID().also { secretos["aparato"] = "bisel-$it" } }, sistema.modelo, sistema.version) }
-                emparejando = m
-                Log.i("Bisel", "Código ${m.codigo}")
-                while (System.currentTimeMillis() < m.caduca) {
-                    delay(m.cada)
-                    // Que se caiga la red un momento no es motivo para empezar de nuevo.
-                    val c = withContext(Dispatchers.IO) { runCatching { m.respuesta() }.getOrElse { if (it is java.io.IOException && it !is FalloRed) null else throw it } } ?: continue
-                    val saludo = withContext(Dispatchers.IO) { guardarRomm(c) }
-                    aprobacion = null
-                    if (vista == APROBAR) volver()
-                    avisar(saludo)
-                    rommListo()
-                    return@launch
-                }
-                throw FalloRed("El código ha caducado. Pide otro.")
-            }.onFailure { f ->
-                if (f is kotlinx.coroutines.CancellationException) throw f
-                aprobacion = null
-                if (vista == APROBAR) volver()
+        servidorRomm.aprobar(s.url) { r ->
+            if (vista == APROBAR) volver()
+            r.onSuccess { avisar(it); rommListo() }.onFailure { f ->
                 sonar(Toque.ERROR)
                 preguntar(Dialogo("No se ha podido emparejar", explicar(f), listOf("Cerrar" to {}, "Otro código" to { aprobarRomm(s) }), 1))
             }
         }
-    }
-
-    /** Se guarda la clave después de haber leído la biblioteca con ella. El nombre es opcional: hay claves sin ese permiso. */
-    fun guardarRomm(c: com.bisel.nucleo.CuentaRomm, usuario: String? = null): String {
-        val nombre = usuario ?: runCatching { Romm(c).usuario() }.getOrDefault("")
-        secretos["romm.url"] = c.url
-        secretos["romm.usuario"] = nombre
-        secretos["romm.acceso"] = c.acceso
-        return if (nombre.isEmpty()) "RomM conectado" else "Hola, $nombre"
     }
 
     fun rommListo() { traerRomm() }
@@ -1587,7 +1559,12 @@ class Estado(
         val ahora = porId
         val perdidos = remotos.filter { it.id !in ahora }.ifEmpty { return }
         val por = locales.mapNotNull { l -> biblioteca.deRomm(l)?.let { it.id to l.id } }.toMap()
-        val cambios = perdidos.mapNotNull { j -> por[j.remoto!!.id]?.let { j.id to it } }.toMap().ifEmpty { return }
+        mudar(perdidos.mapNotNull { j -> por[j.remoto!!.id]?.let { j.id to it } }.toMap())
+    }
+
+    /** Un juego ha pasado a llamarse de otra forma: su ficha, el cursor y todo lo que se le hubiera puesto van con él. */
+    private fun mudar(cambios: Map<String, String>) {
+        if (cambios.isEmpty()) return
         fun de(v: Vista): Vista = when (v) {
             is Vista.Ficha -> cambios[v.juego]?.let { Vista.Ficha(it) }
             is Vista.Info -> cambios[v.juego]?.let { Vista.Info(it) }
@@ -1917,27 +1894,21 @@ class Estado(
         if (ajustes.raices.isEmpty()) { avisar("Elige antes la carpeta donde guardas las ROMs"); elegirCarpetaDeRoms(); return }
         descargas.choca(r)?.let { otra -> return preguntar(Dialogo("Ya se está trayendo otro ${otra.archivo}", "Viene de ${otra.procede}. En una carpeta no caben dos con el mismo nombre. Espera a que termine o quítalo, y vuelve a pedir este.", listOf("Cerrar" to {}, "Ver descarga" to { verDescarga(otra.id) }))) }
         descargas.pedir(r, ajustes.raices, ::avisar)
-        bajados[j.id] = r.id
+        bajados[j.id] = descargas.prefijo + r.id
         avisar("Descargando ${j.titulo}")
     }
 
-    /** Identificador de antes y número de RomM de lo que se ha pedido descargar. */
-    private val bajados = HashMap<String, Int>()
+    /** Identificador de antes y descarga de lo que se ha pedido a RomM. */
+    private val bajados = HashMap<String, String>()
 
-    /** Un juego de varios archivos se reconoce por otro nombre cuando ya está aquí: la ficha abierta y el favorito le siguen. */
+    /** Un juego de varios archivos se reconoce por otro nombre cuando ya está aquí, también si no se estaban enseñando los de RomM. Con otra cuenta, el mismo número es otro juego. */
     private fun seguirBajados() {
         if (bajados.isEmpty()) return
-        val hechos = locales.mapNotNull { j -> biblioteca.deRomm(j)?.let { it.id to j.id } }.toMap()
-        bajados.entries.toList().forEach { (viejo, numero) ->
-            val nuevo = hechos[numero] ?: return@forEach
-            bajados.remove(viejo)
-            if (nuevo == viejo) return@forEach
-            fun Set<String>.con() = if (viejo in this) this - viejo + nuevo else this
-            cambiar { copy(favoritos = favoritos.con(), ocultos = ocultos.con(), titulos = titulos[viejo]?.let { titulos - viejo + (nuevo to it) } ?: titulos) }
-            if (vista == Vista.Ficha(viejo)) vista = Vista.Ficha(nuevo)
-            for (n in pila.indices) if (pila[n] == Vista.Ficha(viejo)) pila[n] = Vista.Ficha(nuevo)
-            recuerdos.values.forEach { s -> s.elegidos.entries.forEach { e -> if (e.value.first == viejo) e.setValue(nuevo to e.value.second) } }
-        }
+        val cuenta = descargas.prefijo
+        val hechos = locales.mapNotNull { j -> biblioteca.deRomm(j)?.let { cuenta + it.id to j.id } }.toMap()
+        val llegados = bajados.mapNotNull { (viejo, d) -> hechos[d]?.let { viejo to it } }.toMap()
+        bajados -= llegados.keys
+        mudar(llegados.filter { (viejo, nuevo) -> viejo != nuevo })
     }
 
     // Carpeta de red
@@ -1960,26 +1931,17 @@ class Estado(
         abrirRed(Samba.partes(direccion)!!.third)
     }
 
-    /** La consola se deduce de la carpeta en la que está el archivo o de su extensión. */
     fun copiarDeRed(v: CarpetaDeRed.Visto, archivos: List<Samba.Entrada>) {
         if (ajustes.raices.isEmpty()) return avisar("Elige antes la carpeta donde guardas las ROMs")
-        val deCarpeta = v.ruta.split('/').reversed().firstNotNullOfOrNull { Consolas.porCarpeta(it) }
-        var n = 0
-        val iguales = ArrayList<Pair<Descarga, Descarga>>()
-        archivos.forEach { a ->
-            val consola = (deCarpeta ?: Consolas.porExtensionExclusiva(a.nombre.substringAfterLast('.')))?.id ?: return@forEach
-            val d = red.descarga(v, a, consola)
-            // Una que ya está en la cola puede llevar otro nombre: se queda como esté.
-            if (descargas.de(d.id) == null) descargas.choca(d)?.let { iguales += d to it; return@forEach }
-            n++
-            descargas.pedir(descargas.de(d.id) ?: d, ajustes.raices, ::avisar)
-        }
-        if (n > 0 || iguales.isEmpty()) avisar(if (n == 0) "No sé de qué consola es. Ponlo en una carpeta con su nombre." else if (n == 1) "Copiando ${archivos.first { a -> iguales.none { it.first.archivo == a.nombre } }.nombre}" else "Copiando $n archivos")
+        val todas = red.descargas(v, archivos)
+        val iguales = descargas.pedirVarias(todas, ajustes.raices, ::avisar)
+        val n = todas.size - iguales.size
+        if (n > 0 || iguales.isEmpty()) avisar(if (n == 0) "No sé de qué consola es. Ponlo en una carpeta con su nombre." else if (n == 1) "Copiando ${(todas - iguales.map { it.first }.toSet()).first().archivo}" else "Copiando $n archivos")
         if (iguales.isEmpty()) return
         val (una, otra) = iguales.first()
-        fun todas() = iguales.forEach { (d, _) -> descargas.pedir(descargas.conOtroNombre(d), ajustes.raices, ::avisar) }
-        if (iguales.size == 1) preguntar("¿Guardar también este ${una.archivo}?", "Ya hay otro con ese nombre en la cola. Viene de ${otra.procede}. Este se guardaría como ${descargas.conOtroNombre(una).archivo}.", "Guardar los dos", "Dejar solo el otro", ::todas)
-        else preguntar("¿Guardar también los ${iguales.size} que se llaman igual?", "Ya hay otros con esos nombres en la cola. Estos se guardarían con un número detrás.", "Guardar todos", "Dejar solo los otros", ::todas)
+        fun guardarlas() = iguales.forEach { (d, _) -> descargas.pedir(descargas.conOtroNombre(d), ajustes.raices, ::avisar) }
+        if (iguales.size == 1) preguntar("¿Guardar también este ${una.archivo}?", "Ya hay otro con ese nombre en la cola. Viene de ${otra.procede}. Este se guardaría como ${descargas.conOtroNombre(una).archivo}.", "Guardar los dos", "Dejar solo el otro", ::guardarlas)
+        else preguntar("¿Guardar también los ${iguales.size} que se llaman igual?", "Ya hay otros con esos nombres en la cola. Estos se guardarían con un número detrás.", "Guardar todos", "Dejar solo los otros", ::guardarlas)
     }
 
     fun pantallaDeJuego(j: Juego): Int = pantallaDe(destino(j))
@@ -2594,11 +2556,8 @@ class Estado(
         if (u.isEmpty()) return@escribir cambiar { copy(listaUrl = "") }
         val url = if (u.startsWith("http")) u else "https://$u"
         var texto = ""
-        probar("Leyendo la lista", { texto = com.bisel.nucleo.Red.exigir(enCrudo(url)).texto; com.bisel.nucleo.Actualizar.leerLista(texto).let { if (it.isEmpty()) throw FalloRed("Ahí no hay ninguna lista de apps en JSON.") }; "Lista leída" }, "No se ha podido leer la lista") { cambiar { copy(listaUrl = url) }; contarImportadas(importarApps(texto)) }
+        probar("Leyendo la lista", { texto = com.bisel.nucleo.Actualizar.pedirLista(url); com.bisel.nucleo.Actualizar.leerLista(texto).let { if (it.isEmpty()) throw FalloRed("Ahí no hay ninguna lista de apps en JSON.") }; "Lista leída" }, "No se ha podido leer la lista") { cambiar { copy(listaUrl = url) }; contarImportadas(importarApps(texto)) }
     }
-
-    /** De la página de un archivo en GitHub, el archivo. */
-    private fun enCrudo(url: String) = Regex("^https://github\\.com/([^/]+/[^/]+)/blob/(.+)$").matchEntire(url)?.let { "https://raw.githubusercontent.com/${it.groupValues[1]}/${it.groupValues[2]}" } ?: url
 
     /** Todas las apps que sigue Bisel, en un archivo que también entiende Obtainium. */
     fun exportarApps() = probar("Guardando la lista", {
@@ -2827,7 +2786,7 @@ class Estado(
         val url = ajustes.listaUrl
         if (url.isEmpty()) return actualizador.buscar(ajustes, alTerminar = alTerminar)
         ambito.launch {
-            withContext(Dispatchers.IO) { runCatching { com.bisel.nucleo.Red.exigir(enCrudo(url)).texto } }.onSuccess { t -> runCatching { importarApps(t) } }
+            withContext(Dispatchers.IO) { runCatching { com.bisel.nucleo.Actualizar.pedirLista(url) } }.onSuccess { t -> runCatching { importarApps(t) } }
             actualizador.buscar(ajustes, alTerminar = alTerminar)
         }
     }

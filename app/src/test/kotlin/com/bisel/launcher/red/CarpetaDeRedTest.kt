@@ -1,5 +1,12 @@
-package com.bisel.launcher
+package com.bisel.launcher.red
 
+import com.bisel.launcher.HiloManual
+import com.bisel.launcher.descargas.Descarga
+import com.bisel.launcher.descargas.Descargas
+import com.bisel.launcher.descargas.Vigia
+import com.bisel.launcher.descargas.baja
+import com.bisel.launcher.enCarpeta
+import com.bisel.launcher.nombres
 import com.bisel.nucleo.Temporales
 import com.bisel.samba.Compartida
 import com.bisel.samba.Samba
@@ -124,10 +131,17 @@ class CarpetaDeRedTest {
     }
 
     @Test fun elOtroNombreEsLibreYConservaLaExtension() = banco {
-        fun d(id: String, archivo: String) = Descarga(id, id, "psp", archivo, 1) { _, _, _ -> }
+        fun d(id: String, archivo: String) = baja(id, id, "psp", archivo, 1) { _, _, _ -> }
         pedir(d("1", "Juego.iso")); pedir(d("2", "juego (2).ISO"))
         assertEquals("1", descargas.choca(d("3", "JUEGO.iso"))?.id)
         assertEquals("Juego (3).iso", descargas.conOtroNombre(d("3", "Juego.iso")).archivo)
         assertNull(descargas.choca(d("3", "Juego.iso").copy(consola = "ps2")))
+    }
+
+    /** La consola sale de la carpeta o de la extensión; lo que no se sabe de qué es no se pide. */
+    @Test fun cadaArchivoConSuConsola() = banco {
+        fun de(ruta: String, vararg n: String) = carpeta.descargas(CarpetaDeRed.Visto(a, ruta, null), n.map { Samba.Entrada(it, false, 1) }).map { it.archivo to it.consola }
+        assertEquals(listOf("x.iso" to "psp", "y.bin" to "psp"), de("roms/PSP/varios", "x.iso", "y.bin"))
+        assertEquals(listOf("z.gba" to "gba"), de("cosas", "z.gba", "notas.txt"))
     }
 }
