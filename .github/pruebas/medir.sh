@@ -6,10 +6,12 @@ adb shell settings put global window_animation_scale 1; adb shell settings put g
 adb shell "cd $R; for c in gba nds psp ps2 psx; do i=0; while [ \$i -lt $((JUEGOS/5)) ]; do i=\$((i+1)); echo \"\$c/Juego \$i.\$c\"; done; done | sed 's/\.nds\$/.nds/;s/\.ps2\$/.iso/;s/\.psx\$/.chd/;s/\.psp\$/.iso/' | tr '\n' '\0' | xargs -0 -n 200 touch"
 anota "Android virtual x86_64 (KVM en GitHub), API $(adb shell getprop ro.build.version.sdk), $(adb shell nproc) núcleos, archivos en la biblioteca: $(adb shell "find $R -type f | wc -l")"
 adb logcat -G 16M
+# Con otro inicio, cerrar Bisel lo cierra de verdad.
+adb shell pm enable com.google.android.apps.nexuslauncher >/dev/null; adb shell cmd package set-home-activity com.google.android.apps.nexuslauncher/.NexusLauncherActivity
 sin_asistente; sleep $((JUEGOS/500+6))
 inicio; tecla $R1 $R1 $R1 $R1 $R1; sleep 1; escribir 'orbita'; tecla 66; tecla $A; sleep 2; tecla $A; sleep 5; tecla 4; sleep 5; inicio; foto z-$JUEGOS-inicio 2
 adb shell am force-stop $P
-PRG='am force-stop '$P'; sleep 2; logcat -c; date +T0=%s%3N; am start -W --display 0 -n '$P'/com.bisel.launcher.PrincipalActivity | grep TotalTime; i=0; while [ $i -lt 60 ]; do i=$((i+1)); input keyevent 96; logcat -d -v epoch -s FALSO:I | grep -m1 accion && break; done; am force-stop org.ppsspp.ppsspp'
+PRG='am force-stop '$P'; input keyevent 3; sleep 3; echo vivo=$(pidof '$P'); logcat -c; date +T0=%s%3N; am start -W --display 0 -n '$P'/com.bisel.launcher.PrincipalActivity | grep TotalTime; i=0; while [ $i -lt 60 ]; do i=$((i+1)); input keyevent 96; logcat -d -v epoch -s FALSO:I | grep -m1 accion && break; done; am force-stop org.ppsspp.ppsspp'
 arranque() { local o; o=$(adb shell "$PRG" | tr -d '\r'); echo "$o" | python3 -c "
 import re,sys; t=sys.stdin.read(); a=re.search(r'TotalTime: (\d+)',t); z=re.search(r'T0=(\d+)',t); f=re.search(r'^\s*(\d+\.\d+).*accion',t,re.M)
 print('$1 arranque', a and a[1], 'utilizable', f and z and round(float(f[1])*1000-int(z[1])))" | tee -a $S/medidas-$JUEGOS.txt; }
