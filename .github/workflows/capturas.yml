@@ -10,7 +10,7 @@ on:
     branches: [claude/project-thread-2pljc7]
 
 concurrency:
-  group: auditoria
+  group: auditoria-actualiza
   cancel-in-progress: true
 
 jobs:
@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: [migra, actualiza, medir-1000, medir-10000]
+        parte: [actualiza, actualiza-nueva]
     env:
       BISEL_CAPTURAS: "1"
     steps:
@@ -41,9 +41,10 @@ jobs:
             uso-base) base 18 ;;
             migra) base 18; nuevo 19 ;;
             medir-*) base 50; nuevo 50 ;;
-            actualiza) # la publicada se actualiza sola a la nueva
+            actualiza*) # la publicada se actualiza sola a la nueva
               sed -i '/launcher.pruebas/s#https://github.com/aguado2323-rgb/bisel#http://10.0.2.2/a/bisel#' app/src/main/assets/emuladores.json /tmp/base/app/src/main/assets/emuladores.json
               base 0; nuevo 99
+              [ "${{ matrix.parte }}" = actualiza ] || { cp /tmp/nuevo.apk /tmp/n99.apk; nuevo 0; mv /tmp/nuevo.apk /tmp/base.apk; mv /tmp/n99.apk /tmp/nuevo.apk; }
               mkdir -p /tmp/pub/api/v1/repos/a/bisel; cp /tmp/nuevo.apk /tmp/pub/bisel-pruebas-0.3.99.apk
               echo '[{"tag_name":"v0.3.99","name":"Bisel 0.3.99","prerelease":true,"published_at":"2026-12-27T00:00:00Z","body":"- Primera novedad\n- Segunda novedad","assets":[{"name":"bisel-pruebas-0.3.99.apk","browser_download_url":"http://10.0.2.2/bisel-pruebas-0.3.99.apk"}]}]' > /tmp/pub/api/v1/repos/a/bisel/releases ;;
           esac
