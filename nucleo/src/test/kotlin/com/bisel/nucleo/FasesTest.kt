@@ -622,7 +622,37 @@ class FasesTest {
             assertTrue("Clave &lt;de> prueba" in pedir(m.ruta).second)
             assertTrue("Enviado" in pedir(m.ruta, "t=a%2Bb+%C3%B1").second)
             assertEquals("a+b ñ", recibido)
+            assertTrue("type=\"password\"" !in pedir(m.ruta).second)
+            // Ni recortado ni a medias: si no cabe, se dice y a la consola no llega nada.
+            assertTrue("demasiado largo" in pedir(m.ruta, "t=" + "x".repeat(Tecleo.CAMPO + 1)).second)
+            assertTrue("demasiado largo" in pedir(m.ruta, "t=" + "x".repeat(Tecleo.CAMPO * 13)).second)
+            assertEquals("a+b ñ", recibido)
+            pedir(m.ruta, "t=" + "%C3%B1".repeat(Tecleo.CAMPO))
+            assertEquals(Tecleo.CAMPO, recibido.length)
         } finally { m.cerrar() }
+        val clave = DesdeMovil("Clave", "", secreto = true) { recibido = it }
+        try {
+            val url = java.net.URL("http://127.0.0.1:${clave.puerto}${clave.ruta}")
+            fun mandar(t: String) = (url.openConnection(java.net.Proxy.NO_PROXY) as java.net.HttpURLConnection).run { doOutput = true; outputStream.use { it.write("t=$t".toByteArray()) }; inputStream.readBytes().toString(Charsets.UTF_8) }
+            assertTrue("type=\"password\"" in url.openConnection(java.net.Proxy.NO_PROXY).getInputStream().readBytes().toString(Charsets.UTF_8))
+            assertTrue("dos" !in mandar("+dos++espacios+"))
+            assertEquals(" dos  espacios ", recibido)
+        } finally { clave.cerrar() }
+    }
+
+    @Test
+    fun teclear() {
+        assertEquals("ab", Tecleo.anadir("a", "\nb\t", 2))
+        assertNull(Tecleo.anadir("a", "bc", 2))
+        val mando = "\uD83C\uDFAE"
+        assertEquals("a", Tecleo.borrar("a$mando"))
+        assertEquals("a", Tecleo.borrar("ae\u0301"))
+        assertEquals("", Tecleo.borrar(""))
+        assertEquals("a", Tecleo.principio("a$mando", 2))
+        assertEquals("a$mando", Tecleo.principio("a$mando", 3))
+        assertEquals("b", Tecleo.fin("a${mando}b", 2))
+        assertEquals("${mando}b", Tecleo.fin("a${mando}b", 3))
+        assertEquals("ab", Tecleo.fin("ab", 9))
     }
 
     @Test

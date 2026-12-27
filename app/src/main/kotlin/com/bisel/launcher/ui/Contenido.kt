@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -46,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -54,6 +56,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.password
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -706,13 +710,15 @@ private fun ColumnScope.Renglones(estado: Estado, v: Vista) {
 // Escribir y buscar
 
 @Composable
-private fun Campo(estado: Estado, secreto: Boolean, vacio: String) {
+private fun Campo(t: String, secreto: Boolean, vacio: String) {
     val c = LocalColores.current
-    val t = estado.texto
-    Row(Modifier.fillMaxWidth().height(52.dp).background(c.s1, esquina(10)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        // De una clave solo se enseña el final, para comprobar lo último que se ha escrito.
-        val visto = if (secreto && t.length > 1) "•".repeat((t.length - 1).coerceAtMost(26)) + t.last() else t.takeLast(46)
-        Texto(visto.ifEmpty { vacio }, 20f, color = if (t.isEmpty()) c.mu else c.fg, peso = 600, lineas = 1)
+    // De una clave no se dice ni se dibuja ninguna letra, tampoco la última: la otra pantalla la ve cualquiera.
+    Row(Modifier.fillMaxWidth().height(52.dp).then(if (secreto) Modifier.semantics { password() } else Modifier).background(c.s1, esquina(10)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Se ve siempre el final, que es donde se está escribiendo: lo que no cabe se sale por la izquierda.
+        if (t.isEmpty()) Texto(vacio, 20f, color = c.mu, peso = 600, lineas = 1)
+        else Box(Modifier.weight(1f, false).clipToBounds(), Alignment.CenterEnd) {
+            Texto(com.bisel.nucleo.Textos.tal(if (secreto) "•".repeat(t.length.coerceAtMost(80)) else com.bisel.nucleo.Tecleo.fin(t, 120)), 20f, Modifier.wrapContentWidth(Alignment.End, unbounded = true), peso = 600, lineas = 1)
+        }
         if (t.isNotEmpty()) Box(Modifier.padding(start = 2.dp).width(2.dp).height(24.dp).background(c.ac))
     }
 }
@@ -736,7 +742,7 @@ private fun Teclas(estado: Estado, v: Vista) {
 @Composable
 private fun ColumnScope.Escribir(estado: Estado) {
     Spacer(Modifier.weight(1f))
-    Campo(estado, estado.escritura?.secreto == true, "")
+    Campo(estado.escritura?.texto.orEmpty(), estado.escritura?.secreto == true, "")
     Spacer(Modifier.height(12.dp))
     Teclas(estado, Vista.Escribir)
     Spacer(Modifier.height(10.dp))
@@ -745,14 +751,14 @@ private fun ColumnScope.Escribir(estado: Estado) {
 @Composable
 private fun ColumnScope.Buscar(estado: Estado) {
     val c = LocalColores.current
-    Campo(estado, false, "Título o iniciales")
+    Campo(estado.busqueda, false, "Título o iniciales")
     Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), Alignment.CenterStart) {
         val z = estado.zonas(Vista.Buscar).de(Estado.Z_ENCONTRADOS)
         if (z != null) {
             val sel = estado.seleccion(Estado.Z_ENCONTRADOS, Vista.Buscar)
             BoxWithConstraints { Fila(z, sel, maxHeight) { i, m -> estado.encontrados.getOrNull(i)?.let { Portada(it, i == sel, m, conTitulo = false) { estado.tocar(Estado.Z_ENCONTRADOS, i) } } } }
         } else {
-            Texto(if (estado.texto.isBlank()) "Empieza a escribir. Con las iniciales también vale: gta, mgs, ff10." else "No hay ningún juego que se llame así.", 16f, color = c.mu)
+            Texto(if (estado.busqueda.isBlank()) "Empieza a escribir. Con las iniciales también vale: gta, mgs, ff10." else "No hay ningún juego que se llame así.", 16f, color = c.mu)
         }
     }
     Teclas(estado, Vista.Buscar)

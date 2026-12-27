@@ -177,8 +177,8 @@ private fun destacado(e: Estado, v: Vista): Destacado {
             Destacado(x?.nombre ?: e.pestana.nombre, if (j != null) "App" else "", juego = j)
         }
         // Arriba nunca se queda vacío: mientras se escribe, el arte del primer resultado.
-        Vista.Buscar -> e.encontrados.firstOrNull()?.takeIf { e.doble && e.texto.isNotBlank() }?.let(::de) ?: Destacado("Buscar", detalle = if (e.texto.isBlank()) "En todos tus juegos, también los de RomM." else cuantos(e.encontrados.size, "resultado"))
-        Vista.Escribir -> Destacado(e.escritura?.titulo ?: "", detalle = e.escritura?.explicacion ?: "")
+        Vista.Buscar -> e.encontrados.firstOrNull()?.takeIf { e.doble && e.busqueda.isNotBlank() }?.let(::de) ?: Destacado("Buscar", detalle = if (e.busqueda.isBlank()) "En todos tus juegos, también los de RomM." else cuantos(e.encontrados.size, "resultado"))
+        Vista.Escribir -> Destacado(e.campo.first, detalle = e.campo.second)
         else -> Destacado("Bisel", detalle = if (e.buscando) "Buscando juegos" else "")
     }
 }

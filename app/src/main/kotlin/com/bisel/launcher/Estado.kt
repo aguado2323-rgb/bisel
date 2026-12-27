@@ -37,6 +37,7 @@ import com.bisel.nucleo.Idioma
 import com.bisel.nucleo.Juego
 import com.bisel.nucleo.Origen
 import com.bisel.nucleo.Rgb
+import com.bisel.nucleo.Tecleo
 import com.bisel.nucleo.Zona
 import com.bisel.samba.Samba
 import java.io.File
@@ -157,7 +158,32 @@ class Rumbo {
     var corre = false
 }
 
-class Escritura(val titulo: String, val explicacion: String, val secreto: Boolean, val vuelta: Vista, val alTerminar: (String) -> Unit)
+/**
+ * Un campo que se está rellenando. Lo escrito vive solo aquí: no pasa por la búsqueda, y al salir se tira junto con lo
+ * que se iba a hacer con ello.
+ */
+class Escritura(val titulo: String, val explicacion: String, val secreto: Boolean, /** Quita los espacios de los lados. En una contraseña también cuentan. */ private val recorta: Boolean, valor: String, alTerminar: (String) -> Unit) {
+    var texto by mutableStateOf(valor)
+        private set
+    private var alTerminar: ((String) -> Unit)? = alTerminar
+
+    /** Falso si no cabe: medio valor sería otro valor. */
+    fun anadir(t: String): Boolean { texto = Tecleo.anadir(texto, t, Tecleo.CAMPO) ?: return false; return true }
+    fun borrar() { texto = Tecleo.borrar(texto) }
+
+    /** Lo que llega entero desde el móvil. */
+    fun poner(t: String): Boolean { texto = Tecleo.anadir("", t, Tecleo.CAMPO) ?: return false; return true }
+
+    /** Lo que hay que hacer con lo escrito. Se entrega una sola vez, y después aquí ya no queda nada. */
+    fun entregar(): (() -> Unit)? {
+        val f = alTerminar ?: return null
+        val valor = if (recorta) texto.trim() else texto
+        cerrar()
+        return { f(valor) }
+    }
+
+    fun cerrar() { alTerminar = null; texto = "" }
+}
 
 /** El juego que está abierto ahora. */
 data class Sesion(val juego: Juego, val pantalla: Int, val inicio: Long, val paquete: String)
@@ -369,7 +395,7 @@ class Estado(
         if (v == Vista.Inicio && ajustes.tema == Tema.VITRINA) fichaRecordada()
         cursor = c ?: recordado(v)
         recordar()
-        if (v != Vista.Escribir) cerrarMovil()
+        if (v != Vista.Escribir) cerrarEscritura()
         if (v != APROBAR) { aprobacion?.cancel(); aprobacion = null; emparejando = null }
     }
 
@@ -571,35 +597,49 @@ class Estado(
 
     // Búsqueda y escritura
 
-    var texto by mutableStateOf("")
+    /** Lo que se busca. Rellenar un campo no lo toca. */
+    var busqueda by mutableStateOf("")
         private set
     var escritura by mutableStateOf<Escritura?>(null)
+        private set
+    /** Cómo se llama el último campo y para qué es: mientras su vista se va, se sigue leyendo. */
+    var campo by mutableStateOf("" to "")
         private set
     var teclado by mutableStateOf(0)
         private set
 
-    val encontrados by derivado { Buscar.filtrar(texto, visibles) }
+    val encontrados by derivado { Buscar.filtrar(busqueda, visibles) }
 
-    fun escribir(titulo: String, explicacion: String, valor: String = "", secreto: Boolean = false, alTerminar: (String) -> Unit) {
-        escritura = Escritura(titulo, explicacion, secreto, vista, alTerminar)
-        texto = valor
+    /** [recorta]: falso en las contraseñas, donde un espacio al final es parte de la clave. */
+    fun escribir(titulo: String, explicacion: String, valor: String = "", secreto: Boolean = false, recorta: Boolean = !secreto, alTerminar: (String) -> Unit) {
+        cerrarEscritura()
+        apilar()
+        val e = Escritura(titulo, explicacion, secreto, recorta, valor, alTerminar)
+        escritura = e
+        campo = titulo to explicacion
         teclado = 0
-        pila.addLast(vista)
         cambiarVista(Vista.Escribir, Cursor(0, Teclado.INICIO), 1)
-        abrirMovil(titulo, explicacion)
+        abrirMovil(e)
     }
+
+    /** Un campo a medias no es un sitio al que se vuelva. */
+    private fun apilar() { if (vista != Vista.Escribir) pila.addLast(vista) }
+
+    /** Se sale del campo por donde sea: se tira lo escrito, lo que se iba a hacer con ello y la página del móvil. */
+    private fun cerrarEscritura() { cerrarMovil(); escritura?.cerrar(); escritura = null }
 
     /** Página para escribir desde el móvil. Existe solo mientras se ve el teclado. */
     var movil by mutableStateOf<DesdeMovil?>(null)
         private set
 
-    private fun abrirMovil(titulo: String, explicacion: String) {
+    private fun abrirMovil(e: Escritura) {
         if (!ajustes.escribirMovil) return
         ambito.launch {
             val nuevo = withContext(Dispatchers.IO) {
-                runCatching { DesdeMovil(titulo, explicacion) { t -> ambito.launch(Dispatchers.Main) { if (vista == Vista.Escribir && escritura?.titulo == titulo) { texto = t; terminarEscritura() } } } }.getOrNull()
+                // Dos campos seguidos pueden llamarse igual: lo que llega tarde es de ese campo o no es de ninguno.
+                runCatching { DesdeMovil(e.titulo, e.explicacion, e.secreto) { t -> ambito.launch(Dispatchers.Main) { if (escritura === e && e.poner(t)) terminarEscritura() } } }.getOrNull()
             }
-            if (vista == Vista.Escribir && escritura?.titulo == titulo && nuevo?.direccion != null) { cerrarMovil(); movil = nuevo } else nuevo?.cerrar()
+            if (escritura === e && nuevo?.direccion != null) { cerrarMovil(); movil = nuevo } else nuevo?.cerrar()
         }
     }
 
@@ -652,8 +692,15 @@ class Estado(
 
     fun rommListo() { traerRomm() }
 
-    fun teclear(t: String) { if (texto.length < 400) texto += t.filter { !it.isISOControl() } }
-    fun borrar() { texto = texto.dropLast(1) }
+    fun teclear(t: String) {
+        val e = escritura
+        if (e != null) { if (!e.anadir(t)) noCabe("No cabe entero, así que no se ha escrito nada"); return }
+        val todo = busqueda + Tecleo.limpio(t)
+        busqueda = Tecleo.principio(todo, Tecleo.BUSQUEDA)
+        if (busqueda.length < todo.length) noCabe("La búsqueda no admite más letras")
+    }
+    private fun noCabe(aviso: String) { sonar(Toque.TOPE); avisar(aviso) }
+    fun borrar() { escritura?.borrar() ?: run { busqueda = Tecleo.borrar(busqueda) } }
 
     private fun pulsar(i: Int) {
         when (val t = Teclado.tecla(teclado, i)) {
@@ -661,7 +708,7 @@ class Estado(
             Teclado.SIGNOS -> teclado = if (teclado == 2) 0 else 2
             Teclado.ESPACIO -> teclear(" ")
             Teclado.BORRAR -> borrar()
-            Teclado.PEGAR -> sistema.portapapeles()?.let { teclear(it.trim()) } ?: avisar("No hay nada copiado")
+            Teclado.PEGAR -> sistema.portapapeles()?.let { teclear(if (escritura != null) it else it.trim()) } ?: avisar("No hay nada copiado")
             Teclado.HECHO -> terminarEscritura()
             else -> { teclear(t); if (teclado == 1) teclado = 0 }
         }
@@ -672,11 +719,10 @@ class Estado(
 
     fun terminarEscritura() {
         if (vista == Vista.Buscar) { if (encontrados.isNotEmpty()) poner(Cursor(0, 0)) else sonar(Toque.TOPE); return }
-        val e = escritura?.takeIf { vista == Vista.Escribir } ?: return
-        val valor = texto.trim()
+        // Se recoge antes de volver, que lo cierra. Lo que se haga con ello puede abrir otro campo, y ese ya no se toca.
+        val hacer = escritura?.takeIf { vista == Vista.Escribir }?.entregar() ?: return
         volver()
-        texto = ""
-        e.alTerminar(valor)
+        hacer()
     }
 
     // Lo que se ve
@@ -1289,7 +1335,7 @@ class Estado(
         if (q.usuario.isEmpty() || clave.isEmpty()) {
             if (solo) return
             return escribir("Usuario de ${q.nombre}", "El de la página de Sunshine o Apollo de ese PC, la que se abre en https://${q.direccion}:47990.", q.usuario) { u ->
-                if (u.isNotEmpty()) escribir("Contraseña", "Se guarda cifrada en esta consola y solo se envía a tu PC.", "", true) { c ->
+                if (u.isNotEmpty()) escribir("Contraseña", "Se guarda cifrada en esta consola y solo se envía a tu PC.", secreto = true) { c ->
                     if (c.isNotEmpty()) { secretos["anfitrion." + q.uuid.ifEmpty { q.direccion }] = c; conPc(q) { copy(usuario = u) }; traerDePc(ajustes.equipos.indexOfFirst { !it.ps5 && it.direccion == q.direccion }) }
                 }
             }
@@ -1696,7 +1742,7 @@ class Estado(
     fun raiz(v: Vista, direccion: Int = 1, donde: Cursor? = null) { pila.clear(); if (v is Vista.Asistente) recuerdos.remove(v); cambiarVista(v, donde, direccion, true) }
 
     fun ir(v: Vista) {
-        pila.addLast(vista)
+        apilar()
         // Las listas de juegos recuerdan el último que se miró; las páginas empiezan por arriba.
         cambiarVista(v, if (v is Vista.Carpeta) null else Cursor(), 1)
     }
@@ -2321,7 +2367,7 @@ class Estado(
         private set
 
     fun buscarModelos(consola: String, texto: String) {
-        if (secretos["sketchfab.clave"].isEmpty()) return escribir("Clave de Sketchfab", "Cuenta gratuita. En sketchfab.com: Settings, Password & API, API token. Desde el móvil se pega con el código.", secreto = true) { c -> if (c.isNotEmpty()) { secretos["sketchfab.clave"] = c; buscarModelos(consola, texto) } }
+        if (secretos["sketchfab.clave"].isEmpty()) return escribir("Clave de Sketchfab", "Cuenta gratuita. En sketchfab.com: Settings, Password & API, API token. Desde el móvil se pega con el código.", secreto = true, recorta = true) { c -> if (c.isNotEmpty()) { secretos["sketchfab.clave"] = c; buscarModelos(consola, texto) } }
         probar("Buscando modelos", { val l = com.bisel.nucleo.Sketchfab(secretos["sketchfab.clave"]).buscar(texto); ambito.launch(Dispatchers.Main) { modelos = l }; if (l.isEmpty()) throw FalloRed("No hay modelos que se puedan bajar con ese nombre"); "${l.size} modelos" }, "Sketchfab") { ir(Vista.Lista("modelos", consola)) }
     }
 

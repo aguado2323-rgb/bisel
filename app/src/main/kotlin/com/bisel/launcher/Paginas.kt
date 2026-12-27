@@ -820,7 +820,7 @@ object Paginas {
         return listOf(
             Renglon("Aprobar en el móvil", "", "Lo más cómodo. Aquí sale un código, lo abres con la cámara del móvil, entras en RomM y pulsas aprobar. No hay que copiar ninguna clave.", abrir = { direccion { s -> e.aprobarRomm(s) } }),
             Renglon("Con una clave o un código", "", "En RomM: tu usuario, Tokens de API de cliente, crear token. Vale pegar la clave entera, que empieza por rmm_, o el código de ocho letras de Emparejar dispositivo.", abrir = {
-                direccion { s -> e.escribir("Clave o código de RomM", "La clave entera, que empieza por rmm_, o el código de ocho letras, que solo dura un minuto.") { c -> if (c.isNotEmpty()) e.probar("Conectando", { e.guardarRomm(Romm.conClave(s.url, c, s.version)) }, "RomM no ha dejado entrar", e::rommListo) } }
+                direccion { s -> e.escribir("Clave o código de RomM", "La clave entera, que empieza por rmm_, o el código de ocho letras, que solo dura un minuto.", secreto = true, recorta = true) { c -> if (c.isNotEmpty()) e.probar("Conectando", { e.guardarRomm(Romm.conClave(s.url, c, s.version)) }, "RomM no ha dejado entrar", e::rommListo) } }
             }),
             Renglon("Con usuario y contraseña", "", "Bisel la cambia por una clave propia que puedes anular desde RomM. La contraseña no se guarda si tu versión lo admite.", abrir = {
                 direccion { s -> e.escribir("Usuario de RomM", "El mismo con el que entras en la web.") { n -> if (n.isNotEmpty()) e.escribir("Contraseña de RomM", "Para $n", secreto = true) { c -> if (c.isNotEmpty()) e.probar("Conectando", { e.guardarRomm(Romm.entrar(s.url, n, c), n) }, "RomM no ha dejado entrar", e::rommListo) } } }
@@ -843,9 +843,9 @@ object Paginas {
         return listOf(
             Renglon("RetroAchievements", estado("ra.usuario", "ra.clave"), "Tu usuario y la clave web de retroachievements.org, en Ajustes, Claves. Puedes copiarla en el navegador y pegarla aquí.", abrir = { conectarLogros(e) }),
             Renglon("SteamGridDB", estado("sgdb.clave"), "La clave está en tu perfil de steamgriddb.com, en Preferencias, API.", abrir = { conectarSteamGrid(e) }),
-            Renglon("Sketchfab", estado("sketchfab.clave"), "Para los modelos 3D de las consolas. La clave está en tu perfil: Settings, Password & API.", abrir = { e.escribir("Clave de Sketchfab", "API token", secreto = true) { c -> s["sketchfab.clave"] = c; e.avisar(if (c.isEmpty()) "Clave quitada" else "Guardada") } }),
+            Renglon("Sketchfab", estado("sketchfab.clave"), "Para los modelos 3D de las consolas. La clave está en tu perfil: Settings, Password & API.", abrir = { e.escribir("Clave de Sketchfab", "API token", secreto = true, recorta = true) { c -> s["sketchfab.clave"] = c; e.avisar(if (c.isEmpty()) "Clave quitada" else "Guardada") } }),
             Renglon("IGDB", estado("igdb.id", "igdb.secreto"), "Crea una aplicación en dev.twitch.tv y copia el identificador y el secreto.", abrir = {
-                e.escribir("Identificador de Twitch", "Client ID", s["igdb.id"]) { i -> s["igdb.id"] = i; if (i.isNotEmpty()) e.escribir("Secreto de Twitch", "Client Secret", secreto = true) { c ->
+                e.escribir("Identificador de Twitch", "Client ID", s["igdb.id"]) { i -> s["igdb.id"] = i; if (i.isNotEmpty()) e.escribir("Secreto de Twitch", "Client Secret", secreto = true, recorta = true) { c ->
                     s["igdb.secreto"] = c
                     e.probar("Comprobando IGDB", { e.biblioteca.cuentas.fuente("igdb")!!.opciones(Consulta("Gran Turismo", Consolas.porId("ps2")!!)); "IGDB conectado" })
                 } }
@@ -854,20 +854,20 @@ object Paginas {
                 e.escribir("Usuario de ScreenScraper", "", s["ss.usuario"]) { u -> s["ss.usuario"] = u; if (u.isNotEmpty()) e.escribir("Contraseña de ScreenScraper", "", secreto = true) { c -> s["ss.clave"] = c; e.avisar(if (s["ss.dev"].isEmpty()) "Guardada. Falta la clave de desarrollador" else "Guardada") } }
             }),
             Renglon("ScreenScraper: desarrollador", estado("ss.dev", "ss.devclave"), "Sin ella el sitio no responde. Se pide gratis en su foro, para el programa \"bisel\".", abrir = {
-                e.escribir("Identificador de desarrollador", "devid", s["ss.dev"]) { u -> s["ss.dev"] = u; if (u.isNotEmpty()) e.escribir("Clave de desarrollador", "devpassword", secreto = true) { c -> s["ss.devclave"] = c; e.avisar("Guardada") } }
+                e.escribir("Identificador de desarrollador", "devid", s["ss.dev"]) { u -> s["ss.dev"] = u; if (u.isNotEmpty()) e.escribir("Clave de desarrollador", "devpassword", secreto = true, recorta = true) { c -> s["ss.devclave"] = c; e.avisar("Guardada") } }
             })
         )
     }
 
     private fun conectarLogros(e: Estado) = e.escribir("Usuario de RetroAchievements", "", e.secretos["ra.usuario"]) { u ->
         e.secretos["ra.usuario"] = u
-        if (u.isNotEmpty()) e.escribir("Clave web", "La clave web de tu página de ajustes, no la contraseña.", secreto = true) { c ->
+        if (u.isNotEmpty()) e.escribir("Clave web", "La clave web de tu página de ajustes, no la contraseña.", secreto = true, recorta = true) { c ->
             e.secretos["ra.clave"] = c
             if (c.isNotEmpty()) e.probar("Comprobando", { "RetroAchievements conectado: ${RetroLogros(u, c).comprobar()} puntos" })
         }
     }
 
-    private fun conectarSteamGrid(e: Estado) = e.escribir("Clave de SteamGridDB", "Son 32 letras y números.", secreto = true) { c ->
+    private fun conectarSteamGrid(e: Estado) = e.escribir("Clave de SteamGridDB", "Son 32 letras y números.", secreto = true, recorta = true) { c ->
         e.secretos["sgdb.clave"] = c
         if (c.isNotEmpty()) e.probar("Comprobando", { SteamGridDb(c).datos(Consulta("Portal 2", Consolas.porId("pc")!!)); "SteamGridDB conectado" })
     }
