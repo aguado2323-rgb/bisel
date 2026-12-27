@@ -31,8 +31,7 @@ doble() { adb shell settings put global overlay_display_devices "${1:-1240x1080/
 
 # El árbol sale de la pantalla que manda, y esa es la que se toca: la principal mide 1920
 cual() { grep -q 'bounds="\[0,0\]\[1920' <(adb shell cat /sdcard/v.xml) && echo 0 || adb shell dumpsys display | grep -oE 'mDisplayId=[0-9]+' | cut -d= -f2 | sort -n | tail -1; }
-# Bisel guarda sus primeros ajustes al acabar de leer la biblioteca: escribir antes los perdería.
-sin_asistente; sleep 15; doble; pon '{"ritmo":"NINGUNO","favoritos":["ps2:Nudo.iso","ps2:Marea baja (Spain).chd","ps2:Salitre.iso","ps2:Plaza Mayor.iso"]}'
+sin_asistente; doble; pon '{"ritmo":"NINGUNO","favoritos":["ps2:Nudo.iso","ps2:Marea baja (Spain).chd","ps2:Salitre.iso","ps2:Plaza Mayor.iso"]}'
 recorrido() { # nombre, aceptar, volver
   A=$2; ps2; sleep 2; tecla $R2 $R2 $R2; sleep 1; tecla $DER $DER; sleep 2; foto p-$1-1lista 1; mira lista
   tecla $2; sleep 2; foto p-$1-2ficha 1; mira ficha; local l=$(lado)

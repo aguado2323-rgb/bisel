@@ -51,8 +51,7 @@ data class Estilo(
     val tipografia: Tipografia, private val trazo: Trazo, /** Tamaño de la letra, en tanto por ciento. */ val letra: Int, val titulares: Int,
     val esquinas: Esquinas, val marca: Marca, val grosor: Int, val aumento: Int, val atenuar: Int,
     val fondo: Telon, val ritmo: Ritmo, val transicion: Transicion, val cambioArte: CambioArte,
-    /** Tamaño de la interfaz en esta pantalla. */ val escala: Float,
-    /** Cuánto se despega lo elegido, de 0 a 1. */ val profundidad: Float = .5f, /** Nada se desplaza ni cambia de tamaño. */ val reducido: Boolean = false
+    /** Tamaño de la interfaz en esta pantalla. */ val escala: Float
 ) {
     fun peso(pedido: Int): Int = (pedido + trazo.suma).coerceIn(300, 850)
 
@@ -63,13 +62,7 @@ data class Estilo(
     val rellena: Boolean get() = marca == Marca.AUTOMATICA || marca == Marca.RELLENO
 
     /** Lo elegido se despega un poco del fondo. Sobre negro liso no se vería, y el resplandor y la línea ya hacen de luz. */
-    val sombra: Boolean get() = profundidad > 0f && (rellena || marca == Marca.MARCO) && (!oscuro || fondo.hay)
-
-    /** Lo que tarda en desplazarse una lista. */
-    val recorre: Int get() = if (reducido) 0 else ritmo.milis
-
-    /** Lo que tarda el arte en crecer al abrir un juego y en recogerse al volver. */
-    val abrir: Int get() = if (reducido) 0 else ritmo.abrir
+    val sombra: Boolean get() = (rellena || marca == Marca.MARCO) && (!oscuro || fondo.hay)
 
     companion object {
         /** Primero manda la pantalla, después lo que se haya cambiado a mano y por último el tema, que al ponerse solo escribe esos mismos ajustes. */
@@ -78,9 +71,7 @@ data class Estilo(
             val telon = telon(a, donde)
             // Sobre una imagen, el gris de siempre no se leería.
             val c = colores(a).let { if (telon.imagen) it.copy(mu = it.fg.copy(alpha = .86f)) else it }
-            return Estilo(a.tema, a.oscuro, c, a.tipografia, a.trazo, a.letra, a.titulares, a.esquinas, a.marca, a.grosor, if (a.reducido) 0 else a.aumento, a.atenuar, telon, a.ritmo,
-                if (a.reducido && a.transicion != Transicion.NINGUNA) Transicion.FUNDIDO else a.transicion, if (a.reducido && a.cambioArte != CambioArte.CORTE) CambioArte.FUNDIDO else a.cambioArte,
-                a.medida(donde.grande), a.profundidad / 100f, a.reducido)
+            return Estilo(a.tema, a.oscuro, c, a.tipografia, a.trazo, a.letra, a.titulares, a.esquinas, a.marca, a.grosor, a.aumento, a.atenuar, telon, a.ritmo, a.transicion, a.cambioArte, a.medida(donde.grande))
         }
 
         private fun telon(a: Ajustes, donde: Superficie): Telon {
