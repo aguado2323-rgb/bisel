@@ -40,6 +40,8 @@ private class Apuntador : Mandado {
     override fun mover(d: Direccion, repetida: Boolean) { hecho += d.name + if (repetida) "+" else "" }
     override fun saltar(paso: Int, repetida: Boolean) { hecho += "página $paso" }
     override fun saltarLetra(paso: Int, repetida: Boolean) { hecho += "letra $paso" }
+    var soltados = 0
+    override fun soltado() { soltados++ }
     override fun cambiarConStick() { hecho += "cambiar" }
     override fun teclear(t: String) { hecho += "«$t»" }
     override fun borrar() { hecho += "borrar" }
@@ -174,4 +176,15 @@ class MandoTest {
     /** Select y luego R3, sin soltar el primero: cada uno hace lo suyo una vez. */
     @Test
     fun selectYLuegoR3() { baja(KeyEvent.KEYCODE_BUTTON_SELECT); baja(KeyEvent.KEYCODE_BUTTON_THUMBR); sube(KeyEvent.KEYCODE_BUTTON_THUMBR); sube(KeyEvent.KEYCODE_BUTTON_SELECT); hecho("SELECT", "cambiar") }
+
+    /** Quien recibe sabe cuándo acaba un recorrido, una sola vez, se suelte o se pierda el foco. */
+    @Test
+    fun avisaAlSoltar() {
+        baja(KeyEvent.KEYCODE_DPAD_DOWN); reloj.pasan(900)
+        assertEquals(0, quien.soltados)
+        sube(KeyEvent.KEYCODE_DPAD_DOWN); reloj.pasan(900)
+        assertEquals(1, quien.soltados)
+        baja(KeyEvent.KEYCODE_DPAD_DOWN); mando.perderFoco(); sube(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertEquals(2, quien.soltados)
+    }
 }

@@ -29,6 +29,8 @@ import com.bisel.launcher.sesiones.InfoPartida
 import com.bisel.launcher.sesiones.PartidasRomm
 import com.bisel.launcher.sesiones.Pedido
 import com.bisel.launcher.respuesta.SonidosDelTema
+import com.bisel.nucleo.respuesta.Paso as Avance
+import com.bisel.nucleo.respuesta.Velocidad
 import com.bisel.launcher.sesiones.RegistroDeSesion
 import com.bisel.launcher.sesiones.Sesion
 import com.bisel.launcher.sesiones.SesionGuardada
@@ -798,7 +800,7 @@ class Estado(
         // En Vitrina, siempre en la consola que se está viendo.
         if (ahora.zona != antes.zona && z[ahora.zona].nombre == Z_FICHAS) ahora = ahora.copy(indice = ficha.coerceIn(0, z[ahora.zona].total - 1))
         poner(ahora)
-        sonar(Toque.MOVER, repetida)
+        avanzar(d, repetida)
         alSeleccionar()
     }
 
@@ -827,7 +829,32 @@ class Estado(
     /** Busca otra vez todo lo de un juego. */
     fun buscarDatos(j: Juego) { avisar("Buscando ${j.titulo}"); biblioteca.completarUno(j, ajustes, true) { algo -> avisar(if (algo) "${j.titulo}: datos al día" else "Ningún sitio conoce ${j.titulo}. Prueba a cambiarle el título") } }
 
-    private fun tope(d: Direccion, repetida: Boolean) { if (!repetida) { golpe = Golpe(d); sonar(Toque.TOPE) } }
+    private val velocidad = Velocidad()
+    private var esperaCalma: Job? = null
+
+    /** Lo elegido ha dado un paso. Cada uno cuenta siempre: lo que cambia con la velocidad es cuánto se destaca. */
+    private fun avanzar(d: Direccion, repetida: Boolean) {
+        rumbo.paso = velocidad.avanza(d, SystemClock.uptimeMillis(), repetida)
+        esperarCalma()
+        sonar(Toque.MOVER, repetida)
+    }
+
+    /** Una ráfaga no se suelta: acaba cuando deja de llegar otro toque. */
+    private fun esperarCalma() {
+        esperaCalma?.cancel()
+        val falta = velocidad.falta(SystemClock.uptimeMillis()) ?: return
+        esperaCalma = ambito.launch { delay(falta); if (velocidad.calma(SystemClock.uptimeMillis())) rumbo.paso = Avance.TOQUE }
+    }
+
+    override fun soltado() { if (velocidad.suelta()) rumbo.paso = Avance.TOQUE else esperarCalma() }
+
+    /** Se ha llegado al final o se hace otra cosa: el recorrido se acaba aquí. */
+    private fun pararse() { esperaCalma?.cancel(); velocidad.olvida(); rumbo.paso = Avance.TOQUE }
+
+    private fun tope(d: Direccion, repetida: Boolean) {
+        pararse()
+        if (!repetida) { golpe = Golpe(d); sonar(Toque.TOPE) }
+    }
 
     private fun alSeleccionar() {
         zonaActual()?.let { (zona, i) ->
@@ -859,7 +886,7 @@ class Estado(
         if (vista is Vista.Info) { if (bajarTexto(hacia, .85f)) sonar(Toque.MOVER, repetida) else tope(hacia, repetida); return }
         if (zonaActual() == null) return
         poner(recorrido.pagina(paso) ?: return tope(hacia, repetida))
-        sonar(Toque.MOVER, repetida)
+        avanzar(hacia, repetida)
         alSeleccionar()
     }
 
@@ -884,7 +911,7 @@ class Estado(
             (fin downTo 0).takeWhile { inicial(lista[it]) == suya }.last()
         }
         poner(cursor.ajustar(zonas()).copy(indice = n))
-        sonar(Toque.MOVER, repetida)
+        avanzar(hacia, repetida)
         letra = inicial(lista[n])
         quitarLetra?.cancel()
         quitarLetra = ambito.launch { delay(700); letra = null }
@@ -920,6 +947,7 @@ class Estado(
 
     private fun alPulsar(b: Boton) {
         if (ocupado) return
+        if (b != Boton.L2 && b != Boton.R2) pararse()
         (Botones.ahora(this)[b] ?: return sonar(Toque.TOPE)).orden()
     }
 

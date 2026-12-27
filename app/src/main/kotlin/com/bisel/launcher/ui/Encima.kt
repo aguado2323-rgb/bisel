@@ -61,6 +61,7 @@ import com.bisel.launcher.Paginas
 import com.bisel.launcher.Vista
 import com.bisel.nucleo.Direccion
 import com.bisel.nucleo.Zona
+import com.bisel.nucleo.respuesta.Movimientos
 import kotlinx.coroutines.delay
 
 // Lo que se pone encima de todo: preguntas, menú rápido, avisos y el arte del juego que se abre.
@@ -98,14 +99,14 @@ fun BoxScope.Pregunta(d: Dialogo?, eleccion: Int, alElegir: (Int) -> Unit) {
 @Composable
 fun BoxScope.MenuRapido(abierto: Boolean, renglones: List<com.bisel.launcher.Renglon>, elegido: Int, conRed: Boolean, alCerrar: () -> Unit, alCambiar: (Int, Int) -> Unit, alTocar: (Int) -> Unit) {
     val c = LocalColores.current
-    val r = LocalEstilo.current.ritmo
-    AnimatedVisibility(abierto, Modifier.fillMaxSize(), enter = fadeIn(tween(r.hasta(180))), exit = fadeOut(tween(r.hasta(140)))) {
+    val m = Movimientos(LocalEstilo.current.ritmo.milis)
+    AnimatedVisibility(abierto, Modifier.fillMaxSize(), enter = fadeIn(tween(m.panelEntra)), exit = fadeOut(tween(m.panelSale))) {
         // Mientras se va, sigue enseñando lo que tenía.
         var lista by remember { mutableStateOf(renglones) }
         if (abierto) lista = renglones
         Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = .55f)).pointerInput(Unit) { detectTapGestures { alCerrar() } }) {
             Column(
-                Modifier.align(Alignment.CenterEnd).animateEnterExit(slideInHorizontally(tween(r.hasta(180), easing = FastOutSlowInEasing)) { it }, slideOutHorizontally(tween(r.hasta(140))) { it })
+                Modifier.align(Alignment.CenterEnd).animateEnterExit(slideInHorizontally(tween(m.panelEntra, easing = POSARSE)) { it }, slideOutHorizontally(tween(m.panelSale)) { it })
                     .fillMaxHeight().width(380.dp).background(c.bg).drawBehind { drawRect(c.ln, size = Size(1.dp.toPx(), size.height)) }.pointerInput(Unit) { detectTapGestures { } }.padding(start = 18.dp, end = 26.dp, top = 22.dp, bottom = 16.dp),
                 Arrangement.spacedBy(12.dp)
             ) {
@@ -127,12 +128,12 @@ fun BoxScope.Hoja(estado: Estado, sistema: com.bisel.launcher.Sistema, v: Vista)
     var vista by remember { mutableStateOf<Vista.Lista?>(null) }
     val esta = estado.enHoja(v)
     if (esta) vista = v as Vista.Lista
-    val r = LocalEstilo.current.ritmo
-    AnimatedVisibility(esta, Modifier.fillMaxSize(), enter = fadeIn(tween(r.hasta(180))), exit = fadeOut(tween(r.hasta(140)))) {
+    val m = Movimientos(LocalEstilo.current.ritmo.milis)
+    AnimatedVisibility(esta, Modifier.fillMaxSize(), enter = fadeIn(tween(m.panelEntra)), exit = fadeOut(tween(m.panelSale))) {
         val x = vista ?: return@AnimatedVisibility
         Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = .62f)).pointerInput(Unit) { detectTapGestures { estado.volver() } }) {
             Column(
-                Modifier.align(Alignment.CenterEnd).animateEnterExit(slideInHorizontally(tween(r.hasta(200), easing = FastOutSlowInEasing)) { it }, slideOutHorizontally(tween(r.hasta(140))) { it })
+                Modifier.align(Alignment.CenterEnd).animateEnterExit(slideInHorizontally(tween(m.panelEntra, easing = POSARSE)) { it }, slideOutHorizontally(tween(m.panelSale)) { it })
                     .fillMaxHeight().width(440.dp).background(c.bg).drawBehind { drawRect(c.ln, size = Size(1.dp.toPx(), size.height)) }.pointerInput(Unit) { detectTapGestures { } }.padding(start = 22.dp, end = 28.dp, top = 20.dp, bottom = 8.dp)
             ) {
                 Row(Modifier.fillMaxWidth().height(64.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
@@ -195,7 +196,7 @@ fun Modifier.cede(g: Golpe?): Modifier {
         paso.animateTo(0f, tween(130, easing = FastOutSlowInEasing))
     }
     return graphicsLayer {
-        val v = paso.value * 9.dp.toPx()
+        val v = paso.value * 5.dp.toPx()
         when (g?.hacia) { Direccion.ARRIBA -> translationY = v; Direccion.ABAJO -> translationY = -v; Direccion.IZQUIERDA -> translationX = v; Direccion.DERECHA -> translationX = -v; null -> Unit }
     }
 }
