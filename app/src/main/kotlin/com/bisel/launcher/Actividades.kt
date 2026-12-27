@@ -146,7 +146,7 @@ object Sonidos {
             // Para medir la cadencia en la consola: adb shell setprop log.tag.BiselSonido DEBUG
             if (Log.isLoggable(TRAZA, Log.DEBUG)) Log.d(TRAZA, "foco=${s.cuando} despacho=${SystemClock.uptimeMillis()} ${s.accion} ${s.paso} ${mezclador.motivo} ${voz?.sonido ?: "-"} ${origen ?: "-"}")
             // La vibración lleva su propia cuenta: que algo no suene no impide que se note.
-            val golpe = pulsador.decide(s, estado.ajustes.vibracion)
+            val golpe = estado.ajustes.let { pulsador.decide(s, it.vibracion, it.intensidad, it.vibrarAlNavegar) }
             golpe?.let(vibrador::vibra)
             if (golpe != null && Log.isLoggable(TRAZA, Log.DEBUG)) Log.d(TRAZA, "vibra ${s.accion} ${s.paso} $golpe")
         }

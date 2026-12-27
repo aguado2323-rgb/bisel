@@ -354,7 +354,7 @@ private fun ColumnScope.Tiras(estado: Estado, v: Vista, ajustes: com.bisel.launc
                 val fuera = n < primera || n >= primera + vistas
                 key(t.zona) {
                     val sitio = if (fuera) 0.dp else rotulo + (if (esta) grande else chica) + if (n == primera && dos) 8.dp else 0.dp
-                    val alto by animateDpAsState(sitio, tween(LocalEstilo.current.ritmo.milis, easing = FastOutSlowInEasing), label = "tira")
+                    val alto by animateDpAsState(sitio, tween(LocalEstilo.current.recorre, easing = FastOutSlowInEasing), label = "tira")
                     if (alto > .5.dp || !fuera) Box(Modifier.fillMaxWidth().height(alto).alpha(if (fuera) (alto / (rotulo + chica)).coerceIn(0f, 1f) * .6f else 1f)) {
                         val h = if (esta) grande else chica
                         val sel = estado.seleccion(t.zona, v)
@@ -458,7 +458,7 @@ private fun Cinta(
     estado: Estado, nombre: String, total: Int, elegido: Int, recordado: Int, activa: Boolean, alto: Dp, altoRotulo: Dp, ancho: (Int, Dp) -> Dp, celda: @Composable (Int, Boolean, Modifier) -> Unit
 ) {
     val c = LocalColores.current
-    val milis = LocalEstilo.current.ritmo.milis
+    val milis = LocalEstilo.current.recorre
     val margen = if (!LocalGrande.current) 14.dp else 40.dp
     val s = rememberScrollState()
     val densidad = LocalDensity.current
@@ -484,7 +484,7 @@ private fun Cinta(
             for (i in 0 until total) {
                 // Con cientos de juegos solo se dibujan los que están cerca de la vista; los demás guardan su sitio.
                 if (total > 40 && i !in cerca) { Spacer(Modifier.width(ancho(i, altoDe(i))).height(altoDe(i))); continue }
-                val h by animateDpAsState(altoDe(i), tween(LocalEstilo.current.ritmo.foco, easing = FastOutSlowInEasing), label = "alto")
+                val h by animateDpAsState(altoDe(i), tween(if (LocalEstilo.current.reducido) 0 else LocalEstilo.current.ritmo.foco, easing = FastOutSlowInEasing), label = "alto")
                 // El turno es el de al entrar: moverse por la fila no lo cambia.
                 val orden = remember { ((i - recordado).coerceAtLeast(0) + if (activa) 0 else 3).coerceAtMost(12) }
                 EnSuTurno(orden, .1f) { celda(i, i == elegido, it.width(ancho(i, h)).height(h)) }
@@ -504,7 +504,7 @@ internal fun Modifier.desborda(margen: Dp) = layout { pieza, limites ->
 @Composable
 fun Fila(zona: Zona, elegido: Int, alto: Dp, celda: @Composable (Int, Modifier) -> Unit) {
     val s = rememberLazyListState()
-    val milis = LocalEstilo.current.ritmo.milis
+    val milis = LocalEstilo.current.recorre
     val sangre = sangre()
     LaunchedEffect(elegido, zona.total) {
         if (elegido < 0) return@LaunchedEffect
@@ -943,7 +943,7 @@ private fun Pulsadores(textos: List<String>, elegido: Int, puesto: Int, modifier
     LaunchedEffect(donde, caben, anchos) {
         if (caben || donde < 0) return@LaunchedEffect
         val (de, hasta, hueco) = with(d) { Triple(anchos.take(donde).sumOf { it.toPx().toDouble() }.toFloat(), anchos.take(donde + 1).sumOf { it.toPx().toDouble() }.toFloat(), maxWidth.toPx()) }
-        deslizar(a.ritmo.milis, { (if (de < s.value) de else if (hasta > s.value + hueco) hasta - hueco else s.value.toFloat()) - s.value }) { s.scrollBy(it) }
+        deslizar(a.recorre, { (if (de < s.value) de else if (hasta > s.value + hueco) hasta - hueco else s.value.toFloat()) - s.value }) { s.scrollBy(it) }
     }
     Row(if (caben) Modifier.fillMaxSize() else Modifier.fillMaxHeight().fundido(0f to if (s.canScrollBackward) Color.Transparent else Color.Black, .05f to Color.Black, .95f to Color.Black, 1f to if (s.canScrollForward) Color.Transparent else Color.Black).horizontalScroll(s)) {
         textos.forEachIndexed { i, t -> Pulsador(t, i == elegido, i == puesto, if (caben) Modifier.weight(1f) else Modifier.width(anchos[i])) { alTocar(i) } }

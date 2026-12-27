@@ -4,6 +4,7 @@ import android.provider.Settings
 import com.bisel.launcher.descargas.Descarga
 import com.bisel.launcher.descargas.Descargas
 import com.bisel.launcher.sesiones.Sincronia
+import com.bisel.nucleo.respuesta.Caracter
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Consolas
 import com.bisel.nucleo.Desplazamiento
@@ -60,7 +61,7 @@ object Paginas {
             "color" -> (if (v.dato == "acento") "Color de acento" else "Color de la selección") to "Tono, saturación y brillo. Si apenas se distinguiera del fondo, Bisel lo ajusta."
             "temas" -> "Temas" to "Fondo, colores, letra y formas de una vez. El formato no cambia, y lo que no te guste se retoca después."
             "letra" -> "Texto y tamaño" to "Lo que mide todo y el tipo de letra."
-            "movimiento" -> "Movimiento" to "La muestra repite la transición elegida."
+            "movimiento" -> "Movimiento y sonido" to "La muestra repite la transición elegida."
             "jugando" -> (e.sesion?.juego?.titulo ?: "Jugando") to ""
             "alJugar" -> "Al jugar" to if (e.doble) "Datos sobre el juego y panel en la otra pantalla." else "Datos sobre el juego."
             "datosJuego" -> "Datos" to "Los que no conozca tu consola no se enseñan."
@@ -142,7 +143,7 @@ object Paginas {
         "aspecto" to mapOf("Tema" to "Estilo", "Fondo de pantalla" to "Lo que se ve", "Guardar este estilo" to "Tus estilos"),
         "colores" to mapOf("Esquinas" to "Formas", "Tono del fondo" to "Colores", "Color de la selección" to "Lo que tienes elegido"),
         "letra" to mapOf("Tamaño de la interfaz" to "Tamaño", "Tipo de letra" to "Estilo del texto"),
-        "movimiento" to mapOf("Transición" to "Animaciones"),
+        "movimiento" to mapOf("Perfil" to "De una vez", "Transición" to "Movimiento", "Sonidos" to "Sonido", "Vibración" to "Vibración", "Probar" to "Cómo queda"),
         "imagenes" to mapOf("Cada juego se ve con" to "Juegos", "Cada consola se ve con" to "Consolas", "Título bajo la carátula" to "Títulos", "Buscar lo que falta" to "Conseguir imágenes", "Parar la búsqueda" to "Conseguir imágenes"),
         "titulo" to mapOf("Logo en lugar del título" to "Qué se ve", "Dónde" to "Cómo"),
         "enpantalla" to mapOf("Ayuda de botones" to "Siempre a la vista"),
@@ -158,7 +159,7 @@ object Paginas {
         "listaApps" to mapOf("Desde un archivo" to "Cargar", "Guardar la mía" to "Compartir"),
         "partidas" to mapOf("Subir al terminar de jugar" to "Automático", "Partidas conocidas" to "Ver"),
         "equipos" to mapOf("Juegos de PC en la consola" to "Tres formas de jugar", "Cómo funciona" to "Ayuda"),
-        "pantallas" to mapOf("Botones A y B" to "Mando", "Sonidos" to "Sonido y vibración", "Pantallas" to "Dos pantallas"),
+        "pantallas" to mapOf("Botones A y B" to "Mando", "Movimiento y sonido" to "Sonido y vibración", "Pantallas" to "Dos pantallas"),
         "alJugar" to mapOf("Datos sobre el juego" to "Encima del juego", "Panel en la otra pantalla" to "La otra pantalla", "Botón AYN" to "Consola AYN"),
         "datosJuego" to mapOf("Conjunto" to "De una vez", "Imágenes por segundo" to "Fluidez", "Uso del procesador" to "Procesador y gráfica", "Batería" to "Batería"),
         "arranque" to mapOf("Usar Bisel como inicio" to "Inicio", "Vídeo de bienvenida" to "Bienvenida", "Repetir la configuración inicial" to "Empezar de nuevo"),
@@ -177,7 +178,7 @@ object Paginas {
     private val dibujos = mapOf(
         "Aspecto" to Icono.PALETA, "Distribución" to Icono.COLUMNAS, "Biblioteca" to Icono.CARPETA, "Imágenes y datos" to Icono.IMAGEN, "RomM" to Icono.SERVIDOR, "Cuentas" to Icono.PERSONA, "Emuladores y apps" to Icono.DESCARGA, "Partidas" to Icono.GUARDAR,
         "PC, streaming y PS5" to Icono.MONITOR, "Intercambiar pantallas" to Icono.CAMBIO, "Pantallas y controles" to Icono.MANDO, "Al jugar" to Icono.MEDIDOR, "Tu tiempo" to Icono.RELOJ, "Al encender" to Icono.ENCENDER, "Sistema" to Icono.CHIP,
-        "Tema" to Icono.PALETA, "Formato" to Icono.COLUMNAS, "Claro u oscuro" to Icono.SOL, "Color y selección" to Icono.GOTA, "Texto y tamaño" to Icono.LETRA, "Movimiento" to Icono.MOVER, "Fondo de pantalla" to Icono.MURO, "Imágenes" to Icono.IMAGEN, "Logo y título" to Icono.LAPIZ, "En pantalla" to Icono.OJO, "Guardar este estilo" to Icono.GUARDAR, "Cargar un estilo" to Icono.CARGAR, "Volver al aspecto original" to Icono.VOLVER,
+        "Tema" to Icono.PALETA, "Formato" to Icono.COLUMNAS, "Claro u oscuro" to Icono.SOL, "Color y selección" to Icono.GOTA, "Texto y tamaño" to Icono.LETRA, "Movimiento y sonido" to Icono.MOVER, "Fondo de pantalla" to Icono.MURO, "Imágenes" to Icono.IMAGEN, "Logo y título" to Icono.LAPIZ, "En pantalla" to Icono.OJO, "Guardar este estilo" to Icono.GUARDAR, "Cargar un estilo" to Icono.CARGAR, "Volver al aspecto original" to Icono.VOLVER,
         "Jugar con" to Icono.MANDO, "Empezar de nuevo" to Icono.REFRESCAR, "Ver su ficha" to Icono.INFO, "Favorito" to Icono.ESTRELLA, "Buscar sus datos" to Icono.LUPA, "Usar de fondo de pantalla" to Icono.MURO, "Cambiar título" to Icono.LAPIZ, "Emulador para toda la consola" to Icono.CHIP, "Rendimiento" to Icono.RAYO, "Partida" to Icono.GUARDAR, "Manual y guías" to Icono.LIBRO, "Nota" to Icono.NOTA,
         "Ocultar" to Icono.OCULTAR, "Archivo" to Icono.ARCHIVO, "No es un juego" to Icono.REJILLA, "Información de la app" to Icono.INFO, "Desinstalar" to Icono.BASURA, "Modelo 3D" to Icono.CUBO, "Emulador" to Icono.MANDO, "Columnas" to Icono.COLUMNAS, "Filas" to Icono.FILAS, "Filas y columnas como las demás" to Icono.VOLVER, "Lugar en el inicio" to Icono.LISTA, "En el inicio" to Icono.OJO,
         "Abrir" to Icono.ABRIR, "Es un juego" to Icono.MANDO, "Ocultar en Apps" to Icono.OCULTAR, "Volumen" to Icono.VOLUMEN, "Actividad" to Icono.ACTIVIDAD, "Avisos" to Icono.CAMPANA, "Ajustes de Android" to Icono.ANDROID, "Suspender" to Icono.LUNA, "Ventilador" to Icono.VIENTO, "Listas en la pantalla de" to Icono.CAMBIO,
@@ -238,7 +239,7 @@ object Paginas {
                 claridad(e),
                 Renglon("Color y selección", a.acento.nombre, "Acento, color y forma de lo elegido, y esquinas.", abrir = ir(e, "colores")),
                 Renglon("Texto y tamaño", "${a.interfaz} %", "Lo que mide la interfaz, y el tamaño, tipo y grosor de la letra.", abrir = ir(e, "letra")),
-                Renglon("Movimiento", a.transicion.nombre, "Transiciones entre pantallas y velocidad.", abrir = ir(e, "movimiento")),
+                Renglon("Movimiento y sonido", perfil(a), "Transiciones, sonidos y vibración, con cuatro perfiles.", abrir = ir(e, "movimiento")),
                 Renglon("Fondo de pantalla", a.fondo.nombre, "Liso, con el arte del juego, una imagen o vídeo tuyos, animado o el de Android.", abrir = ir(e, "fondos")),
                 Renglon("Imágenes", a.imagenJuegos.nombre, "Carátulas, iconos, fondos y logos de juegos y consolas.", abrir = ir(e, "imagenes")),
                 Renglon("Logo y título", a.logoSitio.nombre, "Dónde va, su tamaño y lo que lo acompaña.", abrir = ir(e, "titulo")),
@@ -460,8 +461,7 @@ object Paginas {
                 add(Renglon("Botones A y B", if (a.botonesCambiados) "B acepta" else "A acepta", "Cámbialo si tu consola los tiene al revés.", cambiar = { e.cambiar { copy(botonesCambiados = !botonesCambiados) } }))
                 add(Renglon("Escribir desde el móvil", siNo(a.escribirMovil), "Al escribir sale un código para abrir el teclado en tu móvil. Cómodo con las claves largas.", cambiar = { e.cambiar { copy(escribirMovil = !escribirMovil) } }))
                 add(Renglon("A sobre un juego", if (a.jugarDirecto) "Jugar" else "Abrir su ficha", "En Seguir jugando siempre juega. Las opciones están en Y.", cambiar = { e.cambiar { copy(jugarDirecto = !jugarDirecto) } }))
-                add(Renglon("Sonidos", if (a.volumenInterfaz == 0) "No" else "${a.volumenInterfaz} %", "Al moverse, aceptar, volver y llegar al final.", cambiar = { p -> e.cambiar { copy(volumenInterfaz = (volumenInterfaz + p * 25).coerceIn(0, 100)) } }))
-                add(Renglon("Vibración", siNo(a.vibracion), if (a.vibracion && e.sistema.sinVibracion) "No se nota porque Android tiene quitada la respuesta al tocar. Se activa en sus ajustes, en Sonido y vibración." else "", cambiar = { e.cambiar { copy(vibracion = !vibracion) } }))
+                add(Renglon("Movimiento y sonido", perfil(a), "Los sonidos y la vibración, junto a las animaciones.", abrir = ir(e, "movimiento")))
             }
             "arranque" -> listOf(
                 Renglon("Usar Bisel como inicio", if (e.esInicio) "Puesto" else "", "La consola arranca en Bisel y el botón de inicio vuelve aquí.", abrir = { e.sistema.abrir(Settings.ACTION_HOME_SETTINGS) }),
@@ -561,12 +561,25 @@ object Paginas {
         listOfNotNull(
             // Sin esto se probarían todas las transiciones sin ver ninguna.
             if (e.sistema.sinAnimaciones) Renglon("Android tiene las animaciones quitadas", explicacion = "Por eso en Bisel no se mueve nada, elijas lo que elijas. Se activan en Accesibilidad, en Quitar animaciones, o en Opciones para desarrolladores.", verbo = "Abrir", abrir = { e.sistema.abrir(Settings.ACTION_ACCESSIBILITY_SETTINGS) }) else null,
+            Renglon("Perfil", perfil(a), "Ajusta de una vez la velocidad, la profundidad, los sonidos y la vibración. No enciende lo que tengas quitado.", id = "Perfil", cambiar = { p -> e.cambiar { conRespuestas(Caracter.de(respuestas).gira(p, Caracter.entries).sobre(respuestas)) } }),
             Renglon("Transición", a.transicion.nombre, a.transicion.lema, cambiar = { p -> e.cambiar { copy(transicion = transicion.gira(p, Transicion.entries)) } }),
             Renglon("Al cambiar de juego", a.cambioArte.nombre, "Cómo pasa la imagen grande de un juego al siguiente.", cambiar = { p -> e.cambiar { copy(cambioArte = cambioArte.gira(p, CambioArte.entries)) } }),
             Renglon("Velocidad", a.ritmo.nombre, "De transiciones, menús, avisos y desplazamientos.", cambiar = { p -> e.cambiar { copy(ritmo = ritmo.gira(p, Ritmo.entries)) } }),
-            Renglon("Agrandar lo elegido", if (a.aumento == 0) "No" else "${a.aumento} %", "Lo demás se ve un poco más pequeño.", repite = true, cambiar = { p -> e.cambiar { copy(aumento = (aumento + p * 3).coerceIn(Ajustes.AUMENTO)) } })
+            Renglon("Agrandar lo elegido", if (a.aumento == 0) "No" else "${a.aumento} %", "Lo demás se ve un poco más pequeño.", repite = true, cambiar = { p -> e.cambiar { copy(aumento = (aumento + p * 3).coerceIn(Ajustes.AUMENTO)) } }),
+            Renglon("Profundidad", if (a.profundidad == 0) "No" else "${a.profundidad} %", "La sombra de lo elegido. Se ve en claro o con un fondo.", repite = true, cambiar = { p -> e.cambiar { copy(profundidad = (profundidad + p * 25).coerceIn(0, 100)) } }),
+            Renglon("Movimiento reducido", siNo(a.reducido), "Nada se desplaza ni cambia de tamaño: solo se funde.", cambiar = { e.cambiar { copy(reducido = !reducido) } }),
+            Renglon("Sonidos", if (a.volumenInterfaz == 0) "No" else "${a.volumenInterfaz} %", "Al moverse, aceptar, volver y llegar al final.", cambiar = { p -> e.cambiar { copy(volumenInterfaz = (volumenInterfaz + p * 25).coerceIn(0, 100)) } }),
+            if (e.sonidosDelTema.puestos) Renglon("Quitar los sonidos del tema", "", "Vuelven los de Bisel. Los del tema se guardan.", verbo = "Quitar", abrir = { e.quitarSonidos() })
+            else if (e.sonidosDelTema.guardados) Renglon("Volver a poner los sonidos del tema", "", "Los últimos que quitaste.", verbo = "Poner", abrir = { e.volverASonidosDelTema() }) else null,
+            Renglon("Vibración", siNo(a.vibracion), if (a.vibracion && e.sistema.sinVibracion) "No se nota porque Android tiene quitada la respuesta al tocar. Se activa en sus ajustes, en Sonido y vibración." else "", cambiar = { e.cambiar { copy(vibracion = !vibracion) } }),
+            if (a.vibracion) Renglon("Intensidad", "${a.intensidad} %", "Hay motores que no dejan elegirla.", repite = true, cambiar = { p -> e.cambiar { copy(intensidad = (intensidad + p * 20).coerceIn(20, 100)) } }) else null,
+            if (a.vibracion) Renglon("Vibrar al navegar", siNo(a.vibrarAlNavegar), "Al moverse, al cambiar de sección y al llegar al final. Si no, solo al confirmar.", cambiar = { e.cambiar { copy(vibrarAlNavegar = !vibrarAlNavegar) } }) else null,
+            Renglon("Probar", "", "Tres pasos, activar, favorito y tope. Lo que esté quitado no suena ni vibra.", verbo = "Probar", abrir = { e.probarRespuesta() })
         )
     }
+
+    /** El perfil que más se parece a lo elegido. */
+    private fun perfil(a: Ajustes): String = Caracter.de(a.respuestas).let { if (it.cambios(a.respuestas) == 0) it.nombre else "${it.nombre}, con cambios" }
 
     private fun archivo(ruta: String) = if (ruta.isEmpty()) "Elegir" else ruta.substringAfterLast('/')
 

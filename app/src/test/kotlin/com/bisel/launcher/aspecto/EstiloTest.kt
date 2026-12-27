@@ -157,4 +157,12 @@ class EstiloTest {
         assertEquals(false, sombra(negro.copy(oscuro = false, marca = Marca.RESPLANDOR)))
         assertEquals(false, sombra(negro.copy(oscuro = false, marca = Marca.LINEA)))
     }
+
+    /** Con el movimiento reducido se sigue fundiendo, pero nada crece ni se desplaza. */
+    @Test
+    fun movimientoReducido() {
+        val e = Estilo.de(Ajustes(reducido = true), Superficie(arriba = true, doble = false))
+        assertEquals(listOf<Any>(0, 0, 0, com.bisel.launcher.Transicion.FUNDIDO, com.bisel.launcher.CambioArte.FUNDIDO, Ritmo.NORMAL), listOf(e.aumento, e.recorre, e.abrir, e.transicion, e.cambioArte, e.ritmo))
+        assertEquals(com.bisel.launcher.CambioArte.CORTE, Estilo.de(Ajustes(reducido = true, cambioArte = com.bisel.launcher.CambioArte.CORTE), Superficie(arriba = true, doble = false)).cambioArte)
+    }
 }
