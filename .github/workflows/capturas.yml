@@ -9,7 +9,7 @@ on:
     inputs:
       partes:
         description: Qué partes, en JSON
-        default: '["uso", "integridad", "respuesta", "memoria", "laminas", "aspecto", "temas", "novedades"]'
+        default: '["uso", "integridad", "respuesta", "memoria", "laminas", "pantallas", "aspecto", "temas", "novedades"]'
   push:
     branches: [capturas]
 
@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parte: ${{ fromJSON(inputs.partes || '["uso", "integridad", "respuesta", "memoria", "laminas", "aspecto", "temas", "novedades"]') }}
+        parte: ${{ fromJSON(inputs.partes || '["uso", "integridad", "respuesta", "memoria", "laminas", "pantallas", "aspecto", "temas", "novedades"]') }}
     env:
       BISEL_CAPTURAS: "1"
     steps:
