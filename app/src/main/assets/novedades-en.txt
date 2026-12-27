@@ -1,4 +1,5 @@
-Architecture 3/7: downloads and network services. Bisel is still being tidied up inside. Getting games works the same.
-To check it: download two games and cancel the second one. If you have two network folders, look at the same path in both.
-Copying all the files in a network folder tries again the ones that had failed.
-A game with several discs keeps its note when it is downloaded.
+Architecture 4/7: sessions, emulators and saves. Bisel is still being tidied up inside. Playing and saving work the same.
+To check it: open a game, save inside it, come back to Bisel, open it again and look at the time played.
+Moving the game to the other screen can no longer make it count as finished.
+If the console cannot store the time right then, Bisel tries again.
+Opening another game right after coming back from one no longer leaves its performance mode on.

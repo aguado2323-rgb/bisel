@@ -3,6 +3,7 @@ package com.bisel.launcher
 import android.provider.Settings
 import com.bisel.launcher.descargas.Descarga
 import com.bisel.launcher.descargas.Descargas
+import com.bisel.launcher.sesiones.Sincronia
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Consolas
 import com.bisel.nucleo.CuentaRomm

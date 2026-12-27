@@ -1,4 +1,5 @@
-Arquitectura 3/7: descargas y servicios de red. Bisel sigue ordenándose por dentro. Bajar juegos funciona igual.
-Para comprobarlo: descarga dos juegos y cancela el segundo. Si tienes dos carpetas de red, mira la misma ruta en las dos.
-Copiar todos los archivos de una carpeta de red vuelve a intentar los que habían fallado.
-Un juego de varios discos conserva su nota al descargarse.
+Arquitectura 4/7: sesiones, emuladores y partidas. Bisel sigue ordenándose por dentro. Jugar y guardar funcionan igual.
+Para comprobarlo: abre un juego, guarda dentro, vuelve a Bisel, ábrelo otra vez y mira el tiempo jugado.
+Pasar el juego a la otra pantalla ya no puede darlo por terminado.
+Si la consola no puede guardar el tiempo en ese momento, Bisel lo vuelve a intentar.
+Abrir otro juego justo al volver del anterior no deja puesto su rendimiento.

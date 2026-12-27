@@ -9,7 +9,7 @@ Quién es dueño de cada dato y por dónde se cambia. Se actualiza en cada fase 
 | 1/7 | Preferencias y persistencia | Hecha |
 | 2/7 | Biblioteca, índices, filtros y búsqueda | Hecha |
 | 3/7 | Descargas, red y orígenes | Hecha |
-| 4/7 | Sesiones, emuladores y partidas | Pendiente |
+| 4/7 | Sesiones, emuladores y partidas | Hecha |
 | 5/7 | Navegación, mando y doble pantalla | Pendiente |
 | 6/7 | Motor de temas y presentación | Pendiente |
 | 7/7 | Retirada de adaptadores, rendimiento y validación | Pendiente |
@@ -72,7 +72,7 @@ Ningún cambio de ajustes vuelve a leer las carpetas de juegos por sí solo. Lo 
 `RepositorioAjustes.confirmar` espera a que lo de ahora esté en el disco y dice si ha podido.
 
 - El acuerdo con RomM sobre favoritos y tiempos se apunta solo si lo de aquí ya está guardado. Apuntarlo antes haría pasar por borrado lo que faltase tras un cierre, y se borraría en todas las consolas.
-- El tiempo de una sesión espera a estar guardado antes de marcarla como contada. Si el disco falla más de cinco segundos se marca igual. Queda para la fase 4.
+- El tiempo de una sesión espera a estar guardado antes de darla por contada. Si el disco falla, sigue apuntada: está en la fase 4.
 
 ### Leer solo una parte
 
@@ -190,3 +190,70 @@ La biblioteca se actualiza una vez por tanda si algo ha llegado, aunque la últi
 - La recuperación automática de la cola tras un cierre no existe, y no se ha añadido aquí a propósito.
 - El catálogo de RomM lo guarda `Biblioteca`, y cuándo se vuelve a leer lo decide `Estado`.
 - Las conexiones con PC y PS5 y las tiendas de apps siguen en `Estado` y `Actualizador`.
+
+## Fase 4: sesiones, emuladores y partidas
+
+Paquete `com.bisel.launcher.sesiones`. No conoce a `Estado`.
+
+| Pieza | De qué es dueña |
+|---|---|
+| `Sesiones` | El juego abierto, de principio a fin. Es la única que abre emuladores y la única que da un juego por terminado |
+| `RegistroDeSesion` | `sesion.json`: lo que hace falta para cerrar la sesión aunque Android mate a Bisel |
+| `Aparato` | La consola: relojes, pantallas, abrir, cerrar, congelar, mover y perfiles. `AparatoAndroid` es la de verdad |
+| `Casa` | Lo que hace Bisel con cada cosa que pasa: el historial, el diario, los avisos y la vista. Lo pone `Estado` |
+| `PartidasRomm` | Cuándo se sube o se trae una partida, el conflicto y los favoritos entre consolas |
+| `Sincronia` | Cómo se hace: encontrar la partida, copiarla, sustituirla y hablar con RomM. `SitioAndroid` le da las carpetas |
+
+Qué emulador toca, si hay que preguntar antes y en qué pantalla lo decide `Estado.jugar`, que entrega un `Pedido` ya resuelto.
+
+### Transiciones de una sesión
+
+La identidad de una sesión es el momento en que empezó, y no cambia.
+
+| De | A | Cuándo | Qué se hace |
+|---|---|---|---|
+| Ninguna | Preparando | Se pide un juego. Una segunda pulsación no hace nada | Se cierra la anterior, se miran las partidas, se pone el perfil y se apunta |
+| Preparando | Abriendo | Android acepta abrirlo | Se da por abierto. Con ritmo Ninguno, sin espera |
+| Preparando | Ninguna | Android o el emulador no aceptan | Se pone el perfil de antes, se borra lo apuntado y se dice |
+| Abriendo | Jugando | El emulador tapa a Bisel, o pasan 2,5 segundos | Se quita el arte |
+| Abriendo | Ninguna | A los tres segundos sigue viéndose Bisel | No se abrió: no se cuenta tiempo y se pone el perfil de antes |
+| Jugando | Jugando | Bisel se pausa o vuelve en la otra pantalla | Nada |
+| Jugando | Jugando | El juego pasa a la otra pantalla | Cambia la pantalla apuntada. Que Bisel asome donde estaba no cuenta como volver |
+| Jugando | Cerrando | Bisel vuelve a verse donde se jugaba, esa pantalla deja de existir, se cierra a mano o se abre otro juego | Se cuenta el tiempo y se pone el perfil de antes |
+| Cerrando | Ninguna | Se ha mirado la partida | Se borra lo apuntado y se sube a RomM aparte |
+| Bisel arranca con una apuntada | Cerrando | Vuelve a verse donde se jugaba | Lo mismo. Si la consola se apagó, sin sumar tiempo |
+
+Cerrar dos veces la misma no hace nada la segunda. Si se abre otro juego mientras se cierra el anterior, se espera a que la consola esté como estaba, para no guardar como normal el perfil del primero.
+
+### El tiempo se cuenta una vez
+
+1. Se escribe en `sesion.json` cuándo se volvió y cuántos minutos fueron.
+2. Se suman al historial y al diario, y se espera a que estén en el disco.
+3. Se marca como contada y, al acabar, se borra.
+
+Si Bisel se cierra entre medias, al volver se compara el historial con lo apuntado y se sabe si ya estaban sumados. Si el disco no deja guardar, la sesión sigue apuntada y se reintenta cada diez segundos durante diez minutos. `sesion.json` conserva sus campos. Los dos nuevos, `fin` y `minutos`, los ignora la 0.3.25.
+
+### Partidas
+
+- Un juego, una operación a la vez. La segunda subida mira de nuevo si hace falta, y no repite.
+- Solo se da por subida cuando el servidor lo confirma.
+- Nada se sustituye sin haber guardado y releído antes una copia. Si la copia falla, no se toca.
+- Si aquí y en RomM hay cosas distintas, se pregunta.
+
+### Cambios que se notan
+
+- Al pasar el juego de una pantalla a otra, Bisel ya no puede darlo por terminado.
+- Si el disco falla al cerrar un juego, el tiempo no se pierde mientras Bisel siga abierto, ni se cuenta dos veces.
+- Abrir otro juego justo al volver del anterior ya no deja puesto el rendimiento del primero.
+
+### Pruebas
+
+- `SesionesTest`, con un reloj y una consola de mentira: cada fila de la tabla, doble pulsación, rechazo, dos avisos de vuelta, proceso muerto, apagado, disco sin sitio y lo apuntado por la 0.3.25.
+- `PartidasRommTest`, con un emulador inventado y un RomM de mentira: subida única, corte, servidor caído, conflicto, copia previa, copia recuperada, más de 64 MiB y carpeta que falta.
+- `uso.sh` y `pantallas.sh`, en el Android virtual, con el emulador falso.
+
+### Límites que quedan
+
+- Si Android mata a Bisel mientras se juega en la otra pantalla, el tiempo y la partida se salvan, pero el panel del juego no vuelve hasta abrir otro.
+- Si un emulador acepta abrirse y no llega a tapar a Bisel, sigue contando como abierto hasta que se vuelve o se abre otro. Ya pasaba.
+- Congelar, mover y los perfiles solo se pueden comprobar en una consola de AYN.

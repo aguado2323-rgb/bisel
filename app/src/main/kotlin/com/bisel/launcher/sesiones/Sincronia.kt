@@ -1,6 +1,8 @@
-package com.bisel.launcher
+package com.bisel.launcher.sesiones
 
-import android.content.Context
+import com.bisel.launcher.Ajustes
+import com.bisel.launcher.Compartidos
+import com.bisel.launcher.Partida
 import com.bisel.nucleo.Acceso
 import com.bisel.nucleo.AccesoDirecto
 import com.bisel.nucleo.AccesoPorOrdenes
@@ -9,10 +11,12 @@ import com.bisel.nucleo.Espacio
 import com.bisel.nucleo.FalloRed
 import com.bisel.nucleo.Instalado
 import com.bisel.nucleo.Juego
+import com.bisel.nucleo.JuegoRomm
 import com.bisel.nucleo.Marca
 import com.bisel.nucleo.PaquetePartida
 import com.bisel.nucleo.Partidas
 import com.bisel.nucleo.ReglaPartidas
+import com.bisel.nucleo.Romm
 import com.bisel.nucleo.Temporales
 import com.bisel.nucleo.Unidad
 import java.io.File
@@ -21,46 +25,29 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 
-/** Lo necesario para cerrar la sesión aunque Android haya matado a Bisel mientras se jugaba. */
-@Serializable
-data class SesionGuardada(
-    val juego: String, val pantalla: Int, val inicio: Long, val paquete: String = "",
-    /** Encendido de la consola y tiempo despierta al empezar: el reposo no cuenta como tiempo jugado. */
-    val encendido: Int = 0, val despierta: Long = 0,
-    /** Archivos de partidas antes de jugar, por carpeta: fecha y tamaño. Nulo si no se pudieron mirar. */
-    val fotos: Map<String, Map<String, List<Long>>>? = null,
-    /** Carpetas posibles que seguro que no existían: si al volver hay una, es de esta sesión. */
-    val ausentes: List<String> = emptyList(),
-    val anterior: Perfil? = null,
-    /** El juego ya estaba abierto y solo se trajo delante. */
-    val seguida: Boolean = false,
-    /** El tiempo ya está apuntado. */
-    val contada: Boolean = false
-)
-
 /** Partidas con RomM. Siempre se guarda una copia local antes de sustituir una partida. */
-class Sincronia(private val contexto: Context, private val biblioteca: Biblioteca, private val temporales: Temporales, private val volumenes: () -> List<File>) {
-    private val archivoSesion = File(contexto.filesDir, "sesion.json")
+class Sincronia(private val sitio: Sitio, private val romm: () -> Romm?, /** Ese juego en RomM. */ private val ficha: (Juego) -> JuegoRomm?, private val temporales: Temporales) {
+    /** Las carpetas de esta consola y lo que deja hacer. */
+    interface Sitio {
+        /** La memoria interna, que solo ve Bisel. */
+        val privada: File
+        /** Donde se preparan las partidas: la ven tanto Bisel como el servicio de la consola. */
+        val trabajo: File
+        /** La carpeta de Bisel que ve el usuario, con las copias. */
+        val publica: File
+        fun volumenes(): List<File>
+        /** La consola deja llegar a las carpetas protegidas de Android. */
+        val conPermisos: Boolean
+        /** Ejecuta unas órdenes con esos permisos y devuelve lo que escriben. */
+        fun ejecutar(guion: String): String?
+    }
 
     /** Las operaciones sobre las carpetas de los emuladores van de una en una. La red queda fuera. */
     private val cerrojo = Any()
 
-    // Se consulta al volver de cada juego, y con las fotos de las partidas puede ser grande: el disco se lee una vez.
-    @Volatile private var deMemoria: SesionGuardada? = null
-    @Volatile private var leida = false
-
-    @Synchronized fun recordar(s: SesionGuardada) { deMemoria = s; leida = true; runCatching { com.bisel.nucleo.Archivos.escribir(archivoSesion) { it.writeText(Ajustes.json.encodeToString(s)) } } }
-    @Synchronized fun recordada(): SesionGuardada? {
-        if (!leida) { deMemoria = runCatching { Ajustes.json.decodeFromString<SesionGuardada>(archivoSesion.readText()) }.getOrNull(); leida = true }
-        return deMemoria
-    }
-    /** Solo si sigue siendo la guardada: mientras se cerraba puede haber empezado otra. */
-    @Synchronized fun olvidar(s: SesionGuardada) { if (recordada()?.inicio == s.inicio) { deMemoria = null; archivoSesion.delete() } }
-
-    private val protegido by lazy { AccesoPorOrdenes(Consola.carpetaTrabajo(contexto)) { Consola.guion(contexto, it) } }
+    private val protegido by lazy { AccesoPorOrdenes(sitio.trabajo, sitio::ejecutar) }
 
     private fun protegida(ruta: String) = "/Android/data/" in ruta
 
@@ -73,9 +60,9 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
         val regla = i.emulador.partidas ?: return Sitios(emptyList())
         a.carpetaPartidas[i.paquete]?.let { r -> return Sitios(listOf(r).filter { File(it).isDirectory }) }
         val (cerradas, abiertas) = regla.rutas
-            .flatMap { r -> if (r == "{rom}") listOfNotNull(File(j.ruta).parent) else volumenes().map { File(it, r.replace("{paquete}", i.paquete)).path } }.distinct().partition(::protegida)
+            .flatMap { r -> if (r == "{rom}") listOfNotNull(File(j.ruta).parent) else sitio.volumenes().map { File(it, r.replace("{paquete}", i.paquete)).path } }.distinct().partition(::protegida)
         val estados = abiertas.associateWith { File(it).isDirectory } +
-            if (!a.protegidas || !Consola.disponible) emptyList() else cerradas.mapNotNull { r -> runCatching { r to protegido.existe(r) }.getOrNull() }
+            if (!a.protegidas || !sitio.conPermisos) emptyList() else cerradas.mapNotNull { r -> runCatching { r to protegido.existe(r) }.getOrNull() }
         return Sitios(estados.filterValues { it }.keys.toList(), estados.filterValues { !it }.keys.toList())
     }
 
@@ -110,22 +97,25 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
         i == null -> "Falta el emulador."
         i.emulador.tarjetaComun -> "${i.emulador.nombre} guarda todos los juegos en la misma tarjeta de memoria. Copiarla pisaría las partidas de otros juegos, así que Bisel no la toca."
         i.emulador.partidas == null -> "Bisel todavía no sabe separar las partidas de ${i.emulador.nombre}, así que no las toca."
-        biblioteca.cuentas.romm == null -> "Conecta RomM para guardar las partidas en tu servidor."
-        biblioteca.deRomm(j) == null -> "Este juego no está en tu RomM con el mismo nombre de archivo."
+        romm() == null -> "Conecta RomM para guardar las partidas en tu servidor."
+        ficha(j) == null -> "Este juego no está en tu RomM con el mismo nombre de archivo."
         raiz(i, j, a) == null -> when {
             i.paquete in a.carpetaPartidas -> "La carpeta de partidas que elegiste para ${i.emulador.nombre} ya no está. Cámbiala en Emuladores y apps."
             i.emulador.partidas?.modo == ReglaPartidas.Modo.ARCHIVO && sitios(i, j, a).raices.isNotEmpty() -> "Bisel aún no sabe en qué carpeta guarda ${i.emulador.nombre} este juego. Juega una vez desde aquí, guarda dentro del juego y vuelve. También puedes indicarla en Emuladores y apps."
-            !a.protegidas && Consola.disponible -> "${i.emulador.nombre} guarda en una carpeta protegida de Android. Puedes permitirlo en Ajustes, Partidas."
+            !a.protegidas && sitio.conPermisos -> "${i.emulador.nombre} guarda en una carpeta protegida de Android. Puedes permitirlo en Ajustes, Partidas."
             else -> "No encuentro la carpeta de partidas de ${i.emulador.nombre}. Si guarda en Android/data, Android no deja leerla. Si está en otro sitio, indícalo en Emuladores y apps."
         }
         else -> null
     }
 
+    /** Ese juego puede tener partida en RomM. No mira el disco. */
+    fun enRomm(i: Instalado, j: Juego): Boolean = j.remoto == null && i.emulador.partidas != null && romm() != null && ficha(j) != null
+
     /** El código del juego: el que lee RomM de la ROM, el del nombre del archivo o el que se aprendió jugando. */
     fun codigo(i: Instalado, j: Juego, a: Ajustes): String? {
         val regla = i.emulador.partidas ?: return null
         val tipo = regla.codigo ?: return j.nombreArchivo
-        return Partidas.codigo(tipo, biblioteca.deRomm(j)?.codigo) ?: Partidas.codigo(tipo, j.nombreArchivo) ?: a.partidas[j.id]?.takeIf { it.emulador == i.emulador.id }?.codigo
+        return Partidas.codigo(tipo, ficha(j)?.codigo) ?: Partidas.codigo(tipo, j.nombreArchivo) ?: a.partidas[j.id]?.takeIf { it.emulador == i.emulador.id }?.codigo
     }
 
     /** Fecha y tamaño de todo lo que hay en esas carpetas. Falla entera si falla una. */
@@ -159,7 +149,7 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
 
     /** Copias de trabajo que dejó un cierre a mitad. */
     private fun trabajo(nombre: String): File {
-        val t = Consola.carpetaTrabajo(contexto)
+        val t = sitio.trabajo
         if (!limpio) { limpio = true; t.deleteRecursively() }
         return File(t, "$nombre-${System.nanoTime()}")
     }
@@ -216,7 +206,7 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
 
     /** Un archivo de paso en la memoria interna, nunca en la tarjeta. Si Bisel se cierra a mitad, se limpia al volver a abrirlo. */
     private fun <T> enObra(f: (File) -> T): T {
-        val obra = temporales.abrir(File(contexto.filesDir, "partidas").apply { mkdirs() })
+        val obra = temporales.abrir(File(sitio.privada, "partidas").apply { mkdirs() })
         try { return f(File(obra, "partida.zip")) }
         catch (e: IOException) { throw if (Espacio.lleno(e)) IOException("No hay sitio en la consola para preparar la partida. No se ha cambiado nada.", e) else e }
         finally { temporales.soltar(obra) }
@@ -225,8 +215,8 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
     /** Llamar fuera del hilo principal. */
     fun sincronizar(i: Instalado, j: Juego, a: Ajustes, orden: Orden): Resultado {
         impedimento(i, j, a)?.let { throw IOException(it) }
-        val servidor = biblioteca.cuentas.romm!!
-        val rom = biblioteca.deRomm(j)!!
+        val servidor = romm()!!
+        val rom = ficha(j)!!
         val raiz = raiz(i, j, a) ?: throw IOException("No encuentro la carpeta de partidas")
         val emulador = i.emulador.id
         val ranura = "bisel-$emulador"
@@ -273,11 +263,11 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
 
     /** Fecha de la partida del servidor si es más nueva que la última que vio esta consola. */
     fun hayMasNueva(i: Instalado, j: Juego, a: Ajustes): Long? =
-        biblioteca.cuentas.romm!!.partidas(biblioteca.deRomm(j)!!.id).firstOrNull { it.ranura == "bisel-" + i.emulador.id }?.fecha?.takeIf { it > (a.partidas[j.id]?.takeIf { p -> p.emulador == i.emulador.id }?.vista ?: 0) }
+        romm()!!.partidas(ficha(j)!!.id).firstOrNull { it.ranura == "bisel-" + i.emulador.id }?.fecha?.takeIf { it > (a.partidas[j.id]?.takeIf { p -> p.emulador == i.emulador.id }?.vista ?: 0) }
 
     // Copias locales
 
-    private fun copias(j: Juego, emulador: String) = File(Biblioteca.publica, "partidas/${j.consola}/${j.nombreArchivo}/$emulador")
+    private fun copias(j: Juego, emulador: String) = File(sitio.publica, "partidas/${j.consola}/${j.nombreArchivo}/$emulador")
 
     /** Lee las copias: fuera del hilo principal. */
     fun listarCopias(j: Juego, emulador: String): List<Copias.Copia> = Copias.listar(copias(j, emulador))
@@ -294,11 +284,11 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
 
     // Favoritos, tiempos y títulos entre consolas
 
-    private val archivoBase = File(contexto.filesDir, "compartido.json")
+    private val archivoBase = File(sitio.privada, "compartido.json")
 
     /** Mezcla lo de aquí con lo del servidor y lo guarda allí. Hay que llamar a [acordado] cuando ya se haya aplicado aquí. */
     fun compartir(aqui: Compartidos): Compartidos {
-        val servidor = biblioteca.cuentas.romm ?: throw FalloRed("RomM no está conectado")
+        val servidor = romm() ?: throw FalloRed("RomM no está conectado")
         val guardada = runCatching { Ajustes.json.decodeFromString<Compartidos>(archivoBase.readText()) }.getOrNull()
         repeat(3) {
             val remoto = servidor.leerDatos("biblioteca")
