@@ -1,9 +1,2 @@
-Lo que escribes en una clave o en una dirección ya no pasa por la búsqueda, y las claves de RomM salen tapadas.
-Mantener Start hace siempre lo que dice la ayuda del pie, sobre lo que tenías señalado al apretarlo.
-Una descarga te dice en qué va: en cola, bajando, comprobando o extrayendo. Si falla, dice por qué y qué puedes hacer.
-Cuando el inicio está vacío, Bisel te dice la razón y A te lleva a arreglarlo. Pulsar B ahí ya no lo cierra.
-Los PC y las PS5 se distinguen por la forma, no solo por el color, y dicen «Sin comprobar» hasta que se sabe cómo están.
-En filtros y pestañas ya no se confunde lo elegido con lo que señala el mando, y son más fáciles de tocar.
-Con la letra grande se cortan menos los textos, y el pie conserva la ayuda que más falta hace.
-La configuración inicial explica dónde cambiar cada cosa después y acaba con un resumen de lo encontrado.
-Con las animaciones quitadas ya no queda ninguna espera de adorno.
+Al entrar en una consola, las carátulas llegan de verdad una detrás de otra: antes salían todas a la vez al acabar de cargar.
+Una carátula que tarda en cargar aparece sobre su título, sin dejar el hueco vacío.

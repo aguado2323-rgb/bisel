@@ -487,7 +487,9 @@ private fun Cinta(
                 // Con cientos de juegos solo se dibujan los que están cerca de la vista; los demás guardan su sitio.
                 if (total > 40 && i !in cerca) { Spacer(Modifier.width(ancho(i, altoDe(i))).height(altoDe(i))); continue }
                 val h by animateDpAsState(altoDe(i), tween(LocalAjustes.current.ritmo.foco, easing = FastOutSlowInEasing), label = "alto")
-                celda(i, i == elegido, Modifier.llega((i - recordado).coerceAtLeast(0) + if (activa) 0 else 3, 10, encoge = .1f).width(ancho(i, h)).height(h))
+                // El turno es el de al entrar: moverse por la fila no lo cambia.
+                val orden = remember { ((i - recordado).coerceAtLeast(0) + if (activa) 0 else 3).coerceAtMost(12) }
+                EnSuTurno(orden, .1f) { celda(i, i == elegido, it.width(ancho(i, h)).height(h)) }
             }
         }
     }
@@ -522,7 +524,7 @@ fun Fila(zona: Zona, elegido: Int, alto: Dp, celda: @Composable (Int, Modifier) 
     }
     BoxWithConstraints(Modifier.fillMaxWidth().height(alto)) {
         LazyRow(Modifier.fillMaxSize().rebosa(sangre).orla(sangre, maxWidth, false, s.canScrollBackward, s.canScrollForward), s, PaddingValues(sangre), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            items(zona.total) { i -> celda(i, Modifier.llega(i, 9, encoge = .1f).fillMaxHeight()) }
+            items(zona.total) { i -> EnSuTurno(i.coerceAtMost(9), .1f) { celda(i, it.fillMaxHeight()) } }
         }
     }
 }

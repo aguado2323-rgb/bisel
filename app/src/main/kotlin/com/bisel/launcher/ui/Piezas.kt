@@ -483,8 +483,11 @@ private fun Imagenes(modelos: List<Any>?, modifier: Modifier, contentScale: Cont
     val cargada = remember(modelos) { arrayOfNulls<Bitmap>(1) }
     LaunchedEffect(lista, colocada) { if (lista && colocada) { cargada[0]?.let { alTener?.invoke(ArteListo(it, sesgo, encuadre == Encuadre.ENTERO, mirada?.takeIf { busca }?.let { m -> { forma: Float, otro: Float? -> Foco.sesgo(m.columnas, forma / m.forma, otro ?: foco) } })) }; alEstar(true) } }
     val visto by animateFloatAsState(if (lista && colocada) 1f else 0f, tween(if (tarda) LocalAjustes.current.ritmo.hasta(120) else 0), label = "llega")
+    Falta(lista && colocada || modelos != null && modelo == null)
+    // Una carátula que tarda se pone encima de su título escrito. Un logo no lo taparía.
+    val descubierta by remember { androidx.compose.runtime.derivedStateOf { visto < 1f } }
     Box(if (encuadre != null) modifier.onSizeChanged { medida = it } else modifier) {
-        if (!lista && (tarda || modelos != null && modelo == null)) sustituta()
+        if ((!lista || !logo && descubierta) && (tarda || modelos != null && modelo == null)) sustituta()
         if (modelo != null) {
             val contexto = LocalContext.current
             val oscuro = LocalAjustes.current.oscuro
@@ -817,6 +820,7 @@ fun IconoPaquete(paquete: String, modifier: Modifier) {
     iconoElegido(paquete)?.let { return AsyncImage(it, null, modifier.redondo(12), contentScale = ContentScale.Fit) }
     val pedir = LocalIcono.current
     val dibujo by produceState<Drawable?>(null, paquete) { value = withContext(Dispatchers.IO) { pedir(paquete) } }
+    Falta(dibujo != null)
     val mapa = remember(dibujo) { dibujo?.toBitmap(256, 256)?.asImageBitmap() }
     if (mapa != null) Image(mapa, null, modifier) else Box(modifier)
 }
@@ -825,6 +829,7 @@ fun IconoPaquete(paquete: String, modifier: Modifier) {
 fun IconoApp(sistema: Sistema, app: AppInstalada, modifier: Modifier) {
     iconoElegido(app.paquete)?.let { return AsyncImage(it, null, modifier.redondo(12), contentScale = ContentScale.Fit) }
     val dibujo by produceState<Drawable?>(null, app.paquete) { value = withContext(Dispatchers.IO) { sistema.icono(app) } }
+    Falta(dibujo != null)
     val mapa = remember(dibujo) { dibujo?.toBitmap(288, 288)?.asImageBitmap() }
     if (mapa != null) Image(mapa, null, modifier) else Box(modifier)
 }
@@ -837,9 +842,9 @@ fun IconoApp(sistema: Sistema, app: AppInstalada, modifier: Modifier) {
 fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier, /** Cuánto se ve de la fila siguiente, para que se note que hay más. */ asoma: Dp = 0.dp, /** Casillas tan altas como anchas, aunque la última fila se vea a medias. */ cuadrada: Boolean = false, /** Sale de una vez, sin que las casillas lleguen una a una. */ junta: Boolean = false, celda: @Composable (Int, Modifier) -> Unit) {
     if (zona.total == 0) return
     // Las que se ven al entrar llegan una detrás de otra; un renglón no encoge.
-    val cuantas = minOf(zona.total, zona.porPagina + zona.columnas.coerceAtLeast(1))
+    val ultima = minOf(zona.total, zona.porPagina + zona.columnas.coerceAtLeast(1)) - 1
     @Composable
-    fun Modifier.enSuTurno(orden: Int) = if (junta) this else llega(orden, cuantas, encoge = if (zona.columnas <= 1) 0f else .14f)
+    fun Celda(i: Int, orden: Int, m: Modifier) = if (junta) celda(i, m) else EnSuTurno(orden.coerceIn(0, ultima), if (zona.columnas <= 1) 0f else .14f) { celda(i, it.then(m)) }
     val columnas = zona.columnas.coerceAtLeast(1)
     val filas = zona.filas.coerceAtLeast(1)
     val milis = LocalAjustes.current.ritmo.milis
@@ -864,7 +869,7 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
                 val desde = remember { s.firstVisibleItemIndex }
                 Seguir(s, elegido, columnas, filas, zona.total, with(densidad) { (alto + espacio).toPx() }, milis)
                 LazyVerticalGrid(GridCells.Fixed(columnas), Modifier.fillMaxSize().rebosa(sangre).orla(sangre, maxHeight, true, s.canScrollBackward, s.canScrollForward), s, margen, horizontalArrangement = separar, verticalArrangement = separar) {
-                    items(zona.total) { i -> celda(i, Modifier.enSuTurno(i - desde).fillMaxWidth().height(alto)) }
+                    items(zona.total) { i -> Celda(i, i - desde, Modifier.fillMaxWidth().height(alto)) }
                 }
                 if (sobran) Barra(s, columnas, filas, zona.total, with(densidad) { (alto + espacio).toPx() })
             }
@@ -873,7 +878,7 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
                 val desde = remember { s.firstVisibleItemIndex }
                 Seguir(s, elegido, filas, columnas, zona.total, with(densidad) { (ancho + espacio).toPx() }, milis)
                 LazyHorizontalGrid(GridCells.Fixed(filas), Modifier.fillMaxSize().rebosa(sangre).orla(sangre, maxWidth, false, s.canScrollBackward, s.canScrollForward), s, margen, horizontalArrangement = separar, verticalArrangement = separar) {
-                    items(zona.total) { i -> celda(i, Modifier.enSuTurno(i - desde).width(ancho).fillMaxHeight()) }
+                    items(zona.total) { i -> Celda(i, i - desde, Modifier.width(ancho).fillMaxHeight()) }
                 }
             }
             Desplazamiento.PAGINAS -> {
@@ -886,7 +891,7 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
                             Row(horizontalArrangement = separar) {
                                 repeat(columnas) { c ->
                                     val i = pagina * zona.porPagina + f * columnas + c
-                                    if (i < zona.total) celda(i, Modifier.enSuTurno(f * columnas + c).width(ancho).height(alto))
+                                    if (i < zona.total) Celda(i, f * columnas + c, Modifier.width(ancho).height(alto))
                                 }
                             }
                         }
