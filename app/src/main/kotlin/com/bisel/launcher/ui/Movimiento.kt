@@ -111,7 +111,6 @@ fun recordarPulso(ritmo: Ritmo, pulsadas: () -> Int): Pulso {
 @Composable
 fun Modifier.hunde(cuanto: Float): Modifier {
     val p = LocalPulso.current ?: return this
-    if (LocalEstilo.current.reducido) return this
     val antes = remember(p) { Snapshot.withoutReadObservation { p.vez } }
     return graphicsLayer {
         if (p.vez != antes) {
@@ -125,12 +124,11 @@ fun Modifier.hunde(cuanto: Float): Modifier {
 /** Un impulso breve al activarse, no al aparecer ya activo ni al quitarlo. */
 @Composable
 fun Modifier.impulso(activa: Boolean): Modifier {
-    val reducido = LocalEstilo.current.reducido
     val r = LocalEstilo.current.ritmo
     val paso = remember { Animatable(0f) }
     var antes by remember { mutableStateOf(activa) }
     LaunchedEffect(activa) {
-        val salta = activa && !antes && r.milis > 0 && !reducido
+        val salta = activa && !antes && r.milis > 0
         antes = activa
         if (!salta) return@LaunchedEffect paso.snapTo(0f)
         paso.animateTo(1f, tween(r.hasta(70), easing = LinearEasing))
@@ -381,7 +379,7 @@ private fun DrawScope.pinta(imagen: ImageBitmap, r: Rect, entera: Boolean, sesgo
 fun Abriendo(juego: Juego) {
     val c = LocalColores.current
     val a = LocalEstilo.current
-    val t = a.abrir
+    val t = a.ritmo.abrir
     val lugares = LocalLugares.current
     val desde = remember { if (t == 0) null else lugares.salida }
     // Casi siempre es el que se está viendo detrás.
@@ -426,7 +424,7 @@ fun Volviendo(juego: Juego, alAcabar: () -> Unit) {
     val arte = remember { Recuerdo.abierto.de(juego) } ?: return LaunchedEffect(Unit) { alAcabar() }
     val c = LocalColores.current
     val a = LocalEstilo.current
-    val t = a.abrir
+    val t = a.ritmo.abrir
     val lugares = LocalLugares.current
     var hasta by remember { mutableStateOf<Rect?>(null) }
     val ve = remember { Animatable(1f) }

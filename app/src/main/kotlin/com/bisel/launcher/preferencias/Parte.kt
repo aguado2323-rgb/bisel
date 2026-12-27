@@ -16,8 +16,8 @@ enum class Parte(/** Si al cambiar puede haber que volver a colocar el cursor en
         Ajustes::consolaTamano, Ajustes::consolaLogo, Ajustes::caratulaTamano, Ajustes::franja, Ajustes::dibujo, Ajustes::pistas, Ajustes::pistasSiempre,
         Ajustes::reloj, Ajustes::bateria, Ajustes::wifi, Ajustes::bluetooth, Ajustes::datosFicha, Ajustes::lineasResumen
     ),
-    MOVIMIENTO(false, Ajustes::transicion, Ajustes::cambioArte, Ajustes::ritmo, Ajustes::profundidad, Ajustes::reducido),
-    SONIDO(false, Ajustes::volumenInterfaz, Ajustes::vibracion, Ajustes::intensidad, Ajustes::vibrarAlNavegar),
+    MOVIMIENTO(false, Ajustes::transicion, Ajustes::cambioArte, Ajustes::ritmo),
+    SONIDO(false, Ajustes::volumenInterfaz, Ajustes::vibracion),
     /** Qué imagen se enseña de cada cosa: puede haber que buscar las que falten. */
     IMAGENES(true, Ajustes::imagenJuegos, Ajustes::imagenConsolas, Ajustes::logos),
     DISTRIBUCION(

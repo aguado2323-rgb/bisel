@@ -1,4 +1,6 @@
-Arquitectura 7/7: limpieza y repaso final. Bisel queda dividido en piezas que se pueden arreglar y ampliar por separado.
-Se ha retirado lo que ya no se usaba. Tus juegos, partidas, cuentas y temas siguen como estaban, vengas de la versión que vengas.
-Si abres un juego justo después de actualizar, Bisel ya no lo tapa.
-Para comprobarlo: haz tu recorrido habitual, pasa a una pantalla, vuelve a dos y juega un rato largo.
+Movimiento 1/3. Lo elegido se destaca con un muelle: si cambias de dirección a mitad, sigue desde donde está, sin saltos.
+Mientras corres por una lista no crece a cada paso. Al parar, crece una sola vez.
+Lleva una sombra suave en el tema claro o cuando hay un fondo puesto. Sobre negro liso no hay ninguna.
+El logo de cada consola llega casi a su tamaño y se posa. Al cambiar de juego hay una opción nueva, Posarse, en Aspecto, Movimiento.
+Los paneles entran y se van con el mismo ritmo, y marcar un favorito da un pequeño impulso.
+Para comprobarlo: mantén la cruceta en una lista larga, suelta y pulsa A. Después cambia de consola, abre el menú rápido y marca un favorito.
