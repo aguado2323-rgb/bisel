@@ -302,7 +302,7 @@ fun Modifier.marco(elegido: Boolean, radio: Int = 12, /** Los botones no encogen
             drawRoundRect(c.se, Offset(size.width * .12f, size.height - alto), Size(size.width * .76f, alto), CornerRadius(alto / 2))
         }
         else -> Modifier.border(g, c.se, forma)
-    }.let { if (elegido && !fijo && a.sombra) Modifier.sombra(forma).then(it) else it }
+    }.let { if (elegido && !fijo && a.sombra) Modifier.sombra(forma, a.profundidad).then(it) else it }
     return this.then(if (elegido) Modifier.hunde(.025f) else Modifier).then(if (fijo) Modifier else Modifier.presencia(elegido)).then(dentro).padding(3.dp + g).then(if (elegido) Modifier.lugar() else Modifier)
 }
 
@@ -347,10 +347,10 @@ fun Modifier.orla(sangre: Dp, largo: Dp, vertical: Boolean, antes: Boolean, desp
 }
 
 /** Sombra difusa alrededor de la pieza, como si estuviera 4 dp por encima. Solo por fuera: por dentro ensuciaría lo que es transparente. */
-private fun Modifier.sombra(forma: Shape): Modifier = drawWithCache {
+private fun Modifier.sombra(forma: Shape, profundidad: Float): Modifier = drawWithCache {
     val trazo = Path().apply { addOutline(forma.createOutline(size, layoutDirection, this@drawWithCache)) }
     val caida = Path().apply { addPath(trazo, Offset(0f, 2.dp.toPx())) }
-    val tinta = Paint().apply { color = Color.Black.copy(alpha = .34f) }.also { it.asFrameworkPaint().maskFilter = BlurMaskFilter(8.dp.toPx(), BlurMaskFilter.Blur.NORMAL) }
+    val tinta = Paint().apply { color = Color.Black.copy(alpha = .16f + .36f * profundidad) }.also { it.asFrameworkPaint().maskFilter = BlurMaskFilter((6 + 4 * profundidad).dp.toPx(), BlurMaskFilter.Blur.NORMAL) }
     onDrawBehind { clipPath(trazo, ClipOp.Difference) { drawIntoCanvas { it.drawPath(caida, tinta) } } }
 }
 
@@ -854,7 +854,7 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
     fun Celda(i: Int, orden: Int, m: Modifier) = if (junta) celda(i, m) else EnSuTurno(orden.coerceIn(0, ultima), if (zona.columnas <= 1) 0f else .14f) { celda(i, it.then(m)) }
     val columnas = zona.columnas.coerceAtLeast(1)
     val filas = zona.filas.coerceAtLeast(1)
-    val milis = LocalEstilo.current.ritmo.milis
+    val milis = LocalEstilo.current.recorre
     BoxWithConstraints(modifier) {
         val puntos = zona.flujo == Desplazamiento.PAGINAS && zona.total > zona.porPagina
         val sobran = zona.flujo == Desplazamiento.VERTICAL && zona.total > zona.porPagina

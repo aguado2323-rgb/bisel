@@ -1,7 +1,5 @@
-Motion 2/3: sound and vibration. Signature arrives, Bisel's own sounds. Menus, favorites, settings and opening a game have a sound now too.
-While you hold the D-pad, the sound gets softer so it doesn't tire you.
-If you use the sounds from a theme, they keep playing. When you remove them they are kept, in case you want them back.
-With sounds off, Bisel's welcome stays silent too.
-Each action vibrates differently, depending on what your console's motor can do. If you had vibration off, it stays off.
-Bisel follows Android's touch feedback setting: if it is off there, Bisel tells you in Screens and controls.
-To check it: go through a list, open the quick menu, mark a favorite and open a game. Do it again with vibration turned on.
+Motion 3/3: your profiles. Appearance has one page with everything together: motion, sound and vibration.
+Choose from four profiles: Minimal, Natural, Expressive and Instant. Updating changes nothing you had.
+New settings: depth, reduced motion, vibration strength and vibrate when navigating. With Try it you hear and feel them right away.
+No profile turns on sounds or vibration if you have them off.
+To check it: go through the four profiles, press Try it in each one and return to yours.

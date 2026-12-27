@@ -72,11 +72,12 @@ fun BoxScope.Pregunta(d: Dialogo?, eleccion: Int, alElegir: (Int) -> Unit) {
     if (d != null) visto = d
     val c = LocalColores.current
     val r = LocalEstilo.current.ritmo
+    val reducido = LocalEstilo.current.reducido
     AnimatedVisibility(d != null, Modifier.fillMaxSize(), enter = fadeIn(tween(r.hasta(140))), exit = fadeOut(tween(r.hasta(110)))) {
         val x = visto ?: return@AnimatedVisibility
         Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = .74f)).pointerInput(Unit) { detectTapGestures { } }, Alignment.Center) {
             Column(
-                Modifier.animateEnterExit(enter = scaleIn(tween(r.hasta(140), easing = FastOutSlowInEasing), .96f)).widthIn(max = 500.dp).fillMaxWidth(.92f).background(c.s2, esquina(18)).padding(24.dp),
+                Modifier.then(if (reducido) Modifier else Modifier.animateEnterExit(enter = scaleIn(tween(r.hasta(140), easing = FastOutSlowInEasing), .96f))).widthIn(max = 500.dp).fillMaxWidth(.92f).background(c.s2, esquina(18)).padding(24.dp),
                 Arrangement.spacedBy(10.dp)
             ) {
                 Texto(x.titulo, 23f, peso = 700, alto = 1.15f, lineas = 3)
@@ -98,13 +99,14 @@ fun BoxScope.Pregunta(d: Dialogo?, eleccion: Int, alElegir: (Int) -> Unit) {
 fun BoxScope.MenuRapido(abierto: Boolean, renglones: List<com.bisel.launcher.Renglon>, elegido: Int, conRed: Boolean, alCerrar: () -> Unit, alCambiar: (Int, Int) -> Unit, alTocar: (Int) -> Unit) {
     val c = LocalColores.current
     val m = Movimientos(LocalEstilo.current.ritmo.milis)
+    val reducido = LocalEstilo.current.reducido
     AnimatedVisibility(abierto, Modifier.fillMaxSize(), enter = fadeIn(tween(m.panelEntra)), exit = fadeOut(tween(m.panelSale))) {
         // Mientras se va, sigue enseñando lo que tenía.
         var lista by remember { mutableStateOf(renglones) }
         if (abierto) lista = renglones
         Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = .55f)).pointerInput(Unit) { detectTapGestures { alCerrar() } }) {
             Column(
-                Modifier.align(Alignment.CenterEnd).animateEnterExit(slideInHorizontally(tween(m.panelEntra, easing = POSARSE)) { it }, slideOutHorizontally(tween(m.panelSale)) { it })
+                Modifier.align(Alignment.CenterEnd).then(if (reducido) Modifier else Modifier.animateEnterExit(slideInHorizontally(tween(m.panelEntra, easing = POSARSE)) { it }, slideOutHorizontally(tween(m.panelSale)) { it }))
                     .fillMaxHeight().width(380.dp).background(c.bg).drawBehind { drawRect(c.ln, size = Size(1.dp.toPx(), size.height)) }.pointerInput(Unit) { detectTapGestures { } }.padding(start = 18.dp, end = 26.dp, top = 22.dp, bottom = 16.dp),
                 Arrangement.spacedBy(12.dp)
             ) {
@@ -127,11 +129,12 @@ fun BoxScope.Hoja(estado: Estado, sistema: com.bisel.launcher.Sistema, v: Vista)
     val esta = estado.enHoja(v)
     if (esta) vista = v as Vista.Lista
     val m = Movimientos(LocalEstilo.current.ritmo.milis)
+    val reducido = LocalEstilo.current.reducido
     AnimatedVisibility(esta, Modifier.fillMaxSize(), enter = fadeIn(tween(m.panelEntra)), exit = fadeOut(tween(m.panelSale))) {
         val x = vista ?: return@AnimatedVisibility
         Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = .62f)).pointerInput(Unit) { detectTapGestures { estado.volver() } }) {
             Column(
-                Modifier.align(Alignment.CenterEnd).animateEnterExit(slideInHorizontally(tween(m.panelEntra, easing = POSARSE)) { it }, slideOutHorizontally(tween(m.panelSale)) { it })
+                Modifier.align(Alignment.CenterEnd).then(if (reducido) Modifier else Modifier.animateEnterExit(slideInHorizontally(tween(m.panelEntra, easing = POSARSE)) { it }, slideOutHorizontally(tween(m.panelSale)) { it }))
                     .fillMaxHeight().width(440.dp).background(c.bg).drawBehind { drawRect(c.ln, size = Size(1.dp.toPx(), size.height)) }.pointerInput(Unit) { detectTapGestures { } }.padding(start = 22.dp, end = 28.dp, top = 20.dp, bottom = 8.dp)
             ) {
                 Row(Modifier.fillMaxWidth().height(64.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
@@ -186,7 +189,7 @@ fun BoxScope.Avisar(a: Aviso?) {
 /** El contenido cede un poco contra el final de la lista y vuelve. */
 @Composable
 fun Modifier.cede(g: Golpe?): Modifier {
-    val quieto = LocalEstilo.current.ritmo.milis == 0
+    val quieto = LocalEstilo.current.ritmo.milis == 0 || LocalEstilo.current.reducido
     val paso = remember { Animatable(0f) }
     LaunchedEffect(g) {
         if (g == null || quieto) return@LaunchedEffect
