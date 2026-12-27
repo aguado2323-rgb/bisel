@@ -4,6 +4,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -58,43 +59,95 @@ class PaquetePartida(val emulador: String, val codigo: String, val perfil: Strin
         d.digest().joinToString("") { "%02x".format(it) }
     }
 
+    /** Falla antes de crear algo que luego [leer] no aceptaría o que no cabría en una petición. */
     fun zip(): ByteArray {
-        val salida = ByteArrayOutputStream()
+        comprobar(Limites())
+        // Del tamaño de lo que va dentro: creciendo a saltos, una partida grande ocuparía el doble en la memoria.
+        val salida = ByteArrayOutputStream(archivos.entries.sumOf { it.value.size + it.value.size / 1000 + 256 })
         ZipOutputStream(salida).use { z ->
             fun poner(nombre: String, b: ByteArray) { z.putNextEntry(ZipEntry(nombre).apply { time = 315_532_800_000L }); z.write(b); z.closeEntry() }
-            poner(FICHA, buildJsonObject { put("version", 2); put("emulador", emulador); put("codigo", codigo); put("perfil", perfil) }.toString().toByteArray())
+            poner(FICHA, ficha())
             archivos.toSortedMap().forEach(::poner)
         }
+        if (salida.size() > TRANSPORTE) throw IOException("La partida ocupa demasiado para sincronizarla")
         return salida.toByteArray()
     }
 
+    private fun ficha() = buildJsonObject { put("version", 2); put("emulador", emulador); put("codigo", codigo); put("perfil", perfil) }.toString().toByteArray()
+
+    /** Lo que tiene que cumplir un paquete, se esté creando o leyendo. */
+    private fun comprobar(l: Limites) {
+        if (archivos.isEmpty()) throw IOException("La partida del servidor está vacía")
+        if (archivos.keys.any { !segura(it) || it == FICHA } || perfil.isNotEmpty() && !segura(perfil)) throw IOException("El paquete contiene rutas no válidas")
+        if (archivos.size > l.archivos || archivos.values.sumOf { it.size.toLong() } > l.datos || ficha().size > l.ficha) throw IOException("El paquete es demasiado grande")
+    }
+
+    /** Lo que cabe en un paquete. La ficha va aparte: lo que ocupa no se le quita a la partida. */
+    class Limites(val datos: Long = MAXIMO, val ficha: Int = 64 * 1024, val archivos: Int = 16_384)
+
     companion object {
         private const val FICHA = ".bisel.json"
+        /** De partida, sin contar la ficha. */
         const val MAXIMO = 64L * 1024 * 1024
+        /** Del .zip entero, que con datos que no se comprimen ocupa algo más que ellos. */
+        const val TRANSPORTE = MAXIMO + 4 * 1024 * 1024
 
         private fun segura(ruta: String) = !(ruta.startsWith("/") || '\\' in ruta || '\u0000' in ruta || ruta.split('/').any { it == ".." || it == "." || it.isEmpty() })
 
-        /** Se comprueba entero antes de tocar nada: un .zip dañado o tramposo no llega a escribirse. */
-        fun leer(datos: ByteArray): PaquetePartida {
+        fun leer(datos: ByteArray): PaquetePartida = leer(ByteArrayInputStream(datos))
+
+        fun leer(f: File): PaquetePartida {
+            if (f.length() > TRANSPORTE) throw IOException("El paquete es demasiado grande")
+            return f.inputStream().buffered().use { leer(it) }
+        }
+
+        /** Se comprueba entero antes de tocar nada: un .zip dañado o tramposo no llega a escribirse. Deja de leer en cuanto se pasa de [l]. */
+        internal fun leer(entrada: InputStream, l: Limites = Limites()): PaquetePartida {
             val archivos = LinkedHashMap<String, ByteArray>()
+            var ficha: ByteArray? = null
             var total = 0L
-            ZipInputStream(ByteArrayInputStream(datos)).use { z ->
+            var cuantas = 0
+            ZipInputStream(entrada).use { z ->
                 while (true) {
                     val e = z.nextEntry ?: break
-                    if (e.isDirectory) continue
+                    // La ficha no cuenta entre los archivos. Las carpetas sí: también cuesta recorrerlas.
+                    if (++cuantas > l.archivos + 1) throw IOException("El paquete es demasiado grande")
+                    if (e.isDirectory) { hasta(z, 0); continue }
                     val nombre = e.name
                     if (!segura(nombre)) throw IOException("El paquete contiene rutas no válidas")
-                    val b = z.readBytes()
-                    total += b.size
-                    if (total > MAXIMO) throw IOException("El paquete es demasiado grande")
-                    archivos[nombre] = b
+                    if (nombre == FICHA) {
+                        if (ficha != null) throw IOException("El paquete está dañado")
+                        ficha = hasta(z, l.ficha.toLong())
+                        continue
+                    }
+                    if (nombre in archivos) throw IOException("El paquete está dañado")
+                    archivos[nombre] = hasta(z, l.datos - total).also { total += it.size }
                 }
             }
-            val ficha = archivos.remove(FICHA)?.let { runCatching { Json.parseToJsonElement(it.toString(Charsets.UTF_8)) }.getOrNull() } ?: throw IOException("Esa partida no la guardó Bisel")
-            if (archivos.isEmpty()) throw IOException("La partida del servidor está vacía")
-            val perfil = ficha.texto("perfil") ?: ""
-            if (perfil.isNotEmpty() && !segura(perfil)) throw IOException("El paquete contiene rutas no válidas")
-            return PaquetePartida(ficha.texto("emulador") ?: "", ficha.texto("codigo") ?: "", perfil, archivos)
+            val f = ficha?.let { runCatching { Json.parseToJsonElement(it.toString(Charsets.UTF_8)) }.getOrNull() }.objeto ?: throw IOException("Esa partida no la guardó Bisel")
+            return PaquetePartida(f.texto("emulador") ?: "", f.texto("codigo") ?: "", f.texto("perfil") ?: "", archivos).also { it.comprobar(l) }
+        }
+
+        /**
+         * Lo que queda de una entrada, sin guardar nunca más de [limite]. Por trozos que se sueltan al juntarlos: una lista
+         * que crece doblándose llegaría al triple con una partida grande.
+         */
+        private fun hasta(z: InputStream, limite: Long): ByteArray {
+            val trozos = ArrayDeque<ByteArray>()
+            val trozo = ByteArray(64 * 1024)
+            var suma = 0
+            while (true) {
+                val n = z.read(trozo)
+                if (n < 0) break
+                if (suma + n > limite) throw IOException("El paquete es demasiado grande")
+                trozos += trozo.copyOf(n)
+                suma += n
+            }
+            if (trozos.size == 1) return trozos.first()
+            val todo = ByteArray(suma)
+            var i = 0
+            while (trozos.isNotEmpty()) trozos.removeFirst().let { it.copyInto(todo, i); i += it.size }
+            return todo
         }
     }
 }
@@ -205,12 +258,13 @@ object Partidas {
     fun empaquetar(en: File, us: Collection<Unidad>, r: ReglaPartidas, emulador: String, codigo: String): PaquetePartida {
         val archivos = LinkedHashMap<String, ByteArray>()
         var total = 0L
+        val tope = PaquetePartida.Limites()
         us.forEach { u ->
             val base = File(en, u.entera)
             val papel = if (esComun(u.perfil, r)) COMUN else PERFIL
             (if (base.isDirectory) base.walkTopDown().filter { it.isFile }.toList() else listOf(base).filter { it.isFile }).forEach { f ->
                 total += f.length()
-                if (total > PaquetePartida.MAXIMO) throw IOException("La partida ocupa demasiado para sincronizarla")
+                if (total > tope.datos || archivos.size >= tope.archivos) throw IOException("La partida ocupa demasiado para sincronizarla")
                 val resto = f.path.removePrefix(base.path).trimStart('/')
                 archivos["$papel/${u.ruta}" + if (resto.isEmpty()) "" else "/$resto"] = f.readBytes()
             }
@@ -259,7 +313,7 @@ object Partidas {
         val f = File(carpeta, "$ahora.zip")
         val datos = p.zip()
         f.writeBytes(datos)
-        if (f.length() != datos.size.toLong()) throw IOException("No se ha podido guardar la copia de seguridad")
+        if (f.length() != datos.size.toLong()) { f.delete(); throw IOException("No se ha podido guardar la copia de seguridad") }
         carpeta.listFiles()?.filter { it.extension == "zip" }?.sortedByDescending { it.name }?.drop(cuantas)?.forEach { it.delete() }
         return f
     }

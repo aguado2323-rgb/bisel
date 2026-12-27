@@ -14,6 +14,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":nucleo"))
     implementation("com.hierynomus:smbj:0.13.0")
     testImplementation(kotlin("test"))
 }

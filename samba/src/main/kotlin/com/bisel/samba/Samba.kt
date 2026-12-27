@@ -1,5 +1,6 @@
 package com.bisel.samba
 
+import com.bisel.nucleo.Parcial
 import com.hierynomus.msdtyp.AccessMask
 import com.hierynomus.msfscc.FileAttributes
 import com.hierynomus.mssmb2.SMB2CreateDisposition
@@ -11,6 +12,7 @@ import com.hierynomus.smbj.auth.AuthenticationContext
 import com.hierynomus.smbj.share.DiskShare
 import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.util.EnumSet
 import java.util.concurrent.TimeUnit
 
@@ -51,36 +53,50 @@ class Samba(private val servidor: String, private val compartida: String, privat
             .sortedWith(compareBy({ !it.carpeta }, { it.nombre.lowercase() }))
     }
 
+    private fun origen(ruta: String) = "samba $servidor/$compartida/$ruta"
+
     /** Copia un archivo. Si se corta, la próxima vez continúa. */
-    fun copiar(ruta: String, destino: File, seguir: () -> Boolean, avance: (Long, Long) -> Unit) = con { s ->
-        s.openFile(ruta(ruta), EnumSet.of(AccessMask.GENERIC_READ), null, SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN, null).use { f ->
-            val total = f.fileInformation.standardInformation.endOfFile
-            val parte = File(destino.path + ".parte")
+    fun copiar(ruta: String, destino: File, seguir: () -> Boolean, avance: (Long, Long) -> Unit) = Parcial.conTurno(destino) {
+        con { s ->
+            s.openFile(ruta(ruta), EnumSet.of(AccessMask.GENERIC_READ), null, SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN, null).use { f ->
+                recibir(destino, origen(ruta), f.fileInformation.standardInformation.endOfFile, f.fileInformation.basicInformation.lastWriteTime.toEpochMillis(), seguir, avance) { trozo, desde -> f.read(trozo, desde) }
+            }
+        }
+    }
+
+    /** Lo que ya se tiene de una copia cortada. */
+    fun aMedias(ruta: String, destino: File): Long = Parcial.hecho(destino, origen(ruta))
+
+    /** Olvida lo que hubiera a medias. */
+    fun descartar(ruta: String, destino: File) { Parcial.descartar(destino, origen(ruta)) }
+
+    companion object {
+        internal fun recibir(destino: File, origen: String, total: Long, fecha: Long, seguir: () -> Boolean, avance: (Long, Long) -> Unit, leer: (ByteArray, Long) -> Int) {
+            destino.absoluteFile.parentFile?.mkdirs()
+            val p = Parcial(destino, origen)
             // Solo se continúa si lo que hay a medias es de este mismo archivo, sin cambios.
-            val sello = File(destino.path + ".sello")
-            val marca = "samba $servidor/$compartida/$ruta $total ${f.fileInformation.basicInformation.lastWriteTime.toEpochMillis()}"
-            destino.parentFile?.mkdirs()
-            var suma = if (sello.isFile && sello.readText() == marca) parte.length().takeIf { it in 1..total } ?: 0L else 0L
-            sello.writeText(marca)
-            java.io.RandomAccessFile(parte, "rw").use { salida ->
+            val version = "$total $fecha"
+            if (p.previo?.version != version || p.datos.length() > total) p.empezar(version, total)
+            var suma = p.hecho
+            RandomAccessFile(p.datos, "rw").use { salida ->
                 salida.setLength(suma)
                 salida.seek(suma)
                 val trozo = ByteArray(1024 * 1024)
                 while (suma < total) {
                     if (!seguir()) throw IOException("Copia cancelada")
-                    val n = f.read(trozo, suma)
-                    if (n < 0) throw IOException("La copia se ha cortado")
-                    salida.write(trozo, 0, n)
-                    suma += n
+                    val n = leer(trozo, suma)
+                    if (n <= 0) throw IOException("La copia se ha cortado")
+                    // Si ha crecido mientras se copiaba, solo se guarda lo que medía al empezar.
+                    val vale = minOf(n.toLong(), total - suma).toInt()
+                    salida.write(trozo, 0, vale)
+                    suma += vale
                     avance(suma, total)
                 }
             }
-            if (!parte.renameTo(destino)) throw IOException("No se puede guardar ${destino.name}")
-            sello.delete()
+            if (!seguir()) throw IOException("Copia cancelada")
+            p.publicar(total)
         }
-    }
 
-    companion object {
         /** "//192.168.1.10/juegos/roms" o "\\servidor\juegos" en servidor, carpeta compartida y ruta. */
         fun partes(direccion: String): Triple<String, String, String>? {
             val t = direccion.trim().removePrefix("smb:").replace('\\', '/').trim('/').split('/').filter { it.isNotEmpty() }

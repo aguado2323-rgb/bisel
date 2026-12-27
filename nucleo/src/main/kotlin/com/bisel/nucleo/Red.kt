@@ -59,7 +59,7 @@ object Red {
         try {
             val codigo = c.responseCode
             val entrada = if (codigo >= 400) c.errorStream else c.inputStream
-            val datos = entrada?.use { leer(it, limite) } ?: ByteArray(0)
+            val datos = entrada?.use { leer(it, limite, if (metodo == "HEAD") 0 else c.getHeaderField("Content-Length")?.toIntOrNull() ?: 0) } ?: ByteArray(0)
             return Respuesta(codigo, datos, c.headerFields.entries.filter { it.key != null }.associate { it.key.lowercase() to it.value.first() }, c.url.toString())
         } finally {
             c.disconnect()
@@ -100,57 +100,118 @@ object Red {
         return pedir(url, metodo, cabeceras, salida.toByteArray(), "multipart/form-data; boundary=$borde", espera)
     }
 
+    private val secretas = Regex("pass|clave|token|key|secret|sig|auth", RegexOption.IGNORE_CASE)
+
+    /** De dónde es una descarga a medias, sin las claves que lleve la dirección. */
+    private fun origen(url: String) = url.substringBefore('?').replace(Regex("//[^/@]*@"), "//") + "?" + url.substringAfter('?', "").split('&').filter { it.isNotEmpty() && !secretas.containsMatchIn(it.substringBefore('=')) }.joinToString("&")
+
+    /** Lo que dice un 206 que trae: "bytes 100-149/200". El total es nulo si el servidor no lo sabe. */
+    internal class Tramo(val desde: Long, val hasta: Long, val total: Long?)
+
+    internal fun tramo(texto: String?): Tramo? {
+        val m = Regex("""\s*bytes\s+(\d+)-(\d+)/(\d+|\*)\s*""", RegexOption.IGNORE_CASE).matchEntire(texto ?: return null) ?: return null
+        val desde = m.groupValues[1].toLongOrNull() ?: return null
+        val hasta = m.groupValues[2].toLongOrNull() ?: return null
+        val total = m.groupValues[3].let { if (it == "*") null else it.toLongOrNull() ?: return null }
+        return Tramo(desde, hasta, total).takeIf { hasta >= desde && (total == null || hasta < total) }
+    }
+
     /**
-     * Descarga a [destino] pasando por un archivo .parte, que se aprovecha si la descarga anterior se
-     * cortó. El destino solo aparece cuando está completo.
+     * Descarga a [destino] pasando por un [Parcial], que se aprovecha si la descarga anterior se cortó. El destino solo
+     * aparece cuando está completo, y nunca encima de otra cosa. Se cancela hasta justo antes de ponerlo en su sitio.
+     *
+     * [esperado] es lo que mide según el catálogo, y solo vale si son estos mismos bytes: un paquete hecho al vuelo no lo
+     * es. Se mira únicamente cuando el servidor no dice el tamaño: si lo dice, el catálogo puede estar atrasado.
      */
-    fun descargar(url: String, destino: File, cabeceras: Map<String, String> = emptyMap(), seguir: () -> Boolean = { true }, avance: (Long, Long) -> Unit = { _, _ -> }) {
-        destino.parentFile?.mkdirs()
-        val parte = File(destino.path + ".parte")
-        // Solo se continúa si el servidor confirma que el archivo sigue siendo el mismo.
-        val sello = File(destino.path + ".sello")
-        val marca = if (sello.isFile) sello.readText() else ""
-        if (marca.isEmpty()) parte.delete()
-        val hecho = if (parte.isFile) parte.length() else 0L
-        val extra = if (hecho > 0) mapOf("Range" to "bytes=$hecho-", "If-Range" to marca) else emptyMap()
-        val c = abrir(url, "GET", cabeceras + extra, null, null, 60_000)
-        try {
-            val codigo = c.responseCode
-            if (codigo == 416) {
-                parte.delete()
-                throw FalloRed("La descarga anterior no se podía continuar. Vuelve a intentarlo.", codigo)
-            }
-            if (codigo !in 200..299) throw FalloRed(explicar(codigo), codigo)
-            val desde = if (codigo == 206) hecho else 0L
-            if (codigo != 206) (c.getHeaderField("ETag")?.takeIf { it.startsWith("\"") } ?: c.getHeaderField("Last-Modified")).let { if (it != null) sello.writeText(it) else sello.delete() }
-            val resto = c.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L
-            val total = if (resto >= 0) desde + resto else -1L
-            RandomAccessFile(parte, "rw").use { archivo ->
-                archivo.setLength(desde)
-                archivo.seek(desde)
-                val trozo = ByteArray(256 * 1024)
-                var suma = desde
-                c.inputStream.use { entrada ->
-                    while (true) {
-                        if (!seguir()) throw FalloRed("Descarga cancelada")
-                        val n = entrada.read(trozo)
-                        if (n < 0) break
-                        archivo.write(trozo, 0, n)
-                        suma += n
-                        avance(suma, total)
-                    }
+    fun descargar(url: String, destino: File, cabeceras: Map<String, String> = emptyMap(), seguir: () -> Boolean = { true }, esperado: Long? = null, avance: (Long, Long) -> Unit = { _, _ -> }) = Parcial.conTurno(destino) {
+        if (Archivos.hay(destino)) throw IOException("Ya existe ${destino.name}")
+        destino.absoluteFile.parentFile?.mkdirs()
+        val p = Parcial(destino, origen(url))
+        fun mirar() { if (!seguir()) throw FalloRed("Descarga cancelada") }
+        fun publicar(total: Long) { mirar(); p.publicar(total) }
+        // Si el servidor no sabe continuar, se empieza de cero una sola vez.
+        var reiniciada = false
+        fun reiniciar(codigo: Int) { p.tirar(); if (reiniciada) throw FalloRed("La descarga anterior no se podía continuar. Vuelve a intentarlo.", codigo); reiniciada = true }
+
+        while (true) {
+            mirar()
+            val hecho = p.hecho
+            val version = p.previo?.version.orEmpty()
+            // Sin comprimir por el camino: los rangos y los tamaños son de los bytes del archivo.
+            val c = abrir(url, "GET", cabeceras + mapOf("Accept-Encoding" to "identity") + if (hecho > 0) mapOf("Range" to "bytes=$hecho-", "If-Range" to version) else emptyMap(), null, null, 60_000)
+            try {
+                val codigo = c.responseCode
+                val suya = c.getHeaderField("ETag")?.takeIf { it.startsWith("\"") } ?: c.getHeaderField("Last-Modified").orEmpty()
+                val largo = c.getHeaderField("Content-Length")?.trim()?.toLongOrNull() ?: -1L
+                if (codigo == 416 && hecho > 0) {
+                    // Pedir a partir del final contesta esto. Está entero si mide lo mismo y es la misma versión.
+                    val total = Regex("""\s*bytes\s+\*/(\d+)\s*""").matchEntire(c.getHeaderField("Content-Range").orEmpty())?.groupValues?.get(1)?.toLongOrNull()
+                    val sellado = p.previo?.total ?: -1
+                    if (total == hecho && (sellado < 0 || sellado == total) && !otra(version, c)) return@conTurno publicar(total)
+                    reiniciar(codigo)
+                    continue
                 }
-                if (total in 0 until Long.MAX_VALUE && suma != total) throw FalloRed("La descarga se ha cortado")
+                if (codigo != 200 && codigo != 206) throw FalloRed(explicar(codigo), codigo)
+
+                val desde: Long
+                val hasta: Long
+                val total: Long
+                if (codigo == 206) {
+                    val t = tramo(c.getHeaderField("Content-Range"))
+                    val sellado = if (hecho > 0) p.previo?.total ?: -1 else -1
+                    val vale = t != null && t.desde == hecho && (largo < 0 || largo == t.hasta - t.desde + 1) && (sellado < 0 || t.total == null || t.total == sellado) && (hecho == 0L || !otra(version, c))
+                    // Un trozo que no es el que se pidió no se escribe.
+                    if (!vale) { reiniciar(codigo); continue }
+                    desde = hecho; hasta = t!!.hasta + 1; total = t.total ?: sellado
+                    if (hecho == 0L) p.empezar(suya, total)
+                } else {
+                    desde = 0; hasta = largo; total = largo
+                    p.empezar(suya, total)
+                }
+                val suma = traer(c, p.datos, desde, hasta, total, ::mirar, avance)
+                if (codigo == 206) {
+                    if (suma == total) return@conTurno publicar(total)
+                    // El servidor ha dado menos de lo que queda: se pide lo siguiente. Cada vuelta ha traído algo. Si no hay versión con la que seguir, no se puede.
+                    if (p.hecho != suma) throw FalloRed("La descarga se ha cortado")
+                    continue
+                }
+                if (total < 0 && esperado != null && suma < esperado) throw FalloRed("La descarga se ha cortado")
+                return@conTurno publicar(suma)
+            } finally {
+                c.disconnect()
             }
-            if (!parte.renameTo(destino)) throw IOException("No se puede guardar ${destino.name}")
-            sello.delete()
-        } finally {
-            c.disconnect()
         }
     }
 
+    /** El servidor contesta con otra versión. Si no dice cuál, vale: el If-Range ya lo ha comprobado él. */
+    private fun otra(version: String, c: HttpURLConnection): Boolean = (if (version.startsWith("\"")) c.getHeaderField("ETag") else c.getHeaderField("Last-Modified")).let { it != null && it != version }
+
+    /** Escribe a partir de [desde] y devuelve hasta dónde ha llegado. Con [hasta] conocido, ni un byte más ni uno menos. */
+    private fun traer(c: HttpURLConnection, parte: File, desde: Long, hasta: Long, total: Long, mirar: () -> Unit, avance: (Long, Long) -> Unit): Long = RandomAccessFile(parte, "rw").use { archivo ->
+        archivo.setLength(desde)
+        archivo.seek(desde)
+        val trozo = ByteArray(256 * 1024)
+        var suma = desde
+        c.inputStream.use { entrada ->
+            while (true) {
+                mirar()
+                val n = entrada.read(trozo)
+                if (n < 0) break
+                if (hasta >= 0 && suma + n > hasta) throw FalloRed("La descarga se ha cortado")
+                archivo.write(trozo, 0, n)
+                suma += n
+                avance(suma, total)
+            }
+        }
+        if (hasta >= 0 && suma != hasta) throw FalloRed("La descarga se ha cortado")
+        suma
+    }
+
+    /** Lo que ya se tiene de una descarga cortada y se puede aprovechar. */
+    fun aMedias(url: String, destino: File): Long = Parcial.hecho(destino, origen(url))
+
     /** Olvida lo que hubiera a medias de una descarga. */
-    fun descartar(destino: File) { File(destino.path + ".parte").delete(); File(destino.path + ".sello").delete() }
+    fun descartar(url: String, destino: File) { Parcial.descartar(destino, origen(url)) }
 
     private fun abrir(url: String, metodo: String, cabeceras: Map<String, String>, cuerpo: ByteArray?, tipo: String?, espera: Int): HttpURLConnection {
         var actual = URL(url)
@@ -185,8 +246,9 @@ object Red {
         throw FalloRed("Demasiadas redirecciones")
     }
 
-    private fun leer(entrada: InputStream, limite: Int): ByteArray {
-        val salida = ByteArrayOutputStream()
+    /** [cuanto] es lo que dice el servidor que va a llegar: reservarlo de una vez evita copiar varias veces algo grande. */
+    private fun leer(entrada: InputStream, limite: Int, cuanto: Int): ByteArray {
+        val salida = ByteArrayOutputStream(cuanto.coerceIn(32, limite))
         val trozo = ByteArray(32 * 1024)
         while (true) {
             val n = entrada.read(trozo)
