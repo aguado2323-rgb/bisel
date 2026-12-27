@@ -67,7 +67,6 @@ import coil.compose.AsyncImage
 import com.bisel.launcher.Boton
 import com.bisel.launcher.Botones
 import com.bisel.launcher.Caratulas
-import com.bisel.launcher.Categoria
 import com.bisel.launcher.Dato
 import com.bisel.launcher.Descargas
 import com.bisel.launcher.Estado
@@ -80,6 +79,7 @@ import com.bisel.launcher.Tema
 import com.bisel.launcher.Vista
 import com.bisel.launcher.deAparatos
 import com.bisel.nucleo.Arte
+import com.bisel.nucleo.Categoria
 import com.bisel.nucleo.Consola
 import com.bisel.nucleo.Consolas
 import com.bisel.nucleo.Destino

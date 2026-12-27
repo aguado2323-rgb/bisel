@@ -31,7 +31,10 @@ object Escaner {
     fun escanear(raices: List<File>): List<Juego> = mirar(raices).juegos
 
     /** Lo encontrado y las carpetas que no se han dejado leer. Vacía y sin leer no son lo mismo: de estas no se sabe qué hay. */
-    class Vuelta(val juegos: List<Juego>, val sinLeer: List<String>)
+    class Vuelta(val juegos: List<Juego>, val sinLeer: List<String> = emptyList(), /** Cómo estaba cada carpeta elegida. */ val raices: Map<String, Raiz> = emptyMap())
+
+    /** Una tarjeta que falta, una carpeta que no se deja leer y otra sin juegos dejan la lista igual de vacía, pero no se arreglan igual. */
+    enum class Raiz { LEIDA, AUSENTE, ILEGIBLE }
 
     private class Paseo(val seguir: () -> Boolean, val listar: (File) -> Array<File>?) { val sinLeer = LinkedHashSet<String>() }
 
@@ -64,7 +67,8 @@ object Escaner {
         val ausentes = antes.filter { j -> j.ruta !in rutas && p.sinLeer.any { j.ruta.startsWith("$it/") } }
         val puestos = identificar(hallados.distinctBy { it.ruta }, antes, ausentes)
         val cogidos = puestos.mapTo(HashSet()) { it.id }
-        return Vuelta((puestos + ausentes.filter { it.id !in cogidos }).sortedWith(compareBy({ it.consola }, { claveOrden(it.titulo) }, { it.id })), p.sinLeer.toList())
+        return Vuelta((puestos + ausentes.filter { it.id !in cogidos }).sortedWith(compareBy({ it.consola }, { claveOrden(it.titulo) }, { it.id })), p.sinLeer.toList(),
+            raices.associate { r -> r.absolutePath to (if (r in faltan) Raiz.AUSENTE else if (r.absolutePath in p.sinLeer) Raiz.ILEGIBLE else Raiz.LEIDA) })
     }
 
     /**

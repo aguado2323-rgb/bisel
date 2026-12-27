@@ -1,6 +1,5 @@
-Architecture 1/7: settings and saving. Bisel is being tidied up inside so that it lasts and is easier to maintain. Nothing moves or looks different.
-To check it: change the accent and the size with the D-pad, mark a favorite, close Bisel and open it again. Everything must still be there.
-If you change many settings in a row, the last one is always saved.
-Changing a color or the volume no longer makes the library do any work.
-If you share favorites between consoles, an unexpected close can no longer delete them on the others.
-When you restore a copy of your settings, the language changes right away.
+Architecture 2/7: library, filters and search. Bisel is still being tidied up inside. Your games appear in the same lists and in the same order.
+To check it: search for a game by its initials, open the last result, go back, change the order and reopen Bisel offline.
+Searching is lighter if you have thousands of games.
+If your folders are there but cannot be read, Bisel says so instead of saying there are no games.
+A RomM game that you have hidden stays hidden when you download it.

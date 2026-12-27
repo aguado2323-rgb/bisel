@@ -8,7 +8,9 @@ import com.bisel.nucleo.Desplazamiento
 import com.bisel.nucleo.Dibujo
 import com.bisel.nucleo.Direccion
 import com.bisel.nucleo.Equipos
+import com.bisel.nucleo.FilaInicio
 import com.bisel.nucleo.Ganas
+import com.bisel.nucleo.OrdenJuegos
 import com.bisel.nucleo.Rato
 import com.bisel.nucleo.Idioma
 import com.bisel.nucleo.Origen

@@ -5,7 +5,10 @@ import com.bisel.nucleo.Desplazamiento
 import com.bisel.nucleo.Dibujo
 import com.bisel.nucleo.Destino
 import com.bisel.nucleo.Equipo
+import com.bisel.nucleo.FilaInicio
 import com.bisel.nucleo.Idioma
+import com.bisel.nucleo.Jugado
+import com.bisel.nucleo.OrdenJuegos
 import com.bisel.nucleo.Origen
 import com.bisel.nucleo.Region
 import kotlinx.serialization.Serializable
@@ -127,14 +130,6 @@ data class Seccion(
 @Serializable
 data class JuegoPs5(val widget: Int, val nombre: String, /** Qué parte del widget se pulsa. -1: la que parezca de jugar. */ val toque: Int = -1)
 
-/** Las filas del inicio, además de Seguir jugando y Consolas. */
-enum class FilaInicio(val nombre: String, val lema: String) {
-    FAVORITOS("Favoritos", "Los que has marcado con X."), EMPEZAR("Por empezar", "Unos cuantos que aún no has abierto. Cambian cada día."), MAS("Más jugados", "A los que has dedicado más tiempo.")
-}
-
-/** Qué juegos de una consola se ven. */
-enum class Filtro(val nombre: String) { TODOS("Todos"), AQUI("En la consola"), RECIENTES("Jugados"), FAVORITOS("Favoritos"), EMPEZAR("Sin empezar") }
-
 /** Fondos animados que dibuja Bisel, sin archivos. */
 enum class Animado(val nombre: String) { ONDAS("Ondas"), AURORA("Aurora"), NIEBLA("Niebla"), LUCES("Luces"), TRAMA("Trama") }
 
@@ -148,8 +143,6 @@ enum class Fondo(val nombre: String, val lema: String) {
     LISO("Liso", "Solo el color del tema."), VELADO("Arte difuminado", "Toma el color del juego elegido."), IMAGEN("Imagen o vídeo", "Un archivo tuyo o el fondo de un juego. Admite vídeo, GIF y WebP animado."),
     LAMINA("De Bisel", "Dibujos inspirados en videojuegos y consolas, con una versión para cada pantalla."), ANIMADO("Animado", "Dibujado por Bisel, con el color de acento."), ANDROID("El de Android", "El fondo de pantalla de la consola, también si es animado.")
 }
-
-enum class OrdenJuegos(val nombre: String) { TITULO("Por título"), RECIENTE("Último jugado"), TIEMPO("Más jugado"), ANO("Por año") }
 
 enum class Ritmo(val nombre: String, val milis: Int) {
     LENTO("Lentas", 420), NORMAL("Normales", 220), RAPIDO("Rápidas", 110), NINGUNO("Sin animaciones", 0);
@@ -231,13 +224,13 @@ enum class Cosa(val nombre: String, val lema: String) {
 
 @Serializable
 data class Registro(
-    val ultima: Long,
+    override val ultima: Long,
     /** Minutos en esta consola. */
     val minutos: Int,
     /** Minutos en las demás, por identificador de consola. */
     val otras: Map<String, Int> = emptyMap()
-) {
-    val total: Int get() = minutos + otras.values.sum()
+) : Jugado {
+    override val total: Int get() = minutos + otras.values.sum()
 }
 
 /** Rendimiento y ventilador de las consolas AYN. Nulo: no tocar. */

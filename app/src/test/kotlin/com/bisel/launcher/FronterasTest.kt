@@ -27,7 +27,11 @@ class FronterasTest {
         assertEquals(setOf("Estado.kt"), quien("""RepositorioAjustes\((?!private)"""))
     }
 
+    /** Las listas se calculan en un solo sitio. */
     @Test
-    fun lasPreferenciasNoConocenAEstado() =
-        assertEquals(emptySet(), codigo.filter { (f, t) -> f.startsWith("preferencias/") && Regex("""\bEstado\b""").containsMatchIn(t) }.keys)
+    fun soloElCatalogoHaceListas() = assertEquals(setOf("biblioteca/Catalogo.kt"), quien("""\bListas\.\w+\(|\bCriba\("""))
+
+    @Test
+    fun loQueHaSalidoDeEstadoNoLoConoce() =
+        assertEquals(emptySet(), codigo.filter { (f, t) -> '/' in f && !f.startsWith("ui/") && Regex("""(?<!\[)\bEstado\b""").containsMatchIn(t) }.keys)
 }
