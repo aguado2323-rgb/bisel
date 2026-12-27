@@ -376,7 +376,10 @@ private fun CabeceraVuelta(estado: Estado, v: Vista) {
         fun lado(paso: Int) = if (v is Vista.Carpeta) estado.otraConsola(paso) else estado.vecino(paso)
         Row(Modifier.weight(1f), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
             if (vecinos) Lateral("L1") { lado(-1) }
-            Texto(titulo, 19f, Modifier.weight(1f, fill = false), peso = 700, lineas = 1)
+            // Cortado, «PlayStation 2» se lee igual que «PlayStation»: si no cabe entero, va el nombre corto.
+            val corto = (v as? Vista.Carpeta)?.let { Consolas.porId(it.categoria)?.corto }
+            if (corto == null) Texto(titulo, 19f, Modifier.weight(1f, fill = false), peso = 700, lineas = 1)
+            else BoxWithConstraints(Modifier.weight(1f, fill = false)) { Texto(if (anchoDe(listOf(com.bisel.nucleo.Textos.de(titulo)), 19f, 700) <= maxWidth.value) titulo else corto, 19f, peso = 700, lineas = 1) }
             if (vecinos) Lateral("R1") { lado(1) }
         }
         if (v is Vista.Carpeta) {
@@ -936,7 +939,9 @@ private fun FichaUna(estado: Estado, v: Vista.Ficha, d: Destacado) {
     val lista = estado.accionesFicha(j)
     val sel = estado.seleccion(Estado.Z_ACCIONES, v)
     Column(Modifier.fillMaxSize(), Arrangement.Bottom) {
-        Texto(listOf(d.sobre, d.pie.takeIf { !it.startsWith("Nota: ") } ?: "").filter { it.isNotEmpty() }.joinToString("  ·  "), 16f, Modifier.llega(0, 6, 18.dp), color = c.mu, peso = 600, lineas = 1)
+        // Lo que ocupa una descarga se sabe antes de pedirla, quepa o no en el botón.
+        val suelto = lista.first().let { if (cabeDetalle(it)) "" else it.detalle }
+        Texto(listOf(d.sobre, suelto, d.pie.takeIf { !it.startsWith("Nota: ") } ?: "").filter { it.isNotEmpty() }.joinToString("  ·  "), 16f, Modifier.llega(0, 6, 18.dp), color = c.mu, peso = 600, lineas = 1)
         Titulo(d, if (d.titulo.length > 26) 38f else 50f, 2, 400.dp, if (estado.ajustes.lineasResumen > 3) 78.dp else 100.dp, Modifier.llega(1, 6, 18.dp).padding(top = 6.dp))
         val nota = estado.ajustes.notas[j.id]
         val fallo = j.remoto?.let { estado.descargas.de(it)?.fallo }
@@ -1098,7 +1103,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
         estado.zonas(v).none { it.total > 0 } -> Contenido(estado, sistema, Modifier.fillMaxSize(), v)
         tema == Tema.ESCAPARATE -> Column(Modifier.fillMaxSize()) {
             // El rótulo tiene un sitio fijo: al pasar de un juego a otro no sube ni baja nada.
-            Rotulo(d, Modifier.llega(0, 6, 18.dp).asoma(d.titulo).height(if (estado.enCintas && v !is Vista.Carpeta) 148.dp else 142.dp).width(640.dp), 40f, altoLogo = 62.dp, fijo = true, datos = resumen(estado, d))
+            Rotulo(d, Modifier.llega(0, 6, 18.dp).asoma(d.titulo).height((if (estado.enCintas && v !is Vista.Carpeta) 148.dp else 142.dp) + 36.dp * aireDeLetra()).width(640.dp), 40f, altoLogo = 62.dp, fijo = true, datos = resumen(estado, d))
             Contenido(estado, sistema, Modifier.weight(1f).fillMaxWidth(), v)
         }
         tema == Tema.PANORAMICO -> Column(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp)) {
@@ -1147,15 +1152,20 @@ private fun DeQuien(estado: Estado, sistema: Sistema, v: Vista.Lista, modifier: 
     }
 }
 
+/** Lo que crece la letra por encima de lo normal: con ella tienen que crecer los huecos de alto fijo. */
+@Composable
+private fun aireDeLetra(): Float = (LocalAjustes.current.letra - 100).coerceAtLeast(0) / 100f
+
 /** [fijo]: cada línea tiene su hueco aunque falte, para que el título no cambie de altura al moverse. */
 @Composable
 private fun Rotulo(d: Destacado, modifier: Modifier, tam: Float, resumen: String = "", altoLogo: Dp = 110.dp, fijo: Boolean = false, datos: List<DatoSuelto> = emptyList()) {
     val c = LocalColores.current
     if (fijo) return Column(modifier) {
-        Texto(if (d.esCategoria) " " else d.sobre, 16f, Modifier.height(24.dp), c.mu, peso = 600, lineas = 1)
+        val aire = aireDeLetra()
+        Texto(if (d.esCategoria) " " else d.sobre, 16f, Modifier.height(24.dp + 14.dp * aire), c.mu, peso = 600, lineas = 1)
         Box(Modifier.height(altoLogo).fillMaxWidth(), Alignment.CenterStart) { Titulo(d, if (d.titulo.length > 24) tam * .72f else tam, 2, 320.dp, altoLogo - 6.dp, tope = 1.1f) }
-        if (datos.isNotEmpty()) Row(Modifier.padding(top = 8.dp).height(46.dp), Arrangement.spacedBy(26.dp)) { datos.take(4).forEach { UnDato(it) } }
-        else Texto(listOf(d.detalle, d.pie).filter { it.isNotEmpty() }.joinToString("  ·  "), 16f, Modifier.padding(top = 9.dp).height(24.dp), c.fg.copy(alpha = .86f), lineas = 1)
+        if (datos.isNotEmpty()) Row(Modifier.padding(top = 8.dp).height(46.dp + 22.dp * aire), Arrangement.spacedBy(26.dp)) { datos.take(4).forEach { UnDato(it) } }
+        else Texto(listOf(d.detalle, d.pie).filter { it.isNotEmpty() }.joinToString("  ·  "), 16f, Modifier.padding(top = 9.dp).height(24.dp + 14.dp * aire), c.fg.copy(alpha = .86f), lineas = 1)
     }
     BoxWithConstraints(modifier) {
         val ancho = if (constraints.hasBoundedWidth) minOf(maxWidth, 430.dp) else 430.dp

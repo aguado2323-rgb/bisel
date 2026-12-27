@@ -247,9 +247,9 @@ fun Cobertura(nivel: Int?) {
     }
 }
 
-/** Botones con lo que hacen. Los que no caben se quedan fuera, empezando por el final. */
+/** Botones con lo que hacen. Si no caben todos, los de [antes] tienen el sitio asegurado y los demás se quedan fuera empezando por el final. */
 @Composable
-fun Teclitas(pistas: List<Pair<String, String>>, modifier: Modifier = Modifier, hueco: Dp = 18.dp) {
+fun Teclitas(pistas: List<Pair<String, String>>, modifier: Modifier = Modifier, hueco: Dp = 18.dp, antes: Set<String> = emptySet()) {
     val c = LocalColores.current
     androidx.compose.ui.layout.Layout({
         pistas.forEach { (tecla, texto) ->
@@ -263,7 +263,9 @@ fun Teclitas(pistas: List<Pair<String, String>>, modifier: Modifier = Modifier, 
         val piezas = medibles.map { it.measure(sueltas.copy(maxWidth = androidx.compose.ui.unit.Constraints.Infinity)) }
         val h = hueco.roundToPx()
         var x = 0
-        val caben = piezas.takeWhile { p -> (x + p.width <= limites.maxWidth).also { x += p.width + h } }
+        val (fijas, sueltos) = piezas.indices.partition { pistas.getOrNull(it)?.first in antes }
+        val puestas = (fijas + sueltos).takeWhile { i -> (x + piezas[i].width <= limites.maxWidth).also { x += piezas[i].width + h } }
+        val caben = puestas.sorted().map { piezas[it] }
         val alto = (caben.maxOfOrNull { it.height } ?: 0).coerceIn(limites.minHeight, limites.maxHeight)
         layout((caben.sumOf { it.width } + h * (caben.size - 1).coerceAtLeast(0)).coerceIn(limites.minWidth, limites.maxWidth), alto) {
             var donde = 0

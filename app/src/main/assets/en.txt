@@ -1940,3 +1940,69 @@ Para un hero a pantalla completa, ponte sobre la consola, pulsa Y, entra en Imá
 Tamaño de la carátula	Cover size
 Al 100 % ocupa todo el alto de la pantalla.	At 100% it takes up the full height of the screen.
 Has jugado {0}	You have played {0}
+Ver ficha	View page
+Descargar · {0}	Download · {0}
+Sin espacio	No space left
+Sin conexión	No connection
+Carpeta no disponible	Folder unavailable
+Ha fallado	Failed
+Preparando	Preparing
+Extrayendo	Extracting
+{0} por segundo	{0} per second
+No se llega al servidor. Revisa la conexión y reinténtalo.	The server cannot be reached. Check the connection and try again.
+La conexión se ha cortado a medias. Al reintentar sigue por donde iba.	The connection dropped halfway. Trying again picks up where it left off.
+Se ha acabado el sitio mientras se guardaba. Libera espacio y reinténtalo.	Storage ran out while saving. Free up some space and try again.
+No cabe entero, así que no se ha escrito nada	It does not fit whole, so nothing was written
+La búsqueda no admite más letras	The search cannot take more letters
+Vuelve para ver tus consolas.	Go back to see your consoles.
+Elige qué consolas quieres volver a ver. No se ha borrado ningún juego.	Choose which consoles you want to see again. No game has been deleted.
+Mostrar categorías	Show categories
+Todos tus juegos están ocultos	All your games are hidden
+Elige cuáles quieres volver a ver.	Choose which ones you want to see again.
+Ver ocultos	View hidden
+No encuentro tus carpetas	Your folders cannot be found
+Puede que falte la tarjeta. Ponla y reinténtalo; tus ajustes siguen como estaban.	The card may be missing. Insert it and try again; your settings are as you left them.
+No hay juegos en tus carpetas	There are no games in your folders
+Cada consola va en una subcarpeta con su nombre: ps2, switch, 3ds.	Each console goes in a subfolder with its name: ps2, switch, 3ds.
+Revisar carpetas	Check folders
+Para guardar lo que descargues	To store what you download
+Ver descarga	View download
+Ver emulador	View emulator
+Ver emuladores	View emulators
+Aquí no hay ningún emulador de {0}. Instálalo por tu cuenta y Bisel lo usará.	There is no {0} emulator here. Install one yourself and Bisel will use it.
+No hay ninguno instalado	None installed
+¿Quitar la descarga?	Remove the download?
+Conservar	Keep
+Sigue aunque salgas de aquí.	It keeps going if you leave this page.
+{0} bajados. El servidor no dice cuánto falta	{0} downloaded. The server does not say how much is left
+Sacando los archivos del paquete	Taking the files out of the package
+Ya está en la consola	Already on the console
+La descarga ha terminado.	The download has finished.
+Carpetas de ROMs	ROM folders
+Comprueba que la tarjeta está puesta y que Bisel sigue usando esa carpeta.	Check that the card is inserted and that Bisel still uses that folder.
+Se borrarían los {0} que ya están en la consola.	The {0} already on the console would be deleted.
+No hay nada suyo guardado en la consola.	Nothing of it is stored on the console.
+Todas las descargas	All downloads
+{0#} en RomM	{0#} in RomM
+{0#} sin emulador	{0#} without emulator
+Sin él no se ven tus ROMs. El inicio te lo volverá a ofrecer.	Without it your ROMs do not appear. Home will offer it again.
+La que tiene dentro una carpeta por consola, en la memoria o en la tarjeta.	The one with a folder for each console inside, in storage or on the card.
+Si tus juegos están en RomM, no hace falta. Se elige cuando quieras en Ajustes, Biblioteca.	Not needed if your games are in RomM. You can choose it any time in Settings, Library.
+Puedes conectarlo más adelante en Ajustes, RomM.	You can connect it later in Settings, RomM.
+Sin emulador, los juegos de esa consola se ven pero no se abren. Después, en Ajustes, Emuladores y apps.	Without an emulator, that console's games appear but do not open. Later, in Settings, Emulators and apps.
+Se cambia después en Ajustes, Pantallas y controles.	Change it later in Settings, Screens and controls.
+Puedes conectarlas más adelante en Ajustes, Cuentas.	You can connect them later in Settings, Accounts.
+Los logros de cada juego en su ficha, y los que ya has conseguido.	Each game's achievements on its page, and the ones you already have.
+Carátulas y datos sin pedirlos uno a uno. Después, en Ajustes, Imágenes y datos.	Covers and details without asking one by one. Later, in Settings, Images and data.
+El botón de inicio vuelve aquí. Después, en Ajustes, Al encender.	The home button comes back here. Later, in Settings, At startup.
+Aún no hay juegos	No games yet
+Elige la carpeta de tus ROMs o conecta RomM.	Choose your ROM folder or connect RomM.
+1 consola sin emulador	1 console without an emulator
+{0#} consolas sin emulador	{0#} consoles without an emulator
+Sin coincidencias · X borra	No matches · X deletes
+Otra búsqueda	New search
+Otro título	Other title
+Elegir archivo	Choose a file
+Último juego · {0}	Last game · {0}
+Es demasiado largo y no se ha enviado.	It is too long and was not sent.
+Sin comprobar	Not checked

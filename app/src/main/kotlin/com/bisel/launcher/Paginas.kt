@@ -1273,7 +1273,7 @@ object Paginas {
         return listOf(
             if (e.cuantosLocales > 0) com.bisel.launcher.ui.cuantos(e.cuantosLocales) else "", e.biblioteca.romm.size.let { if (it > 0) "$it en RomM" else "" },
             if (consolas > 0) com.bisel.launcher.ui.cuantos(consolas, "consola") else "", if (faltan > 0) "$faltan sin emulador" else ""
-        ).filter { it.isNotEmpty() }.joinToString("  ·  ").let { if (it.isEmpty()) "" else "$it. " }
+        ).filter { it.isNotEmpty() }.joinToString("  ·  ").let { if (it.isEmpty()) "" else "$it\n" }
     }
 
     /** Lo que hace Start en cada paso, que es lo mismo que su botón de seguir. */

@@ -204,6 +204,39 @@ class DescargasTest {
         assertContentEquals("a".toByteArray(), File(sd, "psp/a.iso").readBytes())
     }
 
+    /** Lo que se lee en la ficha y en la lista sale de la fase de verdad, no de los bytes que lleva. */
+    @Test fun cadaFaseDiceLoSuyo() = banco {
+        val visto = ArrayList<String>()
+        fun mira(id: String) { hilo.correr(); visto += descargas.de(id)!!.estado }
+        val p = paquete()
+        pedir(Descarga("a", "a", "psp", "Juego", 200, true) { d, seguir, avanza ->
+            mira("a"); mira("b"); avanza(50, 200); mira("a"); assertEquals(25, descargas.de("a")?.porcentaje); assertTrue(seguir()); d.writeBytes(p)
+        })
+        // El servidor no dice cuánto ocupa: se sabe que baja, no cuánto falta.
+        pedir(Descarga("b", "b", "psp", "b.iso", 0) { d, _, avanza -> mira("b"); avanza(5_000, 0); mira("b"); assertNull(descargas.de("b")?.porcentaje); assertNull(descargas.de("b")?.parte); d.writeText("b") })
+        assertEquals("En cola", descargas.de("a")?.estado)
+        hilo.correr()
+        assertEquals(listOf("Preparando", "En cola", "Bajando 25 %", "Preparando", "Bajando"), visto); assertEquals(listOf("a", "b"), llegadas)
+    }
+
+    /** Sacar lo del paquete puede tardar: ni se queda en el último tanto por ciento ni vuelve a decir que baja. */
+    @Test fun extraerNoEsBajar() {
+        val d = bien("a", 200).copy(fase = Descarga.Fase.EXTRAYENDO, hecho = 200)
+        assertEquals("Extrayendo", d.estado); assertNull(d.porcentaje); assertNull(d.parte)
+    }
+
+    @Test fun cadaFalloDiceSuCausa() = banco {
+        fun falla(id: String, x: Throwable): Descarga { pedir(Descarga(id, id, "psp", "$id.iso", 3) { _, _, _ -> throw x }); hilo.correr(); return descargas.de(id)!! }
+        falla("a", java.net.UnknownHostException("servidor")).let { assertEquals("Sin conexión", it.estado); assertEquals("No se llega al servidor. Revisa la conexión y reinténtalo.", it.fallo) }
+        falla("b", java.net.SocketException("Connection reset")).let { assertEquals("Se cortó", it.estado); assertFalse("reset" in it.fallo!!) }
+        falla("c", IOException("write failed: ENOSPC (No space left on device)")).let { assertEquals("Sin espacio", it.estado); assertFalse("ENOSPC" in it.fallo!!) }
+        falla("d", IOException("sin red")).let { assertEquals("Ha fallado", it.estado) }
+        libre = 1; pedir(bien("e", 1L shl 30)); hilo.correr(); assertEquals("Sin espacio", descargas.de("e")?.estado)
+        // La que falla no arrastra a las demás, y al reintentar vuelve a la cola.
+        libre = Long.MAX_VALUE; pedir(bien("f")); descargas.reintentar(descargas.de("a")!!, listOf(sd.path)) { avisos += it }
+        assertEquals("En cola", descargas.de("a")?.estado); hilo.correr(); assertEquals(listOf("f"), llegadas); assertEquals("Sin conexión", descargas.de("a")?.estado)
+    }
+
     @Test fun loQueFaltaNuncaSaleIgualQueLoQueQueda() {
         for (b in listOf(999_999L, 1_000_000L, 1_549_999_999L, 1_550_000_000L)) assertTrue(Descargas.redondo(b + 1, true) > Descargas.redondo(b, false))
     }

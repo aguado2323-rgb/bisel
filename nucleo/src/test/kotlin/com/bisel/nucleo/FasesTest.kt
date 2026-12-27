@@ -906,6 +906,9 @@ class FasesTest {
             va("Publicada: 1.2. No se puede seguir", "Published: 1.2. Cannot be followed")
             va("Fps, temperatura del procesador, memoria en uso", "Fps, processor temperature, memory in use")
             va("2004, Team Ico, Aventura", "2004, Team Ico, Adventure")
+            va("12 juegos  ·  3 en RomM  ·  2 consolas  ·  1 sin emulador\nA abre lo elegido y Start, el menú rápido. Si mantienes Start, juegas sin pasar por la ficha. L1 y R1 cambian de sección.",
+                "12 games  ·  3 in RomM  ·  2 consoles  ·  1 without emulator\nA opens the selected item and Start opens the quick menu. Hold Start to play without going through the game's page. L1 and R1 change section.")
+            va("Último juego · Celeste", "Last game · Celeste"); va("Descargar · 48 MB", "Download · 48 MB")
             // Lo que no es de Bisel no se toca.
             listOf("Solo en casa", "Abrir la puerta de Mario", "Ico", "/storage/emulated/0/ROMs", "Un caballero recorre un castillo enorme de la mano de una niña que no habla su idioma, y juntos buscan la salida.").forEach { va(it, it) }
             va(Textos.tal("Español"), "Español")

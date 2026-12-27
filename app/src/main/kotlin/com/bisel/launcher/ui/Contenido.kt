@@ -181,7 +181,9 @@ fun Pistas(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.vist
         if (lados != null) add((if (lados == "Mover") "‹ ›" else "‹ ›") to lados)
         de(Boton.B); if (chica || acciones[Boton.START]?.texto != "Menú") de(Boton.START); if (!chica) de(Boton.JUGAR); de(Boton.X); de(Boton.Y); de(Boton.R1, Boton.L1); de(Boton.R2, Boton.L2); if (!chica && v is Vista.Carpeta && estado.filtros(v).isNotEmpty()) add("RS ‹ ›" to "Letra"); if (!chica && acciones[Boton.START]?.texto == "Menú") de(Boton.START); if (!chica) de(Boton.SELECT); if (chica && v == Vista.Buscar) de(Boton.JUGAR)
     }
-    Box(modifier, Alignment.CenterStart) { Teclitas(pistas, Modifier.fillMaxWidth(), if (chica) 13.dp else 18.dp) }
+        // Con la letra grande no caben todas: antes que nada, lo que hace A, cómo se vuelve, lo propio de esta vista y los dos menús, que llevan a lo demás.
+    val antes = setOf(impresa(Boton.A), "‹ ›", impresa(Boton.B), Boton.JUGAR.rotulo, if (acciones[Boton.Y]?.texto == "Opciones") Boton.Y.rotulo else Boton.X.rotulo, Boton.START.rotulo)
+    Box(modifier, Alignment.CenterStart) { Teclitas(pistas, Modifier.fillMaxWidth(), if (chica) 13.dp else 18.dp, antes) }
 }
 
 /** Todo lo que se maneja con el mando: listas, rejillas y botones de la vista actual. */
@@ -250,7 +252,7 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
             estado.carpetas.getOrNull(i)?.let { k ->
                 val activa = i == estado.ficha
                 // La consola abierta lleva el acento aunque el cursor esté en sus juegos; el marco dice dónde está el mando.
-                Box(m.marco(i == sel, 12, true).background(if (activa) acentuada() else Color.Transparent, esquina(9)).toque(k.nombre, activa, null) { estado.tocar(Estado.Z_FICHAS, i) }.padding(horizontal = 11.dp), Alignment.Center) {
+                Box(m.marco(i == sel, 12, true).background(if (activa && i == sel) c.bg else Color.Transparent, esquina(9)).background(if (activa) acentuada() else Color.Transparent, esquina(9)).toque(k.nombre, activa, null) { estado.tocar(Estado.Z_FICHAS, i) }.padding(horizontal = 11.dp), Alignment.Center) {
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (Caratulas.conIcono(k.id)) DibujoConsola(Consolas.porId(k.id)!!, Arte.ICONO, Modifier.size(24.dp))
                         Texto(k.corto, 15f, color = if (i == sel && LocalAjustes.current.marca == com.bisel.launcher.Marca.RELLENO && !activa) c.so else c.fg, peso = if (activa) 700 else 600, lineas = 1)
@@ -757,10 +759,15 @@ private fun Teclas(estado: Estado, v: Vista) {
         val t = Teclado.tecla(estado.teclado, i)
         val larga = t.length > 1
         val puesta = (t == Teclado.MAYUSCULAS && estado.teclado == 1) || (t == Teclado.SIGNOS && estado.teclado == 2)
-        Box(
+        BoxWithConstraints(
             m.background(if (i == sel) c.se else if (t == Teclado.HECHO || puesta) c.ac else if (larga) c.s2 else c.s1, esquina(7)).toque(t, i == sel) { estado.tocar(Estado.Z_TECLAS, i) },
             Alignment.Center
-        ) { Texto(t, if (!larga) 20f else if (t.length > 6 && !LocalGrande.current) 12.5f else 14f, color = if (i == sel) c.so else if (t == Teclado.HECHO || puesta) c.ao else c.fg, peso = 600, lineas = 1) }
+        ) {
+            val tam = if (!larga) 20f else if (t.length > 6 && !LocalGrande.current) 12.5f else 14f
+            // El nombre de una tecla tiene que leerse entero: con la letra grande, encoge hasta caber.
+            val sobra = if (larga) anchoDe(listOf(com.bisel.nucleo.Textos.de(t)), tam, 600) / (maxWidth.value - 6f) else 0f
+            Texto(t, if (sobra > 1f) tam / sobra else tam, color = if (i == sel) c.so else if (t == Teclado.HECHO || puesta) c.ao else c.fg, peso = 600, lineas = 1)
+        }
     }
 }
 
@@ -938,7 +945,7 @@ private fun Pulsadores(textos: List<String>, elegido: Int, puesto: Int, modifier
         val (de, hasta, hueco) = with(d) { Triple(anchos.take(donde).sumOf { it.toPx().toDouble() }.toFloat(), anchos.take(donde + 1).sumOf { it.toPx().toDouble() }.toFloat(), maxWidth.toPx()) }
         deslizar(a.ritmo.milis, { (if (de < s.value) de else if (hasta > s.value + hueco) hasta - hueco else s.value.toFloat()) - s.value }) { s.scrollBy(it) }
     }
-    Row(if (caben) Modifier.fillMaxSize() else Modifier.fillMaxHeight().horizontalScroll(s)) {
+    Row(if (caben) Modifier.fillMaxSize() else Modifier.fillMaxHeight().fundido(0f to if (s.canScrollBackward) Color.Transparent else Color.Black, .05f to Color.Black, .95f to Color.Black, 1f to if (s.canScrollForward) Color.Transparent else Color.Black).horizontalScroll(s)) {
         textos.forEachIndexed { i, t -> Pulsador(t, i == elegido, i == puesto, if (caben) Modifier.weight(1f) else Modifier.width(anchos[i])) { alTocar(i) } }
     }
 }
@@ -953,6 +960,10 @@ private fun Pulsador(texto: String, elegido: Boolean, puesto: Boolean, modifier:
     }
 }
 
+/** Si el detalle del botón principal cabe entero a su lado. Cortado no dice nada: entonces se escribe con los datos del juego. */
+@Composable
+fun cabeDetalle(a: Estado.AccionFicha): Boolean = anchoDe(listOf(com.bisel.nucleo.Textos.de(a.texto)), 19f, 750) + anchoDe(listOf(com.bisel.nucleo.Textos.de(a.detalle)), 15f, 600) <= 250 - 32 - 19 - 20 - (3 + LocalAjustes.current.grosor) * 2 - 2
+
 /** Botones de la ficha. El primero lleva el color y dice lo que va a pasar. */
 @Composable
 fun BotonFicha(a: Estado.AccionFicha, elegido: Boolean, principal: Boolean, modifier: Modifier, alTocar: () -> Unit) {
@@ -963,7 +974,7 @@ fun BotonFicha(a: Estado.AccionFicha, elegido: Boolean, principal: Boolean, modi
         if (principal) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             if (a.avance == null) Signo(if (a.texto == "Jugar" || a.texto == "Seguir") Icono.JUGAR else Icono.DESCARGA, 19.dp, color)
             Texto(a.texto, 19f, color = color, peso = 750, lineas = 1)
-            if (LocalGrande.current) Texto(a.detalle, 15f, Modifier.weight(1f), color.copy(alpha = .82f), peso = 600, lineas = 1, alinear = TextAlign.End)
+            if (LocalGrande.current && cabeDetalle(a)) Texto(a.detalle, 15f, Modifier.weight(1f), color.copy(alpha = .82f), peso = 600, lineas = 1, alinear = TextAlign.End)
         } else Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Texto(a.texto, 16f, color = color, peso = 650, alto = 1.2f, lineas = 1)
             if (a.detalle.isNotEmpty()) Texto(a.detalle, 14f, color = color.copy(alpha = .75f), alto = 1.2f, lineas = 1)
