@@ -110,7 +110,6 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -140,20 +139,15 @@ import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import coil.transform.Transformation
-import com.bisel.launcher.Acento
 import com.bisel.launcher.Ajustes
 import com.bisel.launcher.AppInstalada
 import com.bisel.launcher.Caratulas
-import com.bisel.launcher.Esquinas
 import com.bisel.launcher.CambioArte
-import com.bisel.launcher.ImagenConsola
 import com.bisel.launcher.Marca
 import com.bisel.launcher.R
 import com.bisel.launcher.SinHero
 import com.bisel.launcher.Sistema
-import com.bisel.launcher.Tinte
 import com.bisel.launcher.Tipografia
-import com.bisel.launcher.Tono
 import com.bisel.launcher.Transicion
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Consola
@@ -161,7 +155,6 @@ import com.bisel.nucleo.Consolas
 import com.bisel.nucleo.Datos
 import com.bisel.nucleo.Desplazamiento
 import com.bisel.nucleo.Juego
-import com.bisel.nucleo.Rgb
 import com.bisel.nucleo.Zona
 import kotlin.math.abs
 import kotlin.math.exp

@@ -72,7 +72,6 @@ import com.bisel.nucleo.Idioma
 import com.bisel.nucleo.Juego
 import com.bisel.nucleo.Origen
 import com.bisel.nucleo.Rgb
-import com.bisel.nucleo.Tecleo
 import com.bisel.nucleo.Zona
 import com.bisel.samba.Samba
 import java.io.File
@@ -347,9 +346,6 @@ class Estado(
 
     /** Qué va en cada pantalla. */
     val reparto: Reparto get() = Reparto(segunda, ajustes.dosPantallas, ajustes.intercambiar, sesion?.pantalla, enDosPaneles(vista), guia != null)
-
-    /** Con dos pantallas, los ajustes van en la grande y la pequeña enseña cómo queda. */
-    val ajustesArriba: Boolean get() = doble && enDosPaneles(vista)
 
     val doble: Boolean get() = segunda != null && ajustes.dosPantallas
 
@@ -2704,8 +2700,6 @@ class Estado(
         val VIDEOS = setOf("mp4", "webm", "mkv", "3gp", "mov")
         val ANIMADAS = VIDEOS + "gif"
         private const val TOPE_FILA = 16
-        const val MAX_COLUMNAS = 10
-        const val MAX_FILAS = 10
 
         /** Si algo falla sin que nadie lo recoja, se anota y el launcher sigue: es la pantalla de inicio de la consola. */
         fun ambito() = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + CoroutineExceptionHandler { _, e -> Log.e("Bisel", "Tarea fallida", e) })

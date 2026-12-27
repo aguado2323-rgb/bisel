@@ -81,7 +81,13 @@ esta() {
 # Salta la configuración inicial con el permiso ya dado
 sin_asistente() {
   adb shell am force-stop $P; adb shell pm clear $P >/dev/null; adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
-  abrir; sleep 4; esta; tecla $B; tecla $ABAJO $A; sleep 6
+  abrir; sleep 4; esta
+  # Recién abierto puede perderse una pulsación: se insiste hasta que Bisel lo da por hecho.
+  for _ in 1 2 3 4; do
+    tecla $B; tecla $ABAJO $A; sleep 6; adb shell cat /data/data/$P/shared_prefs/bisel.xml 2>/dev/null | grep -q 'asistenteHecho&quot;:true' && return
+    adb shell am force-stop $P; abrir; sleep 8; esta
+  done
+  anota "No se sale de la configuración inicial: MAL"
 }
 # El mismo guion de sensores que lleva la app
 python3 - <<'PY'
@@ -93,4 +99,4 @@ adb logcat -d -s Bisel:I | cut -c1-250 > "$S/mensajes-$PARTE.txt"
 adb logcat -d | grep -E "FATAL|AndroidRuntime|bisel" | tail -60 > "$S/registro-$PARTE.txt"
 cat "$S/comprobaciones-$PARTE.txt"
 # Un trabajo en verde tiene que haber comprobado algo: el Android virtual a veces no llega a abrir Bisel.
-! grep -qE "MAL|^Bisel no se ve tras|^Al actualizarse desde Bisel: $" "$S/comprobaciones-$PARTE.txt"; exit
+! grep -qE "\bMAL\b|^Bisel no se ve tras|^Al actualizarse desde Bisel: $" "$S/comprobaciones-$PARTE.txt"; exit

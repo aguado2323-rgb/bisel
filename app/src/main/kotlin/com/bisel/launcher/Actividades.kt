@@ -14,15 +14,12 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.Uri
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import android.provider.Settings
 import android.util.Log
 import android.view.Display
-import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -46,10 +43,7 @@ import com.bisel.launcher.respuesta.Altavoz
 import com.bisel.launcher.sesiones.Sincronia
 import com.bisel.launcher.sesiones.SitioAndroid
 import com.bisel.launcher.ui.Pantalla
-import com.bisel.nucleo.Direccion
 import com.bisel.nucleo.Emuladores
-import com.bisel.nucleo.Mantenida
-import com.bisel.nucleo.Repeticion
 import com.bisel.nucleo.Temporales
 import com.bisel.nucleo.respuesta.Accion
 import com.bisel.nucleo.respuesta.Emisor
@@ -58,7 +52,6 @@ import com.bisel.nucleo.respuesta.Paso
 import com.bisel.nucleo.respuesta.Sonido
 import java.util.concurrent.Executors
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 class BiselApp : Application(), coil.ImageLoaderFactory {
     /** Wikimedia rechaza las peticiones que no dicen de qué programa vienen. */
@@ -208,6 +201,7 @@ abstract class Base : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        ReceptorActualizado.yaAbierta = true
         ocultarBarras()
         estado.alVolver(miPantalla)
         if (miPantalla == Display.DEFAULT_DISPLAY) estado.alVolverDelCliente()
@@ -239,9 +233,15 @@ abstract class Base : ComponentActivity() {
 /** Después de actualizarse, Bisel vuelve a abrirse. Si es el inicio de la consola, Android lo hace solo; si no, hace falta poder mostrarse encima o tocar el aviso. */
 class ReceptorActualizado : BroadcastReceiver() {
     override fun onReceive(contexto: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        // El aviso puede tardar varios segundos. Si Bisel ya se ha abierto, volver a abrirlo taparía el juego que se acabe de lanzar.
+        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED || yaAbierta) return
         val abrir = Intent(contexto, PrincipalActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { contexto.startActivity(abrir) }
+    }
+
+    companion object {
+        /** Bisel ya se ha visto desde que arrancó este proceso. Actualizarse siempre empieza uno nuevo. */
+        var yaAbierta = false
     }
 }
 

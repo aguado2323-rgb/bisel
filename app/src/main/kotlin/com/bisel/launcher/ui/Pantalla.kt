@@ -1,6 +1,5 @@
 package com.bisel.launcher.ui
 
-import android.content.Context
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -91,7 +90,6 @@ import com.bisel.nucleo.Datos
 import com.bisel.nucleo.Juego
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle

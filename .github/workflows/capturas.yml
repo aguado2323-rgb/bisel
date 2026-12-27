@@ -23,7 +23,7 @@ concurrency:
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ contains('respuesta memoria laminas1 laminas2 laminas3 laminas4 laminas5 lectura sesion', matrix.parte) && 60 || 32 }}
+    timeout-minutes: ${{ contains('respuesta memoria laminas1 laminas2 laminas3 laminas4 laminas5 lectura sesion cadena', matrix.parte) && 60 || 32 }}
     strategy:
       fail-fast: false
       matrix:
@@ -54,6 +54,17 @@ jobs:
             [ "${{ matrix.parte }}" != respuesta ] || python3 .github/pruebas/medir.py /tmp/antes
             [ "${{ matrix.parte }}" != actualiza ] || local_ /tmp/antes
             (cd /tmp/antes && chmod +x gradlew && GITHUB_RUN_NUMBER=${ANTES##*.} ./gradlew --no-daemon :app:assemblePruebas > /tmp/antes.log 2>&1) || { tail -40 /tmp/antes.log > capturas/compilar.txt; exit 1; }
+          fi
+          # Todas las publicadas desde «antes», compiladas para este Android, y esta al final.
+          if [ "${{ matrix.parte }}" = cadena ]; then
+            git fetch -q --depth 1 origin 'refs/tags/v0.3.*:refs/tags/v0.3.*'; mkdir -p /tmp/cadena; git worktree add -q /tmp/antes $ANTES
+            for t in $(git tag -l 'v0.3.*' | sort -V | sed -n "/^$ANTES\$/,\$p"); do
+              git -C /tmp/antes checkout -q -f $t
+              (cd /tmp/antes && chmod +x gradlew && GITHUB_RUN_NUMBER=${t##*.} ./gradlew :app:assemblePruebas > /tmp/antes.log 2>&1) || { tail -40 /tmp/antes.log > capturas/compilar.txt; exit 1; }
+              cp /tmp/antes/app/build/outputs/apk/pruebas/*.apk /tmp/cadena/0.3.${t##*.}.apk
+            done
+            (cd /tmp/antes && ./gradlew --stop > /dev/null)
+            GITHUB_RUN_NUMBER=99 ./gradlew --no-daemon :app:assemblePruebas > build.log 2>&1 || { tail -40 build.log > capturas/compilar.txt; exit 1; }; cp app/build/outputs/apk/pruebas/*.apk /tmp/cadena/0.3.99.apk
           fi
           if [[ "${{ matrix.parte }}" = laminas* ]]; then
             K=app/src/main/kotlin/com/bisel/launcher/ui/Piezas.kt; sed -i 's/            color = color, fontSize = tam.sp/            color = Color.Magenta, fontSize = tam.sp/' $K; grep -q 'color = Color.Magenta' $K
