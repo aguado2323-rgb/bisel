@@ -43,4 +43,13 @@ class FronterasTest {
         assertEquals(emptySet(), codigo.filterKeys { it == "Estado.kt" || it.startsWith("ui/") }.filterValues { Regex("""\bRed\.(pedir|exigir)\(""").containsMatchIn(it) }.keys)
         assertEquals(setOf("red/ServidorRomm.kt"), quien("""(poner\(|secretos\[)"romm\.acceso"[,\]] ?=?"""))
     }
+
+    /** Una sesión se abre y se cierra en un solo sitio, y solo su registro escribe en el disco cuál hay abierta. */
+    @Test
+    fun soloLasSesionesAbrenYCierranJuegos() {
+        assertEquals(setOf("sesiones/EnAndroid.kt"), quien("""sistema\.lanzar\("""))
+        assertEquals(setOf("sesiones/Sesiones.kt"), quien("""registro\.(recordar|olvidar|cambiar)\("""))
+        assertEquals(setOf("sesiones/EnAndroid.kt"), quien("""Consola\.(aplicar|mover|congelar)\("""))
+        assertEquals(setOf("sesiones/PartidasRomm.kt"), quien("""sincronia\.(sincronizar|recuperar|compartir|acordado)\("""))
+    }
 }
