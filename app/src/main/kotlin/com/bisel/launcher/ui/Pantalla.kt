@@ -1163,21 +1163,21 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
         }
         tema == Tema.ESCAPARATE -> Column(Modifier.fillMaxSize()) {
             // El rótulo tiene un sitio fijo: al pasar de un juego a otro no sube ni baja nada.
-            Rotulo(d, Modifier.llega(0, 6, 18.dp).asoma(d.titulo).height((if (estado.enCintas && v !is Vista.Carpeta) 148.dp else 142.dp) + 36.dp * aireDeLetra()).width(640.dp), 40f, altoLogo = 62.dp, fijo = true, datos = resumen(estado, d))
+            Rotulo(d, Modifier.llega(0, 6, 18.dp).asoma(d.titulo).fillMaxHeight(if (estado.enCintas && v !is Vista.Carpeta) .34f else .32f).fillMaxWidth(.65f), 40f, altoLogo = 62.dp, fijo = true, datos = resumen(estado, d))
             Contenido(estado, sistema, Modifier.weight(1f).fillMaxWidth(), v)
         }
         tema == Tema.PANORAMICO -> Column(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp)) {
             val sitio = estado.ajustes.logoSitio.takeIf { it != Sitio.TEMA }?.let { sitioDe(estado.ajustes, d) }
-            if (sitio != null) Box(Modifier.fillMaxWidth().height(160.dp).redondo(14).background(c.s1)) { ArteConTitulo(d, sitio, 34f, 420.dp, 74.dp, 16.dp) }
-            else Row(Modifier.fillMaxWidth().height(160.dp), Arrangement.spacedBy(28.dp)) {
-                Rotulo(d, Modifier.width(310.dp).fillMaxHeight(), 34f, altoLogo = 74.dp)
+            if (sitio != null) Box(Modifier.fillMaxWidth().fillMaxHeight(.35f).redondo(14).background(c.s1)) { ArteConTitulo(d, sitio, 34f, 420.dp, 74.dp, 16.dp) }
+            else Row(Modifier.fillMaxWidth().fillMaxHeight(.35f), Arrangement.spacedBy(18.dp)) {
+                Rotulo(d, Modifier.fillMaxWidth(.39f).fillMaxHeight(), 34f, altoLogo = 74.dp)
                 Box(Modifier.weight(1f).fillMaxHeight().redondo(14).background(c.s1)) { ArteGrande(d) }
             }
             Contenido(estado, sistema, Modifier.weight(1f).fillMaxWidth(), v)
         }
-        else -> Row(Modifier.fillMaxSize(), Arrangement.spacedBy(38.dp)) {
+        else -> Row(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp)) {
             when (tema) {
-                Tema.CARTEL -> Box(Modifier.width(470.dp).fillMaxHeight().redondo(16).background(c.s1)) { ArteConTitulo(d, sitioDe(estado.ajustes, d) ?: Sitio.CENTRO, 40f, 360.dp, 104.dp, 22.dp) }
+                Tema.CARTEL -> Box(Modifier.weight(.46f).fillMaxHeight().redondo(16).background(c.s1)) { ArteConTitulo(d, sitioDe(estado.ajustes, d) ?: Sitio.CENTRO, 40f, 360.dp, 104.dp, 22.dp) }
                 Tema.TIPOGRAFICO -> Column(Modifier.weight(1f).fillMaxHeight().padding(bottom = 6.dp), Arrangement.spacedBy(14.dp, Alignment.Bottom)) {
                     val enorme = if (d.esCategoria) d.corto else d.titulo
                     val tam = when { enorme.length <= 3 -> 210f; enorme.length <= 6 -> 128f; enorme.length <= 10 -> 88f; enorme.length <= 24 -> 68f; else -> 48f } * LocalEstilo.current.titulares.coerceAtMost(110) / 100f
@@ -1185,9 +1185,9 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
                     Texto(if (d.esCategoria) d.titulo else d.sobre, 19f, peso = 700, lineas = 1)
                     Texto(d.detalle, 17f, lineas = 1)
                 }
-                else -> Column(Modifier.width(270.dp).fillMaxHeight()) {
+                else -> Column(Modifier.weight(.30f).fillMaxHeight()) {
                     val j = d.juego?.takeIf { d.cuadro.consola == null && !d.esCategoria }
-                    d.cuadro.consola?.let { ConsolaGrande(it, Modifier.fillMaxWidth().height(220.dp)) }
+                    d.cuadro.consola?.let { ConsolaGrande(it, Modifier.fillMaxWidth().fillMaxHeight(.56f)) }
                     // La carátula se queda con lo que deja el rótulo, que siempre mide lo mismo: al pasar de un juego a otro no cambia de tamaño.
                     if (j != null) BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp, bottom = 14.dp), Alignment.BottomStart) {
                         ImagenJuego(j, Arte.PORTADA, Modifier.heightIn(max = maxHeight * (estado.ajustes.caratulaTamano / 100f)).aspectRatio(Caratulas.proporcion(estado.ajustes.copy(imagenJuegos = Arte.PORTADA, forma = com.bisel.launcher.Forma.CONSOLA), j.consola), true).redondo(12), d.otros) { PortadaEscrita(j, corto(j)) }
@@ -1195,7 +1195,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
                     Rotulo(d, (if (j != null) Modifier.height(158.dp) else Modifier.weight(1f)).fillMaxWidth(), if (j != null) 30f else 38f, altoLogo = if (j != null) 72.dp else 110.dp)
                 }
             }
-            Contenido(estado, sistema, Modifier.width(if (tema == Tema.VITRINA) 572.dp else 372.dp).fillMaxHeight(), v)
+            Contenido(estado, sistema, Modifier.weight(if (tema == Tema.VITRINA) .70f else .54f).fillMaxHeight(), v)
         }
     }
 }

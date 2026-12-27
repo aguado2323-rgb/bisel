@@ -682,8 +682,23 @@ class Estado(
         return Zona(Z_PC, total, columnas, s.filas.siNo((alto / (ancho / columnas / forma)).roundToInt().coerceIn(1, 6)), ajustes.desplazamiento)
     }
 
+    private fun zonaUna(id: String, total: Int, columnas: Int, filas: Int): Zona? {
+        if (doble) return null
+        val flujo = ajustes.desplazamiento
+        return when (ajustes.tema) {
+            Tema.CARTEL -> Zona(id, total, 1, filas.siNo(renglonesEn(7f)).coerceIn(3, renglonesEn(8f)), flujo)
+            Tema.PANORAMICO -> {
+                val maximo = (4 * holgura).roundToInt().coerceIn(3, 5)
+                val c = columnas.siNo(3).coerceIn(2, maximo)
+                Zona(id, total, c, if (c == 2 || ajustes.letra > 125) 1 else 2, flujo)
+            }
+            else -> null
+        }
+    }
+
     private fun rejillaConsolas(): Zona {
         if (enCintas) return fila(Z_CONSOLAS, carpetas.size)
+        zonaUna(Z_CONSOLAS, carpetas.size, ajustes.columnasConsolas, ajustes.filasConsolas)?.let { return it }
         val (c, f) = when (ajustes.tema) {
             Tema.ESCAPARATE -> if (chica) 4 to 2 else 8 to 1
             Tema.VITRINA -> 1 to 1
@@ -709,6 +724,16 @@ class Estado(
         }.alTamano()
         if (ajustes.enLista(categoria) && ajustes.tema != Tema.CARTEL && ajustes.tema != Tema.TIPOGRAFICO) return Zona(Z_JUEGOS, total, 1, renglonesEn(if (doble) 8f else if (ajustes.tema == Tema.PANORAMICO || ajustes.tema == Tema.ESCAPARATE) 5f else 7f), ajustes.desplazamiento)
         val propia = ajustes.rejillaConsola[categoria]
+        val pedidas = propia?.getOrNull(0) ?: ajustes.columnasJuegos
+        val lineas = propia?.getOrNull(1) ?: ajustes.filasJuegos
+        zonaUna(Z_JUEGOS, total, pedidas, lineas)?.let { return it }
+        if (!doble && ajustes.tema == Tema.VITRINA) {
+            val maximo = ((if (ancha) 3 else 5) * holgura).roundToInt().coerceIn(2, 6)
+            val visibles = pedidas.siNo(maximo).coerceAtMost(maximo)
+            val alto = (600f / visibles - 10f) / forma + if (ajustes.titulosVisibles) 30f else 0f
+            val automaticas = (360f / alto).roundToInt().coerceIn(1, 3)
+            return Zona(Z_JUEGOS, total, visibles, lineas.siNo(automaticas).coerceAtMost(3), ajustes.desplazamiento)
+        }
         val columnas = (propia?.getOrNull(0) ?: ajustes.columnasJuegos).siNo(c)
         // Dos o tres juegos en la pantalla pequeña: una sola fila, con las carátulas grandes.
         if (chica && ajustes.tema == Tema.ESCAPARATE && forma <= 1f && total in 1..3 && columnas == c && (propia?.getOrNull(1) ?: ajustes.filasJuegos) <= 0) return Zona(Z_JUEGOS, total, 3, 1, ajustes.desplazamiento)

@@ -1,1 +1,1 @@
-Una pantalla 2/7 · Signature. El juego destacado y la acción del mando ganan espacio. Usa arriba y abajo para pasar de recientes a consolas y demás filas. En Aspecto puedes volver a Escaparate.
+Una pantalla 3/7 · Cartel usa una lista vertical. Vitrina y Cartel ocupan todo el ancho. Panorámico reorganiza las tarjetas en horizontal y Escaparate adapta su cabecera al espacio disponible.
