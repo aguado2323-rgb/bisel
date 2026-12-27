@@ -34,4 +34,13 @@ class FronterasTest {
     @Test
     fun loQueHaSalidoDeEstadoNoLoConoce() =
         assertEquals(emptySet(), codigo.filter { (f, t) -> '/' in f && !f.startsWith("ui/") && Regex("""(?<!\[)\bEstado\b""").containsMatchIn(t) }.keys)
+
+    /** Solo una clase baja archivos a las carpetas de juegos, y solo la carpeta de red y su conexión hablan con Samba. */
+    @Test
+    fun cadaRedConSuDueno() {
+        assertEquals(setOf("descargas/Transferencia.kt"), quien("""origen\.traer\("""))
+        assertEquals(setOf("descargas/ServicioDescargas.kt"), quien("""startForegroundService\(Intent\(contexto, ServicioDescargas"""))
+        assertEquals(emptySet(), codigo.filterKeys { it == "Estado.kt" || it.startsWith("ui/") }.filterValues { Regex("""\bRed\.(pedir|exigir)\(""").containsMatchIn(it) }.keys)
+        assertEquals(setOf("red/ServidorRomm.kt"), quien("""(poner\(|secretos\[)"romm\.acceso"[,\]] ?=?"""))
+    }
 }

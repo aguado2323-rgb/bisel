@@ -40,6 +40,10 @@ object Actualizar {
 
     internal fun cabeceras(url: String) = mapOf("Accept" to "application/json") + (clave?.takeIf { url.startsWith("https://api.github.com/") }?.let { mapOf("Authorization" to "Bearer $it") } ?: emptyMap())
 
+    /** La lista de apps de una dirección. De la página de un archivo en GitHub, el archivo. */
+    fun pedirLista(url: String): String =
+        Red.exigir(Regex("^https://github\\.com/([^/]+/[^/]+)/blob/(.+)$").matchEntire(url)?.let { "https://raw.githubusercontent.com/${it.groupValues[1]}/${it.groupValues[2]}" } ?: url).texto
+
     /** La publicación más reciente que sirve para esta consola, o nulo si no hay ninguna con APK. */
     fun ultima(o: Origen, minimoDias: Int = 0, ahora: Long = System.currentTimeMillis()): Publicacion? = when (o.tipo) {
         Origen.Tipo.GITHUB -> elegir(o, publicaciones(api(o.url).let { Red.exigir(it, cabeceras = cabeceras(it)) }.json), minimoDias, ahora)

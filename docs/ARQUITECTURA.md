@@ -8,7 +8,7 @@ Quién es dueño de cada dato y por dónde se cambia. Se actualiza en cada fase 
 |---|---|---|
 | 1/7 | Preferencias y persistencia | Hecha |
 | 2/7 | Biblioteca, índices, filtros y búsqueda | Hecha |
-| 3/7 | Descargas, red y orígenes | Pendiente |
+| 3/7 | Descargas, red y orígenes | Hecha |
 | 4/7 | Sesiones, emuladores y partidas | Pendiente |
 | 5/7 | Navegación, mando y doble pantalla | Pendiente |
 | 6/7 | Motor de temas y presentación | Pendiente |
@@ -139,5 +139,54 @@ El volumen, los colores, las notas y el resto de ajustes no rehacen ninguna.
 
 ### Límites que quedan
 
-- `Biblioteca.kt` sigue reuniendo lista, datos e imágenes. La parte de red se separa en la fase 3 y la de imágenes en la 6.
+- `Biblioteca.kt` sigue reuniendo lista, datos e imágenes. La búsqueda de imágenes se separa en la fase 6.
 - Qué se elige y dónde queda el cursor sigue en `Estado` hasta la fase 5.
+
+## Fase 3: descargas, red y orígenes
+
+Paquetes `com.bisel.launcher.descargas` y `com.bisel.launcher.red`. Ninguno conoce a `Estado`.
+
+| Pieza | De qué es dueña |
+|---|---|
+| `Descargas` | La cola: qué se pide, en qué orden, a qué carpeta y qué pasa al terminar, cancelar o fallar. Una por proceso |
+| `Transferencia` | Bajar una cosa: el espacio, el paquete, los restos y dejarla en su sitio |
+| `Procedencia` | De dónde viene: `DeRomm` o el archivo de una carpeta compartida. Lleva el servidor y la cuenta con los que se pidió |
+| `Ritmo` | Velocidad y tiempo que queda |
+| `ServicioDescargas` | La notificación de Android y que Bisel siga vivo. Solo refleja la cola |
+| `Fallos` | De una excepción, la causa y lo que se le dice al usuario |
+| `CarpetaDeRed` | La carpeta compartida que se está mirando. Lo que contesta tarde se tira |
+| `ServidorRomm` | Conectarse a RomM, el código que se aprueba en el móvil y olvidar la cuenta |
+
+### Identidad
+
+El identificador de una descarga es la clase de origen, una huella del servidor y la cuenta, y el juego: `romm:huella:7` o `red:huella:PSP/Juego.iso`. La huella no lleva claves. Dos servidores con la misma ruta, o dos cuentas con el mismo número, son descargas distintas.
+
+### Cómo pasa de una fase a otra
+
+| De | A | Cuándo |
+|---|---|---|
+| En cola | Preparando | Le toca. El sitio se decidió al pedirla y no cambia |
+| Preparando | Bajando | Llega el primer bloque |
+| Bajando | Extrayendo | Era un paquete y ya está entero |
+| Cualquiera | Fuera de la cola, en la consola | El archivo está en su sitio. Cancelar después de eso llega tarde y el juego se queda |
+| Cualquiera | Fuera de la cola, sin restos | Se cancela antes de estar en su sitio |
+| Cualquiera | Fallo, con su causa | Falta espacio, red o carpeta, se corta u otra cosa. Se puede reintentar |
+| Cualquiera | Pausa | Falta la tarjeta o la cuenta con la que se pidió |
+
+La biblioteca se actualiza una vez por tanda si algo ha llegado, aunque la última falle. La cola no se guarda entre arranques; lo bajado a medias, sí.
+
+### Cambios que se notan
+
+- «Copiar los archivos» de una carpeta de red vuelve a intentar los que habían fallado. Antes decía que los copiaba y no hacía nada.
+- Un juego de varios discos conserva su nota al descargarse aunque no se estén enseñando los de RomM, y si entre medias se cambia de cuenta no se confunde con otro que tenga el mismo número.
+
+### Pruebas
+
+- `DescargasTest`, `CarpetaDeRedTest` y `ServidorRommTest`, con hilos y relojes de mentira; `IntegridadTest` para 200, 206, 416, cortes y el cierre tras el último byte.
+- `integridad.sh`, en el Android virtual, con dos servidores Samba de verdad y la misma ruta en los dos.
+
+### Límites que quedan
+
+- La recuperación automática de la cola tras un cierre no existe, y no se ha añadido aquí a propósito.
+- El catálogo de RomM lo guarda `Biblioteca`, y cuándo se vuelve a leer lo decide `Estado`.
+- Las conexiones con PC y PS5 y las tiendas de apps siguen en `Estado` y `Actualizador`.
