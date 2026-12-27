@@ -9,7 +9,8 @@ recorre() { # quién, vez. Android guarda los últimos 120 fotogramas: se leen c
   for y in $ABAJO $ABAJO $ABAJO $ABAJO $ABAJO $ARRIBA $ARRIBA $ARRIBA $ARRIBA $ARRIBA; do adb shell input keyevent $DER $DER $y $IZQ $IZQ $y $DER $y $IZQ $y; adb shell dumpsys gfxinfo $P framestats >> "$f"; done
 }
 mide() { # versión
-  sin_asistente; tecla $B; inicio; sleep 20
+  # Sin red: si una versión descarga imágenes mientras se mide y la otra no, la comparación no vale.
+  adb shell 'svc wifi disable; svc data disable'; sin_asistente; tecla $B; inicio; sleep 30
   # GBA es la octava consola.
   inicio; veces 7 $DER; tecla $A; sleep 4; foto "f-$1-lista" 1
   recorre "$1" calienta; rm -f /tmp/fluidez/$1/calienta.txt
