@@ -1,6 +1,5 @@
-Arquitectura 1/7: ajustes y guardado. Bisel se ordena por dentro para durar y ser más fácil de mantener. Nada cambia de sitio ni de aspecto.
-Para comprobarlo: cambia el acento y el tamaño con la cruceta, marca un favorito, cierra Bisel y vuelve a abrirlo. Tiene que seguir todo.
-Si cambias muchos ajustes seguidos, se guarda siempre lo último.
-Cambiar un color o el volumen ya no hace trabajar a la biblioteca.
-Si compartes favoritos entre consolas, un cierre inesperado ya no puede hacer que se borren en las demás.
-Al recuperar una copia de los ajustes, el idioma cambia al momento.
+Arquitectura 4/7: sesiones, emuladores y partidas. Bisel sigue ordenándose por dentro. Jugar y guardar funcionan igual.
+Para comprobarlo: abre un juego, guarda dentro, vuelve a Bisel, ábrelo otra vez y mira el tiempo jugado.
+Pasar el juego a la otra pantalla ya no puede darlo por terminado.
+Si la consola no puede guardar el tiempo en ese momento, Bisel lo vuelve a intentar.
+Abrir otro juego justo al volver del anterior no deja puesto su rendimiento.

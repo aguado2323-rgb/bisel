@@ -37,21 +37,36 @@ object Buscar {
      * Búsqueda en la biblioteca mientras se escribe. Primero lo que empieza igual, luego lo que tiene
      * alguna palabra que empieza así, luego las iniciales y al final lo que lo contiene.
      */
-    fun filtrar(consulta: String, juegos: List<Juego>, limite: Int = 60): List<Juego> {
-        val q = llano(consulta).split(signos).filter { it.isNotEmpty() }
-        if (q.isEmpty()) return emptyList()
-        val junto = q.joinToString("")
-        return juegos.mapNotNull { j ->
-            val p = llano(j.titulo).split(signos).filter { it.isNotEmpty() }
-            val seguido = p.joinToString("")
-            val puntos = when {
-                seguido.startsWith(junto) -> 0
-                q.all { t -> p.any { it.startsWith(t) } } -> 1
-                junto.length >= 2 && p.joinToString("") { it.take(1) }.startsWith(junto) -> 2
-                q.all { it in seguido } -> 3
-                else -> return@mapNotNull null
-            }
-            j to puntos
-        }.sortedWith(compareBy({ it.second }, { Escaner.claveOrden(it.first.titulo) })).take(limite).map { it.first }
+    fun filtrar(consulta: String, juegos: List<Juego>, limite: Int = 60): List<Juego> = Indice(juegos).filtrar(consulta, limite)
+
+    /**
+     * Los títulos de [juegos] ya partidos en palabras, que es lo que cuesta. Sirve mientras la lista sea la misma: con otra, otro índice.
+     * A los puntos se llega como siempre; a igualdad manda el título y, si también coincide, el orden de la lista.
+     */
+    class Indice(juegos: List<Juego>) {
+        private class Ficha(val juego: Juego) {
+            val palabras = llano(juego.titulo).split(signos).filter { it.isNotEmpty() }
+            val seguido = palabras.joinToString("")
+            val iniciales = palabras.joinToString("") { it.take(1) }
+            val orden by lazy(LazyThreadSafetyMode.PUBLICATION) { Escaner.claveOrden(juego.titulo) }
+        }
+
+        private val fichas = juegos.map(::Ficha)
+
+        fun filtrar(consulta: String, limite: Int = 60): List<Juego> {
+            val q = llano(consulta).split(signos).filter { it.isNotEmpty() }
+            if (q.isEmpty()) return emptyList()
+            val junto = q.joinToString("")
+            return fichas.mapNotNull { f ->
+                val puntos = when {
+                    f.seguido.startsWith(junto) -> 0
+                    q.all { t -> f.palabras.any { it.startsWith(t) } } -> 1
+                    junto.length >= 2 && f.iniciales.startsWith(junto) -> 2
+                    q.all { it in f.seguido } -> 3
+                    else -> return@mapNotNull null
+                }
+                f to puntos
+            }.sortedWith(compareBy({ it.second }, { it.first.orden })).take(limite).map { it.first.juego }
+        }
     }
 }

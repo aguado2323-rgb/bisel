@@ -1,5 +1,6 @@
 package com.bisel.launcher
 
+import com.bisel.nucleo.OrdenJuegos
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

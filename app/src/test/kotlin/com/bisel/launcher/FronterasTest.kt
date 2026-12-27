@@ -27,7 +27,29 @@ class FronterasTest {
         assertEquals(setOf("Estado.kt"), quien("""RepositorioAjustes\((?!private)"""))
     }
 
+    /** Las listas se calculan en un solo sitio. */
     @Test
-    fun lasPreferenciasNoConocenAEstado() =
-        assertEquals(emptySet(), codigo.filter { (f, t) -> f.startsWith("preferencias/") && Regex("""\bEstado\b""").containsMatchIn(t) }.keys)
+    fun soloElCatalogoHaceListas() = assertEquals(setOf("biblioteca/Catalogo.kt"), quien("""\bListas\.\w+\(|\bCriba\("""))
+
+    @Test
+    fun loQueHaSalidoDeEstadoNoLoConoce() =
+        assertEquals(emptySet(), codigo.filter { (f, t) -> '/' in f && !f.startsWith("ui/") && Regex("""(?<!\[)\bEstado\b""").containsMatchIn(t) }.keys)
+
+    /** Solo una clase baja archivos a las carpetas de juegos, y solo la carpeta de red y su conexión hablan con Samba. */
+    @Test
+    fun cadaRedConSuDueno() {
+        assertEquals(setOf("descargas/Transferencia.kt"), quien("""origen\.traer\("""))
+        assertEquals(setOf("descargas/ServicioDescargas.kt"), quien("""startForegroundService\(Intent\(contexto, ServicioDescargas"""))
+        assertEquals(emptySet(), codigo.filterKeys { it == "Estado.kt" || it.startsWith("ui/") }.filterValues { Regex("""\bRed\.(pedir|exigir)\(""").containsMatchIn(it) }.keys)
+        assertEquals(setOf("red/ServidorRomm.kt"), quien("""(poner\(|secretos\[)"romm\.acceso"[,\]] ?=?"""))
+    }
+
+    /** Una sesión se abre y se cierra en un solo sitio, y solo su registro escribe en el disco cuál hay abierta. */
+    @Test
+    fun soloLasSesionesAbrenYCierranJuegos() {
+        assertEquals(setOf("sesiones/EnAndroid.kt"), quien("""sistema\.lanzar\("""))
+        assertEquals(setOf("sesiones/Sesiones.kt"), quien("""registro\.(recordar|olvidar|cambiar)\("""))
+        assertEquals(setOf("sesiones/EnAndroid.kt"), quien("""Consola\.(aplicar|mover|congelar)\("""))
+        assertEquals(setOf("sesiones/PartidasRomm.kt"), quien("""sincronia\.(sincronizar|recuperar|compartir|acordado)\("""))
+    }
 }

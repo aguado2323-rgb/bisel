@@ -78,6 +78,7 @@ import com.bisel.launcher.Tema
 import com.bisel.launcher.Vista
 import com.bisel.launcher.deAparatos
 import com.bisel.nucleo.Arte
+import com.bisel.nucleo.Categoria
 import com.bisel.nucleo.Consola
 import com.bisel.nucleo.Consolas
 import com.bisel.nucleo.Datos
@@ -131,7 +132,7 @@ private class Destacado(
 }
 
 /** Si la casilla de una consola ya dice cuántos juegos tiene. Tiene que ir a la par con Casilla, ConsolaDibujada y Linea. */
-private fun cuentaEnSuCasilla(e: Estado, v: Vista, k: com.bisel.launcher.Categoria): Boolean {
+private fun cuentaEnSuCasilla(e: Estado, v: Vista, k: Categoria): Boolean {
     val z = e.zonas(v).firstOrNull { it.nombre == Estado.Z_CONSOLAS } ?: return false
     if (e.ajustes.tema == Tema.PANORAMICO || e.ajustes.tema == Tema.TIPOGRAFICO || e.ajustes.tema == Tema.CARTEL && z.columnas <= 2) return true
     val como = Caratulas.modo(k.id, e.ajustes)
@@ -565,7 +566,7 @@ private fun DesdeElMovil(estado: Estado, lado: Dp) {
 /** Código para aprobar Bisel en RomM, que también se puede escribir a mano. */
 @Composable
 private fun ParaAprobar(estado: Estado, lado: Dp) {
-    val m = estado.emparejando ?: return
+    val m = estado.servidorRomm.emparejando ?: return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         CodigoQr(m.enlace, Modifier.size(lado))
         Texto(m.codigo.chunked(4).joinToString(" "), 30f, peso = 750, lineas = 1)
@@ -886,7 +887,7 @@ private fun datosDe(estado: Estado, j: Juego, cuales: Set<DatoFicha>): List<Dato
         pon(DatoFicha.SAGA, d?.saga)
         pon(DatoFicha.REGION, com.bisel.nucleo.Region.de(j.ruta.substringAfterLast('/')).joinToString(", ") { it.nombre })
         pon(DatoFicha.EMULADOR, estado.emulador(j)?.takeIf { j.remoto == null }?.let(estado::nombre))
-        pon(DatoFicha.TAMANO, (j.remoto?.tamano ?: estado.tamano(j)).takeIf { it > 0 }?.let { com.bisel.launcher.Descargas.tamano(it) })
+        pon(DatoFicha.TAMANO, (j.remoto?.tamano ?: estado.tamano(j)).takeIf { it > 0 }?.let { com.bisel.launcher.descargas.Descargas.tamano(it) })
     }
 }
 

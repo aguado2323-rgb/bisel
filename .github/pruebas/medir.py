@@ -1,22 +1,25 @@
 """Añade marcas de tiempo al código antes de compilar, en la versión anterior y en la nueva. No va en la app publicada."""
-import sys
+import os, sys
 C = sys.argv[1] + '/app/src/main/kotlin/com/bisel/launcher/'
 LOG = 'android.util.Log.i("MEDIDA", '
 
-def cambia(archivo, viejo, nuevo, *otras):
-    # Con otras formas de escribirlo, por versiones: se usa la que esté.
-    t = open(C + archivo).read()
-    for v, n in otras:
-        if viejo not in t: viejo, nuevo = v, n
-    s = open(C + archivo).read()
-    assert s.count(viejo) == 1, (archivo, viejo, s.count(viejo))
-    open(C + archivo, 'w').write(s.replace(viejo, nuevo))
+def cambia(*formas):
+    # Cada forma es (archivo, lo que hay, lo que se pone). Cambian con las versiones: se usa la primera que esté.
+    for archivo, viejo, nuevo in formas:
+        if not os.path.exists(C + archivo): continue
+        s = open(C + archivo).read()
+        if s.count(viejo) != 1: continue
+        open(C + archivo, 'w').write(s.replace(viejo, nuevo))
+        return
+    sys.exit(f'Ya no está así: {formas}')
 
-cambia('Estado.kt', '    fun cambiar(f: Ajustes.() -> Ajustes) {', '    fun cambiar(f: Ajustes.() -> Ajustes) { val t0 = System.nanoTime(); cambiarYa(f); ' + LOG + '"cambiar ${(System.nanoTime() - t0) / 1000}") }\n\n    private fun cambiarYa(f: Ajustes.() -> Ajustes) {')
-cambia('Estado.kt', '        gustos()\n        recolocar()\n', '        val t1 = System.nanoTime(); gustos(); val t2 = System.nanoTime(); recolocar()\n        ' + LOG + '"gustos ${(t2 - t1) / 1000}"); ' + LOG + '"recolocar ${(System.nanoTime() - t2) / 1000}")\n',
-    ('        if (c.mueveListas || vista is Vista.Lista || vista is Vista.Asistente) recolocar()\n', '        val t2 = System.nanoTime(); if (c.mueveListas || vista is Vista.Lista || vista is Vista.Asistente) recolocar()\n        ' + LOG + '"recolocar ${(System.nanoTime() - t2) / 1000}")\n'))
-cambia('Estado.kt', '        val empezado = SystemClock.uptimeMillis()\n        val pantalla', '        val empezado = SystemClock.uptimeMillis(); ' + LOG + '"pulsado")\n        val pantalla')
-cambia('Estado.kt', '                val a = ajustes\n                // La foto', '                val a = ajustes; ' + LOG + '"empieza")\n                // La foto')
-cambia('Estado.kt', ').also(sincronia::recordar)\n                }\n', ').also(sincronia::recordar)\n                }\n                ' + LOG + '"preparado")\n')
-cambia('Estado.kt', '    fun alVolver(pantalla: Int) {\n', '    fun alVolver(pantalla: Int) {\n        ' + LOG + '"vuelta")\n')
-cambia('Ajustes.kt', '    fun texto(): String = json.encodeToString(this)', '    fun texto(): String { val t0 = System.nanoTime(); val t = json.encodeToString(this); ' + LOG + '"texto ${(System.nanoTime() - t0) / 1000} ${if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) "main" else "aparte"}"); return t }')
+M = LOG + '"'
+cambia(('Estado.kt', '    fun cambiar(f: Ajustes.() -> Ajustes) {', '    fun cambiar(f: Ajustes.() -> Ajustes) { val t0 = System.nanoTime(); cambiarYa(f); ' + M + 'cambiar ${(System.nanoTime() - t0) / 1000}") }\n\n    private fun cambiarYa(f: Ajustes.() -> Ajustes) {'))
+cambia(('Estado.kt', '        gustos()\n        recolocar()\n', '        val t1 = System.nanoTime(); gustos(); val t2 = System.nanoTime(); recolocar()\n        ' + M + 'gustos ${(t2 - t1) / 1000}"); ' + M + 'recolocar ${(System.nanoTime() - t2) / 1000}")\n'),
+    ('Estado.kt', '        if (c.mueveListas || vista is Vista.Lista || vista is Vista.Asistente) recolocar()\n', '        val t2 = System.nanoTime(); if (c.mueveListas || vista is Vista.Lista || vista is Vista.Asistente) recolocar()\n        ' + M + 'recolocar ${(System.nanoTime() - t2) / 1000}")\n'))
+cambia(('sesiones/Sesiones.kt', '        val empezado = aparato.despierta()\n', '        val empezado = aparato.despierta(); ' + M + 'pulsado")\n'),
+    ('Estado.kt', '        val empezado = SystemClock.uptimeMillis()\n        val pantalla', '        val empezado = SystemClock.uptimeMillis(); ' + M + 'pulsado")\n        val pantalla'))
+cambia(('sesiones/Sesiones.kt', '            withContext(disco) { registro.recordar(s) }\n', '            withContext(disco) { registro.recordar(s) }; ' + M + 'preparado")\n'),
+    ('Estado.kt', ').also(sincronia::recordar)\n                }\n', ').also(sincronia::recordar)\n                }\n                ' + M + 'preparado")\n'))
+cambia(('Estado.kt', '    fun alVolver(pantalla: Int) {\n', '    fun alVolver(pantalla: Int) {\n        ' + M + 'vuelta")\n'))
+cambia(('Ajustes.kt', '    fun texto(): String = json.encodeToString(this)', '    fun texto(): String { val t0 = System.nanoTime(); val t = json.encodeToString(this); ' + M + 'texto ${(System.nanoTime() - t0) / 1000} ${if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) "main" else "aparte"}"); return t }'))

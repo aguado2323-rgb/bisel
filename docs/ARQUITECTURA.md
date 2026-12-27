@@ -7,9 +7,9 @@ Quién es dueño de cada dato y por dónde se cambia. Se actualiza en cada fase 
 | Fase | Qué sale de Estado | Situación |
 |---|---|---|
 | 1/7 | Preferencias y persistencia | Hecha |
-| 2/7 | Biblioteca, índices, filtros y búsqueda | Pendiente |
-| 3/7 | Descargas, red y orígenes | Pendiente |
-| 4/7 | Sesiones, emuladores y partidas | Pendiente |
+| 2/7 | Biblioteca, índices, filtros y búsqueda | Hecha |
+| 3/7 | Descargas, red y orígenes | Hecha |
+| 4/7 | Sesiones, emuladores y partidas | Hecha |
 | 5/7 | Navegación, mando y doble pantalla | Pendiente |
 | 6/7 | Motor de temas y presentación | Pendiente |
 | 7/7 | Retirada de adaptadores, rendimiento y validación | Pendiente |
@@ -72,7 +72,7 @@ Ningún cambio de ajustes vuelve a leer las carpetas de juegos por sí solo. Lo 
 `RepositorioAjustes.confirmar` espera a que lo de ahora esté en el disco y dice si ha podido.
 
 - El acuerdo con RomM sobre favoritos y tiempos se apunta solo si lo de aquí ya está guardado. Apuntarlo antes haría pasar por borrado lo que faltase tras un cierre, y se borraría en todas las consolas.
-- El tiempo de una sesión espera a estar guardado antes de marcarla como contada. Si el disco falla más de cinco segundos se marca igual. Queda para la fase 4.
+- El tiempo de una sesión espera a estar guardado antes de darla por contada. Si el disco falla, sigue apuntada: está en la fase 4.
 
 ### Leer solo una parte
 
@@ -94,3 +94,166 @@ El formato en disco es el de la 0.3.25: ni claves nuevas ni valores por defecto 
 
 - Las pantallas de Compose leen el objeto entero de ajustes y se redibujan con cualquier cambio. Se separa en la fase 6.
 - Cifrar una clave se hace en el hilo que la guarda.
+
+## Fase 2: biblioteca, índices, filtros y búsqueda
+
+| Pieza | De qué es dueña |
+|---|---|
+| `Escaner` (`:nucleo`) | Leer las carpetas, dar a cada juego su identificador y decir cómo estaba cada carpeta: leída, ausente o ilegible |
+| `Escaneo` | Que se busque de una en una. Lo que se pida mientras tanto se junta en una sola búsqueda más. Es uno por proceso, también con dos pantallas |
+| `Biblioteca` | Los archivos: la lista guardada, los datos de cada juego, las imágenes y el catálogo de RomM |
+| `Catalogo` (`com.bisel.launcher.biblioteca`) | Los juegos que hay ahora y todas las listas que salen de ellos. No conoce a `Estado` |
+| `Listas`, `Buscar.Indice` (`:nucleo`) | Las cuentas: ordenar, agrupar, filtrar y buscar. No guardan nada ni saben quién dibuja |
+
+`Estado` conserva los nombres de siempre (`visibles`, `todas`, `porId`…), que solo preguntan al catálogo, y lo que es de la pantalla: qué filtro está puesto, qué se ha escrito en la búsqueda y dónde está el cursor.
+
+### De las carpetas a la pantalla
+
+1. Lo de la vez anterior se lee del disco aparte. Si una búsqueda acaba antes, se descarta.
+2. `Escaneo` entrega juegos y carpetas juntos, y `Catalogo.publicar` los cambia de una vez, con un número de versión que solo sube.
+3. Los de RomM que no están en la consola, los de Android y los de PS5 se añaden al unir. Los títulos cambiados se ponen al final.
+4. De esa unión salen las listas, cada una cuando alguien la mira.
+
+### Qué invalida cada lista
+
+| Lista | Se rehace si cambia |
+|---|---|
+| `juegos`, `porId` | Los juegos encontrados, el catálogo de RomM, las apps, los títulos puestos a mano o si se enseñan los no descargados |
+| `visibles` y el índice de búsqueda | Lo anterior o los juegos ocultos |
+| `todas`, `favoritos`, `recientes`, `masJugados`, los de PC y PS5 | Lo anterior, los favoritos, el historial, el orden o las categorías ocultas |
+| `porEmpezar` | Lo anterior o el día |
+
+El volumen, los colores, las notas y el resto de ajustes no rehacen ninguna.
+
+### Cambios que se notan
+
+- La búsqueda parte los títulos en palabras una sola vez, y no en cada tecla.
+- Si las carpetas están pero no se dejan leer, se dice así. Antes ponía que no había juegos en ellas.
+- Un juego oculto de RomM sigue oculto cuando pasa a estar en la consola con otro nombre de archivo. Antes volvía a aparecer.
+
+### Pruebas
+
+- `CatalogoTest` compara cada lista, cada filtro y quince búsquedas con las de la 0.3.25 (`ListasDeLa0325`, copiadas de aquella versión), con 0, 1, 1.000 y 10.000 juegos, cuatro órdenes y dos días.
+- También: la tarjeta que se va y vuelve, tres carpetas con el mismo archivo, lo guardado que llega tarde, RomM que llega después, y que un cambio de aspecto no rehace nada.
+- `FronterasTest`: las listas solo se hacen en el catálogo, y lo que ha salido de `Estado` no lo conoce.
+
+### Límites que quedan
+
+- `Biblioteca.kt` sigue reuniendo lista, datos e imágenes. La búsqueda de imágenes se separa en la fase 6.
+- Qué se elige y dónde queda el cursor sigue en `Estado` hasta la fase 5.
+
+## Fase 3: descargas, red y orígenes
+
+Paquetes `com.bisel.launcher.descargas` y `com.bisel.launcher.red`. Ninguno conoce a `Estado`.
+
+| Pieza | De qué es dueña |
+|---|---|
+| `Descargas` | La cola: qué se pide, en qué orden, a qué carpeta y qué pasa al terminar, cancelar o fallar. Una por proceso |
+| `Transferencia` | Bajar una cosa: el espacio, el paquete, los restos y dejarla en su sitio |
+| `Procedencia` | De dónde viene: `DeRomm` o el archivo de una carpeta compartida. Lleva el servidor y la cuenta con los que se pidió |
+| `Ritmo` | Velocidad y tiempo que queda |
+| `ServicioDescargas` | La notificación de Android y que Bisel siga vivo. Solo refleja la cola |
+| `Fallos` | De una excepción, la causa y lo que se le dice al usuario |
+| `CarpetaDeRed` | La carpeta compartida que se está mirando. Lo que contesta tarde se tira |
+| `ServidorRomm` | Conectarse a RomM, el código que se aprueba en el móvil y olvidar la cuenta |
+
+### Identidad
+
+El identificador de una descarga es la clase de origen, una huella del servidor y la cuenta, y el juego: `romm:huella:7` o `red:huella:PSP/Juego.iso`. La huella no lleva claves. Dos servidores con la misma ruta, o dos cuentas con el mismo número, son descargas distintas.
+
+### Cómo pasa de una fase a otra
+
+| De | A | Cuándo |
+|---|---|---|
+| En cola | Preparando | Le toca. El sitio se decidió al pedirla y no cambia |
+| Preparando | Bajando | Llega el primer bloque |
+| Bajando | Extrayendo | Era un paquete y ya está entero |
+| Cualquiera | Fuera de la cola, en la consola | El archivo está en su sitio. Cancelar después de eso llega tarde y el juego se queda |
+| Cualquiera | Fuera de la cola, sin restos | Se cancela antes de estar en su sitio |
+| Cualquiera | Fallo, con su causa | Falta espacio, red o carpeta, se corta u otra cosa. Se puede reintentar |
+| Cualquiera | Pausa | Falta la tarjeta o la cuenta con la que se pidió |
+
+La biblioteca se actualiza una vez por tanda si algo ha llegado, aunque la última falle. La cola no se guarda entre arranques; lo bajado a medias, sí.
+
+### Cambios que se notan
+
+- «Copiar los archivos» de una carpeta de red vuelve a intentar los que habían fallado. Antes decía que los copiaba y no hacía nada.
+- Un juego de varios discos conserva su nota al descargarse aunque no se estén enseñando los de RomM, y si entre medias se cambia de cuenta no se confunde con otro que tenga el mismo número.
+
+### Pruebas
+
+- `DescargasTest`, `CarpetaDeRedTest` y `ServidorRommTest`, con hilos y relojes de mentira; `IntegridadTest` para 200, 206, 416, cortes y el cierre tras el último byte.
+- `integridad.sh`, en el Android virtual, con dos servidores Samba de verdad y la misma ruta en los dos.
+
+### Límites que quedan
+
+- La recuperación automática de la cola tras un cierre no existe, y no se ha añadido aquí a propósito.
+- El catálogo de RomM lo guarda `Biblioteca`, y cuándo se vuelve a leer lo decide `Estado`.
+- Las conexiones con PC y PS5 y las tiendas de apps siguen en `Estado` y `Actualizador`.
+
+## Fase 4: sesiones, emuladores y partidas
+
+Paquete `com.bisel.launcher.sesiones`. No conoce a `Estado`.
+
+| Pieza | De qué es dueña |
+|---|---|
+| `Sesiones` | El juego abierto, de principio a fin. Es la única que abre emuladores y la única que da un juego por terminado |
+| `RegistroDeSesion` | `sesion.json`: lo que hace falta para cerrar la sesión aunque Android mate a Bisel |
+| `Aparato` | La consola: relojes, pantallas, abrir, cerrar, congelar, mover y perfiles. `AparatoAndroid` es la de verdad |
+| `Casa` | Lo que hace Bisel con cada cosa que pasa: el historial, el diario, los avisos y la vista. Lo pone `Estado` |
+| `PartidasRomm` | Cuándo se sube o se trae una partida, el conflicto y los favoritos entre consolas |
+| `Sincronia` | Cómo se hace: encontrar la partida, copiarla, sustituirla y hablar con RomM. `SitioAndroid` le da las carpetas |
+
+Qué emulador toca, si hay que preguntar antes y en qué pantalla lo decide `Estado.jugar`, que entrega un `Pedido` ya resuelto.
+
+### Transiciones de una sesión
+
+La identidad de una sesión es el momento en que empezó, y no cambia.
+
+| De | A | Cuándo | Qué se hace |
+|---|---|---|---|
+| Ninguna | Preparando | Se pide un juego. Una segunda pulsación no hace nada | Se cierra la anterior, se miran las partidas, se pone el perfil y se apunta |
+| Preparando | Abriendo | Android acepta abrirlo | Se da por abierto. Con ritmo Ninguno, sin espera |
+| Preparando | Ninguna | Android o el emulador no aceptan | Se pone el perfil de antes, se borra lo apuntado y se dice |
+| Abriendo | Jugando | El emulador tapa a Bisel, o pasan 2,5 segundos | Se quita el arte |
+| Abriendo | Ninguna | A los tres segundos sigue viéndose Bisel | No se abrió: no se cuenta tiempo y se pone el perfil de antes |
+| Jugando | Jugando | Bisel se pausa o vuelve en la otra pantalla | Nada |
+| Jugando | Jugando | El juego pasa a la otra pantalla | Cambia la pantalla apuntada. Que Bisel asome donde estaba no cuenta como volver |
+| Jugando | Cerrando | Bisel vuelve a verse donde se jugaba, esa pantalla deja de existir, se cierra a mano o se abre otro juego | Se cuenta el tiempo y se pone el perfil de antes |
+| Cerrando | Ninguna | Se ha mirado la partida | Se borra lo apuntado y se sube a RomM aparte |
+| Bisel arranca con una apuntada | Cerrando | Vuelve a verse donde se jugaba | Lo mismo. Si la consola se apagó, sin sumar tiempo |
+
+Cerrar dos veces la misma no hace nada la segunda. Si se abre otro juego mientras se cierra el anterior, se espera a que la consola esté como estaba, para no guardar como normal el perfil del primero.
+
+### El tiempo se cuenta una vez
+
+1. Se escribe en `sesion.json` cuándo se volvió y cuántos minutos fueron.
+2. Se suman al historial y al diario, y se espera a que estén en el disco.
+3. Se marca como contada y, al acabar, se borra.
+
+Si Bisel se cierra entre medias, al volver se compara el historial con lo apuntado y se sabe si ya estaban sumados. Si el disco no deja guardar, la sesión sigue apuntada y se reintenta cada diez segundos durante diez minutos. `sesion.json` conserva sus campos. Los dos nuevos, `fin` y `minutos`, los ignora la 0.3.25.
+
+### Partidas
+
+- Un juego, una operación a la vez. La segunda subida mira de nuevo si hace falta, y no repite.
+- Solo se da por subida cuando el servidor lo confirma.
+- Nada se sustituye sin haber guardado y releído antes una copia. Si la copia falla, no se toca.
+- Si aquí y en RomM hay cosas distintas, se pregunta.
+
+### Cambios que se notan
+
+- Al pasar el juego de una pantalla a otra, Bisel ya no puede darlo por terminado.
+- Si el disco falla al cerrar un juego, el tiempo no se pierde mientras Bisel siga abierto, ni se cuenta dos veces.
+- Abrir otro juego justo al volver del anterior ya no deja puesto el rendimiento del primero.
+
+### Pruebas
+
+- `SesionesTest`, con un reloj y una consola de mentira: cada fila de la tabla, doble pulsación, rechazo, dos avisos de vuelta, proceso muerto, apagado, disco sin sitio y lo apuntado por la 0.3.25.
+- `PartidasRommTest`, con un emulador inventado y un RomM de mentira: subida única, corte, servidor caído, conflicto, copia previa, copia recuperada, más de 64 MiB y carpeta que falta.
+- `uso.sh` y `pantallas.sh`, en el Android virtual, con el emulador falso.
+
+### Límites que quedan
+
+- Si Android mata a Bisel mientras se juega en la otra pantalla, el tiempo y la partida se salvan, pero el panel del juego no vuelve hasta abrir otro.
+- Si un emulador acepta abrirse y no llega a tapar a Bisel, sigue contando como abierto hasta que se vuelve o se abre otro. Ya pasaba.
+- Congelar, mover y los perfiles solo se pueden comprobar en una consola de AYN.

@@ -1,11 +1,15 @@
-package com.bisel.launcher
+package com.bisel.launcher.red
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.bisel.launcher.descargas.Descarga
+import com.bisel.launcher.descargas.Procedencia
+import com.bisel.nucleo.Consolas
 import com.bisel.nucleo.Escaner
 import com.bisel.samba.Compartida
 import com.bisel.samba.Samba
+import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,8 +47,20 @@ class CarpetaDeRed(private val ambito: CoroutineScope, private val conexion: () 
     fun descarga(v: Visto, a: Samba.Entrada, consola: String): Descarga {
         val f = v.fuente
         val origen = if (v.ruta.isEmpty()) a.nombre else "${v.ruta}/${a.nombre}"
-        return Descarga(f.id(origen), Escaner.titulo(a.nombre.substringBeforeLast('.')), consola, a.nombre, a.tamano, procede = f.nombre, aMedias = { f.aMedias(origen, it) }, descartar = { f.descartar(origen, it) }) { destino, seguir, avance ->
-            (conexion()?.takeIf { it.quien == f.quien } ?: f).copiar(origen, destino, seguir, avance)
-        }
+        return Descarga(f.id(origen), Escaner.titulo(a.nombre.substringBeforeLast('.')), consola, a.nombre, a.tamano, origen = DeCarpeta(f, origen, conexion))
     }
+
+    /** Las de varios archivos. La consola se deduce de la carpeta en la que están o de su extensión: si no hay manera, ese no va. */
+    fun descargas(v: Visto, archivos: List<Samba.Entrada>): List<Descarga> {
+        val deCarpeta = v.ruta.split('/').reversed().firstNotNullOfOrNull { Consolas.porCarpeta(it) }
+        return archivos.mapNotNull { a -> (deCarpeta ?: Consolas.porExtensionExclusiva(a.nombre.substringAfterLast('.')))?.let { descarga(v, a, it.id) } }
+    }
+}
+
+/** Un archivo de una carpeta compartida. Si al bajarlo la conexión es la misma con otra contraseña, usa la de ahora. */
+private class DeCarpeta(private val f: Compartida, private val ruta: String, private val conexion: () -> Compartida?) : Procedencia {
+    override val nombre: String get() = f.nombre
+    override fun aMedias(destino: File) = f.aMedias(ruta, destino)
+    override fun descartar(destino: File) = f.descartar(ruta, destino)
+    override fun traer(destino: File, seguir: () -> Boolean, avance: (Long, Long) -> Unit) = (conexion()?.takeIf { it.quien == f.quien } ?: f).copiar(ruta, destino, seguir, avance)
 }

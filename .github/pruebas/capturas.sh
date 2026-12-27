@@ -90,4 +90,6 @@ PY
 source ".github/pruebas/${PARTE%[0-9]}.sh"
 adb logcat -d -s Bisel:I | cut -c1-250 > "$S/mensajes-$PARTE.txt"
 adb logcat -d | grep -E "FATAL|AndroidRuntime|bisel" | tail -60 > "$S/registro-$PARTE.txt"
-cat "$S/comprobaciones-$PARTE.txt"; exit 0
+cat "$S/comprobaciones-$PARTE.txt"
+# Un trabajo en verde tiene que haber comprobado algo: el Android virtual a veces no llega a abrir Bisel.
+! grep -qE "MAL|^Bisel no se ve tras|^Al actualizarse desde Bisel: $" "$S/comprobaciones-$PARTE.txt"; exit

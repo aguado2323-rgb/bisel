@@ -35,13 +35,13 @@ class EscaneoTest {
         @Volatile var alLlenar: (File) -> Unit = {}
         val escaneo = Escaneo(
             CoroutineScope(SupervisorJob() + principal), varios.asCoroutineDispatcher(), { raices }, { emptyList() },
-            { r, _, _ -> vueltas.incrementAndGet(); r.map { Juego(it.path, it.path, "psp", it.path) } },
+            { r, _, _ -> vueltas.incrementAndGet(); Escaner.Vuelta(r.map { Juego(it.path, it.path, "psp", it.path) }) },
             { l, vigente ->
                 val t = l.joinToString { it.id }
                 antesDeGuardar(t)
                 Archivos.escribir(indice, vigente) { f -> f.writeText(t); alLlenar(f); if (!vigente()) throw Escaner.Interrumpido() }
             },
-            { _, l -> vistos += l.joinToString { it.id } }, { despues.incrementAndGet() }, { t, _ -> fallos += t }
+            { _, v -> vistos += v.juegos.joinToString { it.id } }, { despues.incrementAndGet() }, { t, _ -> fallos += t }
         )
         fun <T> alli(f: () -> T): T = runBlocking { withContext(principal) { f() } }
         fun pedir(vararg r: String) = alli { raices = r.toList(); escaneo.pedir() }

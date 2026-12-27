@@ -87,7 +87,7 @@
         </activity>
 
         <service
-            android:name=".ServicioDescargas"
+            android:name=".descargas.ServicioDescargas"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 

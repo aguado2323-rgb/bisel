@@ -6,15 +6,30 @@ import android.view.Display
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.bisel.launcher.biblioteca.Catalogo
+import com.bisel.launcher.descargas.Descarga
+import com.bisel.launcher.descargas.Descargas
 import com.bisel.launcher.preferencias.Almacen
 import com.bisel.launcher.preferencias.Cambio
 import com.bisel.launcher.preferencias.Parte
 import com.bisel.launcher.preferencias.RepositorioAjustes
 import com.bisel.launcher.preferencias.Secretos
+import com.bisel.launcher.red.CarpetaDeRed
+import com.bisel.launcher.red.ServidorRomm
+import com.bisel.launcher.sesiones.AparatoAndroid
+import com.bisel.launcher.sesiones.Casa
+import com.bisel.launcher.sesiones.InfoPartida
+import com.bisel.launcher.sesiones.PartidasRomm
+import com.bisel.launcher.sesiones.Pedido
+import com.bisel.launcher.sesiones.RegistroDeSesion
+import com.bisel.launcher.sesiones.Sesion
+import com.bisel.launcher.sesiones.SesionGuardada
+import com.bisel.launcher.sesiones.Sesiones
+import com.bisel.launcher.sesiones.Sincronia
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Buscar
+import com.bisel.nucleo.Categoria
 import com.bisel.nucleo.Consolas
-import com.bisel.nucleo.Copias
 import com.bisel.nucleo.Cursor
 import com.bisel.nucleo.Datos
 import com.bisel.nucleo.DesdeMovil
@@ -25,8 +40,12 @@ import com.bisel.nucleo.Direccion
 import com.bisel.nucleo.Candidato
 import com.bisel.nucleo.Elegir
 import com.bisel.nucleo.FalloRed
+import com.bisel.nucleo.FilaInicio
+import com.bisel.nucleo.Filtro
 import com.bisel.nucleo.Ganas
 import com.bisel.nucleo.Gustos
+import com.bisel.nucleo.Listas
+import com.bisel.nucleo.OrdenJuegos
 import com.bisel.nucleo.Propuesta
 import com.bisel.nucleo.Rato
 import com.bisel.nucleo.Romm
@@ -44,10 +63,7 @@ import com.bisel.nucleo.Juego
 import com.bisel.nucleo.Origen
 import com.bisel.nucleo.Rgb
 import com.bisel.nucleo.Tecleo
-import com.bisel.nucleo.Turnos
 import com.bisel.nucleo.Zona
-import com.bisel.nucleo.menores
-import com.bisel.nucleo.porTitulo
 import com.bisel.samba.Samba
 import java.io.File
 import java.time.LocalDate
@@ -60,8 +76,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -97,9 +111,6 @@ sealed interface Vista {
 
 /** PC, Streaming y PS5 se ven igual: sus juegos, sus aparatos y sus apps. */
 val Vista.deAparatos: Boolean get() = this == Vista.Pc || this == Vista.Streaming || this == Vista.Ps5
-
-/** Una consola con juegos, o una agrupación como Favoritos. */
-data class Categoria(val id: String, val nombre: String, val corto: String, val juegos: List<Juego>)
 
 /** Un renglón de una lista. Izquierda y derecha cambian el valor; aceptar pasa al siguiente o abre. */
 class Renglon(
@@ -194,12 +205,6 @@ class Escritura(val titulo: String, val explicacion: String, val secreto: Boolea
     fun cerrar() { alTerminar = null; texto = "" }
 }
 
-/** El juego que está abierto ahora. */
-data class Sesion(val juego: Juego, val pantalla: Int, val inicio: Long, val paquete: String)
-
-/** Lo que enseña la página Partida de un juego. Se averigua aparte porque lee el disco y pregunta al servidor. */
-data class InfoPartida(val juego: String, val cargando: Boolean = true, val impedimento: String? = null, val remota: String = "", val copias: List<Copias.Copia> = emptyList())
-
 /**
  * Estado único del launcher. Las dos pantallas leen de aquí y las dos mandan aquí sus teclas, así que
  * da igual cuál tenga el foco.
@@ -219,45 +224,46 @@ class Estado(
         private set
     var ficha by mutableStateOf(0)
         private set
-    private var locales by mutableStateOf<List<Juego>>(emptyList())
-    private var cargando by mutableStateOf(true)
+    private val listas = Catalogo(
+        repositorio, biblioteca::remotos, { biblioteca.datos(it)?.ano },
+        { a -> catalogo.any { e -> e.paquetes.any { Emuladores.coincide(it, a.paquete) } } || Sistema.paquetesPc.any { Emuladores.coincide(it, a.paquete) } || a.paquete in otrasApps }
+    )
+    private val locales: List<Juego> get() = listas.locales
+    private val sesiones = Sesiones(ambito, RegistroDeSesion(File(sistema.contexto.filesDir, "sesion.json")), AparatoAndroid(sistema), EnCasa())
+    private val partidas = PartidasRomm(
+        ambito, sincronia, { ajustes }, { cambiar(it) }, { almacen.consola }, { biblioteca.cuentas.romm != null }, ::avisar, ::explicar, { repositorio.confirmar() }
+    )
     /** Lo de la vez anterior se lee aparte, para no retrasar la primera imagen. Si algo depende de los juegos, lo espera. */
-    private val carga = ambito.launch { try { locales = biblioteca.cargar() } finally { cargando = false }; recolocar() }
-    var apps by mutableStateOf<List<AppInstalada>>(emptyList())
-        private set
+    private val carga = ambito.launch { listas.cargar(biblioteca::cargar); recolocar() }
+    val apps: List<AppInstalada> get() = listas.apps
     private val escaneo = Escaneo(
         ambito,
         raices = {
             carga.join()
             withContext(Dispatchers.IO) { descargas.limpiar() }
-            ajustes.raices.let { r -> sinCarpetas = r.isNotEmpty() && withContext(Dispatchers.IO) { r.none { File(it).isDirectory } } }
             ajustes.raices.ifEmpty { withContext(Dispatchers.IO) { sistema.raicesProbables().map { it.absolutePath } } }
         },
         antes = { locales }, guardar = biblioteca::guardarJuegos,
-        publicar = { raices, juegos ->
+        publicar = { raices, vuelta ->
             val remotos = porId.values.filter { it.remoto != null }
-            locales = juegos
+            listas.publicar(vuelta)
             seguirSiendo(remotos)
             if (ajustes.raices.isEmpty() && raices.isNotEmpty()) cambiar { copy(raices = raices) }
             seguirBajados()
             recolocar()
         },
         despues = {
-            biblioteca.separarCapturas(locales + deAndroid)
+            biblioteca.separarCapturas(locales + listas.deAndroid)
             if (ajustes.caratulasSolas && ajustes.asistenteHecho) completarImagenes()
         }
     )
-    /** Hay carpetas elegidas y no se ve ninguna: la tarjeta está fuera. */
-    private var sinCarpetas by mutableStateOf(false)
-
     /** Todavía no se sabe qué juegos hay. */
-    val buscando: Boolean get() = cargando || escaneo.buscando
+    val buscando: Boolean get() = listas.cargando || escaneo.buscando
     var acceso by mutableStateOf(false)
         private set
     var segunda by mutableStateOf<Int?>(null)
         private set
-    var sesion by mutableStateOf<Sesion?>(null)
-        private set
+    val sesion: Sesion? get() = sesiones.abierta
     /** Se juega en una pantalla y Bisel se ve en la otra. */
     val acompana: Boolean get() = sesion != null && doble
     var aviso by mutableStateOf<Aviso?>(null)
@@ -414,7 +420,7 @@ class Estado(
         cursor = c ?: recordado(v)
         recordar()
         if (v != Vista.Escribir) cerrarEscritura()
-        if (v != APROBAR) { aprobacion?.cancel(); aprobacion = null; emparejando = null }
+        if (v != APROBAR) servidorRomm.dejar()
     }
 
     private fun cursorDe(v: Vista): Cursor = if (v == vista) cursor else ultimos[v] ?: recuerdos[clave(v)]?.let { recordado(v) } ?: Cursor()
@@ -435,114 +441,44 @@ class Estado(
 
     // Biblioteca
 
-    /** De los ajustes, lo que decide qué juegos hay en cada lista y en qué orden. */
-    private data class Criba(
-        val favoritos: Set<String>, val ocultos: Set<String>, val historial: Map<String, Registro>, val titulos: Map<String, String>, val ordenJuegos: OrdenJuegos, val ordenCategorias: List<String>,
-        val rommSinDescargar: Boolean, val juegosAndroid: Map<String, Boolean>, val juegosPs5: List<JuegoPs5>, val ocultas: Set<String>, val filasInicio: Set<FilaInicio>
-    )
+    // Las listas son de [Catalogo]. Aquí queda por dónde se piden.
 
-    /** Aparte, para que subir el volumen o cambiar un color no vuelva a ordenar la biblioteca entera: con miles de juegos se nota en cada pulsación. Quien recorre una lista la lee una vez, fuera del bucle. */
-    private val criba by repositorio.mirar { Criba(favoritos, ocultos, historial, titulos, ordenJuegos, ordenCategorias, rommSinDescargar, juegosAndroid, juegosPs5, ocultas, filasInicio) }
     private val formato by repositorio.mirar { tema }
+    private val filasInicio by repositorio.mirar { filasInicio }
+    private val ocultas by repositorio.mirar { ocultas }
     private val appsOcultas by repositorio.mirar { appsOcultas }
     private val pestanasOcultas by repositorio.mirar { pestanasOcultas }
     private val conPanel by repositorio.mirar { panelJuego }
     private val mosca by repositorio.mirar { if (mosca) moscaCosas else emptySet() }
 
-    /** Todo: lo que hay en la consola y, si se quiere, lo de RomM que no está. */
-    val juegos by derivado {
-        val base = (if (criba.rommSinDescargar) locales + biblioteca.remotos(locales) else locales) + deAndroid + dePs5
-        val titulos = criba.titulos
-        base.map { j -> titulos[j.id]?.let { j.copy(titulo = it) } ?: j }.also { l -> com.bisel.nucleo.Textos.nombres = l.mapTo(HashSet()) { it.titulo } }
-    }
-
+    val juegos: List<Juego> get() = listas.juegos
+    val porId: Map<String, Juego> get() = listas.porId
+    val visibles: List<Juego> get() = listas.visibles
+    val todas: List<Categoria> get() = listas.todas
+    val categoriasVisibles: List<Categoria> get() = listas.categoriasVisibles
     val cuantosLocales: Int get() = locales.size
 
-    /** Los emuladores y las apps de PC también se declaran como juegos: aquí no cuentan. */
-    private val noSonJuegos by derivado {
-        apps.filter { a -> catalogo.any { e -> e.paquetes.any { Emuladores.coincide(it, a.paquete) } } || Sistema.paquetesPc.any { Emuladores.coincide(it, a.paquete) } || a.paquete in otrasApps }.mapTo(HashSet()) { it.paquete }
-    }
-
-    fun esJuego(a: AppInstalada): Boolean = criba.juegosAndroid[a.paquete] ?: (a.juego && a.paquete !in noSonJuegos)
-
-    private val dePs5 by derivado { criba.juegosPs5.map { Juego("ps5:${it.widget}", it.nombre, "ps5", "widget-${it.widget}") } }
-
-    /** Los juegos instalados en Android, como los de una consola más. */
-    private val deAndroid by derivado { apps.filter(::esJuego).map { Juego("${Consolas.ANDROID}:${it.paquete}", it.nombre, Consolas.ANDROID, it.paquete) } }
+    fun esJuego(a: AppInstalada): Boolean = listas.esJuego(a)
 
     /** Lo demás: la sección Apps. */
     val soloApps by derivado { apps.filter { !esJuego(it) && it.paquete !in appsOcultas } }
 
     fun app(paquete: String): AppInstalada? = apps.firstOrNull { it.paquete == paquete }
 
-    val porId by derivado { juegos.associateBy { it.id } }
-
-    val visibles by derivado { criba.ocultos.let { o -> juegos.filter { it.id !in o } } }
-
-    val recientes by derivado {
-        val c = criba
-        val todos = porId
-        c.historial.entries.filter { e -> todos[e.key]?.let { it.remoto == null && it.id !in c.ocultos } == true }.menores(24) { -it.value.ultima }.mapNotNull { todos[it.key] }
-    }
-
-    /** Todas las categorías con contenido, incluidas las ocultas, en el orden elegido. */
-    val todas by derivado {
-        val porConsola = visibles.groupBy { it.consola }
-        val base = buildList {
-            if (recientes.isNotEmpty()) add(Categoria(RECIENTES, "Seguir jugando", "Recientes", recientes))
-            val fav = criba.favoritos.let { f -> visibles.filter { it.id in f } }
-            if (fav.isNotEmpty()) add(Categoria(FAVORITOS, "Favoritos", "Favoritos", ordenar(fav)))
-            Consolas.todas.forEach { c -> porConsola[c.id]?.let { add(Categoria(c.id, c.nombre, c.corto, ordenar(it))) } }
-        }
-        val orden = criba.ordenCategorias
-        if (orden.isEmpty()) base else base.withIndex().sortedBy { (i, c) -> orden.indexOf(c.id).let { if (it < 0) 1000 + i else it } }.map { it.value }
-    }
-
-    /** En cada consola, primero lo que ya está descargado. */
-    private fun ordenar(js: List<Juego>): List<Juego> {
-        val titulo = porTitulo()
-        val historial = criba.historial
-        val c = when (criba.ordenJuegos) {
-            OrdenJuegos.TITULO -> titulo
-            OrdenJuegos.RECIENTE -> compareByDescending<Juego> { historial[it.id]?.ultima ?: 0L }.then(titulo)
-            OrdenJuegos.TIEMPO -> compareByDescending<Juego> { historial[it.id]?.total ?: 0 }.then(titulo)
-            OrdenJuegos.ANO -> compareBy<Juego> { biblioteca.datos(it)?.ano ?: 9999 }.then(titulo)
-        }
-        return js.sortedWith(compareBy<Juego> { it.remoto != null }.then(c))
-    }
-
-    val categoriasVisibles by derivado { criba.ocultas.let { o -> todas.filter { it.id !in o } } }
-
     /** En Escaparate, lo reciente tiene su propia fila y no se repite entre las consolas. */
-    val carpetas by derivado { if (formato == Tema.ESCAPARATE) categoriasVisibles.filter { it.id != RECIENTES && !(it.id == FAVORITOS && (enCintas && FilaInicio.FAVORITOS in criba.filasInicio || favoritosArriba)) } else categoriasVisibles }
+    val carpetas by derivado { if (formato == Tema.ESCAPARATE) categoriasVisibles.filter { it.id != RECIENTES && !(it.id == FAVORITOS && (enCintas && FilaInicio.FAVORITOS in filasInicio || favoritosArriba)) } else categoriasVisibles }
 
-    val filaReciente by derivado { if (formato == Tema.ESCAPARATE && RECIENTES !in criba.ocultas) recientes else emptyList() }
+    val filaReciente by derivado { if (formato == Tema.ESCAPARATE && RECIENTES !in ocultas) listas.recientes else emptyList() }
 
     /** Con las consolas en cuadrícula solo cabe una fila encima. Si no es la de Seguir jugando, es la de favoritos. */
     val favoritosArriba: Boolean get() = formato == Tema.ESCAPARATE && !enCintas && filaReciente.isEmpty() && filaFavoritos.isNotEmpty()
 
-    val filaFavoritos by derivado { val c = criba; if (FilaInicio.FAVORITOS !in c.filasInicio || FAVORITOS in c.ocultas) emptyList() else ordenar(visibles.filter { it.id in c.favoritos }).take(TOPE_FILA) }
-
-    /** Se guarda porque lo que se calcula con él no se entera solo de que ha pasado la medianoche. */
-    var hoy: LocalDate by mutableStateOf(LocalDate.now())
-        private set
-
-    /** Las pruebas ponen el suyo. */
-    internal var reloj: () -> LocalDate = LocalDate::now
+    val filaFavoritos: List<Juego> get() = listas.favoritos
+    val filaEmpezar: List<Juego> get() = listas.porEmpezar
+    val filaMas: List<Juego> get() = listas.masJugados
 
     /** Al volver a Bisel y cuando Android avisa de que cambian la hora o el día. */
-    fun mirarDia() { reloj().let { if (it != hoy) { hoy = it; recolocar() } } }
-
-    /** El mismo día salen los mismos; al siguiente, otros. */
-    val filaEmpezar by derivado {
-        val c = criba
-        if (FilaInicio.EMPEZAR !in c.filasInicio) emptyList() else {
-            val dia = hoy.toEpochDay()
-            visibles.filter { it.remoto == null && it.id !in c.historial && it.consola != Consolas.ANDROID }.menores(TOPE_FILA) { ((it.id.hashCode() * 31L + dia * 7_919L).hashCode() * -1_640_531_527).toLong() }
-        }
-    }
-
-    val filaMas by derivado { val c = criba; if (FilaInicio.MAS !in c.filasInicio) emptyList() else visibles.filter { (c.historial[it.id]?.total ?: 0) > 0 }.menores(TOPE_FILA) { -(c.historial[it.id]?.total ?: 0).toLong() } }
+    fun mirarDia() { if (listas.mirarDia()) recolocar() }
 
     /** Qué parte de los juegos de una consola se está viendo. Al entrar en otra, todos. */
     var filtro by mutableStateOf(Filtro.TODOS)
@@ -550,24 +486,11 @@ class Estado(
     private var filtroDe by mutableStateOf("")
 
     /** La lista que se está filtrando. En la ficha se pregunta por ella varias veces en cada pulsación de L1 o R1. */
-    private val filtrada by derivado { val c = criba; filtro.let { f -> todas.firstOrNull { it.id == filtroDe }?.juegos.orEmpty().let { l -> l.filter { pasa(it, f, c) }.ifEmpty { l } } } }
-
-    private fun pasa(j: Juego, f: Filtro, c: Criba) = when (f) {
-        Filtro.TODOS -> true
-        Filtro.AQUI -> j.remoto == null
-        Filtro.RECIENTES -> j.id in c.historial
-        Filtro.FAVORITOS -> j.id in c.favoritos
-        Filtro.EMPEZAR -> j.id !in c.historial && j.remoto == null
-    }
+    private val filtrada by derivado { listas.filtrada(filtroDe, filtro) }
 
     /** Los filtros que dejarían algo a la vista y no lo dejarían todo, con cuántos juegos. */
-    fun filtros(v: Vista): List<Pair<Filtro, Int>> {
-        if (v !is Vista.Carpeta || !ajustes.filtros || v.categoria == RECIENTES) return emptyList()
-        val todos = todas.firstOrNull { it.id == v.categoria }?.juegos ?: return emptyList()
-        val c = criba
-        val l = Filtro.entries.filter { it != Filtro.FAVORITOS || v.categoria != FAVORITOS }.map { f -> f to todos.count { pasa(it, f, c) } }.filter { (f, n) -> f == Filtro.TODOS || f == filtroEn(v) || n in 1 until todos.size }
-        return if (l.size > 1) l else emptyList()
-    }
+    fun filtros(v: Vista): List<Pair<Filtro, Int>> =
+        if (v !is Vista.Carpeta || !ajustes.filtros || v.categoria == RECIENTES) emptyList() else listas.filtros(v.categoria, filtroEn(v))
 
     private fun filtroEn(v: Vista) = if (v is Vista.Carpeta && v.categoria == filtroDe) filtro else Filtro.TODOS
 
@@ -592,11 +515,9 @@ class Estado(
     val appsStreaming by derivado { appsDe(Sistema.streaming) }
     val appsPs5 by derivado { appsDe(Sistema.ps5) }
 
-    private fun porUso(js: List<Juego>) = criba.historial.let { h -> js.sortedWith(compareByDescending<Juego> { h[it.id]?.ultima ?: 0L }.then(porTitulo())) }
-
-    val juegosPc by derivado { porUso(visibles.filter { it.consola == "pc" && !JuegosPc.esStreaming(it.ruta) }) }
-    val juegosStreaming by derivado { porUso(visibles.filter { it.consola == "pc" && JuegosPc.esStreaming(it.ruta) }) }
-    val juegosPs5 by derivado { porUso(visibles.filter { it.consola == "ps5" }) }
+    val juegosPc: List<Juego> get() = listas.dePc
+    val juegosStreaming: List<Juego> get() = listas.deStreaming
+    val juegosPs5: List<Juego> get() = listas.enPs5
 
     fun juegosDe(v: Vista) = when (v) { Vista.Streaming -> juegosStreaming; Vista.Ps5 -> juegosPs5; else -> juegosPc }
 
@@ -631,7 +552,7 @@ class Estado(
     var teclado by mutableStateOf(0)
         private set
 
-    val encontrados by derivado { Buscar.filtrar(busqueda, visibles) }
+    val encontrados by derivado { listas.buscar(busqueda) }
 
     /** [recorta]: falso en las contraseñas, donde un espacio al final es parte de la clave. */
     fun escribir(titulo: String, explicacion: String, valor: String = "", secreto: Boolean = false, recorta: Boolean = !secreto, alTerminar: (String) -> Unit) {
@@ -670,47 +591,17 @@ class Estado(
 
     // RomM
 
-    /** Código que espera a que lo aprueben en el móvil. */
-    var emparejando by mutableStateOf<Romm.Companion.Emparejamiento?>(null)
-        private set
-    private var aprobacion: Job? = null
+    val servidorRomm = ServidorRomm(ambito, secretos::get, secretos::set, { url, aparato -> Romm.aprobarEnMovil(url, aparato, sistema.modelo, sistema.version).also { Log.i("Bisel", "Código ${it.codigo}") } })
 
     fun aprobarRomm(s: Romm.Companion.Servidor) {
         ir(APROBAR)
-        aprobacion = ambito.launch {
-            runCatching {
-                val m = withContext(Dispatchers.IO) { Romm.aprobarEnMovil(s.url, secretos["aparato"].ifEmpty { "bisel-" + java.util.UUID.randomUUID().also { secretos["aparato"] = "bisel-$it" } }, sistema.modelo, sistema.version) }
-                emparejando = m
-                Log.i("Bisel", "Código ${m.codigo}")
-                while (System.currentTimeMillis() < m.caduca) {
-                    delay(m.cada)
-                    // Que se caiga la red un momento no es motivo para empezar de nuevo.
-                    val c = withContext(Dispatchers.IO) { runCatching { m.respuesta() }.getOrElse { if (it is java.io.IOException && it !is FalloRed) null else throw it } } ?: continue
-                    val saludo = withContext(Dispatchers.IO) { guardarRomm(c) }
-                    aprobacion = null
-                    if (vista == APROBAR) volver()
-                    avisar(saludo)
-                    rommListo()
-                    return@launch
-                }
-                throw FalloRed("El código ha caducado. Pide otro.")
-            }.onFailure { f ->
-                if (f is kotlinx.coroutines.CancellationException) throw f
-                aprobacion = null
-                if (vista == APROBAR) volver()
+        servidorRomm.aprobar(s.url) { r ->
+            if (vista == APROBAR) volver()
+            r.onSuccess { avisar(it); rommListo() }.onFailure { f ->
                 sonar(Toque.ERROR)
                 preguntar(Dialogo("No se ha podido emparejar", explicar(f), listOf("Cerrar" to {}, "Otro código" to { aprobarRomm(s) }), 1))
             }
         }
-    }
-
-    /** Se guarda la clave después de haber leído la biblioteca con ella. El nombre es opcional: hay claves sin ese permiso. */
-    fun guardarRomm(c: com.bisel.nucleo.CuentaRomm, usuario: String? = null): String {
-        val nombre = usuario ?: runCatching { Romm(c).usuario() }.getOrDefault("")
-        secretos["romm.url"] = c.url
-        secretos["romm.usuario"] = nombre
-        secretos["romm.acceso"] = c.acceso
-        return if (nombre.isEmpty()) "RomM conectado" else "Hola, $nombre"
     }
 
     fun rommListo() { traerRomm() }
@@ -738,7 +629,7 @@ class Estado(
     }
 
     /** El juego sigue abierto en su emulador, o lo estaba la última vez que Bisel lo vio. */
-    fun seguir(j: Juego): Boolean = j.remoto == null && emulador(j)?.let { abiertos[it.paquete] == j.id } == true
+    fun seguir(j: Juego): Boolean = j.remoto == null && emulador(j)?.let { sesiones.ultimo(it.paquete) == j.id } == true
 
     fun terminarEscritura() {
         if (vista == Vista.Buscar) { if (encontrados.isNotEmpty()) poner(Cursor(0, 0)) else sonar(Toque.TOPE); return }
@@ -1445,24 +1336,17 @@ class Estado(
     private fun jugarPs5(j: Juego) {
         if (!deWidget(j)) return abrirPs5(j)
         val id = j.ruta.substringAfter("widget-").toIntOrNull() ?: return
-        if (lanzando) return
-        lanzando = true
+        var como = Widgets.Pulsado.VACIO
+        if (sesiones.ocupada) return
         cruce = null
-        abriendo = j
-        ambito.launch {
-            if (!quieto) delay(450)
+        sesiones.abrirSuelto(j, if (quieto) 0 else 450, {
             val toque = ajustes.juegosPs5.firstOrNull { it.widget == id }?.toque ?: -1
-            val desde = System.currentTimeMillis()
-            val como = runCatching { widgets.pulsar(id, toque) }.onFailure { android.util.Log.w("Bisel", "widget", it) }.getOrDefault(Widgets.Pulsado.VACIO)
+            como = runCatching { widgets.pulsar(id, toque) }.onFailure { android.util.Log.w("Bisel", "widget", it) }.getOrDefault(Widgets.Pulsado.VACIO)
+            como == Widgets.Pulsado.SI
+        }) { hecho ->
             // Se ha pulsado, pero solo vale si se ha abierto algo.
-            val hecho = como == Widgets.Pulsado.SI && run { for (t in 1..30) { if (salida >= desde) break; delay(150) }; salida >= desde }
-            lanzando = false
-            if (hecho) {
-                cambiar { copy(historial = historial + (j.id to (historial[j.id] ?: Registro(0, 0)).copy(ultima = System.currentTimeMillis()))) }
-                delay(2_500)
-                if (abriendo?.id == j.id) abriendo = null
-            } else {
-                abriendo = null
+            if (hecho) cambiar { copy(historial = historial + (j.id to (historial[j.id] ?: Registro(0, 0)).copy(ultima = System.currentTimeMillis()))) }
+            else {
                 sonar(Toque.ERROR)
                 val ver = "Ver el widget" to { ir(Vista.Lista("widgetPs5", j.id)) }
                 preguntar(when (como) {
@@ -1561,7 +1445,8 @@ class Estado(
         todas.isNotEmpty() -> SinNada("Todo está oculto", "Elige qué consolas quieres volver a ver. No se ha borrado ningún juego.", "Mostrar categorías") { ir(Vista.Lista("categorias")) }
         juegos.isNotEmpty() -> SinNada("Todos tus juegos están ocultos", "Elige cuáles quieres volver a ver.", "Ver ocultos") { ir(Vista.Lista("ocultos")) }
         ajustes.raices.isEmpty() -> SinNada("No hay juegos todavía", "Elige la carpeta que contiene tus consolas. Cada subcarpeta (ps2, switch, 3ds) será una categoría.", "Elegir carpeta") { elegirCarpetaDeRoms() }
-        sinCarpetas -> SinNada("No encuentro tus carpetas", "Puede que falte la tarjeta. Ponla y reinténtalo; tus ajustes siguen como estaban.", "Reintentar") { actualizarSistema(); escanear() }
+        listas.sinCarpetas -> SinNada("No encuentro tus carpetas", "Puede que falte la tarjeta. Ponla y reinténtalo; tus ajustes siguen como estaban.", "Reintentar") { actualizarSistema(); escanear() }
+        listas.ilegibles -> SinNada("No puedo leer tus carpetas", "Están ahí, pero no dejan ver lo que hay dentro. Comprueba la tarjeta y reinténtalo; tus ajustes siguen como estaban.", "Reintentar") { actualizarSistema(); escanear() }
         else -> SinNada("No hay juegos en tus carpetas", "Cada consola va en una subcarpeta con su nombre: ps2, switch, 3ds.", "Revisar carpetas") { ir(Vista.Lista("biblioteca")) }
     }
 
@@ -1670,7 +1555,12 @@ class Estado(
         val ahora = porId
         val perdidos = remotos.filter { it.id !in ahora }.ifEmpty { return }
         val por = locales.mapNotNull { l -> biblioteca.deRomm(l)?.let { it.id to l.id } }.toMap()
-        val cambios = perdidos.mapNotNull { j -> por[j.remoto!!.id]?.let { j.id to it } }.toMap().ifEmpty { return }
+        mudar(perdidos.mapNotNull { j -> por[j.remoto!!.id]?.let { j.id to it } }.toMap())
+    }
+
+    /** Un juego ha pasado a llamarse de otra forma: su ficha, el cursor y todo lo que se le hubiera puesto van con él. */
+    private fun mudar(cambios: Map<String, String>) {
+        if (cambios.isEmpty()) return
         fun de(v: Vista): Vista = when (v) {
             is Vista.Ficha -> cambios[v.juego]?.let { Vista.Ficha(it) }
             is Vista.Info -> cambios[v.juego]?.let { Vista.Info(it) }
@@ -1682,8 +1572,8 @@ class Estado(
         vista = de(vista).also { nueva -> if (nueva != vista) { caminos[nueva] = pila.toList(); recuerdos[clave(vista)]?.let { recuerdos[clave(nueva)] = it } } }
         recuerdos.values.forEach { s -> s.elegidos.entries.forEach { x -> cambios[x.value.first]?.let { x.setValue(it to x.value.second) } } }
         val a = ajustes
-        if (cambios.keys.any { it in a.favoritos || it in a.notas || it in a.titulos }) cambiar {
-            copy(favoritos = favoritos.mapTo(LinkedHashSet()) { cambios[it] ?: it }, notas = notas.mapKeys { cambios[it.key] ?: it.key }, titulos = titulos.mapKeys { cambios[it.key] ?: it.key })
+        if (cambios.keys.any { it in a.favoritos || it in a.ocultos || it in a.notas || it in a.titulos }) cambiar {
+            copy(favoritos = favoritos.mapTo(LinkedHashSet()) { cambios[it] ?: it }, ocultos = ocultos.mapTo(LinkedHashSet()) { cambios[it] ?: it }, notas = notas.mapKeys { cambios[it.key] ?: it.key }, titulos = titulos.mapKeys { cambios[it.key] ?: it.key })
         }
     }
 
@@ -1726,7 +1616,7 @@ class Estado(
         mirarGuias(j)
         if (j.consola == Consolas.ANDROID) return
         biblioteca.pedirLogros(j)
-        mirarSiHayOtra(j)
+        emulador(j)?.let { partidas.mirarSiHayOtra(it, j) }
     }
 
     fun abrirApp(a: AppInstalada) { sistema.abrir(a, pantallaDe(Destino.AUTOMATICO)).onFailure { avisar("No se ha podido abrir ${a.nombre}") } }
@@ -1762,7 +1652,7 @@ class Estado(
         add(AccionFicha("Favorito", activa = favorito) { marcarFavorito(j) })
         if (j.consola != Consolas.ANDROID) add(AccionFicha("Datos") { verInfo(j) })
         if (biblioteca.admiteLogros(j)) add(AccionFicha("Logros", biblioteca.progreso[j.id]?.let { "${it.conseguidos} de ${it.logros.size}" } ?: "") { ir(Vista.Logros(j.id)); biblioteca.pedirLogros(j, true, ::avisar) })
-        if (j.remoto == null && j.consola != Consolas.ANDROID && biblioteca.cuentas.romm != null) add(AccionFicha("Partida", if (hayOtraPartida(j)) "Hay que elegir" else "", activa = hayOtraPartida(j)) { ir(Vista.Lista("partida", j.id)); mirarPartida(j) })
+        if (j.remoto == null && j.consola != Consolas.ANDROID && biblioteca.cuentas.romm != null) add(AccionFicha("Partida", if (hayOtraPartida(j)) "Hay que elegir" else "", activa = hayOtraPartida(j)) { ir(Vista.Lista("partida", j.id)); partidas.mirar(emulador(j), j) })
         if (guiasDe(j).isNotEmpty() && size < 6) add(AccionFicha("Manual") { abrirGuias(j) })
         add(AccionFicha("Opciones") { ir(Vista.Lista("juego", j.id)) })
     }
@@ -1893,17 +1783,10 @@ class Estado(
 
     // Jugar
 
-    private var lanzando = false
-
     /** El servicio de AYN lo sabe seguro. Sin él, pasadas unas horas lo normal es que Android ya lo haya cerrado. */
     private fun sigueAbierto(paquete: String, j: Juego): Boolean = Consola.vivo(paquete) ?: (System.currentTimeMillis() - (ajustes.historial[j.id]?.ultima ?: 0) < 6 * 3_600_000L)
 
-    /** El último juego abierto con cada emulador, por paquete. Volver a él no lo reinicia. */
-    private var abiertos by mutableStateOf<Map<String, String>>(emptyMap())
-
-    /** El juego que se está abriendo: tapa la interfaz con su arte hasta que aparece. */
-    var abriendo by mutableStateOf<Juego?>(null)
-        private set
+    val abriendo: Juego? get() = sesiones.abriendo
 
     /** El juego del que se acaba de volver y la pantalla en la que estaba: su arte se recoge antes de dejar ver la interfaz. */
     var vuelta by mutableStateOf<Pair<Juego, Int>?>(null)
@@ -1933,66 +1816,22 @@ class Estado(
             return paso(juego).orden()
         }
         val paquete = i?.paquete ?: juego.ruta
-        if (lanzando) return
+        if (sesiones.ocupada) return
         // Abrir otro juego en el mismo emulador cierra el que hubiera, con lo que no se haya guardado dentro.
-        val abierto = (if (i != null) abiertos[paquete]?.let { porId[it] } else null)?.takeIf { sigueAbierto(paquete, it) }
+        val abierto = (if (i != null) sesiones.ultimo(paquete)?.let { porId[it] } else null)?.takeIf { sigueAbierto(paquete, it) }
         if (!seguro && abierto != null && (deNuevo || abierto.id != juego.id)) {
             return if (deNuevo) preguntar("¿Empezar ${juego.titulo} de nuevo?", "Lo que no hayas guardado dentro del juego se perderá.", "Empezar de nuevo") { jugar(juego, true, true) }
             else preguntar("¿Cerrar ${abierto.titulo}?", "Lo que no hayas guardado dentro del juego se perderá.", "Cerrar y abrir ${juego.titulo}") { jugar(juego, deNuevo, true) }
         }
-        lanzando = true
         repositorio.urgir()
         val quieto = quieto
-        cruce = if (doble && !quieto) com.bisel.launcher.ui.Cruce.abrir(juego, pantallaDeJuego(juego)) else null
-        com.bisel.launcher.ui.Recuerdo.cruzado = cruce != null
-        abriendo = juego
-        val empezado = SystemClock.uptimeMillis()
         val pantalla = pantallaDe(destino(juego))
-        val perfil = ajustes.perfiles[juego.id] ?: ajustes.perfiles["consola:" + juego.consola]
-        val seguir = !deNuevo && seguir(juego)
-        ambito.launch {
-            try {
-                // Si había otro juego abierto, su tiempo y su partida se guardan antes.
-                sincronia.recordada()?.let { cerrar(it) }
-                // Un juego congelado no se movería al volver a él.
-                if (Consola.disponible && seguir) withContext(Dispatchers.IO) { Consola.congelar(paquete, false) }
-                val a = ajustes
-                // La foto de las partidas se hace antes de abrir el juego. Si falla, se juega igual.
-                val guardada = withContext(Dispatchers.IO) {
-                    val regla = i?.emulador?.partidas
-                    val sitios = if (i == null || regla == null || i.emulador.tarjetaComun) null else runCatching { sincronia.sitios(i, juego, a) }.getOrNull()
-                    val fotos = sitios?.let { s -> runCatching { sincronia.fotos(s.raices) }.getOrNull() }
-                    val anterior = perfil?.takeIf { Consola.disponible }?.let { Consola.leer().also { _ -> Consola.aplicar(it) } }
-                    SesionGuardada(
-                        juego.id, pantalla, System.currentTimeMillis(), paquete, sistema.encendidos(), SystemClock.uptimeMillis(),
-                        fotos, sitios?.ausentes ?: emptyList(), anterior, seguir
-                    ).also(sincronia::recordar)
-                }
-                val preparado = SystemClock.uptimeMillis() - empezado
-                val falta = (if (quieto) Ritmo.NINGUNO else a.ritmo).faltaParaLanzar(preparado, cruce != null)
-                if (falta > 0) delay(falta)
-                android.util.Log.i("Bisel", "Abrir: preparado en $preparado ms, a la vista $falta ms más")
-                (if (i != null) sistema.lanzar(i, juego, pantalla, seguir, quieto) else sistema.abrir(suApp!!, pantalla, quieto)).onSuccess {
-                    sesion = Sesion(juego, pantalla, guardada.inicio, paquete)
-                    pausado = false
-                    mirarGuias(juego)
-                    if (doble && ajustes.panelJuego) { raiz(VISTA_JUEGO); leerControles() }
-                    if (ajustes.encima != Encima.NO) sistema.encima(true)
-                    if (i != null) abiertos = abiertos + (paquete to juego.id)
-                    cambiar { copy(historial = historial + (juego.id to (historial[juego.id] ?: Registro(0, 0)).copy(ultima = guardada.inicio))) }
-                }.onFailure {
-                    sincronia.olvidar(guardada)
-                    guardada.anterior?.let { p -> ambito.launch(Dispatchers.IO) { Consola.aplicar(p) } }
-                    abriendo = null
-                    sonar(Toque.ERROR)
-                    preguntar(Dialogo("No se ha podido abrir", if (i != null) "${nombre(i)} no ha aceptado ${juego.titulo}: ${it.message ?: "no dice por qué"}." else "Android no ha dejado abrir ${juego.titulo}.", listOfNotNull("Cerrar" to {}, "Reintentar" to { jugar(juego, deNuevo, true) }, if (emuladores(juego).size > 1) "Otro emulador" to { ir(Vista.Lista("juego", juego.id)) } else null), 1))
-                }
-            } finally {
-                lanzando = false
-                // Mientras el emulador aparece, el arte sigue tapando la interfaz.
-                if (abriendo != null) ambito.launch { delay(2_500); if (abriendo?.id == juego.id) abriendo = null }
-            }
-        }
+        cruce = if (doble && !quieto) com.bisel.launcher.ui.Cruce.abrir(juego, pantalla) else null
+        com.bisel.launcher.ui.Recuerdo.cruzado = cruce != null
+        val cruza = cruce != null
+        sesiones.abrir(Pedido(juego, i, suApp, pantalla, !deNuevo && seguir(juego), ajustes.perfiles[juego.id] ?: ajustes.perfiles["consola:" + juego.consola], quieto) { preparado ->
+            (if (quieto) Ritmo.NINGUNO else ajustes.ritmo).faltaParaLanzar(preparado, cruza).also { Log.i("Bisel", "Abrir: preparado en $preparado ms, a la vista $it ms más") }
+        })
     }
 
     private fun descargar(j: Juego) {
@@ -2000,27 +1839,21 @@ class Estado(
         if (ajustes.raices.isEmpty()) { avisar("Elige antes la carpeta donde guardas las ROMs"); elegirCarpetaDeRoms(); return }
         descargas.choca(r)?.let { otra -> return preguntar(Dialogo("Ya se está trayendo otro ${otra.archivo}", "Viene de ${otra.procede}. En una carpeta no caben dos con el mismo nombre. Espera a que termine o quítalo, y vuelve a pedir este.", listOf("Cerrar" to {}, "Ver descarga" to { verDescarga(otra.id) }))) }
         descargas.pedir(r, ajustes.raices, ::avisar)
-        bajados[j.id] = r.id
+        bajados[j.id] = descargas.prefijo + r.id
         avisar("Descargando ${j.titulo}")
     }
 
-    /** Identificador de antes y número de RomM de lo que se ha pedido descargar. */
-    private val bajados = HashMap<String, Int>()
+    /** Identificador de antes y descarga de lo que se ha pedido a RomM. */
+    private val bajados = HashMap<String, String>()
 
-    /** Un juego de varios archivos se reconoce por otro nombre cuando ya está aquí: la ficha abierta y el favorito le siguen. */
+    /** Un juego de varios archivos se reconoce por otro nombre cuando ya está aquí, también si no se estaban enseñando los de RomM. Con otra cuenta, el mismo número es otro juego. */
     private fun seguirBajados() {
         if (bajados.isEmpty()) return
-        val hechos = locales.mapNotNull { j -> biblioteca.deRomm(j)?.let { it.id to j.id } }.toMap()
-        bajados.entries.toList().forEach { (viejo, numero) ->
-            val nuevo = hechos[numero] ?: return@forEach
-            bajados.remove(viejo)
-            if (nuevo == viejo) return@forEach
-            fun Set<String>.con() = if (viejo in this) this - viejo + nuevo else this
-            cambiar { copy(favoritos = favoritos.con(), ocultos = ocultos.con(), titulos = titulos[viejo]?.let { titulos - viejo + (nuevo to it) } ?: titulos) }
-            if (vista == Vista.Ficha(viejo)) vista = Vista.Ficha(nuevo)
-            for (n in pila.indices) if (pila[n] == Vista.Ficha(viejo)) pila[n] = Vista.Ficha(nuevo)
-            recuerdos.values.forEach { s -> s.elegidos.entries.forEach { e -> if (e.value.first == viejo) e.setValue(nuevo to e.value.second) } }
-        }
+        val cuenta = descargas.prefijo
+        val hechos = locales.mapNotNull { j -> biblioteca.deRomm(j)?.let { cuenta + it.id to j.id } }.toMap()
+        val llegados = bajados.mapNotNull { (viejo, d) -> hechos[d]?.let { viejo to it } }.toMap()
+        bajados -= llegados.keys
+        mudar(llegados.filter { (viejo, nuevo) -> viejo != nuevo })
     }
 
     // Carpeta de red
@@ -2043,122 +1876,90 @@ class Estado(
         abrirRed(Samba.partes(direccion)!!.third)
     }
 
-    /** La consola se deduce de la carpeta en la que está el archivo o de su extensión. */
     fun copiarDeRed(v: CarpetaDeRed.Visto, archivos: List<Samba.Entrada>) {
         if (ajustes.raices.isEmpty()) return avisar("Elige antes la carpeta donde guardas las ROMs")
-        val deCarpeta = v.ruta.split('/').reversed().firstNotNullOfOrNull { Consolas.porCarpeta(it) }
-        var n = 0
-        val iguales = ArrayList<Pair<Descarga, Descarga>>()
-        archivos.forEach { a ->
-            val consola = (deCarpeta ?: Consolas.porExtensionExclusiva(a.nombre.substringAfterLast('.')))?.id ?: return@forEach
-            val d = red.descarga(v, a, consola)
-            // Una que ya está en la cola puede llevar otro nombre: se queda como esté.
-            if (descargas.de(d.id) == null) descargas.choca(d)?.let { iguales += d to it; return@forEach }
-            n++
-            descargas.pedir(descargas.de(d.id) ?: d, ajustes.raices, ::avisar)
-        }
-        if (n > 0 || iguales.isEmpty()) avisar(if (n == 0) "No sé de qué consola es. Ponlo en una carpeta con su nombre." else if (n == 1) "Copiando ${archivos.first { a -> iguales.none { it.first.archivo == a.nombre } }.nombre}" else "Copiando $n archivos")
+        val todas = red.descargas(v, archivos)
+        val iguales = descargas.pedirVarias(todas, ajustes.raices, ::avisar)
+        val n = todas.size - iguales.size
+        if (n > 0 || iguales.isEmpty()) avisar(if (n == 0) "No sé de qué consola es. Ponlo en una carpeta con su nombre." else if (n == 1) "Copiando ${(todas - iguales.map { it.first }.toSet()).first().archivo}" else "Copiando $n archivos")
         if (iguales.isEmpty()) return
         val (una, otra) = iguales.first()
-        fun todas() = iguales.forEach { (d, _) -> descargas.pedir(descargas.conOtroNombre(d), ajustes.raices, ::avisar) }
-        if (iguales.size == 1) preguntar("¿Guardar también este ${una.archivo}?", "Ya hay otro con ese nombre en la cola. Viene de ${otra.procede}. Este se guardaría como ${descargas.conOtroNombre(una).archivo}.", "Guardar los dos", "Dejar solo el otro", ::todas)
-        else preguntar("¿Guardar también los ${iguales.size} que se llaman igual?", "Ya hay otros con esos nombres en la cola. Estos se guardarían con un número detrás.", "Guardar todos", "Dejar solo los otros", ::todas)
+        fun guardarlas() = iguales.forEach { (d, _) -> descargas.pedir(descargas.conOtroNombre(d), ajustes.raices, ::avisar) }
+        if (iguales.size == 1) preguntar("¿Guardar también este ${una.archivo}?", "Ya hay otro con ese nombre en la cola. Viene de ${otra.procede}. Este se guardaría como ${descargas.conOtroNombre(una).archivo}.", "Guardar los dos", "Dejar solo el otro", ::guardarlas)
+        else preguntar("¿Guardar también los ${iguales.size} que se llaman igual?", "Ya hay otros con esos nombres en la cola. Estos se guardarían con un número detrás.", "Guardar todos", "Dejar solo los otros", ::guardarlas)
     }
 
     fun pantallaDeJuego(j: Juego): Int = pantallaDe(destino(j))
 
     private fun pantallaDe(d: Destino): Int = if (d == Destino.ABAJO) segunda ?: Display.DEFAULT_DISPLAY else Display.DEFAULT_DISPLAY
 
-    /** Pantallas en las que se está viendo Bisel. */
-    private val delante = HashSet<Int>()
-    private val cerrando = HashSet<Long>()
+    fun alSalir(pantalla: Int) { repositorio.urgir(); sesiones.alSalir(pantalla) }
 
-    /** Última vez que otra app se puso delante. */
-    private var salida = 0L
-
-    fun alSalir(pantalla: Int) {
-        salida = System.currentTimeMillis()
-        repositorio.urgir()
-        delante -= pantalla
-        // Bisel aún se ve mientras el emulador termina de entrar: si el arte se quitara ya, la lista asomaría un instante.
-        if (pantalla == sesion?.pantalla) abriendo?.let { j -> ambito.launch { delay(600); if (abriendo?.id == j.id) abriendo = null } }
-    }
-
-    /** La actividad de esa pantalla ha vuelto a primer plano: el juego ha terminado. */
+    /** La actividad de esa pantalla ha vuelto a primer plano. */
     fun alVolver(pantalla: Int) {
-        delante += pantalla
         mirarDia()
         actualizarSistema()
-        if (!lanzando) abriendo = null
-        val s = sincronia.recordada() ?: return run { if (sesion?.pantalla == pantalla) dejarDeJugar() }
-        // La pantalla en la que se abrió puede haber dejado de existir.
-        // Al despertar, la otra puede existir y seguir apagada un momento: la partida continúa.
-        if (s.pantalla != pantalla && sistema.existePantalla(s.pantalla)) return
-        // Antes de dibujar nada: si no, la interfaz se vería un momento antes que el arte.
-        if (System.currentTimeMillis() - s.inicio >= 3_000 && !quieto) {
-            val j = porId[s.juego]
-            cruce = j?.takeIf { doble }?.let { com.bisel.launcher.ui.Cruce.volver(it, pantalla) }
-            vuelta = j?.let { it to pantalla }
-        }
-        ambito.launch {
-            // Algunos emuladores pasan un instante por aquí al abrirse. Si a los 3 segundos sigue Bisel, no ha llegado a abrirse.
-            val falta = 3_000 - (System.currentTimeMillis() - s.inicio)
-            if (falta in 1..3_000) {
-                delay(falta)
-                if (pantalla !in delante || sincronia.recordada()?.inicio != s.inicio) return@launch
-                if (sesion?.inicio == s.inicio) dejarDeJugar()
-                if (!s.seguida) abiertos = abiertos - s.paquete
-                sincronia.olvidar(s)
-                s.anterior?.let { withContext(Dispatchers.IO) { Consola.aplicar(it) } }
-            } else cerrar(s, true)
-        }
+        sesiones.alVolver(pantalla)
     }
 
     private suspend fun esperar(listo: () -> Boolean) { withTimeoutOrNull(20_000) { while (!listo()) delay(150) } }
 
-    /** Apunta el tiempo jugado y mira si ha cambiado la partida. La subida a RomM sigue después por su cuenta. */
-    private suspend fun cerrar(s: SesionGuardada, /** Se acaba de volver del juego. */ avisa: Boolean = false) {
-        if (!cerrando.add(s.inicio)) return
-        try {
-            if (sesion?.inicio == s.inicio) dejarDeJugar()
-            // Si la consola se ha apagado con el juego abierto, no se sabe cuánto se jugó.
-            val minutos = if (s.encendido == sistema.encendidos()) ((SystemClock.uptimeMillis() - s.despierta) / 60_000).toInt().coerceAtLeast(0) else 0
-            if (!s.contada) {
-                cambiar { copy(historial = historial + (s.juego to (historial[s.juego] ?: Registro(0, 0)).let { r -> r.copy(ultima = System.currentTimeMillis(), minutos = r.minutos + minutos) })) }
-                if (minutos > 0) { diario = diario.sesion(LocalDate.now(), LocalTime.now().toSecondOfDay() / 60, s.juego, minutos); almacen.guardarDiario(diario) }
-                if (avisa && minutos > 0) { avisar("Has jugado ${com.bisel.launcher.ui.duracion(minutos)}"); jugadoHasta = SystemClock.uptimeMillis() + 2_500 }
-                // Si Android cierra Bisel antes de terminar, el tiempo no se cuenta dos veces. Y no se da por contado sin estar en el disco.
-                repositorio.confirmar()
-                withContext(Dispatchers.IO) { if (sincronia.recordada()?.inicio == s.inicio) sincronia.recordar(s.copy(contada = true)) }
-            }
-            s.anterior?.let { withContext(Dispatchers.IO) { Consola.aplicar(it) } }
+    /** Lo que Bisel hace con lo que le pasa a la sesión. */
+    private inner class EnCasa : Casa {
+        override fun mirarPartidas(p: Pedido): Pair<Map<String, Map<String, List<Long>>>?, List<String>> {
+            val i = p.instalado?.takeIf { it.emulador.partidas != null && !it.emulador.tarjetaComun } ?: return null to emptyList()
+            val s = sincronia.sitios(i, p.juego, ajustes)
+            return runCatching { sincronia.fotos(s.raices) }.getOrNull() to s.ausentes
+        }
+
+        override fun abierto(s: Sesion, p: Pedido) {
+            mirarGuias(s.juego)
+            if (doble && ajustes.panelJuego) { raiz(VISTA_JUEGO); leerControles() }
+            if (ajustes.encima != Encima.NO) sistema.encima(true)
+            cambiar { copy(historial = historial + (s.juego.id to (historial[s.juego.id] ?: Registro(0, 0)).copy(ultima = s.inicio))) }
+        }
+
+        override fun noAbre(p: Pedido, porque: Throwable) {
+            val j = p.juego
+            sonar(Toque.ERROR)
+            preguntar(Dialogo("No se ha podido abrir", if (p.instalado != null) "${nombre(p.instalado)} no ha aceptado ${j.titulo}: ${porque.message ?: "no dice por qué"}." else "Android no ha dejado abrir ${j.titulo}.", listOfNotNull("Cerrar" to {}, "Reintentar" to { jugar(j, !p.seguir, true) }, if (emuladores(j).size > 1) "Otro emulador" to { ir(Vista.Lista("juego", j.id)) } else null), 1))
+        }
+
+        /** Quita lo que solo tiene sentido con el juego abierto y vuelve a la ficha desde la que se abrió. */
+        override fun dejado(s: Sesion) {
+            sistema.encima(false)
+            if (pestana == Pestana.JUGANDO || vista == VISTA_JUEGO) { raiz(Vista.Inicio, -1); verFicha(s.juego) } else (vista as? Vista.Ficha)?.let { if (it.juego == s.juego.id) poner(Cursor()) }
+        }
+
+        override fun vuelve(juego: String, pantalla: Int) {
+            if (quieto) return
+            val j = porId[juego]
+            cruce = j?.takeIf { doble }?.let { com.bisel.launcher.ui.Cruce.volver(it, pantalla) }
+            vuelta = j?.let { it to pantalla }
+        }
+
+        override fun contar(juego: String, fin: Long, minutos: Int, avisa: Boolean) {
+            if (minutos > 0) { diario = diario.sesion(LocalDate.now(), LocalTime.now().toSecondOfDay() / 60, juego, minutos); almacen.guardarDiario(diario) }
+            cambiar { copy(historial = historial + (juego to (historial[juego] ?: Registro(0, 0)).let { r -> r.copy(ultima = fin, minutos = r.minutos + minutos) })) }
+            if (avisa && minutos > 0) { avisar("Has jugado ${com.bisel.launcher.ui.duracion(minutos)}"); jugadoHasta = SystemClock.uptimeMillis() + 2_500 }
+        }
+
+        override fun ultima(juego: String): Long = ajustes.historial[juego]?.ultima ?: 0
+        override suspend fun confirmar(): Boolean = repositorio.confirmar()
+
+        override suspend fun terminada(s: SesionGuardada) {
             // Android puede haber cerrado Bisel mientras se jugaba: hay que esperar a que vuelva a tener sus listas.
             esperar { apps.isNotEmpty() }
             if (!s.juego.startsWith(Consolas.ANDROID + ":")) esperar { locales.any { it.id == s.juego } || !buscando }
-            val j = locales.firstOrNull { it.id == s.juego }
-            val i = j?.let { emuladores(it).firstOrNull { e -> e.paquete == s.paquete } }
-            if (j != null && i != null) {
-                withContext(Dispatchers.IO) { runCatching { sincronia.alTerminar(s, i, j, ajustes) } }
-                    .onSuccess { p -> if (p != null) cambiar { copy(partidas = partidas + (j.id to p)) } }
-                    .onFailure { avisar("No se ha podido mirar la partida: ${it.message}") }
-                ambito.launch { subirSola(i, j) }
-                biblioteca.pedirLogros(j, true)
-            }
-            sincronia.olvidar(s)
-        } finally {
-            cerrando -= s.inicio
+            val j = locales.firstOrNull { it.id == s.juego } ?: return
+            val i = emuladores(j).firstOrNull { e -> e.paquete == s.paquete } ?: return
+            partidas.alTerminar(s, i, j)
+            // Lo que se ha jugado se deja leer antes de avisar de otra cosa.
+            partidas.subirSola(i, j) { delay(jugadoHasta - SystemClock.uptimeMillis()) }
+            biblioteca.pedirLogros(j, true)
         }
-        compartirPronto()
-    }
 
-    /** Quita lo que solo tiene sentido con el juego abierto y vuelve a la ficha desde la que se abrió. */
-    private fun dejarDeJugar() {
-        val j = sesion?.juego
-        if (pausado) sesion?.paquete?.let { p -> ambito.launch(Dispatchers.IO) { Consola.congelar(p, false) } }
-        pausado = false
-        sesion = null
-        sistema.encima(false)
-        if (pestana == Pestana.JUGANDO || vista == VISTA_JUEGO) { raiz(Vista.Inicio, -1); if (j != null) verFicha(j) } else (vista as? Vista.Ficha)?.let { if (it.juego == j?.id) poner(Cursor()) }
+        override fun cerrada() = compartirPronto()
     }
 
     // Elegir por ti
@@ -2241,15 +2042,9 @@ class Estado(
 
     // Controles de la consola
 
-    /** El juego está congelado: no gasta procesador ni gráfica hasta que se reanude. */
-    var pausado by mutableStateOf(false)
-        private set
+    val pausado: Boolean get() = sesiones.pausada
 
-    fun pausar() {
-        val p = sesion?.paquete ?: return
-        val quiero = !pausado
-        ambito.launch { if (withContext(Dispatchers.IO) { Consola.congelar(p, quiero) }) pausado = quiero else avisar("La consola no ha querido pausar el juego") }
-    }
+    fun pausar() = sesiones.pausar { if (!it) avisar("La consola no ha querido pausar el juego") }
 
     /** Valores que tiene ahora la consola, por clave. Vacío si no es de AYN. */
     var controles by mutableStateOf<Map<String, String>>(emptyMap())
@@ -2279,11 +2074,7 @@ class Estado(
     fun cerrarJuego() {
         val s = sesion ?: return
         preguntar("¿Cerrar ${s.juego.titulo}?", "Lo que no hayas guardado dentro del juego se perderá.", "Cerrar el juego") {
-            ambito.launch {
-                if (!withContext(Dispatchers.IO) { sistema.cerrar(s.paquete) }) return@launch avisar("Android no deja cerrarlo desde aquí", true)
-                abiertos = abiertos - s.paquete
-                sincronia.recordada()?.let { cerrar(it) } ?: dejarDeJugar()
-            }
+            sesiones.terminar { if (!it) avisar("Android no deja cerrarlo desde aquí", true) }
         }
     }
 
@@ -2304,12 +2095,9 @@ class Estado(
     fun pasarDePantalla() {
         val s = sesion ?: return
         val otra = if (s.pantalla == Display.DEFAULT_DISPLAY) segunda ?: return else Display.DEFAULT_DISPLAY
-        ambito.launch {
-            val hecho = withContext(Dispatchers.IO) { Consola.mover(s.paquete, otra) }
-            if (!hecho) return@launch avisar("La consola no ha querido mover el juego")
-            sesion = s.copy(pantalla = otra)
-            withContext(Dispatchers.IO) { sincronia.recordada()?.let { sincronia.recordar(it.copy(pantalla = otra)) } }
-            if (ajustes.encima != Encima.NO) { sistema.encima(false); delay(400); sistema.encima(true) }
+        sesiones.mover(otra) {
+            if (!it) avisar("La consola no ha querido mover el juego")
+            else if (ajustes.encima != Encima.NO) ambito.launch { sistema.encima(false); delay(400); sistema.encima(true) }
         }
     }
 
@@ -2334,19 +2122,7 @@ class Estado(
 
     // Partidas
 
-    /** Juegos con una partida en RomM más nueva que la que vio esta consola. */
-    private var otras by mutableStateOf<Set<String>>(emptySet())
-
-    fun hayOtraPartida(j: Juego) = ajustes.partidas[j.id]?.conflicto == true || j.id in otras
-
-    /** Un juego, una operación: si dos subidas se cruzaran, la vieja podría quedar como la más reciente. */
-    private val turnos = Turnos { Mutex() }
-
-    private suspend fun subirSola(i: Instalado, j: Juego) = turnos.con(j.id) { it.withLock {
-        if (!ajustes.partidasSolas || ajustes.partidas[j.id]?.emulador != i.emulador.id) return@withLock
-        withContext(Dispatchers.IO) { runCatching { if (sincronia.impedimento(i, j, ajustes) == null) sincronia.sincronizar(i, j, ajustes, Sincronia.Orden.AUTOMATICO) else null } }
-            .onSuccess { r -> r?.let { terminado(j, it) } }.onFailure { avisar("Partida sin subir: ${explicar(it)}") }
-    } }
+    fun hayOtraPartida(j: Juego) = partidas.hayOtra(j)
 
     /** Emuladores que se ha pedido cerrar a mano. */
     private val cerradosAMano = HashSet<String>()
@@ -2363,92 +2139,19 @@ class Estado(
             return false
         }
         cerradosAMano -= i.paquete
-        abiertos = abiertos - i.paquete
+        sesiones.olvidarUltimo(i.paquete)
         if (hecho) delay(700)
         return true
     }
 
-    private fun terminado(j: Juego, r: Sincronia.Resultado) {
-        cambiar { copy(partidas = partidas + (j.id to r.partida)) }
-        if (!r.partida.conflicto) otras = otras - j.id
-        val espera = jugadoHasta - SystemClock.uptimeMillis()
-        if (espera > 0) ambito.launch { delay(espera); avisar(r.texto) } else avisar(r.texto)
-    }
+    val infoPartida: InfoPartida? get() = partidas.info
 
-    /** Al abrir la ficha: si se ha seguido en otra consola, conviene saberlo antes de jugar. */
-    private fun mirarSiHayOtra(j: Juego) {
-        val i = emulador(j) ?: return
-        if (!ajustes.partidasSolas || j.remoto != null || i.emulador.partidas == null || biblioteca.cuentas.romm == null || biblioteca.deRomm(j) == null) return
-        ambito.launch {
-            val f = withContext(Dispatchers.IO) { runCatching { sincronia.hayMasNueva(i, j, ajustes) }.getOrNull() }
-            if (f == null) otras = otras - j.id else if (!hayOtraPartida(j)) { otras = otras + j.id; avisar("En RomM hay una partida más nueva de este juego. Está en Partida.") }
-        }
-    }
+    fun moverPartida(j: Juego, orden: Sincronia.Orden) { val i = emulador(j) ?: return avisar("Falta el emulador"); partidas.mover(i, j, orden) { cerrarEmulador(i) } }
 
-    var infoPartida by mutableStateOf<InfoPartida?>(null)
-        private set
+    fun recuperarCopia(j: Juego, f: File) { val i = emulador(j) ?: return avisar("Falta el emulador"); partidas.recuperar(i, j, f) { cerrarEmulador(i) } }
 
-    private fun mirarPartida(j: Juego) {
-        val i = emulador(j)
-        if (infoPartida?.juego != j.id) infoPartida = InfoPartida(j.id)
-        ambito.launch {
-            val a = ajustes
-            val local = withContext(Dispatchers.IO) {
-                InfoPartida(j.id, false, runCatching { sincronia.impedimento(i, j, a) }.getOrElse { it.message ?: "No se puede leer la carpeta" }, "Consultando", i?.let { sincronia.listarCopias(j, it.emulador.id) } ?: emptyList())
-            }
-            if (infoPartida?.juego != j.id) return@launch
-            infoPartida = local
-            if (local.impedimento != null || i == null) return@launch
-            val r = withContext(Dispatchers.IO) { runCatching { sincronia.hayMasNueva(i, j, a) } }
-            if (infoPartida?.juego == j.id) infoPartida = local.copy(remota = r.fold({ f -> if (f == null) "Nada más nuevo" else "Del " + sincronia.fecha(f) }, { explicar(it) }))
-        }
-    }
+    fun compartirPronto(ya: Boolean = false) = partidas.compartir(ya)
 
-    fun moverPartida(j: Juego, orden: Sincronia.Orden) {
-        val i = emulador(j) ?: return avisar("Falta el emulador")
-        ambito.launch {
-            if (orden == Sincronia.Orden.BAJAR && !cerrarEmulador(i)) return@launch
-            avisar("Sincronizando la partida")
-            turnos.con(j.id) { it.withLock { withContext(Dispatchers.IO) { runCatching { sincronia.sincronizar(i, j, ajustes, orden) } }.onSuccess { terminado(j, it) }.onFailure { avisar(explicar(it), true) } } }
-            mirarPartida(j)
-        }
-    }
-
-    fun recuperarCopia(j: Juego, f: File) {
-        val i = emulador(j) ?: return avisar("Falta el emulador")
-        ambito.launch {
-            if (!cerrarEmulador(i)) return@launch
-            turnos.con(j.id) { it.withLock { withContext(Dispatchers.IO) { runCatching { sincronia.recuperar(i, j, ajustes, f) } }.onSuccess { avisar("Copia recuperada") }.onFailure { avisar(explicar(it), true) } } }
-            mirarPartida(j)
-        }
-    }
-
-    private var esperandoCompartir: Job? = null
-    private val turnoCompartir = Mutex()
-
-    fun compartirPronto(ya: Boolean = false) {
-        if (!ajustes.compartir || biblioteca.cuentas.romm == null) return
-        esperandoCompartir?.cancel()
-        esperandoCompartir = ambito.launch {
-            if (!ya) delay(4_000)
-            // Lo que ya ha empezado se termina: cortarlo a medias dejaría sin aplicar lo de la otra consola.
-            ambito.launch { turnoCompartir.withLock { compartir(ya) } }
-        }
-    }
-
-    private suspend fun compartir(decirlo: Boolean) {
-        val yo = almacen.consola
-        val enviado = ajustes.compartidos(yo)
-        withContext(Dispatchers.IO) { runCatching { sincronia.compartir(enviado) } }.onSuccess { nuevo ->
-            // Mientras respondía el servidor puede haber cambiado algo aquí.
-            val ahora = ajustes.compartidos(yo)
-            val junto = if (ahora == enviado) nuevo else Compartidos.mezclar(enviado, ahora, nuevo)
-            if (junto != ahora) cambiar { conCompartidos(junto, yo) }
-            // Un acuerdo apuntado sin que lo de aquí esté en el disco haría pasar por borrado lo que falte tras un cierre, y se borraría en todas.
-            if (repositorio.confirmar()) withContext(Dispatchers.IO) { sincronia.acordado(nuevo) }
-            if (decirlo) avisar("Favoritos y tiempos al día")
-        }.onFailure { if (decirlo) avisar(explicar(it), true) }
-    }
 
     // Imágenes
 
@@ -2619,7 +2322,7 @@ class Estado(
 
     fun completarImagenes(modo: Busqueda = Busqueda.NUEVOS) {
         if (!acceso) return
-        biblioteca.completar(locales + deAndroid + dePs5 + (if (ajustes.rommSinDescargar) biblioteca.remotos(locales) else emptyList()), { ajustes }, modo, ::avisar) { if (modo != Busqueda.NUEVOS) avisar("Búsqueda de imágenes y datos terminada") }
+        biblioteca.completar(locales + listas.deAndroid + listas.dePs5 + (if (ajustes.rommSinDescargar) biblioteca.remotos(locales) else emptyList()), { ajustes }, modo, ::avisar) { if (modo != Busqueda.NUEVOS) avisar("Búsqueda de imágenes y datos terminada") }
     }
 
     private val pesos = androidx.compose.runtime.mutableStateMapOf<String, Long>()
@@ -2677,11 +2380,8 @@ class Estado(
         if (u.isEmpty()) return@escribir cambiar { copy(listaUrl = "") }
         val url = if (u.startsWith("http")) u else "https://$u"
         var texto = ""
-        probar("Leyendo la lista", { texto = com.bisel.nucleo.Red.exigir(enCrudo(url)).texto; com.bisel.nucleo.Actualizar.leerLista(texto).let { if (it.isEmpty()) throw FalloRed("Ahí no hay ninguna lista de apps en JSON.") }; "Lista leída" }, "No se ha podido leer la lista") { cambiar { copy(listaUrl = url) }; contarImportadas(importarApps(texto)) }
+        probar("Leyendo la lista", { texto = com.bisel.nucleo.Actualizar.pedirLista(url); com.bisel.nucleo.Actualizar.leerLista(texto).let { if (it.isEmpty()) throw FalloRed("Ahí no hay ninguna lista de apps en JSON.") }; "Lista leída" }, "No se ha podido leer la lista") { cambiar { copy(listaUrl = url) }; contarImportadas(importarApps(texto)) }
     }
-
-    /** De la página de un archivo en GitHub, el archivo. */
-    private fun enCrudo(url: String) = Regex("^https://github\\.com/([^/]+/[^/]+)/blob/(.+)$").matchEntire(url)?.let { "https://raw.githubusercontent.com/${it.groupValues[1]}/${it.groupValues[2]}" } ?: url
 
     /** Todas las apps que sigue Bisel, en un archivo que también entiende Obtainium. */
     fun exportarApps() = probar("Guardando la lista", {
@@ -2910,7 +2610,7 @@ class Estado(
         val url = ajustes.listaUrl
         if (url.isEmpty()) return actualizador.buscar(ajustes, alTerminar = alTerminar)
         ambito.launch {
-            withContext(Dispatchers.IO) { runCatching { com.bisel.nucleo.Red.exigir(enCrudo(url)).texto } }.onSuccess { t -> runCatching { importarApps(t) } }
+            withContext(Dispatchers.IO) { runCatching { com.bisel.nucleo.Actualizar.pedirLista(url) } }.onSuccess { t -> runCatching { importarApps(t) } }
             actualizador.buscar(ajustes, alTerminar = alTerminar)
         }
     }
@@ -2945,7 +2645,7 @@ class Estado(
         veBluetooth = Senales.puedeVerBluetooth(sistema.contexto)
         esInicio = sistema.esInicio()
         ambito.launch {
-            apps = withContext(Dispatchers.IO) { sistema.apps() }
+            listas.apps = withContext(Dispatchers.IO) { sistema.apps() }
             recolocar()
             actualizador.preparar(catalogo, otrasApps, apps, ajustes)
             if (primeraVez) primeraVez = false else ponerAlDia()
@@ -3063,8 +2763,8 @@ class Estado(
         val BISEL: Vista = Vista.Lista("bisel")
         /** Menús de un juego, de una consola o de una app. */
         private val HOJAS = setOf("juego", "consola", "laapp", "partida", "guias", "quitarguia", "copias", "perfil", "modelo", "descarga")
-        const val RECIENTES = "recientes"
-        const val FAVORITOS = "favoritos"
+        const val RECIENTES = Listas.RECIENTES
+        const val FAVORITOS = Listas.FAVORITOS
         const val Z_RECIENTES = "recientes"
         const val Z_CONSOLAS = "consolas"
         const val Z_FAVORITOS = "favoritos"

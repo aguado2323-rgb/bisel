@@ -1,6 +1,5 @@
-Architecture 1/7: settings and saving. Bisel is being tidied up inside so that it lasts and is easier to maintain. Nothing moves or looks different.
-To check it: change the accent and the size with the D-pad, mark a favorite, close Bisel and open it again. Everything must still be there.
-If you change many settings in a row, the last one is always saved.
-Changing a color or the volume no longer makes the library do any work.
-If you share favorites between consoles, an unexpected close can no longer delete them on the others.
-When you restore a copy of your settings, the language changes right away.
+Architecture 4/7: sessions, emulators and saves. Bisel is still being tidied up inside. Playing and saving work the same.
+To check it: open a game, save inside it, come back to Bisel, open it again and look at the time played.
+Moving the game to the other screen can no longer make it count as finished.
+If the console cannot store the time right then, Bisel tries again.
+Opening another game right after coming back from one no longer leaves its performance mode on.

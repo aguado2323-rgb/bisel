@@ -499,8 +499,12 @@ class IntegridadTest {
         val antes = Escaner.mirar(listOf(a, b)).juegos
         fun ciega(ciego: File) = Escaner.mirar(listOf(a, b), antes, listar = { if (it == ciego) null else it.listFiles() })
         listOf(a, File(a, "PSP")).forEach { v -> val r = ciega(v); assertEquals(antes, r.juegos); assertEquals(listOf(v.path), r.sinLeer) }
+        assertEquals(mapOf(a.path to Escaner.Raiz.ILEGIBLE, b.path to Escaner.Raiz.LEIDA), ciega(a).raices)
+        assertEquals(setOf(Escaner.Raiz.LEIDA), ciega(File(a, "PSP")).raices.values.toSet())
         File(a, "PSP/Juego.iso").delete()
-        assertEquals(1, Escaner.mirar(listOf(a, b), antes).juegos.size)
+        val sin = Escaner.mirar(listOf(a, b, File(a, "otra")), antes)
+        assertEquals(1, sin.juegos.size)
+        assertEquals(listOf(Escaner.Raiz.LEIDA, Escaner.Raiz.LEIDA, Escaner.Raiz.AUSENTE), sin.raices.values.toList())
     }
 
     @Test

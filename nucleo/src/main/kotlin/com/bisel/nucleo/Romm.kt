@@ -378,17 +378,16 @@ class Romm(val cuenta: CuentaRomm) {
         }
 
         /** Lo que se enseña mientras se espera a que alguien lo apruebe en el móvil. */
-        class Emparejamiento(val url: String, val codigo: String, private val secreto: String, val enlace: String, val cada: Long, val caduca: Long) {
-            /** Nulo mientras no se conteste. */
-            fun respuesta(): CuentaRomm? {
-                val r = Red.pedir("$url/api/auth/device/token", "POST", cuerpo = buildJsonObject { put("device_code", secreto) }.toString().toByteArray(), tipo = "application/json")
-                if (r.correcta) return comprobada(CuentaRomm(url, "Bearer " + (r.json.texto("access_token") ?: throw FalloRed("RomM no ha devuelto la clave"))))
-                return when (r.motivo) {
-                    "authorization_pending", "slow_down" -> null
-                    "access_denied" -> throw FalloRed("Lo has rechazado en RomM.", r.codigo)
-                    "expired_token" -> throw FalloRed("El código ha caducado. Pide otro.", r.codigo)
-                    else -> if (r.codigo == 429) null else throw fallo(r)
-                }
+        class Emparejamiento(val url: String, val codigo: String, val enlace: String, val cada: Long, val caduca: Long, /** Nulo mientras no se conteste. */ val respuesta: () -> CuentaRomm?)
+
+        private fun preguntar(url: String, secreto: String): CuentaRomm? {
+            val r = Red.pedir("$url/api/auth/device/token", "POST", cuerpo = buildJsonObject { put("device_code", secreto) }.toString().toByteArray(), tipo = "application/json")
+            if (r.correcta) return comprobada(CuentaRomm(url, "Bearer " + (r.json.texto("access_token") ?: throw FalloRed("RomM no ha devuelto la clave"))))
+            return when (r.motivo) {
+                "authorization_pending", "slow_down" -> null
+                "access_denied" -> throw FalloRed("Lo has rechazado en RomM.", r.codigo)
+                "expired_token" -> throw FalloRed("El código ha caducado. Pide otro.", r.codigo)
+                else -> if (r.codigo == 429) null else throw fallo(r)
             }
         }
 
@@ -403,10 +402,11 @@ class Romm(val cuenta: CuentaRomm) {
             if (!r.correcta) throw fallo(r)
             val j = r.json
             val codigo = j.texto("user_code") ?: throw FalloRed("RomM no ha dado ningún código")
+            val secreto = j.texto("device_code") ?: throw FalloRed("RomM no ha dado ningún código")
             return Emparejamiento(
-                url, codigo, j.texto("device_code") ?: throw FalloRed("RomM no ha dado ningún código"), url + (j.texto("verification_path_complete") ?: "/pair/device?user_code=$codigo"),
+                url, codigo, url + (j.texto("verification_path_complete") ?: "/pair/device?user_code=$codigo"),
                 (j.entero("interval") ?: 5).coerceIn(2, 30) * 1000L, System.currentTimeMillis() + (j.entero("expires_in") ?: 600) * 1000L
-            )
+            ) { preguntar(url, secreto) }
         }
 
         /** Entra con usuario y contraseña y, si el servidor lo admite, los cambia por una clave propia que se puede revocar. */

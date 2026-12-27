@@ -1,6 +1,9 @@
 package com.bisel.launcher
 
 import android.provider.Settings
+import com.bisel.launcher.descargas.Descarga
+import com.bisel.launcher.descargas.Descargas
+import com.bisel.launcher.sesiones.Sincronia
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Consolas
 import com.bisel.nucleo.CuentaRomm
@@ -8,7 +11,9 @@ import com.bisel.nucleo.Desplazamiento
 import com.bisel.nucleo.Dibujo
 import com.bisel.nucleo.Direccion
 import com.bisel.nucleo.Equipos
+import com.bisel.nucleo.FilaInicio
 import com.bisel.nucleo.Ganas
+import com.bisel.nucleo.OrdenJuegos
 import com.bisel.nucleo.Rato
 import com.bisel.nucleo.Idioma
 import com.bisel.nucleo.Origen
@@ -810,7 +815,7 @@ object Paginas {
             Renglon("Actualizar catálogo", e.biblioteca.actividad ?: "${e.biblioteca.romm.size} juegos", e.secretos["romm.url"], abrir = { e.traerRomm() }),
             Renglon("Ver juegos sin descargar", siNo(a.rommSinDescargar), "Aparece en cada consola, más apagado, y se descarga desde su ficha.", cambiar = { e.cambiar { copy(rommSinDescargar = !rommSinDescargar) } }),
             Renglon("Partidas", if (a.partidasSolas) "Automáticas" else "A mano", abrir = ir(e, "partidas")),
-            Renglon("Desconectar", "", "Olvida el servidor. No borra juegos ni partidas.", verbo = "Desconectar", abrir = { e.preguntar("¿Desconectar RomM?", "Los juegos que no estén en la consola dejarán de verse. No se borra ningún juego ni ninguna partida.", "Desconectar") { e.secretos["romm.url"] = ""; e.secretos["romm.acceso"] = ""; e.secretos["romm.usuario"] = ""; e.biblioteca.olvidarRomm(); e.avisar("RomM desconectado"); e.volver() } })
+            Renglon("Desconectar", "", "Olvida el servidor. No borra juegos ni partidas.", verbo = "Desconectar", abrir = { e.preguntar("¿Desconectar RomM?", "Los juegos que no estén en la consola dejarán de verse. No se borra ningún juego ni ninguna partida.", "Desconectar") { e.servidorRomm.olvidar(); e.biblioteca.olvidarRomm(); e.avisar("RomM desconectado"); e.volver() } })
         )
     }
 
@@ -823,17 +828,17 @@ object Paginas {
         return listOf(
             Renglon("Aprobar en el móvil", "", "Lo más cómodo. Aquí sale un código, lo abres con la cámara del móvil, entras en RomM y pulsas aprobar. No hay que copiar ninguna clave.", abrir = { direccion { s -> e.aprobarRomm(s) } }),
             Renglon("Con una clave o un código", "", "En RomM: tu usuario, Tokens de API de cliente, crear token. Vale pegar la clave entera, que empieza por rmm_, o el código de ocho letras de Emparejar dispositivo.", abrir = {
-                direccion { s -> e.escribir("Clave o código de RomM", "La clave entera, que empieza por rmm_, o el código de ocho letras, que solo dura un minuto.", secreto = true, recorta = true) { c -> if (c.isNotEmpty()) e.probar("Conectando", { e.guardarRomm(Romm.conClave(s.url, c, s.version)) }, "RomM no ha dejado entrar", e::rommListo) } }
+                direccion { s -> e.escribir("Clave o código de RomM", "La clave entera, que empieza por rmm_, o el código de ocho letras, que solo dura un minuto.", secreto = true, recorta = true) { c -> if (c.isNotEmpty()) e.probar("Conectando", { e.servidorRomm.guardar(Romm.conClave(s.url, c, s.version)) }, "RomM no ha dejado entrar", e::rommListo) } }
             }),
             Renglon("Con usuario y contraseña", "", "Bisel la cambia por una clave propia que puedes anular desde RomM. La contraseña no se guarda si tu versión lo admite.", abrir = {
-                direccion { s -> e.escribir("Usuario de RomM", "El mismo con el que entras en la web.") { n -> if (n.isNotEmpty()) e.escribir("Contraseña de RomM", "Para $n", secreto = true) { c -> if (c.isNotEmpty()) e.probar("Conectando", { e.guardarRomm(Romm.entrar(s.url, n, c), n) }, "RomM no ha dejado entrar", e::rommListo) } } }
+                direccion { s -> e.escribir("Usuario de RomM", "El mismo con el que entras en la web.") { n -> if (n.isNotEmpty()) e.escribir("Contraseña de RomM", "Para $n", secreto = true) { c -> if (c.isNotEmpty()) e.probar("Conectando", { e.servidorRomm.guardar(Romm.entrar(s.url, n, c), n) }, "RomM no ha dejado entrar", e::rommListo) } } }
             })
         )
     }
 
     /** Mientras se espera a que alguien lo apruebe. El código grande y el QR van al lado. */
     private fun aprobar(e: Estado): List<Renglon> {
-        val m = e.emparejando ?: return listOf(Renglon("Pidiendo un código a RomM"))
+        val m = e.servidorRomm.emparejando ?: return listOf(Renglon("Pidiendo un código a RomM"))
         return listOf(
             Renglon("Código", m.codigo.chunked(4).joinToString("-"), "Si la cámara no lo abre, entra en ${m.url.substringAfter("//")}/pair/device desde el móvil y escribe el código.", abrir = {}),
             Renglon("Usar una clave", "", "Vuelve atrás para elegir otra forma de entrar.", verbo = "Volver", abrir = { e.volver() })
