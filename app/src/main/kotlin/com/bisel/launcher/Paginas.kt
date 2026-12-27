@@ -461,7 +461,7 @@ object Paginas {
                 add(Renglon("Escribir desde el móvil", siNo(a.escribirMovil), "Al escribir sale un código para abrir el teclado en tu móvil. Cómodo con las claves largas.", cambiar = { e.cambiar { copy(escribirMovil = !escribirMovil) } }))
                 add(Renglon("A sobre un juego", if (a.jugarDirecto) "Jugar" else "Abrir su ficha", "En Seguir jugando siempre juega. Las opciones están en Y.", cambiar = { e.cambiar { copy(jugarDirecto = !jugarDirecto) } }))
                 add(Renglon("Sonidos", if (a.volumenInterfaz == 0) "No" else "${a.volumenInterfaz} %", "Al moverse, aceptar, volver y llegar al final.", cambiar = { p -> e.cambiar { copy(volumenInterfaz = (volumenInterfaz + p * 25).coerceIn(0, 100)) } }))
-                add(Renglon("Vibración", siNo(a.vibracion), cambiar = { e.cambiar { copy(vibracion = !vibracion) } }))
+                add(Renglon("Vibración", siNo(a.vibracion), if (a.vibracion && e.sistema.sinVibracion) "No se nota porque Android tiene quitada la respuesta al tocar. Se activa en sus ajustes, en Sonido y vibración." else "", cambiar = { e.cambiar { copy(vibracion = !vibracion) } }))
             }
             "arranque" -> listOf(
                 Renglon("Usar Bisel como inicio", if (e.esInicio) "Puesto" else "", "La consola arranca en Bisel y el botón de inicio vuelve aquí.", abrir = { e.sistema.abrir(Settings.ACTION_HOME_SETTINGS) }),

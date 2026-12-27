@@ -15,8 +15,6 @@ import android.net.Network
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
-import android.os.VibrationEffect
-import android.os.VibratorManager
 import android.provider.Settings
 import android.util.Log
 import android.view.Display
@@ -40,6 +38,7 @@ import com.bisel.launcher.navegacion.pulsada
 import com.bisel.launcher.preferencias.Almacen
 import com.bisel.launcher.preferencias.Secretos
 import com.bisel.launcher.respuesta.Altavoz
+import com.bisel.launcher.respuesta.Vibrador
 import com.bisel.launcher.sesiones.Sincronia
 import com.bisel.launcher.sesiones.SitioAndroid
 import com.bisel.launcher.ui.Pantalla
@@ -49,6 +48,7 @@ import com.bisel.nucleo.respuesta.Accion
 import com.bisel.nucleo.respuesta.Emisor
 import com.bisel.nucleo.respuesta.Mezclador
 import com.bisel.nucleo.respuesta.Paso
+import com.bisel.nucleo.respuesta.Pulsador
 import com.bisel.nucleo.respuesta.Sonido
 import java.util.concurrent.Executors
 import kotlinx.coroutines.launch
@@ -114,12 +114,9 @@ class BiselApp : Application(), coil.ImageLoaderFactory {
     }
 }
 
-/** Sonidos y vibración de la interfaz: une lo que pasa en Estado con lo que decide el Mezclador y lo que toca el Altavoz. */
+/** Sonidos y vibración de la interfaz: une lo que pasa en Estado con lo que deciden el Mezclador y el Pulsador, y con el Altavoz y el Vibrador. */
 object Sonidos {
     private const val TRAZA = "BiselSonido"
-
-    private val vibra = mapOf(Toque.MOVER to VibrationEffect.EFFECT_TICK, Toque.SECCION to VibrationEffect.EFFECT_TICK, Toque.TOPE to VibrationEffect.EFFECT_DOUBLE_CLICK, Toque.ERROR to VibrationEffect.EFFECT_DOUBLE_CLICK)
-    private val soloSuenan = setOf(Toque.COMPLETADO, Toque.BIENVENIDA)
 
     /** Sonidos de un tema de Cocoon que Bisel sabe usar, con sus nombres. */
     val nombres = setOf("navigate", "select", "back", "error", "folder_open")
@@ -129,25 +126,23 @@ object Sonidos {
         altavoz.leerImportados(estado.sonidosDelTema.carpeta, nombres)
         altavoz.preparar()
         estado.alCambiarSonidos = { altavoz.leerImportados(estado.sonidosDelTema.carpeta, nombres) }
-        estado.alCallar = altavoz::calla
         estado.sinBienvenida = { altavoz.falta(Sonido.BIENVENIDA) }
-        val vibrador = contexto.getSystemService(VibratorManager::class.java).defaultVibrator
+        val vibrador = Vibrador(contexto)
+        val pulsador = Pulsador(vibrador.capacidades)
+        estado.alCallar = { altavoz.calla(); vibrador.calla() }
         val mezclador = Mezclador()
-        var vibro = 0L
         val emisor = Emisor(SystemClock::uptimeMillis) { s ->
             val voz = mezclador.decide(s, estado.ajustes.volumenInterfaz, altavoz.importados)
             val origen = voz?.let(altavoz::suena)
             // Para medir la cadencia en la consola: adb shell setprop log.tag.BiselSonido DEBUG
             if (Log.isLoggable(TRAZA, Log.DEBUG)) Log.d(TRAZA, "foco=${s.cuando} despacho=${SystemClock.uptimeMillis()} ${s.accion} ${s.paso} ${mezclador.motivo} ${voz?.sonido ?: "-"} ${origen ?: "-"}")
             // La vibración lleva su propia cuenta: que algo no suene no impide que se note.
-            val t = Toque.valueOf(s.accion.name)
-            if (estado.ajustes.vibracion && t !in soloSuenan && (t != Toque.MOVER || s.cuando - vibro >= 95)) {
-                vibro = s.cuando
-                vibrador.vibrate(VibrationEffect.createPredefined(vibra[t] ?: VibrationEffect.EFFECT_CLICK))
-            }
+            val golpe = pulsador.decide(s, estado.ajustes.vibracion)
+            golpe?.let(vibrador::vibra)
+            if (golpe != null && Log.isLoggable(TRAZA, Log.DEBUG)) Log.d(TRAZA, "vibra ${s.accion} ${s.paso} $golpe")
         }
         estado.enUnaPulsacion = { emisor.pulsacion(orden = it) }
-        estado.alTocar = { t, repetida -> emisor.emite(Accion.valueOf(t.name), if (repetida) Paso.MANTENIDA else Paso.TOQUE) }
+        estado.alTocar = { t, repetida -> emisor.emite(Accion.valueOf(t.name), if (repetida) Paso.MANTENIDA else if (estado.rumbo.paso == Paso.RAFAGA) Paso.RAFAGA else Paso.TOQUE) }
     }
 }
 

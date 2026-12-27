@@ -142,7 +142,7 @@ class Dialogo(val titulo: String, val texto: String, val opciones: List<Pair<Str
 class Aviso(val texto: String, val error: Boolean, val cuando: Long = System.currentTimeMillis())
 
 /** Lo que suena o vibra. */
-enum class Toque { MOVER, SECCION, TOPE, ACEPTAR, VOLVER, ERROR, ABRIR_MENU, CERRAR_MENU, ACTIVAR, DESACTIVAR, FAVORITO, COMPLETADO, LANZAR, BIENVENIDA }
+enum class Toque { MOVER, SECCION, TOPE, ACEPTAR, VOLVER, ERROR, ABRIR_MENU, CERRAR_MENU, ACTIVAR, DESACTIVAR, FAVORITO, COMPLETADO, LANZAR, BIENVENIDA, /** Acaba un recorrido. No suena: solo se nota en la mano. */ PARAR }
 
 /** Un empujón contra el final de la lista: el contenido cede un poco y vuelve. */
 class Golpe(val hacia: Direccion)
@@ -839,10 +839,13 @@ class Estado(
     private fun esperarCalma() {
         esperaCalma?.cancel()
         val falta = velocidad.falta(SystemClock.uptimeMillis()) ?: return
-        esperaCalma = ambito.launch { delay(falta); if (velocidad.calma(SystemClock.uptimeMillis())) rumbo.paso = Avance.TOQUE }
+        esperaCalma = ambito.launch { delay(falta); if (velocidad.calma(SystemClock.uptimeMillis())) posarse() }
     }
 
-    override fun soltado() { if (velocidad.suelta()) rumbo.paso = Avance.TOQUE else esperarCalma() }
+    override fun soltado() { if (velocidad.suelta()) posarse() else esperarCalma() }
+
+    /** Lo elegido recupera su tamaño, una sola vez. */
+    private fun posarse() { rumbo.paso = Avance.TOQUE; sonar(Toque.PARAR) }
 
     /** Se ha llegado al final o se hace otra cosa: el recorrido se acaba aquí. */
     private fun pararse() { esperaCalma?.cancel(); velocidad.olvida(); rumbo.paso = Avance.TOQUE }

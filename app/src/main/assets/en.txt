@@ -270,6 +270,7 @@ Analógicos	Analog
 Digitales	Digital
 Los dos	Both
 Vibración	Vibration
+No se nota porque Android tiene quitada la respuesta al tocar. Se activa en sus ajustes, en Sonido y vibración.	You won't feel it because Android has touch feedback turned off. Turn it on in Android settings, under Sound and vibration.
 Mando como ratón	Controller as mouse
 Inicio con doble pulsación	Double press for Home
 Evita salir del juego sin querer.	Avoids leaving the game by accident.
