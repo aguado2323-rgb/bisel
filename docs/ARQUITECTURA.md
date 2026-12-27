@@ -11,7 +11,7 @@ Quién es dueño de cada dato y por dónde se cambia. Se actualiza en cada fase 
 | 3/7 | Descargas, red y orígenes | Hecha |
 | 4/7 | Sesiones, emuladores y partidas | Hecha |
 | 5/7 | Navegación, mando y doble pantalla | Hecha |
-| 6/7 | Motor de temas y presentación | Pendiente |
+| 6/7 | Motor de temas y presentación | Hecha |
 | 7/7 | Retirada de adaptadores, rendimiento y validación | Pendiente |
 
 Base de la migración: 0.3.25, código `21e185f`. Mismo paquete `com.bisel.launcher.pruebas` y misma firma en todas.
@@ -316,3 +316,43 @@ Ninguno a propósito. Lo recordado de cada vista tiene ahora un tope de 400, par
 
 - `Estado` sigue decidiendo a dónde lleva cada cosa que se elige.
 - Un mando desconectado a mitad de una pulsación solo se ha probado como pérdida de foco.
+
+## Fase 6: temas y presentación
+
+Paquete `com.bisel.launcher.aspecto`. No conoce a `Estado` ni dibuja nada.
+
+| Pieza | De qué es dueña |
+|---|---|
+| `Estilo` | Todo lo que decide cómo se ve una pantalla: colores, letra, esquinas, marca, fondo, ritmo y formato. `Estilo.de` es la única que lo calcula |
+| `Superficie` | De qué pantalla se trata: principal o no, si hay dos, qué lienzo usa y si se ha arrancado a salvo |
+| `Telon` | El fondo que toca en esa pantalla, con su velo. Liso si el elegido es solo para la otra |
+| `Colores` | Los colores, ya con el contraste corregido |
+
+Cuatro cosas distintas que antes se miraban a la vez:
+
+- **Formato** (`Tema`): cómo se reparte la pantalla. Escaparate, Vitrina, Cartel, Panorámico y Tipográfico.
+- **Tema** (`Lamina`): los 14 que trae Bisel. Ponerlo escribe unos ajustes y guarda los de antes en `SinTema`; quitarlo los devuelve.
+- **Personalización** (`Ajustes`): lo que se cambia a mano. Manda sobre el tema puesto.
+- **Pantalla** (`Superficie`): lo que solo vale en una de las dos.
+
+### Quién lo usa
+
+`Pantalla` calcula el estilo de la suya y lo reparte con `LocalEstilo`. Las piezas leen de ahí. `LocalAjustes` queda para lo que se enseña: qué imagen, si hay nombres, qué datos. La muestra de Ajustes calcula uno por miniatura, así que cada una se ve con su propio fondo y su letra, y no ejecuta nada.
+
+Las piezas sueltas (`Piezas`, `Fondos`, `Video`, `Lector`, `Listas`) y los avisos, las preguntas y el menú rápido reciben lo que enseñan y qué hacer al tocarlos, no `Estado`. Lo mira `FronterasTest`.
+
+### Diferencias que se ven
+
+- Con las pantallas cambiadas y el fondo en una sola, las listas usan el fondo de la pantalla en la que están: donde hay imagen, se oscurecen los bordes para que se lean las secciones y la ayuda. Antes miraban siempre el de la pequeña.
+- En la muestra de Ajustes, el gris de los textos es el de cada miniatura y no el de la pantalla donde está la muestra.
+
+### Pruebas
+
+- `EstiloTest`: los 14 temas por los cinco formatos, todos los colores a mano y todas las combinaciones de fondo, frente a los cálculos de la 0.3.26. También quitar un tema, el arranque a salvo y el contraste de cada tema.
+- Capturas de antes y después con la misma biblioteca, comparadas punto a punto.
+- `aspecto.sh`, en el Android virtual.
+
+### Límites que quedan
+
+- Las vistas enteras (`Pantalla`, `Contenido`) siguen recibiendo `Estado`, porque son las que eligen qué enseñar.
+- El fondo de Android lo pinta el sistema: Bisel solo decide si lo deja ver.
