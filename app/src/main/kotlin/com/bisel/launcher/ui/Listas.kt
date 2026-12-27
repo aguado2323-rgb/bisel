@@ -101,7 +101,7 @@ fun Lista(renglones: List<Renglon>, elegido: Int, modifier: Modifier = Modifier,
     val cual = if (elegido >= 0) elegido else abierto
     LaunchedEffect(cual, renglones.size) {
         if (cual < 0) return@LaunchedEffect
-        deslizar(a.ritmo.milis, {
+        deslizar(a.recorre, {
             val info = s.layoutInfo
             val v = info.visibleItemsInfo.firstOrNull { it.index == cual }
             val alto = info.viewportEndOffset - info.viewportStartOffset

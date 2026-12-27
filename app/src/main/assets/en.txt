@@ -270,6 +270,7 @@ Analógicos	Analog
 Digitales	Digital
 Los dos	Both
 Vibración	Vibration
+No se nota porque Android tiene quitada la respuesta al tocar. Se activa en sus ajustes, en Sonido y vibración.	You won't feel it because Android has touch feedback turned off. Turn it on in Android settings, under Sound and vibration.
 Mando como ratón	Controller as mouse
 Inicio con doble pulsación	Double press for Home
 Evita salir del juego sin querer.	Avoids leaving the game by accident.
@@ -585,6 +586,26 @@ Color de la selección	Selection color
 Tono, saturación y brillo. Si apenas se distinguiera del fondo, Bisel lo ajusta.	Hue, saturation and brightness. If it would barely stand out from the background, Bisel adjusts it.
 Tamaño y tipo de letra en toda la interfaz.	Size and typeface across the interface.
 Movimiento	Motion
+Movimiento, sonido y vibración	Motion, sound and vibration
+Transiciones, sonidos y vibración, con cuatro perfiles.	Transitions, sounds and vibration, with four profiles.
+Los sonidos y la vibración, junto a las animaciones.	Sounds and vibration, together with the animations.
+Perfil	Profile
+Minimal, con cambios	Minimal, customized
+Natural, con cambios	Natural, customized
+Expressive, con cambios	Expressive, customized
+Instant, con cambios	Instant, customized
+Ajusta de una vez la velocidad, la profundidad, los sonidos y la vibración. No enciende lo que tengas quitado.	Sets speed, depth, sounds and vibration in one go. It won't turn on anything you have off.
+Cómo queda	How it feels
+Sonido	Sound
+Profundidad	Depth
+La sombra de lo elegido. Se ve en claro o con un fondo.	The shadow of the selected item. Visible in light mode or with a background.
+Movimiento reducido	Reduced motion
+Nada se desplaza ni cambia de tamaño: solo se funde.	Nothing slides or changes size: it only fades.
+Intensidad	Strength
+Hay motores que no dejan elegirla.	Some motors don't let you choose it.
+Vibrar al navegar	Vibrate when navigating
+Al moverse, al cambiar de sección y al llegar al final. Si no, solo al confirmar.	When moving, changing section and reaching the end. Otherwise, only when confirming.
+Tres pasos, activar, favorito y tope. Lo que esté quitado no suena ni vibra.	Three steps, switch on, favorite and end stop. Anything turned off stays silent and still.
 La muestra repite la transición elegida.	The preview repeats the chosen transition.
 Al jugar	While playing
 Datos sobre el juego y panel en la otra pantalla.	Data over the game and a panel on the other screen.
@@ -711,6 +732,12 @@ Reconocer solo	Detect automatically
 Todo son fondos	All are backgrounds
 Decir qué contiene	Say what it contains
 Quitar los sonidos del tema	Remove the theme's sounds
+Volver a poner los sonidos del tema	Put the theme's sounds back
+Los del tema se guardan.	The theme's are kept.
+Los últimos que quitaste.	The last ones you removed.
+Vuelven los sonidos del tema	The theme's sounds are back
+No se han podido quitar	They couldn't be removed
+No se han podido poner	They couldn't be put back
 Sonidos	Sounds
 Fondo distinto en cada pantalla	Different wallpaper on each screen
 Dos pantallas	Two screens
