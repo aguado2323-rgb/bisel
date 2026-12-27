@@ -3,7 +3,7 @@
 lento() { adb shell settings put global animator_duration_scale "$1"; }
 
 # Un mando virtual, con palancas y gatillos analógicos como los de la consola.
-coproc MANDO { adb shell uinput - > $S/mando.txt 2>&1; }
+coproc MANDO { "$ADB" shell uinput - > $S/mando.txt 2>&1; }
 E='{"value":0,"minimum":-32768,"maximum":32767,"fuzz":0,"flat":4096,"resolution":0}'; G='{"value":0,"minimum":0,"maximum":255,"fuzz":0,"flat":0,"resolution":0}'; H='{"value":0,"minimum":-1,"maximum":1,"fuzz":0,"flat":0,"resolution":0}'
 manda() { echo "$1" >&"${MANDO[1]}" 2>/dev/null; }
 manda '{"id":1,"command":"register","name":"Mando de prueba","vid":1118,"pid":654,"bus":"usb","configuration":[{"type":100,"data":[1,3]},{"type":101,"data":[304,305,307,308,310,311,314,315,316,317,318]},{"type":103,"data":[0,1,2,3,4,5,16,17]}],"abs_info":[{"code":0,"info":'$E'},{"code":1,"info":'$E'},{"code":2,"info":'$G'},{"code":3,"info":'$E'},{"code":4,"info":'$E'},{"code":5,"info":'$G'},{"code":16,"info":'$H'},{"code":17,"info":'$H'}]}'

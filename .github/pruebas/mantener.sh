@@ -9,6 +9,6 @@ inicio; veces 4 $DER; tecla $A; sleep 3; foto s0-lista 1
 graba s1-corto 7; tecla $START; sleep 1.5; tecla $B; guarda s1-corto; vivo "Start corto abre y cierra el menú"
 graba s2-largo 9; jugar; guarda s2-largo; vivo "Start largo juega"
 adb shell input -d 0 keyevent 4; sleep 4; foto s3-vuelta 1; vivo "Al volver"
-pon '{"raices":["/sdcard/NoExiste"]}'; sleep 3; inicio; foto s4-vacio 3; tecla $B; tecla $B; tecla $B; foto s5-vacio-b 1; vivo "B tres veces en el inicio vacío"
+pon '{"raices":["/sdcard/NoExiste"],"ocultas":["android"]}'; sleep 3; inicio; foto s4-vacio 3; tecla $B; tecla $B; tecla $B; foto s5-vacio-b 1; vivo "B tres veces en el inicio vacío"
 tecla $A; foto s6-vacio-a 2; tecla $B; foto s7-vacio-vuelta 1
 fallos 1; anota "Cierres: $(grep -c 'Process: com.bisel' $S/fallos-$PARTE-1.txt) (0 es correcto)"
