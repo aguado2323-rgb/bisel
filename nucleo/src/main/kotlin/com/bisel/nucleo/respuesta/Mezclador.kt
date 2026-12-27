@@ -9,6 +9,9 @@ enum class Sonido { MOVER_1, MOVER_2, MOVER_3, RAPIDO, SECCION, ACEPTAR, VOLVER,
 /** Lo que hay que hacer sonar. [propio]: el sonido importado que sustituye al de Bisel, si lo hay. */
 data class Voz(val sonido: Sonido, val propio: String?, val ganancia: Float)
 
+/** Por qué ha sonado algo o por qué no. */
+enum class Motivo { SUENA, EN_SILENCIO, MUY_JUNTO, TRAS_CONFIRMAR, FALLO_REPETIDO, NO_SUENA }
+
 /**
  * Decide qué suena con cada suceso. Lo que se repite al recorrer una lista se espacia y baja poco a poco; lo que confirma
  * algo suena siempre. Lleva su propia cuenta del tiempo: que algo no suene no impide que vibre ni que se mueva.
@@ -20,6 +23,11 @@ class Mezclador(private val azar: Random = Random.Default) {
     private var paso: Long? = null
     private var seguidos = 0
     private var variante = -1
+    private var corria = false
+
+    /** Qué se hizo con el último suceso, para medir la cadencia. */
+    var motivo = Motivo.NO_SUENA
+        private set
 
     /** Cuántos decibelios se ha bajado ya la navegación. */
     var bajada = 0f
@@ -27,33 +35,45 @@ class Mezclador(private val azar: Random = Random.Default) {
 
     /** [volumen] de 0 a 100. [propios]: los sonidos importados que hay, con sus nombres de Cocoon. */
     fun decide(s: Suceso, volumen: Int, propios: Set<String> = emptySet()): Voz? {
-        if (s.accion == Accion.PARAR) return null
+        motivo = mira(s, volumen)
+        return if (motivo == Motivo.SUENA) voz(s, volumen, propios) else null
+    }
+
+    private fun mira(s: Suceso, volumen: Int): Motivo {
+        if (s.accion == Accion.PARAR) return Motivo.NO_SUENA
         val mantiene = s.paso == Paso.MANTENIDA
         // Los pasos se cuentan aunque no suenen: lo que cansa es lo que se recorre.
-        if (s.accion.navega) cuenta(s.cuando)
-        if (volumen <= 0) return null
+        if (s.accion.navega) cuenta(s.cuando, mantiene)
+        if (volumen <= 0) return Motivo.EN_SILENCIO
         if (s.accion.navega) {
-            val espacio = ESPACIO + if (mantiene) (MAS_ESPACIO * bajada / MAXIMA).toLong() else 0
-            if (navego?.let { s.cuando - it < espacio } == true || confirmo?.let { s.cuando - it < RESPETO } == true) return null
+            if (navego?.let { s.cuando - it < ESPACIO } == true) return Motivo.MUY_JUNTO
+            if (confirmo?.let { s.cuando - it < RESPETO } == true) return Motivo.TRAS_CONFIRMAR
             navego = s.cuando
         } else {
-            if (s.accion == Accion.ERROR) { if (fallo?.let { s.cuando - it < ENTRE_FALLOS } == true) return null; fallo = s.cuando }
+            if (s.accion == Accion.ERROR) { if (fallo?.let { s.cuando - it < ENTRE_FALLOS } == true) return Motivo.FALLO_REPETIDO; fallo = s.cuando }
             confirmo = s.cuando
         }
-        val cual = sonido(s.accion, s.accion == Accion.MOVER && mantiene)
+        return Motivo.SUENA
+    }
+
+    private fun voz(s: Suceso, volumen: Int, propios: Set<String>): Voz {
+        val cual = sonido(s.accion, s.accion == Accion.MOVER && s.paso == Paso.MANTENIDA)
         val propio = nombre(s.accion)?.takeIf { it in propios }
         // El nivel de cada sonido va dentro de su archivo: aquí solo se aplican el volumen y lo que baja la navegación.
         val db = if (s.accion.navega) azar.nextFloat() * 2 * VARIA - VARIA - bajada else 0f
         return Voz(cual, propio, (volumen.coerceAtMost(100) / 100f * 10f.pow(db / 20)).coerceAtMost(1f))
     }
 
-    private fun cuenta(ahora: Long) {
+    private fun cuenta(ahora: Long, mantiene: Boolean) {
+        // Soltar y volver a pulsar es otra cosa: esa pulsación suena a su nivel aunque se viniera corriendo.
+        if (corria && !mantiene) { seguidos = 0; bajada = 0f; paso = null }
+        corria = mantiene
         val hueco = paso?.let { ahora - it }
         paso = ahora
         seguidos = if (hueco != null && hueco <= SEGUIDO) seguidos + 1 else 1
         if (hueco != null) bajada = (bajada - (hueco - DESCANSO).coerceAtLeast(0) * RECUPERA).coerceAtLeast(0f)
         val meta = atenuacion(seguidos)
-        // Al empezar otra vez no se vuelve de golpe al nivel normal: solo lo devuelve el tiempo parado.
+        // Baja de poco en poco, y con toques sueltos solo lo devuelve el tiempo parado.
         if (bajada < meta) bajada = (bajada + ESCALON).coerceAtMost(meta)
     }
 
@@ -81,12 +101,13 @@ class Mezclador(private val azar: Random = Random.Default) {
     }
 
     companion object {
-        /** Lo mínimo entre dos sonidos de navegación. Más juntos serían un zumbido. */
+        /**
+         * Lo mínimo entre dos sonidos de navegación. Más juntos serían un zumbido. El foco avanza cada 110, 70 o 45 ms, y con
+         * esto se oye uno cada 110, 140 o 135. Si fuera más, un paso de 110 que se adelanta dos milésimas se perdería y dejaría un hueco de 220.
+         */
         const val ESPACIO = 95L
         /** Justo después de confirmar algo, la navegación calla para que se oiga. */
         const val RESPETO = 60L
-        /** Lo que se añade a [ESPACIO], como mucho, con el botón mantenido. */
-        const val MAS_ESPACIO = 45L
         const val ENTRE_FALLOS = 250L
         private const val SEGUIDO = 400L
         /** Decibelios que se baja de una vez, y lo que se recupera por milisegundo pasado el [DESCANSO]. */

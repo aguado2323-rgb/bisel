@@ -1,9 +1,11 @@
 package com.bisel.nucleo.respuesta
 
+import com.bisel.nucleo.Repeticion
 import com.bisel.nucleo.respuesta.Accion.*
 import java.io.File
 import java.security.MessageDigest
 import javax.sound.sampled.AudioSystem
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -31,6 +33,11 @@ class MezcladorTest {
         var antes = 0f
         for (i in 0L until 30) { m.decide(Suceso(MOVER, i * 110, Paso.MANTENIDA), 50); assertTrue(m.bajada - antes in 0f..0.51f); antes = m.bajada }
         assertEquals(4.5f, m.bajada)
+    }
+
+    @Test fun conToquesSueltosSoloLaPausaDevuelveElNivel() {
+        for (i in 0L until 30) m.decide(Suceso(MOVER, i * 110), 50)
+        assertEquals(4.5f, m.bajada)
         // Medio segundo parado recupera una parte; uno más, todo.
         m.decide(Suceso(MOVER, 29 * 110 + 500), 50)
         assertEquals(2.4f, m.bajada, .01f)
@@ -38,13 +45,58 @@ class MezcladorTest {
         assertEquals(0f, m.bajada)
     }
 
-    @Test fun mantenidaSeEspaciaMasPeroNuncaEnmudece() {
-        val suena = (0L..60_000 step 45).filter { m.decide(Suceso(MOVER, it, Paso.MANTENIDA), 50) != null }
-        val huecos = suena.zipWithNext { a, b -> b - a }
-        // El paso es de 45 ms: el primero que cumple los 95 cae en 135, y el que cumple los 140, en 180.
-        assertEquals(135, huecos.first()); assertEquals(180, huecos.last())
-        val v = m.decide(Suceso(MOVER, 61_000, Paso.MANTENIDA), 50)!!
-        assertTrue(v.ganancia > .1f)
+    /** Pasos del foco con el botón mantenido, como los da la app: el reloj de Android llega siempre algo tarde. */
+    private fun mantenida(desde: Long, dura: Long, retraso: () -> Long = { 0 }): List<Suceso> = buildList {
+        var t = desde
+        while (t - desde < dura) { add(Suceso(MOVER, t, if (isEmpty()) Paso.TOQUE else Paso.MANTENIDA)); t += Repeticion.espera(t - desde, Repeticion.Tipo.LISTA) + retraso() }
+    }
+
+    @Test fun mantenidaSuenaConRitmoParejo() {
+        val huecos = mantenida(0, 60_000).filter { m.decide(it, 50) != null }.zipWithNext { a, b -> b.cuando - a.cuando }
+        assertEquals(300, huecos.first())
+        assertTrue(huecos.drop(1).all { it in 110..140 }, huecos.toString())
+        assertEquals(4.5f, m.bajada)
+    }
+
+    @Test fun losRetrasosDelRelojNoDejanHuecos() {
+        val azar = Random(3)
+        val huecos = mantenida(0, 60_000) { azar.nextLong(0, 9) }.filter { m.decide(it, 50) != null }.zipWithNext { a, b -> b.cuando - a.cuando }
+        assertTrue(huecos.drop(1).all { it in 95..160 }, huecos.toString())
+    }
+
+    @Test fun trasCorrerLaSiguientePulsacionSuenaASuNivel() {
+        mantenida(0, 4_000).forEach { m.decide(it, 50) }
+        val v = m.decide(Suceso(MOVER, 4_200), 50)!!
+        assertEquals(0f, m.bajada)
+        assertTrue(v.sonido.name.startsWith("MOVER") && v.ganancia > .46f)
+    }
+
+    @Test fun confirmarEnPlenaCarreraNoEspera() {
+        mantenida(0, 3_000).forEach { m.decide(it, 50) }
+        for (a in listOf(ACEPTAR, VOLVER, TOPE)) assertEquals(.5f, Mezclador().also { x -> mantenida(0, 3_000).forEach { x.decide(it, 50) } }.decide(Suceso(a, 3_001), 50)?.ganancia)
+    }
+
+    @Test fun diceSiempreElMotivo() {
+        fun de(a: Accion, t: Long, v: Int = 50) = m.run { decide(Suceso(a, t), v); motivo }
+        assertEquals(listOf(Motivo.SUENA, Motivo.MUY_JUNTO, Motivo.SUENA, Motivo.FALLO_REPETIDO, Motivo.TRAS_CONFIRMAR, Motivo.EN_SILENCIO, Motivo.NO_SUENA),
+            listOf(de(MOVER, 0), de(MOVER, 50), de(ERROR, 60), de(ERROR, 90), de(MOVER, 110), de(MOVER, 900, 0), de(PARAR, 901)))
+    }
+
+    /** Deja en build/cadencia.csv lo que decide la app con cada paso: cuatro segundos corriendo, el tope y tres pulsaciones. */
+    @Test fun tablaDeCadencia() {
+        val x = Mezclador(Random(1))
+        val pasos = mantenida(0, 4_000)
+        val fin = pasos.last().cuando
+        val todos = pasos + Suceso(TOPE, fin + 45) + listOf(500L, 900, 1_300).map { Suceso(MOVER, fin + it) }
+        var antes: Long? = null
+        val filas = todos.map { s ->
+            val v = x.decide(s, 50)
+            val hueco = if (v != null) antes?.let { s.cuando - it } else null
+            if (v != null) antes = s.cuando
+            listOf(0, s.cuando, s.accion, s.paso, if (v != null) "suena" else "omite", x.motivo, v?.sonido ?: "", hueco ?: "", "%.2f".format(java.util.Locale.ROOT, -x.bajada), v?.ganancia?.let { "%.4f".format(java.util.Locale.ROOT, it) } ?: "").joinToString(",")
+        }
+        File("build/cadencia.csv").apply { parentFile.mkdirs() }.writeText("entrada_ms,cambio_de_foco_ms,accion,paso,decision,motivo,sonido,hueco_ms,bajada_dB,ganancia_al_50\n" + filas.joinToString("\n") + "\n")
+        assertEquals("suena", filas[pasos.size].split(",")[4])
     }
 
     @Test fun losFallosSeguidosNoSeAcumulan() = assertEquals(listOf(0L, 300L), listOf(0L, 100, 200, 300).filter { m.decide(Suceso(ERROR, it), 50) != null })
