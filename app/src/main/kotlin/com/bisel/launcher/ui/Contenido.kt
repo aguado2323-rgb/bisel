@@ -848,7 +848,7 @@ private fun ColumnScope.Imagenes(estado: Estado, v: Vista.Imagenes) {
         }
     }
     val pie = estado.seleccion(Estado.Z_PIE, v)
-    Pulsadores(listOf(if (v.deConsola || v.id.startsWith("android:equipo")) "Otra búsqueda" else "Otro título", "Elegir archivo", "Dejar vacía", "La automática"), pie, -1, Modifier.fillMaxWidth().height(54.dp).padding(top = 4.dp)) { estado.tocar(Estado.Z_PIE, it) }
+    Pulsadores(listOf(if (v.deConsola || v.id.startsWith("android:equipo")) "Otra búsqueda" else "Otro título", "Elegir archivo", "Dejar vacía", "Automática"), pie, -1, Modifier.fillMaxWidth().height(54.dp).padding(top = 4.dp)) { estado.tocar(Estado.Z_PIE, it) }
 }
 
 /** Cabecera del panel que acompaña al juego: qué se juega, desde cuándo y cómo va la consola. */

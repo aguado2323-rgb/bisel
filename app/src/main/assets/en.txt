@@ -1860,7 +1860,6 @@ Carátula llena su casilla, Icono cambia solo el dibujo y Hero es lo que se ve e
 Cómo se llama en Bisel.	What Bisel calls it.
 Cómo se ve y qué parte pulsa Bisel para abrirlo.	How it looks and which part Bisel presses to open it.
 Dejar vacía	Leave empty
-La automática	Automatic
 El de siempre	Default
 El widget de {0} ya no existe. Suele pasar al reinstalar PXPlay. Quítalo y vuelve a añadirlo.	The widget for {0} no longer exists. This usually happens after reinstalling PXPlay. Remove it and add it again.
 El widget no ha cargado	The widget did not load
