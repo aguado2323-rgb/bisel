@@ -42,7 +42,8 @@ recorrido() { # nombre, aceptar, volver
 # Con favoritos, las consolas son la segunda fila. Una pulsación se puede perder: se avanza hasta que la grande dice la que toca.
 hasta() { local i t; for i in $(seq 0 8); do sleep 1.5; t=$(adb exec-out uiautomator dump /dev/tty 2>/dev/null); echo "$t" | grep -qE "(text|content-desc)=\"($1)[^\"]*\"" && return 0; tecla $DER; done; anota "MAL: no se llega a $1"; echo "$t" | grep -oE 'text="[^"]+"' | head -12; return 1; }
 ps2() { inicio; tecla $ABAJO; hasta 'PlayStation 2|PS2'; tecla $A; }
-psp() { inicio; tecla $ABAJO; hasta 'PlayStation Portable|PSP'; tecla $A; }
+# En la pequeña las consolas van en rejilla de a cuatro: PSP es la primera de la segunda fila
+psp() { inicio; tecla $ABAJO; foto p-consolas 1; tecla $ABAJO; hasta 'PlayStation Portable|PSP'; tecla $A; }
 recorrido normal $A $B
 pon '{"botonesCambiados":true}'; recorrido invertidos 97 96; A=96; pon '{"botonesCambiados":false}'
 
