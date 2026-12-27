@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.unit.dp
 import com.bisel.launcher.Estado
 import com.bisel.launcher.Vista
@@ -66,6 +68,69 @@ internal fun Indice(e: Estado) {
                 ImagenJuego(j, Arte.PORTADA, Modifier.weight(1f).fillMaxWidth(), contentScale = androidx.compose.ui.layout.ContentScale.Fit) { PortadaEscrita(j, j.titulo) }
                 Texto(j.titulo, 21f, Modifier.padding(top = 12.dp), peso = 700, lineas = 2)
                 e.ajustes.historial[j.id]?.let { Texto("Tiempo jugado   ${it.minutos} min", 15f, color = c.mu) }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun GaleriaUna(e: Estado) {
+    val v = Vista.Inicio
+    val c = LocalColores.current
+    val juegos = e.listaJuegos(v)
+    val seleccion = e.seleccion(Estado.Z_JUEGOS, v)
+    val indice = e.lugarEn(Estado.Z_JUEGOS, v).coerceIn(0, juegos.lastIndex.coerceAtLeast(0))
+    val j = juegos.getOrNull(indice)
+    val k = e.ficha.coerceIn(0, e.carpetas.lastIndex.coerceAtLeast(0))
+    val plataforma = e.carpetas.getOrNull(k) ?: return
+    val foco = seleccion < 0
+    if (j != null && e.inicioEspecial == "Inmersivo" && android.os.Build.VERSION.SDK_INT >= 31) {
+        ImagenJuego(j, Arte.PORTADA, Modifier.fillMaxSize().alpha(.24f).blur(42.dp))
+    }
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.height(46.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (k > 0) Texto("‹", 24f, Modifier.toque("Anterior") { e.tocar(Estado.Z_FICHAS, k - 1) }.padding(horizontal = 14.dp))
+            Box(Modifier.marco(foco).toque(plataforma.nombre, foco) { e.tocar(Estado.Z_FICHAS, k) }.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Texto(plataforma.nombre, 17f, peso = 700, lineas = 1)
+            }
+            if (k < e.carpetas.lastIndex) Texto("›", 24f, Modifier.toque("Siguiente") { e.tocar(Estado.Z_FICHAS, k + 1) }.padding(horizontal = 14.dp))
+        }
+        if (j == null) {
+            Texto("Sin juegos", 20f)
+            return@Column
+        }
+        val datos = listOfNotNull("${indice + 1} de ${juegos.size}", e.ajustes.historial[j.id]?.let { "${it.minutos} min" }).joinToString("   ·   ")
+        if (e.inicioEspecial == "Carrusel") {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val paso = maxWidth / 6.4f
+                for (i in maxOf(0, indice - 3)..minOf(juegos.lastIndex, indice + 3)) {
+                    val distancia = kotlin.math.abs(i - indice)
+                    val alto = maxHeight * (1f - .16f * distancia)
+                    val ancho = paso * (if (distancia == 0) 1.18f else .82f)
+                    val x = paso * ((i - indice).toFloat() + if (i > indice) .08f else if (i < indice) -.08f else 0f)
+                    key(juegos[i].id, i) {
+                        Portada(juegos[i], seleccion == i, Modifier.offset(x = x).size(ancho, alto), false) { e.tocar(Estado.Z_JUEGOS, i) }
+                    }
+                }
+            }
+            Texto(j.titulo, 27f, peso = 700, lineas = 1)
+            Texto(datos, 15f, color = c.mu)
+        } else {
+            Row(Modifier.weight(1.7f).fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Texto(j.titulo, if (j.titulo.length < 14) 46f else 30f, peso = 750, lineas = 2)
+                    Texto(datos, 16f, color = c.mu)
+                }
+                ImagenJuego(j, Arte.PORTADA, Modifier.fillMaxWidth(.39f).fillMaxHeight(), contentScale = androidx.compose.ui.layout.ContentScale.Fit) { PortadaEscrita(j, j.titulo) }
+            }
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                val h = maxHeight
+                val zona = e.zonas(v).firstOrNull { it.nombre == Estado.Z_JUEGOS } ?: return@BoxWithConstraints
+                key(k) {
+                    Fila(zona, seleccion, h) { i, m ->
+                        juegos.getOrNull(i)?.let { juego -> Portada(juego, i == seleccion, m.width(h * Caratulas.proporcion(e.ajustes, juego.consola)), false) { e.tocar(Estado.Z_JUEGOS, i) } }
+                    }
+                }
             }
         }
     }

@@ -1,1 +1,1 @@
-Una pantalla 4/7 · Estantería agrupa los juegos por plataforma. Índice permite pasar de consolas a títulos con derecha o A y volver a la izquierda. Ambos están en Formato.
+Una pantalla 5/7 · Carrusel e Inmersivo. Arriba para elegir plataforma, abajo para explorar sus juegos. Usa izquierda y derecha para recorrer la fila.

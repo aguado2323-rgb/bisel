@@ -588,6 +588,7 @@ class Estado(
                 if (filaFavoritos.isNotEmpty() && carpetas.none { it.id == FAVORITOS }) add(fila(Z_FAVORITOS, filaFavoritos.size))
                 for (k in carpetas) if (k.juegos.isNotEmpty()) add(fila("fila:" + k.id, k.juegos.size))
             }
+            inicioEspecial == "Carrusel" || inicioEspecial == "Inmersivo" -> listOf(fila(Z_FICHAS, carpetas.size), fila(Z_JUEGOS, listaJuegos(v).size))
             inicioEspecial == "Índice" -> listOf(Zona(Z_FICHAS, carpetas.size, 1, 8), Zona(Z_JUEGOS, listaJuegos(v).size, 1, 8))
             ajustes.tema == Tema.ESCAPARATE -> listOf(fila(Z_RECIENTES, filaReciente.size)) + (if (favoritosArriba) listOf(fila(Z_FAVORITOS, filaFavoritos.size)) else emptyList()) + rejillaConsolas() + if (enCintas) listOf(fila(Z_FAVORITOS, filaFavoritos.size), fila(Z_EMPEZAR, filaEmpezar.size), fila(Z_MAS_JUGADOS, filaMas.size)) else emptyList()
             ajustes.tema == Tema.VITRINA -> listOf(fila(Z_FICHAS, carpetas.size), rejillaJuegos(listaJuegos(v).size, carpetas.getOrNull(ficha)?.id))
@@ -637,7 +638,7 @@ class Estado(
     /** El inicio de Escaparate son dos filas que se deslizan, salvo que se hayan fijado filas o columnas. */
     val inicioEspecial: String get() = when {
         doble -> ""
-        ajustes.portadaUna == "Índice" -> if (ajustes.tema == Tema.VITRINA) "Índice" else ""
+        ajustes.portadaUna in setOf("Índice", "Carrusel", "Inmersivo") -> if (ajustes.tema == Tema.VITRINA) ajustes.portadaUna else ""
         ajustes.tema == Tema.ESCAPARATE -> ajustes.portadaUna
         else -> ""
     }
