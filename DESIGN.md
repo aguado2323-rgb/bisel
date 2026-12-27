@@ -129,6 +129,7 @@ Archivo variable, siempre con `Texto` o `Titular`, que ya aplican tamaño, groso
 - No repitas arriba un dato que ya se lee abajo.
 - Diálogos y avisos salen donde están las listas; durante el juego, en la pantalla libre. El menú rápido, en la grande.
 - Todo lo que se ve con dos pantallas debe poder hacerse con una.
+- Si solo queda la pequeña, los ajustes van de panel en panel: primero las secciones y, al entrar, lo de dentro a todo el ancho. En la barra se queda lo que cabe, y la hora es lo último en irse.
 - Nada importante a menos de 14 puntos del borde de la pequeña.
 
 ## 8. Rejillas

@@ -1000,8 +1000,8 @@ private fun DosPaneles(estado: Estado, sistema: Sistema, v: Vista) {
     val lista = estado.renglones(pagina)
     val sel = if (dentro) estado.seleccion(Estado.Z_RENGLONES, v) else -1
     val muestra = Paginas.conMuestra(pagina) && estado.todas.isNotEmpty()
-    // En la pantalla estrecha y con la letra grande no caben los dos: primero las secciones y, al entrar, lo de dentro.
-    val uno = !LocalGrande.current && LocalAjustes.current.letra > 110
+    // En la pantalla estrecha no caben los dos, y se perdía el nombre de los ajustes: primero las secciones y, al entrar, lo de dentro.
+    val uno = !LocalGrande.current
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(30.dp)) {
             if (!uno || !dentro) Column((if (uno) Modifier.weight(1f) else Modifier.width(272.dp)).fillMaxHeight(), Arrangement.spacedBy(12.dp)) {
