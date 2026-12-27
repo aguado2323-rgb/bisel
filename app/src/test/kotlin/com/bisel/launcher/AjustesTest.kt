@@ -61,7 +61,7 @@ class AjustesTest {
         val a = Ajustes(
             tema = Tema.CARTEL, oscuro = false, acento = Acento.PROPIO, acentoPropio = 0x123456, tono = Tono.FRIO, fondo = Fondo.ANIMADO, esquinas = Esquinas.RECTAS, seleccion = Tinte.PROPIO,
             seleccionPaleta = Acento.VERDE, seleccionPropia = 0xABCDEF, marca = Marca.LINEA, grosor = 5, aumento = 9, atenuar = 40, letra = 120, interfaz = 80, interfazChica = 90, titulares = 80, tipografia = Tipografia.FIJA, trazo = Trazo.GRUESO,
-            transicion = Transicion.CORTINA, cambioArte = CambioArte.ACERCAR, ritmo = Ritmo.LENTO, fondoAnimado = Animado.TRAMA, fondoVelo = 60, fondoDesenfoque = 20, fondoLugar = Lugar.ABAJO,
+            transicion = Transicion.CORTINA, cambioArte = CambioArte.ACERCAR, ritmo = Ritmo.LENTO, profundidad = 75, fondoAnimado = Animado.TRAMA, fondoVelo = 60, fondoDesenfoque = 20, fondoLugar = Lugar.ABAJO,
             imagenJuegos = com.bisel.nucleo.Arte.ICONO, imagenConsolas = ImagenConsola.LOGO, dibujo = com.bisel.nucleo.Dibujo.PIXELES, logos = false, pistas = false, reloj = false, bateria = false, wifi = false, bluetooth = false,
             columnasJuegos = 7, filasJuegos = 2, columnasConsolas = 3, filasConsolas = 4, desplazamiento = com.bisel.nucleo.Desplazamiento.PAGINAS, forma = Forma.ANCHA, titulosVisibles = true,
             rejillaConsola = mapOf("ps2" to listOf(5, 3)), ocultas = setOf("nes"), ordenCategorias = listOf("gba"), ordenJuegos = OrdenJuegos.TIEMPO, pestanasOcultas = setOf(Pestana.PC)
@@ -96,5 +96,17 @@ class AjustesTest {
         Ritmo.NINGUNO.run { assertEquals(listOf(0, 0, 0, 0), listOf(hasta(180), foco, abrir, cruzar)) }
         Ritmo.NORMAL.run { assertEquals(listOf(180, 120, 330, 412), listOf(hasta(180), foco, abrir, cruzar)) }
         Ritmo.entries.forEach { assertTrue(it.abrir + 90 <= 450, it.nombre) }
+    }
+
+    /** Un perfil cambia varios ajustes a la vez, pero ninguno que no sea suyo, y no enciende lo que está quitado. */
+    @Test
+    fun ponerUnPerfil() {
+        val a = Ajustes(tema = Tema.CARTEL, volumenInterfaz = 0, favoritos = setOf("a"))
+        assertEquals(a, a.conRespuestas(a.respuestas))
+        com.bisel.nucleo.respuesta.Caracter.entries.forEach { c ->
+            val b = a.conRespuestas(c.sobre(a.respuestas))
+            assertEquals(listOf(Tema.CARTEL, 0, false, setOf("a")), listOf(b.tema, b.volumenInterfaz, b.vibracion, b.favoritos))
+            assertEquals(b, Ajustes.leer(b.texto()))
+        }
     }
 }

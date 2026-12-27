@@ -23,9 +23,11 @@ class CaracterTest {
         }
     }
 
-    @Test fun alActualizarSeDiceQueEstaModificadoSinTocarNada() {
+    /** Natural es Bisel tal como venía: al actualizar nadie ve cambiado lo que no ha tocado, y lo que haya tocado se dice. */
+    @Test fun alActualizarNadaCambia() {
         assertEquals(Caracter.NATURAL, Caracter.de(deFabrica))
-        assertEquals(1, Caracter.NATURAL.cambios(deFabrica))
+        assertEquals(0, Caracter.NATURAL.cambios(deFabrica))
+        assertEquals(1, Caracter.NATURAL.cambios(deFabrica.copy(aumento = 9)))
     }
 
     @Test fun instantNoMueveNada() = Caracter.INSTANT.sobre(deFabrica).run { assertTrue(Movimientos(ritmo).quieto && aumento == 0 && reducido) }

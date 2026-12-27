@@ -19,7 +19,7 @@ data class Respuestas(
 /** Un punto de partida para todo lo anterior. No se guarda cuál está puesto: se sabe mirando los valores. */
 enum class Caracter(val nombre: String, private val valores: Respuestas) {
     MINIMAL("Minimal", Respuestas(220, 2, 25, false, 25, false, 60, false)),
-    NATURAL("Natural", Respuestas(220, 5, 50, false, 50, false, 100, true)),
+    NATURAL("Natural", Respuestas(220, 6, 50, false, 50, false, 100, true)),
     EXPRESSIVE("Expressive", Respuestas(220, 6, 100, false, 75, false, 100, true)),
     INSTANT("Instant", Respuestas(0, 0, 0, true, 25, false, 100, false));
 
