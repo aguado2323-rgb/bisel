@@ -152,6 +152,9 @@ object Espacio {
     /** Lo que se deja libre siempre, para que la consola siga funcionando. */
     const val MARGEN = 64L * 1024 * 1024
 
+    /** Lo que ha fallado es que no cabía más. */
+    fun lleno(x: Throwable): Boolean = generateSequence(x) { it.cause }.any { "ENOSPC" in it.message.orEmpty() || "No space left" in it.message.orEmpty() }
+
     /**
      * Lo que tiene que haber libre, o nulo si ya lo hay. De un paquete caben a la vez el .zip y lo que lleva dentro. De una
      * descarga a medias, [aMedias] ya está en el disco. Sin saber el tamaño ([total] a cero) solo se puede exigir el margen.

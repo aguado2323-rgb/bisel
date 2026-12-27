@@ -112,7 +112,7 @@ object Paginas {
             "guias", "quitarguia" -> (e.porId[v.dato]?.titulo ?: "Juego") to "Manual y guías"
             "ponme" -> "Nada que proponer" to "Ningún juego encaja con lo que pides. Prueba a cambiarlo."
             "descargas" -> "Descargas" to "Siguen mientras juegas."
-            "descarga" -> (e.descargas.de(v.dato)?.titulo ?: "Descarga") to "Sigue aunque salgas de aquí."
+            "descarga" -> e.descargas.de(v.dato).let { d -> (d?.titulo ?: "Descarga") to (if (d?.procede.isNullOrEmpty()) "" else "Viene de ${d?.procede}. ") + "Sigue aunque salgas de aquí." }
             "avisos" -> "Avisos" to "Lo último que ha dicho Bisel."
             "tiempo" -> "Tu tiempo" to "Lo que has jugado en esta consola."
             "copias" -> "Copias" to "Al recuperar una, la partida actual también se guarda aquí."
@@ -487,7 +487,7 @@ object Paginas {
             "avisos" -> avisos(e)
             "guias" -> guias(e, v.dato)
             "quitarguia" -> e.porId[v.dato]?.let { j -> val raiz = Guias.propias(j).path; e.guiasDe(j).filter { it.path.startsWith(raiz) }.map { f -> Renglon(Guias.nombre(j, f), "", "Se borra la copia de Bisel.", verbo = "Quitar", abrir = { e.preguntar("¿Quitar ${Guias.nombre(j, f)}?", "Se borra el archivo de la carpeta de Bisel.", "Quitar") { e.quitarGuia(j, f) } }) } }.orEmpty().ifEmpty { listOf(Renglon("No queda ninguna")) }
-            "copias" -> e.porId[v.dato]?.let { j -> e.infoPartida?.takeIf { it.juego == j.id }?.copias.orEmpty().map { f -> Renglon(e.sincronia.fecha(f.nameWithoutExtension.toLongOrNull() ?: f.lastModified()), "", verbo = "Recuperar", abrir = { e.preguntar("¿Recuperar esta copia?", "Sustituye la partida de ahora, que también se guarda como copia.", "Recuperar") { e.recuperarCopia(j, f); e.volver() } }) } }.orEmpty()
+            "copias" -> e.porId[v.dato]?.let { j -> e.infoPartida?.takeIf { it.juego == j.id }?.copias.orEmpty().map { c -> if (c.danada) Renglon(e.sincronia.fecha(c.fecha), "Dañada", "No se puede leer, así que no se puede recuperar. Bisel no la borra.", id = c.archivo.name) else Renglon(e.sincronia.fecha(c.fecha), "", id = c.archivo.name, verbo = "Recuperar", abrir = { e.preguntar("¿Recuperar esta copia?", "Sustituye la partida de ahora, que también se guarda como copia.", "Recuperar") { e.recuperarCopia(j, c.archivo); e.volver() } }) } }.orEmpty()
                 .ifEmpty { listOf(Renglon("Todavía no hay copias", "", "Se crean solas antes de sustituir una partida.")) }
             "perfil" -> perfil(e, v.dato)
             else -> emptyList()
@@ -772,21 +772,22 @@ object Paginas {
     private fun cambiarRed(e: Estado) = e.escribir("Carpeta de red", "El servidor y la carpeta compartida, por ejemplo 192.168.1.20/juegos", e.secretos["red.direccion"]) { d ->
         if (Samba.partes(d) == null) { if (d.isNotEmpty()) e.avisar("Falta el nombre de la carpeta compartida"); return@escribir }
         e.escribir("Usuario", "Déjalo vacío si la carpeta es pública.", e.secretos["red.usuario"]) { u ->
-            fun listo(clave: String) { e.secretos["red.direccion"] = d; e.secretos["red.usuario"] = u; e.secretos["red.clave"] = clave; e.abrirRed(Samba.partes(d)!!.third) }
+            fun listo(clave: String) = e.conectarRed(d, u, clave)
             if (u.isEmpty()) listo("") else e.escribir("Contraseña", "Para $u", secreto = true, alTerminar = ::listo)
         }
     }
 
     private fun red(e: Estado, ruta: String): List<Renglon> {
-        val lista = e.red.takeIf { it.first == ruta }?.second ?: return listOf(Renglon("Leyendo la carpeta"))
+        val v = e.red.de(ruta)
+        val lista = v?.entradas ?: return listOf(Renglon("Leyendo la carpeta"))
         val archivos = lista.filter { !it.carpeta }
         return buildList {
-            if (archivos.size > 1) add(Renglon("Copiar los ${archivos.size} archivos", Descargas.tamano(archivos.sumOf { it.tamano }), principal = true, abrir = { e.copiarDeRed(ruta, archivos) }))
+            if (archivos.size > 1) add(Renglon("Copiar los ${archivos.size} archivos", Descargas.tamano(archivos.sumOf { it.tamano }), principal = true, abrir = { e.copiarDeRed(v, archivos) }))
             lista.forEach { f ->
                 val dentro = if (ruta.isEmpty()) f.nombre else "$ruta/${f.nombre}"
-                val copia = e.descargas.de("red:$dentro")
+                val copia = e.descargas.de(v.fuente.id(dentro))
                 add(if (f.carpeta) Renglon(f.nombre, "Abrir", abrir = { e.abrirRed(dentro) })
-                else Renglon(f.nombre, copia?.estado ?: Descargas.tamano(f.tamano), "Se guarda en la carpeta de su consola.", abrir = { if (copia != null) e.verDescarga(copia.id) else e.copiarDeRed(ruta, listOf(f)) }))
+                else Renglon(f.nombre, copia?.estado ?: Descargas.tamano(f.tamano), "Se guarda en la carpeta de su consola.", abrir = { if (copia != null) e.verDescarga(copia.id) else e.copiarDeRed(v, listOf(f)) }))
             }
             add(Renglon("Cambiar de carpeta de red", abrir = { cambiarRed(e) }))
         }
@@ -1204,7 +1205,7 @@ object Paginas {
         val j = e.porId[id] ?: return emptyList()
         val info = e.infoPartida?.takeIf { it.juego == id } ?: return listOf(Renglon("Mirando la partida"))
         if (info.cargando) return listOf(Renglon("Mirando la partida"))
-        val copias = Renglon("Copias en la consola", info.copias.size.toString(), "Lo que había antes de cada cambio. Bisel conserva las diez últimas de cada emulador.", abrir = ir(e, "copias", id))
+        val copias = Renglon("Copias en la consola", info.copias.count { !it.danada }.toString(), "Lo que había antes de cada cambio. Bisel conserva las diez últimas de cada emulador.", abrir = ir(e, "copias", id))
         if (info.impedimento != null) return listOf(Renglon("No se puede sincronizar", "", info.impedimento), copias)
         val aviso = if (e.hayOtraPartida(j)) "En RomM hay otra partida más nueva que la que conoce esta consola. " else ""
         return listOf(

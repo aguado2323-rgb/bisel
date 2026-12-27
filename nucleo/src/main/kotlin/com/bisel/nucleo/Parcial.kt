@@ -38,6 +38,18 @@ class Parcial(val destino: File, origen: String) {
         Archivos.escribir(sello) { it.writeText("$CABECERA\n$huella\n$v\n$total\n") }
     }
 
+    /**
+     * Sigue con lo que [otro] dejó a medias, si es de esta misma [version]. Primero el sello: un corte entre medias deja
+     * dos sellos y un solo archivo, y la próxima vez se vuelve a intentar.
+     */
+    fun heredar(otro: Parcial, version: String) {
+        val suyo = otro.previo ?: return
+        if (version.isEmpty() || suyo.version != version || hecho > 0 || otro.cual == cual) return
+        empezar(version, suyo.total)
+        Archivos.sustituir(otro.datos, datos)
+        otro.sello.delete()
+    }
+
     /** Tira lo que haya, si es suyo. */
     fun tirar() { if (previo != null) { datos.delete(); sello.delete() } }
 

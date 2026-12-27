@@ -1,5 +1,6 @@
 package com.bisel.samba
 
+import com.bisel.nucleo.Archivos
 import com.bisel.nucleo.Parcial
 import com.hierynomus.msdtyp.AccessMask
 import com.hierynomus.msfscc.FileAttributes
@@ -16,8 +17,26 @@ import java.io.RandomAccessFile
 import java.util.EnumSet
 import java.util.concurrent.TimeUnit
 
+/** De dónde se copian archivos por la red. */
+interface Compartida {
+    /** Distingue este servidor, esta carpeta y esta cuenta de los demás. No dice cuáles son ni lleva la contraseña. */
+    val quien: String
+    /** Para enseñarlo. */
+    val nombre: String
+    fun listar(ruta: String): List<Samba.Entrada>
+    fun copiar(ruta: String, destino: File, seguir: () -> Boolean, avance: (Long, Long) -> Unit)
+    fun aMedias(ruta: String, destino: File): Long
+    fun descartar(ruta: String, destino: File)
+
+    /** Con qué nombre se conoce un archivo en toda la aplicación. Las mayúsculas de la ruta cuentan: hay servidores que las distinguen. */
+    fun id(ruta: String): String = "red:$quien:" + ruta.split('/', '\\').filter { it.isNotEmpty() }.joinToString("/")
+}
+
 /** Carpeta compartida de la red (Samba o Windows), solo para leer. */
-class Samba(private val servidor: String, private val compartida: String, private val usuario: String, private val clave: String) {
+class Samba(private val servidor: String, private val compartida: String, private val usuario: String, private val clave: String) : Compartida {
+    override val quien: String = Archivos.huella("${servidor.lowercase()}\n${compartida.lowercase()}\n$usuario").take(16)
+    override val nombre: String get() = "$servidor/$compartida"
+
     data class Entrada(val nombre: String, val carpeta: Boolean, val tamano: Long)
 
     private fun <T> con(f: (DiskShare) -> T): T {
@@ -47,35 +66,39 @@ class Samba(private val servidor: String, private val compartida: String, privat
 
     private fun ruta(r: String) = r.replace('/', '\\').trim('\\')
 
-    fun listar(ruta: String): List<Entrada> = con { s ->
+    override fun listar(ruta: String): List<Entrada> = con { s ->
         s.list(ruta(ruta)).filterNot { it.fileName == "." || it.fileName == ".." || it.fileName.startsWith(".") }
             .map { Entrada(it.fileName, it.fileAttributes and FileAttributes.FILE_ATTRIBUTE_DIRECTORY.value != 0L, it.endOfFile) }
             .sortedWith(compareBy({ !it.carpeta }, { it.nombre.lowercase() }))
     }
 
-    private fun origen(ruta: String) = "samba $servidor/$compartida/$ruta"
+    private fun origen(ruta: String) = "samba " + id(ruta)
+
+    /** El que usaban las versiones anteriores, que no decía de qué cuenta era. */
+    private fun deAntes(ruta: String) = "samba $servidor/$compartida/$ruta"
 
     /** Copia un archivo. Si se corta, la próxima vez continúa. */
-    fun copiar(ruta: String, destino: File, seguir: () -> Boolean, avance: (Long, Long) -> Unit) = Parcial.conTurno(destino) {
+    override fun copiar(ruta: String, destino: File, seguir: () -> Boolean, avance: (Long, Long) -> Unit) = Parcial.conTurno(destino) {
         con { s ->
             s.openFile(ruta(ruta), EnumSet.of(AccessMask.GENERIC_READ), null, SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN, null).use { f ->
-                recibir(destino, origen(ruta), f.fileInformation.standardInformation.endOfFile, f.fileInformation.basicInformation.lastWriteTime.toEpochMillis(), seguir, avance) { trozo, desde -> f.read(trozo, desde) }
+                recibir(destino, origen(ruta), deAntes(ruta), f.fileInformation.standardInformation.endOfFile, f.fileInformation.basicInformation.lastWriteTime.toEpochMillis(), seguir, avance) { trozo, desde -> f.read(trozo, desde) }
             }
         }
     }
 
     /** Lo que ya se tiene de una copia cortada. */
-    fun aMedias(ruta: String, destino: File): Long = Parcial.hecho(destino, origen(ruta))
+    override fun aMedias(ruta: String, destino: File): Long = Parcial.hecho(destino, origen(ruta)).takeIf { it > 0 } ?: Parcial.hecho(destino, deAntes(ruta))
 
     /** Olvida lo que hubiera a medias. */
-    fun descartar(ruta: String, destino: File) { Parcial.descartar(destino, origen(ruta)) }
+    override fun descartar(ruta: String, destino: File) { Parcial.descartar(destino, origen(ruta)); Parcial.descartar(destino, deAntes(ruta)) }
 
     companion object {
-        internal fun recibir(destino: File, origen: String, total: Long, fecha: Long, seguir: () -> Boolean, avance: (Long, Long) -> Unit, leer: (ByteArray, Long) -> Int) {
+        internal fun recibir(destino: File, origen: String, deAntes: String?, total: Long, fecha: Long, seguir: () -> Boolean, avance: (Long, Long) -> Unit, leer: (ByteArray, Long) -> Int) {
             destino.absoluteFile.parentFile?.mkdirs()
             val p = Parcial(destino, origen)
             // Solo se continúa si lo que hay a medias es de este mismo archivo, sin cambios.
             val version = "$total $fecha"
+            if (deAntes != null) p.heredar(Parcial(destino, deAntes), version)
             if (p.previo?.version != version || p.datos.length() > total) p.empezar(version, total)
             var suma = p.hecho
             RandomAccessFile(p.datos, "rw").use { salida ->

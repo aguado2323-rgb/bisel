@@ -32,4 +32,32 @@ class SambaTest {
         assertEquals("No existe la carpeta compartida \"nada\"", runCatching { Samba(servidor, "nada", "aldo", "clave-1").listar("") }.exceptionOrNull()?.message)
         println("Samba BIEN")
     }
+
+    /** Dos servidores de verdad con la misma ruta y otro contenido, a la vez, y uno cortado y seguido con otra cuenta de por medio. */
+    @Test
+    fun dosServidoresDeVerdad() {
+        val (uno, otro) = (System.getenv("BISEL_SAMBAS") ?: return).split(',')
+        val a = Samba(uno, "juegos", "aldo", "clave-1")
+        val b = Samba(otro, "juegos", "aldo", "clave-1")
+        val sinCuenta = Samba(uno, "juegos", "", "")
+        val c = Files.createTempDirectory("smb").toFile()
+        val ruta = "PSP/Juego.iso"
+        val deA = File(c, "Juego.iso"); val deB = File(c, "Juego (2).iso")
+        var pasos = 0
+        assertTrue(runCatching { a.copiar(ruta, deA, { pasos++ < 2 }) { _, _ -> } }.isFailure)
+        val medio = a.aMedias(ruta, deA)
+        assertTrue(medio > 0)
+        // Ni otro servidor ni otra cuenta ven o tiran lo que A lleva.
+        listOf(b, sinCuenta).forEach { assertEquals(0, it.aMedias(ruta, deA)); it.descartar(ruta, deA) }
+        assertEquals(medio, a.aMedias(ruta, deA))
+        var primero = -1L
+        val hilos = listOf(kotlin.concurrent.thread { a.copiar(ruta, deA, { true }) { h, _ -> if (primero < 0) primero = h } }, kotlin.concurrent.thread { b.copiar(ruta, deB, { true }) { _, _ -> } })
+        hilos.forEach { it.join() }
+        assertTrue(primero > medio, "A ha seguido donde estaba")
+        val (hashA, hashB) = System.getenv("BISEL_HUELLAS").split(',')
+        fun sha(f: File) = java.security.MessageDigest.getInstance("SHA-1").also { d -> java.security.DigestInputStream(f.inputStream(), d).use { e -> val t = ByteArray(1 shl 16); while (e.read(t) >= 0) Unit } }.digest().joinToString("") { "%02x".format(it) }
+        assertEquals(listOf(hashA, hashB), listOf(sha(deA), sha(deB)))
+        assertEquals(setOf("Juego.iso", "Juego (2).iso"), c.list()!!.toSet())
+        println("Dos Samba BIEN")
+    }
 }

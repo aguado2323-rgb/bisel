@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Buscar
 import com.bisel.nucleo.Consolas
+import com.bisel.nucleo.Copias
 import com.bisel.nucleo.Cursor
 import com.bisel.nucleo.Datos
 import com.bisel.nucleo.DesdeMovil
@@ -189,7 +190,7 @@ class Escritura(val titulo: String, val explicacion: String, val secreto: Boolea
 data class Sesion(val juego: Juego, val pantalla: Int, val inicio: Long, val paquete: String)
 
 /** Lo que enseña la página Partida de un juego. Se averigua aparte porque lee el disco y pregunta al servidor. */
-data class InfoPartida(val juego: String, val cargando: Boolean = true, val impedimento: String? = null, val remota: String = "", val copias: List<File> = emptyList())
+data class InfoPartida(val juego: String, val cargando: Boolean = true, val impedimento: String? = null, val remota: String = "", val copias: List<Copias.Copia> = emptyList())
 
 /**
  * Estado único del launcher. Las dos pantallas leen de aquí y las dos mandan aquí sus teclas, así que
@@ -1800,7 +1801,7 @@ class Estado(
             poner(destino)
             alSeleccionar()
         }
-        (vista as? Vista.Lista)?.let { v -> if (v.id == "red" && v.dato != red.first) leerRed(v.dato) else if (v.id == "explorar" && v.dato != carpetaVista.first) leerCarpeta(v.dato) }
+        (vista as? Vista.Lista)?.let { v -> if (v.id == "red" && red.de(v.dato) == null) red.leer(v.dato) else if (v.id == "explorar" && v.dato != carpetaVista.first) leerCarpeta(v.dato) }
     }
 
     /** El botón de inicio de la consola: todo como al encender. */
@@ -1974,6 +1975,7 @@ class Estado(
     private fun descargar(j: Juego) {
         val r = j.remoto ?: return
         if (ajustes.raices.isEmpty()) { avisar("Elige antes la carpeta donde guardas las ROMs"); elegirCarpetaDeRoms(); return }
+        descargas.choca(r)?.let { otra -> return preguntar(Dialogo("Ya se está trayendo otro ${otra.archivo}", "Viene de ${otra.procede}. En una carpeta no caben dos con el mismo nombre. Espera a que termine o quítalo, y vuelve a pedir este.", listOf("Cerrar" to {}, "Ver descarga" to { verDescarga(otra.id) }))) }
         descargas.pedir(r, ajustes.raices, ::avisar)
         bajados[j.id] = r.id
         avisar("Descargando ${j.titulo}")
@@ -2000,41 +2002,44 @@ class Estado(
 
     // Carpeta de red
 
-    /** Carpeta que se está viendo y lo que hay dentro. Nulo mientras se lee. */
-    var red by mutableStateOf<Pair<String, List<Samba.Entrada>?>>("" to null)
-        private set
-
     fun samba(): Samba? = Samba.partes(secretos["red.direccion"])?.let { Samba(it.first, it.second, secretos["red.usuario"], secretos["red.clave"]) }
+
+    val red = CarpetaDeRed(ambito, ::samba) { avisar(explicar(it), true) }
 
     fun abrirRed(ruta: String) {
         ir(Vista.Lista("red", ruta))
-        leerRed(ruta)
+        red.leer(ruta)
     }
 
-    fun leerRed(ruta: String) {
-        val s = samba() ?: return
-        red = ruta to null
-        ambito.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { s.listar(ruta) } }
-            // Una respuesta lenta no sustituye a la carpeta en la que se ha entrado después.
-            if (red.first != ruta) return@launch
-            r.onSuccess { red = ruta to it }.onFailure { red = ruta to emptyList(); avisar(explicar(it), true) }
-        }
+    /** Las carpetas del servidor de antes no están en el nuevo: B no vuelve a ellas. */
+    fun conectarRed(direccion: String, usuario: String, clave: String) {
+        secretos["red.direccion"] = direccion
+        secretos["red.usuario"] = usuario
+        secretos["red.clave"] = clave
+        while (pila.lastOrNull().let { it is Vista.Lista && it.id == "red" }) pila.removeLast()
+        abrirRed(Samba.partes(direccion)!!.third)
     }
 
     /** La consola se deduce de la carpeta en la que está el archivo o de su extensión. */
-    fun copiarDeRed(ruta: String, archivos: List<Samba.Entrada>) {
-        val s = samba() ?: return
+    fun copiarDeRed(v: CarpetaDeRed.Visto, archivos: List<Samba.Entrada>) {
         if (ajustes.raices.isEmpty()) return avisar("Elige antes la carpeta donde guardas las ROMs")
-        val deCarpeta = ruta.split('/').reversed().firstNotNullOfOrNull { Consolas.porCarpeta(it) }
+        val deCarpeta = v.ruta.split('/').reversed().firstNotNullOfOrNull { Consolas.porCarpeta(it) }
         var n = 0
+        val iguales = ArrayList<Pair<Descarga, Descarga>>()
         archivos.forEach { a ->
             val consola = (deCarpeta ?: Consolas.porExtensionExclusiva(a.nombre.substringAfterLast('.')))?.id ?: return@forEach
-            val origen = if (ruta.isEmpty()) a.nombre else "$ruta/${a.nombre}"
+            val d = red.descarga(v, a, consola)
+            // Una que ya está en la cola puede llevar otro nombre: se queda como esté.
+            if (descargas.de(d.id) == null) descargas.choca(d)?.let { iguales += d to it; return@forEach }
             n++
-            descargas.pedir(Descarga("red:$origen", Escaner.titulo(a.nombre.substringBeforeLast('.')), consola, a.nombre, a.tamano, aMedias = { s.aMedias(origen, it) }, descartar = { s.descartar(origen, it) }) { destino, seguir, avance -> s.copiar(origen, destino, seguir, avance) }, ajustes.raices, ::avisar)
+            descargas.pedir(descargas.de(d.id) ?: d, ajustes.raices, ::avisar)
         }
-        avisar(if (n == 0) "No sé de qué consola es. Ponlo en una carpeta con su nombre." else if (n == 1) "Copiando ${archivos.first().nombre}" else "Copiando $n archivos")
+        if (n > 0 || iguales.isEmpty()) avisar(if (n == 0) "No sé de qué consola es. Ponlo en una carpeta con su nombre." else if (n == 1) "Copiando ${archivos.first { a -> iguales.none { it.first.archivo == a.nombre } }.nombre}" else "Copiando $n archivos")
+        if (iguales.isEmpty()) return
+        val (una, otra) = iguales.first()
+        fun todas() = iguales.forEach { (d, _) -> descargas.pedir(descargas.conOtroNombre(d), ajustes.raices, ::avisar) }
+        if (iguales.size == 1) preguntar("¿Guardar también este ${una.archivo}?", "Ya hay otro con ese nombre en la cola. Viene de ${otra.procede}. Este se guardaría como ${descargas.conOtroNombre(una).archivo}.", "Guardar los dos", "Dejar solo el otro", ::todas)
+        else preguntar("¿Guardar también los ${iguales.size} que se llaman igual?", "Ya hay otros con esos nombres en la cola. Estos se guardarían con un número detrás.", "Guardar todos", "Dejar solo los otros", ::todas)
     }
 
     fun pantallaDeJuego(j: Juego): Int = pantallaDe(destino(j))

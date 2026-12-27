@@ -69,7 +69,7 @@ class BiselApp : Application(), coil.ImageLoaderFactory {
         val biblioteca = Biblioteca(this, ambito, cuentas, temporales)
         estado = Estado(
             sistema, Almacen(this), secretos, Emuladores.leer(json), Emuladores.leerApps(json), biblioteca,
-            Sincronia(this, biblioteca) { sistema.volumenes() }, Actualizador(this, ambito), ambito
+            Sincronia(this, biblioteca, temporales) { sistema.volumenes() }, Actualizador(this, ambito), ambito
         )
         estado.descargas = Descargas(ambito, { cuentas.deRomm }, temporales, ServicioDescargas.vigia(this), alTerminar = { estado.avisar("${it.titulo} ya está en la consola") }, alAcabar = { estado.escanear() })
         estado.descargas.alMoverse = estado::recolocar

@@ -1,2 +1,7 @@
-When you enter a console, covers really do arrive one after another: before, they all came in at once when they finished loading.
-A cover that takes a while to load appears over its title, without leaving an empty gap.
+Phase 1 of 4: saves and network copies.
+Backups of your saves are checked in full before they count. If anything fails while making one, the save is not touched and the backups you had are still there.
+Bisel keeps the last ten backups that can be read. It no longer deletes other .zip files you have in that folder, and a broken backup shows as "Damaged".
+Two network folders with the same paths are no longer mixed up: each server and each user has its own files, downloads and notices.
+If two files being copied have the same name, Bisel asks and can save both.
+A download now says which server it comes from.
+Still to be checked on a real console: the microSD card.

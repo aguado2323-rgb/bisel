@@ -24,3 +24,10 @@ echo "juegos en RomM: $T"
 [ "$T" = 5 ] || { docker logs romm 2>&1 | tail -40; exit 1; }
 # Y una carpeta compartida con los mismos juegos
 docker run -d --name samba -p 445:445 -v $B/library/roms:/juegos:ro dperson/samba -u 'aldo;clave-1' -s 'juegos;/juegos;yes;yes;no;aldo' >/dev/null && sleep 3 && docker ps --format '{{.Names}} {{.Status}}'
+# Otros dos servidores con la misma ruta y otro contenido: cambiar de uno a otro no puede mezclar nada
+for s in A B; do
+  mkdir -p /tmp/smb$s/PSP; head -c 150000000 /dev/urandom > /tmp/smb$s/PSP/Juego.iso; echo "solo $s" > /tmp/smb$s/PSP/Solo$s.iso; chmod -R 777 /tmp/smb$s
+  sha1sum /tmp/smb$s/PSP/Juego.iso | cut -d' ' -f1 > /tmp/smb$s.sha1
+  docker run -d --name samba$s -v /tmp/smb$s:/juegos:ro dperson/samba -u 'aldo;clave-1' -s 'juegos;/juegos;yes;yes;no;aldo' >/dev/null
+  docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' samba$s > /tmp/smb$s.ip; echo "samba$s en $(cat /tmp/smb$s.ip)"
+done; sleep 3

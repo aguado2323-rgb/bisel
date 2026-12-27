@@ -346,7 +346,8 @@ class FasesTest {
     fun copiasQueSeRenuevan() {
         val p = PaquetePartida("e", "c", "", mapOf("perfil/a" to byteArrayOf(1)))
         val c = File(carpeta(), "copias")
-        repeat(8) { Partidas.copiar(p, c, 5, 1_000_000L + it) }
+        val temporales = Temporales(File(carpeta(), "temporales"))
+        repeat(8) { Copias.guardar(p, c, temporales, 5, 1_000_000L + it) }
         assertEquals(listOf("1000003.zip", "1000004.zip", "1000005.zip", "1000006.zip", "1000007.zip"), c.list()!!.sorted())
         assertEquals(p.huella, PaquetePartida.leer(File(c, "1000007.zip").readBytes()).huella)
     }
@@ -908,6 +909,12 @@ class FasesTest {
             va("2004, Team Ico, Aventura", "2004, Team Ico, Adventure")
             va("12 juegos  ·  3 en RomM  ·  2 consolas  ·  1 sin emulador\nA abre lo elegido y Start, el menú rápido. Si mantienes Start, juegas sin pasar por la ficha. L1 y R1 cambian de sección.",
                 "12 games  ·  3 in RomM  ·  2 consoles  ·  1 without emulator\nA opens the selected item and Start opens the quick menu. Hold Start to play without going through the game's page. L1 and R1 change section.")
+            va("Viene de 192.168.1.20/juegos. Sigue aunque salgas de aquí.", "It comes from 192.168.1.20/juegos. It keeps going if you leave this page.")
+            va("Ya hay otro con ese nombre en la cola. Viene de casa/juegos. Este se guardaría como Ico (2).iso.", "There is already another one with that name in the queue. It comes from casa/juegos. This one would be saved as Ico (2).iso.")
+            va("Viene de RomM. En una carpeta no caben dos con el mismo nombre. Espera a que termine o quítalo, y vuelve a pedir este.", "It comes from RomM. A folder cannot hold two with the same name. Wait for it to finish or remove it, then ask for this one again.")
+            va("¿Guardar también los 3 que se llaman igual?", "Save the 3 with the same name too?"); va("¿Guardar también este Ico.iso?", "Save this Ico.iso too?")
+            va("No hay sitio para la copia de seguridad. La partida no se ha tocado.", "There is no space for the backup. The save has not been touched.")
+            va("No se puede leer, así que no se puede recuperar. Bisel no la borra.", "It cannot be read, so it cannot be restored. Bisel does not delete it.")
             va("Último juego · Celeste", "Last game · Celeste"); va("Descargar · 48 MB", "Download · 48 MB")
             // Lo que no es de Bisel no se toca.
             listOf("Solo en casa", "Abrir la puerta de Mario", "Ico", "/storage/emulated/0/ROMs", "Un caballero recorre un castillo enorme de la mano de una niña que no habla su idioma, y juntos buscan la salida.").forEach { va(it, it) }
