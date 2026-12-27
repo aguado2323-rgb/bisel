@@ -474,9 +474,20 @@ private fun Cinta(
         deslizar(milis, { destino.coerceAtMost(s.maxValue.toFloat()) - s.value }) { d -> s.scrollBy(d) }
     }
     Column {
-        Row(Modifier.height(altoRotulo).padding(start = 5.dp), Arrangement.spacedBy(8.dp)) {
+        val firma = estado.inicioEspecial == "Signature" && estado.vista == Vista.Inicio && activa
+        Row((if (firma) Modifier.fillMaxWidth() else Modifier).height(altoRotulo).padding(start = 5.dp), Arrangement.spacedBy(8.dp)) {
             Texto(nombre, 15f, color = if (activa) c.fg else c.mu, peso = if (activa) 700 else 600, lineas = 1)
             if (activa && total > 1) Texto("${recordado + 1} de $total", 14f, color = c.mu, peso = 550, alto = 1.4f, lineas = 1)
+            if (firma) {
+                val filas = estado.zonas().filter { it.total > 0 }
+                val aqui = filas.indexOfFirst { it.nombre == estado.zonaDe(Vista.Inicio)?.first }
+                Spacer(Modifier.weight(1f))
+                if (aqui > 0) Texto("↑", 17f, Modifier.toque("Fila anterior") { estado.irAFilaInicio(filas[aqui - 1].nombre) }.padding(horizontal = 10.dp), peso = 700)
+                if (aqui >= 0 && aqui < filas.lastIndex) Texto("↓", 17f, Modifier.toque("Fila siguiente") { estado.irAFilaInicio(filas[aqui + 1].nombre) }.padding(horizontal = 10.dp), peso = 700)
+                if (filas.any { it.nombre == Estado.Z_CONSOLAS } && filas.getOrNull(aqui)?.nombre != Estado.Z_CONSOLAS) {
+                    Texto("Biblioteca  ›", 15f, Modifier.toque("Biblioteca") { estado.irAFilaInicio(Estado.Z_CONSOLAS) }.padding(horizontal = 6.dp), peso = 650)
+                }
+            }
         }
         val altura by animateDpAsState(alto, tween(milis, easing = FastOutSlowInEasing), label = "cinta")
         val medio = with(densidad) { (ancho(0, alto * .88f) + hueco).toPx() }.coerceAtLeast(1f)

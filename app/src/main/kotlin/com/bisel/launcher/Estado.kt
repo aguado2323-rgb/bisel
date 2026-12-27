@@ -987,6 +987,16 @@ class Estado(
         quitarLetra = ambito.launch { delay(700); letra = null }
     }
 
+    fun irAFilaInicio(nombre: String) {
+        if (vista != Vista.Inicio || doble || inicioEspecial != "Signature") return
+        val z = zonas()
+        val n = z.indexOfFirst { it.nombre == nombre && it.total > 0 }
+        if (n < 0 || zonaActual()?.first == nombre) return
+        poner(Cursor(n, lugarEn(nombre, vista).coerceIn(0, z[n].total - 1)))
+        alSeleccionar()
+        sonar(Toque.MOVER)
+    }
+
     fun tocar(zona: String, indice: Int) {
         val z = zonas()
         val n = z.indexOfFirst { it.nombre == zona }
@@ -2619,7 +2629,9 @@ class Estado(
     private var primeraVez = true
 
     fun actualizarSistema() {
+        val modoAnterior = doble
         segunda = sistema.segundaPantalla()?.displayId
+        if (doble != modoAnterior && vista == Vista.Inicio) recolocar()
         val antes = acceso
         acceso = sistema.accesoArchivos()
         veBluetooth = Senales.puedeVerBluetooth(sistema.contexto)

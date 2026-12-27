@@ -235,7 +235,7 @@ object Paginas {
         val a = e.ajustes
         return when (v.id) {
             "ajustes" -> listOf(
-                Renglon("Aspecto", a.tema.nombre, "Tema, colores, selección, letra, transiciones, fondo de pantalla e imágenes.", pagina = "aspecto", verbo = "Abrir", abrir = ir(e, "aspecto")),
+                Renglon("Aspecto", e.inicioEspecial.ifBlank { a.tema.nombre }, "Tema, colores, selección, letra, transiciones, fondo de pantalla e imágenes.", pagina = "aspecto", verbo = "Abrir", abrir = ir(e, "aspecto")),
                 Renglon("Distribución", "", "Filas, columnas, desplazamiento, categorías y secciones.", pagina = "rejillas", verbo = "Abrir", abrir = ir(e, "rejillas")),
                 Renglon("Biblioteca", if (e.buscando) "Buscando" else "${e.cuantosLocales} juegos", "Carpetas de ROMs, orden y juegos ocultos.", pagina = "biblioteca", verbo = "Abrir", abrir = ir(e, "biblioteca")),
                 Renglon("Imágenes y datos", e.biblioteca.actividad ?: "", "De dónde salen las imágenes y las fichas.", pagina = "fuentes", verbo = "Abrir", abrir = ir(e, "fuentes")),
@@ -1260,7 +1260,7 @@ object Paginas {
         )
     }
 
-    private fun guardarEstilo(e: Estado) = e.escribir("Nombre del estilo", "Se guarda en Bisel/estilos.", e.ajustes.tema.nombre) { n ->
+    private fun guardarEstilo(e: Estado) = e.escribir("Nombre del estilo", "Se guarda en Bisel/estilos.", e.inicioEspecial.ifBlank { e.ajustes.tema.nombre }) { n ->
         if (n.isNotEmpty()) e.probar("Guardando", { escribirEstilo(e, n).getOrThrow(); "Guardado en Bisel/estilos" })
     }
 

@@ -9,6 +9,33 @@ import kotlin.test.assertTrue
 
 class AjustesTest {
     @Test
+    fun idaYVueltaEnCadaFormatoDual() {
+        for (tema in Tema.entries) {
+            val a = Ajustes(tema = tema, columnasConsolas = 6, filasConsolas = 2,
+                rejillaConsola = mapOf("ps2" to listOf(4, 3)))
+            for (nombre in listOf("Signature", "Índice", "Estantería", "Carrusel", "Inmersivo", "")) {
+                val una = a.editarVista(false) { copy(tema = Tema.VITRINA, portadaUna = nombre,
+                    filasConsolas = 1, columnasConsolas = 3, rejillaConsola = emptyMap()) }
+                val disco = Ajustes.leer(Ajustes.json.encodeToString(Ajustes.serializer(), una))
+                assertEquals(a.perfil(), disco.visible(true).perfil())
+                assertEquals(3, disco.visible(false).columnasConsolas)
+                assertEquals(nombre, disco.visible(false).portadaUna)
+                val guardado = disco.editarVista(true) { conAspecto(Ajustes()) }
+                assertEquals(disco.visible(false).perfil(), guardado.visible(false).perfil())
+                assertEquals(nombre, guardado.visible(false).portadaUna)
+            }
+        }
+    }
+
+    @Test
+    fun editarPrimeroLaThorNoCambiaLaRejillaIndividual() {
+        val a = Ajustes(tema = Tema.CARTEL, columnasJuegos = 4)
+        val b = a.editarVista(true) { copy(tema = Tema.PANORAMICO, columnasJuegos = 6) }
+        assertEquals(a.perfil(), b.visible(false).perfil())
+        assertEquals(6, b.visible(true).columnasJuegos)
+    }
+
+    @Test
     fun separaLasDosPantallas() {
         val original = Ajustes(tema = Tema.TIPOGRAFICO, columnasConsolas = 7)
         val uno = original.editarVista(false) { copy(tema = Tema.CARTEL, columnasConsolas = 1) }

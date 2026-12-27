@@ -1,1 +1,1 @@
-Una pantalla 6/7 · Cada formato recuerda su distribución. El carrusel se mueve al ritmo del perfil elegido y respeta movimiento reducido. La selección táctil usa el sonido y la vibración de navegación configurados.
+Una pantalla 7/7 · Nueve formatos en Ajustes > Aspecto > Formato. Signature, Escaparate, Vitrina, Cartel, Panorámico, Estantería, Índice, Carrusel e Inmersivo. Mejoras en la restauración de estilos y en el cambio de pantalla. Los cinco formatos de doble pantalla siguen disponibles.
