@@ -1,5 +1,5 @@
 Phase 4 of 4: two screens, readability and final check.
-Names and titles are easier to read over theme backgrounds: they have a soft edge in the background color. The artwork looks the same.
+Names and titles are easier to read over theme backgrounds: they have a soft edge in the background color. On a game's page, the description is also readable over bright artwork.
 With large text, the buttons on a game's page and the settings rows shrink their letters a little instead of cutting off the name.
 When only the small screen is in use, settings take the full width, with every name in view, and the clock no longer overlaps the Wi-Fi and battery icons.
 Pressing a stick no longer counts as pressing A. It happened with a single screen and during the initial setup.
