@@ -337,7 +337,8 @@ private fun ColumnScope.Tiras(estado: Estado, v: Vista, ajustes: com.bisel.launc
     val seccion = estado.seccionDe(v)
     val activa = tiras.indexOfFirst { estado.seleccion(it.zona, v) >= 0 }.coerceAtLeast(0)
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-        val dos = tiras.size > 1
+        val unica = !pc && estado.inicioEspecial == "Signature"
+        val dos = !unica && tiras.size > 1
         val chicas = !LocalGrande.current
         val chica = if (!dos) 0.dp else if (!LocalGrande.current) 92.dp else 74.dp
         val rotulo = 25.dp
@@ -345,7 +346,7 @@ private fun ColumnScope.Tiras(estado: Estado, v: Vista, ajustes: com.bisel.launc
         val enRejilla = pc && seccion.cuadros && tiras[activa].zona == Estado.Z_PC
         val grande = if (enRejilla) cabe.coerceAtLeast(90.dp) else (cabe.coerceIn(90.dp, if (!LocalGrande.current) 250.dp else 236.dp) * (if (pc) seccion.tamano / 100f else 1f)).coerceAtLeast(76.dp)
         // Con las filas más bajas cabe también la tercera.
-        val vistas = 2 + if (pc && !enRejilla) ((cabe - grande) / (rotulo + chica.coerceAtLeast(1.dp))).toInt().coerceAtLeast(0) else 0
+        val vistas = if (unica) 1 else 2 + if (pc && !enRejilla) ((cabe - grande) / (rotulo + chica.coerceAtLeast(1.dp))).toInt().coerceAtLeast(0) else 0
         // Siempre dos a la vista: la activa y la siguiente o, en la última, la anterior.
         val primera = activa.coerceAtMost((tiras.size - vistas).coerceAtLeast(0))
         Column(Modifier.fillMaxSize()) {
