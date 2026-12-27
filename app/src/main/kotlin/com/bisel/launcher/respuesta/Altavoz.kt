@@ -2,6 +2,8 @@ package com.bisel.launcher.respuesta
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.media.SoundPool
 import com.bisel.launcher.R
 import com.bisel.nucleo.respuesta.Carga
@@ -18,8 +20,10 @@ import java.util.concurrent.Executor
  * está lista no suena. [alFallar] recibe lo que no se ha podido cargar.
  */
 class Altavoz(private val contexto: Context, private val aparte: Executor, private val alFallar: (String) -> Unit) {
-    private val sonidos = SoundPool.Builder().setMaxStreams(VOCES)
-        .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
+    // Con el volumen multimedia, el que mueven los botones de la consola. Como sonido del sistema iría con el del timbre, que en una
+    // consola suele estar a cero o en silencio sin que se vea.
+    private val salida = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+    private val sonidos = SoundPool.Builder().setMaxStreams(VOCES).setAudioAttributes(salida).build()
     private val signature = ConcurrentHashMap<Sonido, Int>()
     private val propios = ConcurrentHashMap<String, Int>()
     private val antiguos = ConcurrentHashMap<Boolean, Int>()
@@ -27,6 +31,9 @@ class Altavoz(private val contexto: Context, private val aparte: Executor, priva
 
     /** Las últimas voces que han empezado. Como suena y calla, solo se toca desde un hilo. */
     private val suenan = ArrayDeque<Int>()
+
+    /** Si Android se negó a empezar la última voz. */
+    private var negada = false
 
     /** Los nombres de los sonidos importados que hay. */
     val importados: Set<String> get() = propios.keys
@@ -84,7 +91,21 @@ class Altavoz(private val contexto: Context, private val aparte: Executor, priva
 
     private fun toca(id: Int, v: Voz, ganancia: Float, altura: Float) {
         val voz = sonidos.play(id, ganancia, ganancia, if (v.sonido == Sonido.RAPIDO || v.sonido.name.startsWith("MOVER")) 0 else 1, 0, altura)
+        negada = voz == 0
         if (voz != 0) { suenan += voz; if (suenan.size > VOCES) suenan.removeFirst() }
+    }
+
+    /** Por dónde sale lo que se oye, o por qué no se oye nada. Bisel no puede saber si suena de verdad: esto lo aclara en la consola. */
+    fun comoSuena(): String {
+        val audio = contexto.getSystemService(AudioManager::class.java)
+        val volumen = audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val por = runCatching { audio.getAudioDevicesForAttributes(salida).firstOrNull() }.getOrNull()
+        return when {
+            volumen == 0 || audio.isStreamMute(AudioManager.STREAM_MUSIC) -> "El volumen multimedia está a cero"
+            ARCHIVOS.keys.all(::falta) -> "No se han podido cargar los sonidos"
+            negada -> "Android no deja sonar a Bisel"
+            else -> "Los sonidos salen por ${when (por?.type) { null, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE -> "el altavoz"; AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET -> "los auriculares"; else -> por.productName }}, con el volumen multimedia al $volumen %"
+        }
     }
 
     /** Corta en el acto lo que esté sonando: al bajar el volumen a cero no queda nada. */

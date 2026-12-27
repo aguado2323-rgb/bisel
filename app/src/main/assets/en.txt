@@ -586,6 +586,26 @@ Color de la selección	Selection color
 Tono, saturación y brillo. Si apenas se distinguiera del fondo, Bisel lo ajusta.	Hue, saturation and brightness. If it would barely stand out from the background, Bisel adjusts it.
 Tamaño y tipo de letra en toda la interfaz.	Size and typeface across the interface.
 Movimiento	Motion
+Movimiento y sonido	Motion and sound
+Transiciones, sonidos y vibración, con cuatro perfiles.	Transitions, sounds and vibration, with four profiles.
+Los sonidos y la vibración, junto a las animaciones.	Sounds and vibration, together with the animations.
+Perfil	Profile
+Minimal, con cambios	Minimal, customized
+Natural, con cambios	Natural, customized
+Expressive, con cambios	Expressive, customized
+Instant, con cambios	Instant, customized
+Ajusta de una vez la velocidad, la profundidad, los sonidos y la vibración. No enciende lo que tengas quitado.	Sets speed, depth, sounds and vibration in one go. It won't turn on anything you have off.
+Cómo queda	How it feels
+Sonido	Sound
+Profundidad	Depth
+La sombra de lo elegido. Se ve en claro o con un fondo.	The shadow of the selected item. Visible in light mode or with a background.
+Movimiento reducido	Reduced motion
+Nada se desplaza ni cambia de tamaño: solo se funde.	Nothing slides or changes size: it only fades.
+Intensidad	Strength
+Hay motores que no dejan elegirla.	Some motors don't let you choose it.
+Vibrar al navegar	Vibrate when navigating
+Al moverse, al cambiar de sección y al llegar al final. Si no, solo al confirmar.	When moving, changing section and reaching the end. Otherwise, only when confirming.
+Tres pasos, activar, favorito y tope. Lo que esté quitado no suena ni vibra.	Three steps, switch on, favorite and end stop. Anything turned off stays silent and still.
 La muestra repite la transición elegida.	The preview repeats the chosen transition.
 Al jugar	While playing
 Datos sobre el juego y panel en la otra pantalla.	Data over the game and a panel on the other screen.
@@ -2039,3 +2059,9 @@ Mira si queda sitio en la consola.	Check that the device has free space.
 No hay sitio en la consola para preparar la partida.	The device has no room to prepare the save.
 No se ha podido preparar la partida para enviarla	The save could not be prepared for sending
 No se ha cambiado nada.	Nothing has been changed.
+El volumen multimedia está a cero	The media volume is at zero
+No se han podido cargar los sonidos	The sounds could not be loaded
+Android no deja sonar a Bisel	Android is not letting Bisel play sound
+Los sonidos salen por {0}, con el volumen multimedia al {1} %	Sounds play through {0}, with the media volume at {1}%
+@el altavoz	the speaker
+@los auriculares	the headphones

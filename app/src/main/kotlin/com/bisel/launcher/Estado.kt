@@ -247,10 +247,28 @@ class Estado(
     /** Si la muestra de la bienvenida no se ha podido cargar, el vídeo conserva su propio sonido. */
     var sinBienvenida: () -> Boolean = { true }
 
+    /** Por dónde sale el sonido, o qué lo impide. La pone la aplicación. */
+    var comoSuena: () -> String? = { null }
+
     /** Corta lo que esté sonando. */
     var alCallar: () -> Unit = {}
 
     private fun sonar(t: Toque, repetida: Boolean = false) { alTocar?.invoke(t, repetida) }
+
+    private var muestra: Job? = null
+
+    /** Lo que se oye y se nota con lo elegido en Ajustes. Pasa por las mismas reglas que lo demás: lo que está quitado no suena ni vibra. */
+    fun probarRespuesta() {
+        muestra?.cancel()
+        muestra = ambito.launch {
+            for ((t, espera) in listOf(Toque.MOVER to 260L, Toque.MOVER to 260L, Toque.MOVER to 420L, Toque.ACTIVAR to 520L, Toque.FAVORITO to 620L, Toque.TOPE to 0L)) {
+                sonar(t)
+                if (t == Toque.TOPE) golpe = Golpe(Direccion.ABAJO)
+                delay(espera)
+            }
+            if (ajustes.volumenInterfaz > 0) comoSuena()?.let(::avisar)
+        }
+    }
 
     /** Ha acabado algo que se estaba esperando. Con un juego en marcha no se interrumpe. */
     fun completado() { if (sesion == null) sonar(Toque.COMPLETADO) }
@@ -1705,7 +1723,7 @@ class Estado(
     private var jugadoHasta = 0L
 
     /** Nada se mueve, lo diga Bisel o lo diga Android: no hay movimiento al que esperar. */
-    private val quieto: Boolean get() = ajustes.ritmo == Ritmo.NINGUNO || sistema.sinAnimaciones
+    private val quieto: Boolean get() = ajustes.ritmo == Ritmo.NINGUNO || ajustes.reducido || sistema.sinAnimaciones
 
     /** [seguro]: ya se ha preguntado si se puede cerrar lo que hubiera abierto. */
     fun jugar(juego: Juego, deNuevo: Boolean = false, seguro: Boolean = false) {
