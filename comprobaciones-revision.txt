@@ -1,0 +1,2 @@
+Idioma: es-rES
+Segunda pantalla: 2

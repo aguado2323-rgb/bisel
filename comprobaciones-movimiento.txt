@@ -1,0 +1,27 @@
+Idioma: es-rES
+m1-abrir-lista: 616672 bytes
+m2-volver-lista: 424732 bytes
+m3-ficha: 732675 bytes
+m4-volver-ficha: 328289 bytes
+m5-mover: 684311 bytes
+m6-paneles: 752351 bytes
+m7-sin-paneles: 293706 bytes
+m8-sin-abrir: 290164 bytes
+m9-sin-volver: 418840 bytes
+ma-claro: 363211 bytes
+mb-claro-volver: 437903 bytes
+md-doble-abrir: 463943 bytes
+mf-doble-volver: 387719 bytes
+mh-vitrina-abrir: 579885 bytes
+mi-vitrina-volver: 440910 bytes
+n1-cruce-abrir: 527664 bytes
+n2-cruce-volver: 501548 bytes
+n5-cascada: 1303290 bytes
+n6-empuja: 736855 bytes
+n4-vecinos: 578229 bytes
+n5b-cascada-lenta: 1174898 bytes
+n7-lento: 595990 bytes
+n8-sin: 490754 bytes
+n9-derecho: 1305182 bytes
+nb-una: 1322189 bytes
+Cierres: 0

@@ -1,0 +1,8 @@
+--------- beginning of main
+12-27 10:05:37.774  7710  7710 I Bisel   : Hay versión nueva de GameNative, Moonlight y 3 más
+12-27 10:05:47.939  7710  7710 I Bisel   : 4 juegos con datos nuevos
+12-27 10:07:11.353  7710  7710 I Bisel   : Aquí no hay ningún emulador de Game Boy Advance. Instálalo por tu cuenta y Bisel lo usará.
+12-27 10:07:33.664  7710  7710 I Bisel   : Buscando Orbita
+12-27 10:07:36.296  7710  7710 I Bisel   : Orbita: datos al día
+12-27 10:09:58.919  7710  7710 I Bisel   : Buscando los juegos de Nightjar
+12-27 10:09:59.219  7710  7710 I Bisel   : Nightjar aún no enseña sus juegos

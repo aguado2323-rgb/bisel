@@ -1,0 +1,25 @@
+12-27 09:54:07.322   511   588 D SystemServerTimingAsync: InitThreadPoolExec:Update app-ops uidState in case package com.bisel.launcher.pruebas changed
+12-27 09:54:07.322   511   588 D SystemServerInitThreadPool: Started executing Update app-ops uidState in case package com.bisel.launcher.pruebas changed
+12-27 09:54:07.325   511   588 D SystemServerInitThreadPool: Finished executing Update app-ops uidState in case package com.bisel.launcher.pruebas changed
+12-27 09:54:07.325   511   588 V SystemServerTimingAsync: InitThreadPoolExec:Update app-ops uidState in case package com.bisel.launcher.pruebas changed took to complete: 4ms
+12-27 09:54:07.782   511   511 V StorageManagerService: Package com.bisel.launcher.pruebas does not have legacy storage
+12-27 09:54:07.791   744   744 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-27 09:54:07.838   511   712 V GameManagerService_GamePackageConfiguration: No android.game_mode_config meta-data found for package com.bisel.launcher.pruebas
+12-27 09:54:07.847   511   712 I GameManagerService: Disabling downscale for com.bisel.launcher.pruebas
+12-27 09:54:07.851   511   712 V GameManagerService: Package configuration not found for com.bisel.launcher.pruebas
+12-27 09:54:13.748   511   875 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity (has extras)} from uid 0
+12-27 09:54:13.917   511   548 I ActivityManager: Start proc 1572:com.bisel.launcher.pruebas/u0a174 for top-activity {com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity}
+12-27 09:54:13.976  1572  1572 D nativeloader: Configuring classloader-namespace for other apk /data/app/~~6OU0N9iNE2Y4sUlIgnnoGA==/com.bisel.launcher.pruebas-asMBlYxLN9HITRvDGDwNpA==/base.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~6OU0N9iNE2Y4sUlIgnnoGA==/com.bisel.launcher.pruebas-asMBlYxLN9HITRvDGDwNpA==/lib/x86_64:/data/app/~~6OU0N9iNE2Y4sUlIgnnoGA==/com.bisel.launcher.pruebas-asMBlYxLN9HITRvDGDwNpA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.bisel.launcher.pruebas
+12-27 09:54:13.991  1572  1572 V GraphicsEnvironment: ANGLE Developer option for 'com.bisel.launcher.pruebas' set to: 'default'
+12-27 09:54:13.993  1572  1572 V GraphicsEnvironment: ANGLE GameManagerService for com.bisel.launcher.pruebas: false
+12-27 09:54:14.486   511  1023 D ConnectivityService: requestNetwork for uid/pid:10174/1572 activeRequest: null callbackRequest: 50 [NetworkRequest [ REQUEST id=51, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: com.bisel.launcher.pruebas UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-27 09:54:14.487   511   649 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=51, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: com.bisel.launcher.pruebas UnderlyingNetworks: Null] ]
+12-27 09:54:14.487   511   649 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=51, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: com.bisel.launcher.pruebas UnderlyingNetworks: Null] ]
+12-27 09:54:14.487   511   649 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=51, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: com.bisel.launcher.pruebas UnderlyingNetworks: Null] ]
+12-27 09:54:14.487   511   649 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=51, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10174 RequestorUid: 10174 RequestorPkg: com.bisel.launcher.pruebas UnderlyingNetworks: Null] ]
+12-27 09:54:14.547   511  1023 D CoreBackPreview: Window{8db31f8 u0 com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8c89c37, mPriority=0}
+12-27 09:54:15.100   511   536 I ActivityTaskManager: Displayed com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity: +1s133ms
+12-27 09:54:16.065  1417  1417 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.bisel.launcher.pruebas fieldId=-1 fieldName=null extras=null}, false)
+12-27 09:54:20.017  1572  2741 D ProfileInstaller: Skipping profile installation for com.bisel.launcher.pruebas
+12-27 09:54:27.693   511  2529 W PackageManager: Cannot suspend package "com.bisel.launcher.pruebas": contains the active launcher
+12-27 09:54:27.842   511  1023 W PackageManager: Cannot suspend package "com.bisel.launcher.pruebas": contains the active launcher

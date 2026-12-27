@@ -1,0 +1,116 @@
+    RomM 5.5.2
+    gba/Cometa.gba 6000000 varios=false, switch/Dr. Carpeta.nsp 4 varios=false, ps2/Dos discos 8 varios=true, ps3/Portal 2.iso 4 varios=false, psp/Orbita.iso 2048 varios=false
+IntegracionTest > rommDeVerdad() FAILED
+    org.opentest4j.AssertionFailedError: expected: <[psp/Orbita.iso, gba/Cometa.gba, ps2/Dos discos, switch/Dr. Carpeta.nsp]> but was: <[gba/Cometa.gba, switch/Dr. Carpeta.nsp, ps2/Dos discos, ps3/Portal 2.iso, psp/Orbita.iso]>
+    MAL Libretro: Expected value to be true.
+    BIEN Libretro por título: https://raw.githubusercontent.com/libretro-thumbnails/Sony_-_PlayStation/HEAD/Named_Boxarts/Final%20Fantasy%20VII%20%28Spain%29%20%28Disc%201%29.png
+    BIEN Steam: Datos(titulo=Hades II, portada=https://shared.steamstatic.com/store_item_assets/steam/apps/1145350/2ba105370a00877459144db0dd68af5f2d338429/library_capsule_2x.jpg?t=1779901265, fondo=https://shared.st
+    BIEN Steam, juegos nuevos: CONTROL Resonant: true 3669870/7d4b4f430dc4d07e6562eb445456f9615cb52f77/library_capsule_2x.jpg?t=1796909401 true 3669870/6800d1c970b28815caa97e694ce811ca090f82e2/library_hero_2x.jpg?t=1796909401 -
+    BIEN  Cyberpunk 2077: true 1091500/6399de67cce3cecadce7900e03f6e09ff910a235/library_capsule_2x.jpg?t=1794474878 true 1091500/cf8cec802dc47d0f24b75f9eee135e96812e2652/library_hero_2x.jpg?t=1794474878 true 1091500/logo.png
+    BIEN  Forza Horizon 6: true 2483190/711e39803402def82a90e1f31578c64744f952f3/library_capsule_2x.jpg?t=1797379308 true 2483190/3eeb9970d8a8b6634d114b43e0edba78a7ee1eb6/library_hero_2x.jpg?t=1797379308 -
+    BIEN  Death Stranding 2: true 3280350/7d43f3df2fb732172fb27cf9ab35031fb1d6b4c8/library_capsule_2x.jpg?t=1797959695 true 3280350/c50235a4c6b641e0132b40a8788aa12a6c9d3932/library_hero_2x.jpg?t=1797959695 -
+    BIEN  Half-Life 2 Episode One: true 380/library_600x900_2x.jpg?t=1745368553 true 380/library_hero.jpg?t=1745368553 true 380/logo.png
+    BIEN  Half-Life 2 Episode Two: true 420/library_600x900_2x.jpg?t=1745368556 true 420/library_hero.jpg?t=1745368556 true 420/logo.png
+    BIEN  Crimson Desert: true 3321460/85f762166594b84330761c11d3106182634c882c/library_capsule_2x.jpg?t=1798107232 true 3321460/fa05258232b2b970e2730d2ad5917842e914283c/library_hero_2x.jpg?t=1798107232 true 3321460/logo.png
+    BIEN  Dispatch: true 2592160/6754ae9d2f555ee1cf37f9d44021d34554d9991d/library_600x900_2x.jpg?t=1796288533 true 2592160/ee25c37e61184a35ae5e814aadf22fff98d14cbc/library_hero_2x.jpg?t=1796288533 true 2592160/logo.png
+    BIEN  Gears of War E-Day: true 3010850/f81b268dd5cb697bb6fc73e718f3a57a70657211/library_capsule_2x.jpg?t=1794241534 true 3010850/b5751ae4302e34a0fdc216f7d23ba07a8d041443/library_hero_2x.jpg?t=1794241534 true 3010850/logo.png
+    BIEN  Half-Life 2: true 220/ac2f074d790656a06ef8305bd54a6f64e9a70082/library_600x900_2x.jpg?t=1745368545 true 220/5925343a8312ea07f234d48170963aafae4158bf/library_hero_2x.jpg?t=1745368545 true 220/logo.png
+    BIEN  Grand Theft Auto IV The Complete Edition: true 12210/library_600x900_2x.jpg?t=1721061564 true 12210/library_hero_2x.jpg?t=1721061564 true 12210/logo.png
+    BIEN  Half-Life 2 Lost Coast: true 340/library_600x900_2x.jpg?t=1745368547 true 340/library_hero.jpg?t=1745368547 true 340/logo.png
+    BIEN  Pragmata: true 3357650/2c65f388cb3ac6631c8a38ff1a59903263fc70e9/library_capsule_2x.jpg?t=1797909207 true 3357650/91c6fc49c0d73d54e798a7a11ad5f6625734a703/library_hero_2x.jpg?t=1797909207 -
+    BIEN  Mouthwashing: true 2475490/library_600x900_2x.jpg?t=1794832023 true 2475490/library_hero_2x.jpg?t=1794832023 true 2475490/logo.png
+    BIEN  Onimusha Way of the Sword: true 2638890/730daf025e5922da7441a4c02b1999f27dc026fd/library_capsule_2x.jpg?t=1797296491 true 2638890/90eada3290f1fd9e93073d1c2ff01e8fcae18aff/library_hero_2x.jpg?t=1797296491 true 2638890/logo.png
+    BIEN  Resident Evil Requiem: true 3764200/ed3b2cae7d15f598f41006f5f1e605ec5517b5e4/library_capsule_2x.jpg?t=1798076642 true 3764200/90d7401b621e98bd61b2f66616ffafcb58d75fd7/library_hero_2x.jpg?t=1798076642 -
+    BIEN  Red Dead Redemption 2: true 1174180/library_600x900_2x.jpg?t=1759502961 true 1174180/library_hero_2x.jpg?t=1759502961 true 1174180/logo.png
+    BIEN  Outer Wilds: true 753640/library_600x900_2x.jpg?t=1785424341 true 753640/library_hero_2x.jpg?t=1785424341 true 753640/logo.png
+    Datos de búsqueda CONTROL Resonant: 3669870=CONTROL Resonant, 4403940=CONTROL Resonant Digital Deluxe Upgrade, 5527720=CONTROL Resonant Demo // [{"appid":"3669870","name":"CONTROL Resonant","icon":"https:\/\/shared.fastly.steamstatic.com\/community_assets\/images\/apps\/3669870\/f9f541b67c42a9503467f44072ef9193c135ff33.jpg","logo":"https:\/\/shared.fastly.steamstatic.com\/store_item_assets\/steam\/apps\/3669870\/867a73afa5f21c28aaa14e9b0a4d895c540d4a0c\/capsule_184x69.jpg?t=1796909401"}]
+    Datos de búsqueda Forza Horizon 6: 2483190=Forza Horizon 6, 4440380=Forza Horizon 6 VIP Membership, 4439240=Forza Horizon 6: Racers Paradise, 4439260=Forza Horizon 6 Welcome Pack, 4520360=Forza Horizon 6 Premium Upgrade // [{"appid":"2483190","name":"Forza Horizon 6","icon":"https:\/\/shared.fastly.steamstatic.com\/community_assets\/images\/apps\/2483190\/55a14aaa3f5ef5367225f3099ce564462f15b171.jpg","logo":"https:\/\/shared.fastly.steamstatic.com\/store_item_assets\/steam\/apps\/2483190\/d0d73e4ff499d6cd6fb06f7af898414179997125\/capsule_184x69.jpg?t=1797379308"}]
+    Datos de búsqueda Death Stranding 2: 3280350=DEATH STRANDING 2: ON THE BEACH, 3669170=DEATH STRANDING 2: ON THE BEACH - Upgrade to Digital Deluxe Edition // [{"appid":"3280350","name":"DEATH STRANDING 2: ON THE BEACH","icon":"https:\/\/shared.fastly.steamstatic.com\/community_assets\/images\/apps\/3280350\/d3d279eef0742abbfb318492123a454466c7e004.jpg","logo":"https:\/\/shared.fastly.steamstatic.com\/store_item_assets\/steam\/apps\/3280350\/6e07f61e2585bae97d2406d45666a7ee70543792\/capsule_184x69.jpg?t=1797959695"}]
+    Datos de búsqueda Half-Life 2 Episode One: 323150=Half-Life 2: Episode One Soundtrack, 2177750=Half-Life 2: VR Mod - Episode One // []
+    Datos de búsqueda Gears of War E-Day: 3010850=Gears of War: E-Day, 4637140=Gears of War: E-Day Emergence Customization Pack, 4632450=Gears of War: E-Day Bravo Squad Signature Weapon Pack, 5027470=Gears of War: E-Day Premium Upgrade, 4637160=Gears of War: E-Day Legacy Customization Pack // [{"appid":"3010850","name":"Gears of War: E-Day","icon":"https:\/\/shared.fastly.steamstatic.com\/community_assets\/images\/apps\/3010850\/53a324b2edd5bccb96e8e9e6066dad6820e1e809.jpg","logo":"https:\/\/shared.fastly.steamstatic.com\/store_item_assets\/steam\/apps\/3010850\/d0917fcdbf27faffb3380f6f67e71e90f84b7ed5\/capsule_184x69.jpg?t=1794241534"},{"appid":"2523720","name":"Gears of War: Reloaded
+    Datos de Steam: "assets":{"asset_url_format":"steam/apps/3669870/${FILENAME}?t=1796909401","main_capsule":"d2c7e4d021ce81d9712ce7983efa9327fe29fece/capsule_616x353.jpg","main_capsule_2x":"d2c7e4d021ce81d9712ce7983efa9327fe29fece/capsule_616x353_2x.jpg","small_capsule":"867a73afa5f21c28aaa14e9b0a4d895c540d4a0c/capsule_231x87.jpg","small_capsule_2x":"867a73afa5f21c28aaa14e9b0a4d895c540d4a0c/capsule_231x87_2x.jpg","header":"1e0c76e4253d347bb1304c3f213570251d924edf/header.jpg","header_2x":"1e0c76e4253d347bb1304c3f213570251d924edf/header_2x.jpg","page_background":"bcda7ae5b393697f658d82aa5ffedaac7511130d/page_bg_v6.jpg","hero_capsule":"3a184dcf2d6a137b6944ad253f9e6cf359b1b225/hero_capsule.jpg","hero_capsule_2x":"3a184dcf2d6a137b6944ad253f9e6cf359b1b225/hero_capsule_2x.jpg","library_capsule":"7d4b4f430dc4d07e6562eb445456f9615cb52f77/library_capsule.jpg","library_capsule_2x":"7d4b4f430dc4d07e6562eb445456f9615cb52f77/library_capsule_2x.jpg","library_hero":"6800d1c970b28815caa97e694ce811ca090f82e2/library_hero.jpg","library_hero_2x":"6800d1c970b28815caa97e694ce811ca090f82e2/library_hero_2x.jpg","community_icon":"f9f541b67c42a9503467f44072ef9193c135ff33","page_background_path":"app/3669870?t=1796909401","raw_page_background":"bcda7ae5b393697f658d82aa5ffedaac7511130d/page_bg_raw.jpg","edition_comparison":"d9a3e9082f932ae1a1e1aa9236d178d666383966/edition_comparision.png","last_modified":1796909401},"best_purchase_option":{"bundleid":78309,"purchase_option_name":"CONTROL: The Siblings Collection","final_price_in_cents":"4678","original_price_in_cents":"8998","formatted_final_price":
+    BIEN Wikimedia switch PORTADA: Nintendo-Switch-wJoyCons-BlRd-Standing-FL (Evan-Amos, modified by Gunnar.offel, Public domain)
+    BIEN Wikimedia switch LOGO: Nintendo Switch Logo (Nintendo, Public domain), Nintendo Switch logo (Nintendo, Public domain), Nintendo Switch Logo (without text) (Nintendo, Public domain)
+    MAL Wikimedia switch2 PORTADA: ninguna existe
+    BIEN Wikimedia switch2 LOGO: Nintendo Switch 2 logo (Nintendo, Public domain)
+    BIEN Wikimedia ps3 PORTADA: PS3-slim-console (Evan-Amos, Public domain), Ps3-fat-console (Evan-Amos, Public domain), PS3-Fat-Console-Vert (Evan-Amos, Public domain), PS3-Slim-Console-Vert (Evan-Amos, Public domain), PS3 controller (PS3Versions.png: Evan-Amos derivative wo, Public domain)
+    BIEN Wikimedia ps3 LOGO: PlayStation 3 logo on white (2009) (Sony Computer Entertainment, Public domain), PlayStation 3 Logo (Sony Computer Entertainment, Public domain), Logo of the PlayStation 3 (2006–2009) (Sony, Public domain)
+    BIEN Wikimedia ps2 PORTADA: PS2-Fat-Console-Set (Evan-Amos, Public domain), PS2-Versions (Evan-Amos, Public domain), PS2-Slim-Console-Set (Evan-Amos, Public domain), PS2-slim-console (Evan-Amos, Public domain)
+    BIEN Wikimedia ps2 LOGO: PlayStation 2 logo (Ssolbergj at en.wikipedia, Public domain)
+    BIEN Wikimedia psx PORTADA: PSX-Console-wController (Evan-Amos, Public domain), PSone-Console-Set-NoLCD (Evan-Amos, CC BY-SA 3.0), PSX-Original-Controller (Evan-Amos, Public domain), PSX-DualShock (Evan-Amos, Public domain), PSX-Memory-Card (Evan-Amos, modified by Gunnar.offel, Public domain)
+    BIEN Wikimedia psx LOGO: PlayStation wordmark (1994-2009) (Sony Computer Entertainment, Public domain), PlayStation logo and wordmark (Sony Interactive Entertainment, Public domain), Playstation logo colour (Sony - Manabu Sakamoto, Public domain)
+    BIEN Wikimedia psp PORTADA: Sony-PSP-1000-Body (Evan-Amos, Public domain), PSP-2000-trans (Evan-Amos, Public domain), PSP-3000-Silver (Evan-Amos, CC BY-SA 3.0), PSP-Go-FL-Open (Evan-Amos, CC0), PSP-1000 (Psp-1000.jpg: Evan-Amos derivative work:, CC BY-SA 3.0)
+    BIEN Wikimedia psp LOGO: PSP Logo (Afrank99 @ German Wikipedia, Public domain), PSP Go logo (Leslie222, Public domain)
+    BIEN Wikimedia vita PORTADA: PlayStation-Vita-1101-FL (Evan-Amos, Public domain), PlayStation-Vita-1101-FL (Evan-Amos, Public domain), PlayStation-Vita-2001-FL (Evan-Amos, Public domain), PlayStation-Vita-1101-FR (Evan-Amos, Public domain)
+    BIEN Wikimedia vita LOGO: PlayStation Vita logo (Sony Computer Entertainment (vectorizati, Public domain)
+    BIEN Wikimedia 3ds PORTADA: Nintendo-3DS-AquaOpen (Evan-Amos, Public domain), Nintendo-3DS-XL-angled (Evan-Amos, Public domain)
+    BIEN Wikimedia 3ds LOGO: Nintendo 3DS logo (Nintendo, Public domain), New Nintendo 3DS logo (Digmin3, Public domain), Nintendo 3DS XL logo (Nintendo, Public domain)
+    BIEN Wikimedia nds PORTADA: Nintendo-DS-Lite-Black-Open (Evan-Amos, Public domain), Nintendo-DS-Fat-Blue (Evan-Amos, Public domain), Nintendo-DS-Lite-w-stylus (Evan-Amos, Public domain), Nintendo DS montage (Evan-Amos (original photos), Public domain)
+    BIEN Wikimedia nds LOGO: Nintendo DS Logo (Nintendo, Public domain), Nintendo DS Lite logo (Nintendo, Public domain)
+    BIEN Wikimedia gba PORTADA: Nintendo-Game-Boy-Advance-Purple-FL (Evan-Amos, Public domain), Nintendo-Game-Boy-Advance-Milky-Blue-FL (Evan-Amos, Public domain), Nintendo-Game-Boy-Advance-Black-FL (Evan-Amos, Public domain), Game-Boy-Advance-SP-Mk1-Blue (Evan-Amos, CC BY-SA 3.0), Game-Boy-Advance-SP-Mk2 (Evan-Amos, CC BY-SA 3.0), Game-Boy-Micro (Evan-Amos, CC BY-SA 3.0)
+    BIEN Wikimedia gba LOGO: Game Boy Advance logo (Nuno Nogueira (Nmnogueira), Public domain), Game Boy Advance SP logo (Nintendo, Public domain)
+    BIEN Wikimedia gbc PORTADA: Nintendo-Game-Boy-Color-FL (Evan-Amos, modified by Gunnar.offel, Public domain), Game-Boy-Color-Purple (Evan-Amos, Public domain), Nintendo Game Boy Color (Evan-Amos, Public domain), Game-Boy-Color-Yellow (Evan-Amos, Public domain)
+    BIEN Wikimedia gbc LOGO: Game Boy Color logo (Nintendo, Public domain), Game Boy Color logo horizontal (Nintendo, Public domain)
+    BIEN Wikimedia gb PORTADA: Game-Boy-FL (Transfrom JPEG version and remove white , Public domain), Game-Boy-Original (Evan-Amos, Public domain), Game-Boy-Pocket-FL (Evan-Amos, Public domain), Game-Boy-Light-FL (Evan-Amos, Public domain)
+    BIEN Wikimedia gb LOGO: Nintendo Game Boy Logo (Nintendo, Public domain), Gameboy logo (Nintendo Corporation, Uploaded and conve, Public domain), Game Boy Pocket Logo (Nintendo, Public domain)
+    BIEN Wikimedia wiiu PORTADA: Wii U Console and Gamepad (Takimata　(edited by:Tokyoship), CC BY-SA 3.0), Nintendo-Wii-U-Console-FL (Evan-Amos, Public domain), Nintendo Wii U Pro Controller Transparent (TzarN64, Public domain)
+    BIEN Wikimedia wiiu LOGO: WiiU (Nintendo, Public domain), Nintendo-Wii-U-Logo (Nintendo, Public domain)
+    BIEN Wikimedia wii PORTADA: Wii-console (Evan-Amos, Public domain), Wii-Console (Evan-Amos, Public domain), Nintendo-Wii-Mini-Console-FL (Evan-Amos, Public domain)
+    BIEN Wikimedia wii LOGO: Wii (Nintendo, Public domain)
+    BIEN Wikimedia gc PORTADA: GameCube-Console-Set (Evan-Amos, Public domain), Gamecube-console (Gamecube-console.jpg: Evan-amos derivati, CC BY-SA 3.0), GameCube controller (Gamecube-controller.jpg: Evan-amos deriv, CC BY-SA 3.0), GameCube-WaveBird-Silver (Evan-Amos, CC BY-SA 3.0)
+    BIEN Wikimedia gc LOGO: Nintendo GameCube Official Logo (JustDanPatrick, Public domain), Nintendo GameCube symbol logo (Yoshii Lizcano, CC0)
+    BIEN Wikimedia n64 PORTADA: N64-Console-Set (Evan-Amos, Public domain), Nintendo-64-Console-FL (Evan-Amos, Public domain), N64-Console-Orange (Evan-Amos, Public domain)
+    BIEN Wikimedia n64 LOGO: Nintendo 64 wordmark (Nintendo, Public domain), Nintendo 64 logo (Nintendo, Public domain)
+    BIEN Wikimedia snes PORTADA: SNES-Mod1-Console-Set (Evan-Amos, CC BY-SA 3.0), SNES-Model-2-Set (Evan-Amos, Public domain), Nintendo-Super-Famicom-Set-FL (Evan-Amos, Public domain), Nintendo-Super-Famicom-Set-FL (Evan-Amos, Public domain), SNES US (Oxidized-snes.jpg: Evan-amos derivative , Public domain)
+    BIEN Wikimedia snes LOGO: Super Nintendo Entertainment System logo (Apollolux, Public domain), SNES logo (Original uploaded by: Anomie, Public domain), Super Famicom logo (Unknown authorUnknown author, Public domain)
+    BIEN Wikimedia nes PORTADA: NES-Console-Set (Evan-Amos, Public domain), NES-Console-Set (Evan-Amos, Public domain), Nintendo-Famicom-Console-Set-FL (Evan-Amos, Public domain), Nintendo-Famicom-Console-Set-FL (Evan-Amos, Public domain)
+    BIEN Wikimedia nes LOGO: NES logo (The original uploader was Anomie at Engl, Public domain)
+    BIEN Wikimedia dreamcast PORTADA: Dreamcast-Console-Set (Evan-Amos, CC BY-SA 3.0), Dreamcast-Console-Set (Evan-Amos, CC BY-SA 3.0)
+    BIEN Wikimedia dreamcast LOGO: Dreamcast logo PAL (Sega - Kenji Eno, Public domain), Dreamcast logo Japan (Logopedia; Fandom; Sega, Public domain), Dreamcast logo (Sega - Kenji Eno, Public domain)
+    BIEN Wikimedia saturn PORTADA: Sega-Saturn-Console-Set-Mk1 (Evan-Amos, Public domain), Sega-Saturn-JP-Mk1-Console-Set (Evan-Amos, Public domain), Sega-Saturn-JP-Mk2-Console-Set (Evan-Amos, Public domain), Sega-Saturn-Console-Set-Mk2 (Evan-Amos, CC BY-SA 3.0)
+    BIEN Wikimedia saturn LOGO: Sega Saturn USA logo (JustDanPatrick, Public domain), Sega Saturn Japanese logo with blue planet (JustDanPatrick, Public domain), Sega Saturn Black Logo (JustDanPatrick, Public domain)
+    BIEN Wikimedia megadrive PORTADA: Sega-Mega-Drive-EU-Mk1-wController-FL (Evan-Amos, Public domain), Sega-Mega-Drive-JP-Mk1-Console-Set (Evan-Amos, Public domain), Mega-Drive-Genesis-Infobox (Model 1 Sega Genesis: Evan-Amos SegaMega, CC BY 3.0), Sega-Genesis-Mod1-Set (Evan-Amos, Public domain)
+    BIEN Wikimedia megadrive LOGO: Sega genesis logo (SEGA, Public domain)
+    BIEN Wikimedia mastersystem PORTADA: Sega-Master-System-Set (Evan-Amos, Public domain), Sega-Master-System-Console-FL (Evan-Amos, modified by Gunnar.offel, Public domain), Sega-Master-System-MkII-Console-FL (Evan-Amos, modified by Gunnar.offel, Public domain)
+    BIEN Wikimedia mastersystem LOGO: Master System Logo (All copyrights and trademarks owned by S, Public domain)
+    BIEN Wikimedia gamegear PORTADA: Sega-Game-Gear-WB (Evan-Amos, Public domain), Game-Gear-Handheld (Evan-Amos, Public domain)
+    BIEN Wikimedia gamegear LOGO: Game gear us-jp logo (SEGA, Public domain), Game gear eu logo (SEGA, Public domain)
+    BIEN Wikimedia arcade PORTADA: Donkey Kong arcade (Joshua Driggs (ZapWizard) (take photo), , CC BY-SA 2.0)
+    BIEN Wikimedia pc PORTADA: Steam Deck (front) (Liam Dawe/GamingOnLinux, PNG version by , CC BY-SA 4.0), Desktop personal computer (Jeremy Banks, CC BY 2.0), Gaming PC (XBOX 360 ONE, Public domain)
+    BIEN Wikimedia pc LOGO: Steam icon logo (Steam, Public domain), Steam 2016 logo black (DemonDays64, modification of Valve Corpo, Public domain), Windows 11 logo (Microsoft, Public domain)
+    BIEN Wikimedia ps5 PORTADA: PlayStation 5 and DualSense with transparent background (Soberian (this retouched file)Osh33m (or, CC BY-SA 4.0), Black and white Playstation 5 base edition with controller (Howardcorn33, CC0)
+    BIEN Wikimedia ps5 LOGO: PlayStation 5 logo and wordmark (Sony Interactive Entertainment, Public domain)
+    BIEN Wikimedia android PORTADA: Android robot (Google, CC BY 3.0)
+    BIEN Wikimedia android LOGO: Android 2023 3D logo and wordmark (Android, CC BY 3.0), Android logo 2019 (Google LLC, vectorised by CMetalCore and, Public domain), Android logo 2023 (stacked) (Google LLC, Public domain)
+    MAL Dibujos de consolas: expected: <162> but was: <89>
+    MAL Logo de Libretro: Expected value to be true.
+    BIEN dev.eden.eden_nightly: v1798237221.db6678994b Eden-Android-db6678994b-standard.apk 28957514
+    BIEN dev.eden.eden_emulator: v0.2.1 Eden-Android-v0.2.1-standard.apk 24970363
+    BIEN dev.igawa6.edenduo: v1.4.2 EdenDuo-1.4.2.apk 23158522
+    BIEN dev.asterwake.android: v1.3.4 asterwake-1.3.4.apk 226660838
+    BIEN dev.nxnative.android.peanuts: v0.2.3-1 PeanutsNative-0.2.3.apk 41269205
+    BIEN com.armsx3: 1.10.1 ARMSX3-1.10.1-a11-armv8.2-sdk29.apk 86405783
+    BIEN com.armsx2: 3.1 ARMSX2-3.1-a11-armv8.2-sdk30.apk 74967538
+    BIEN com.armsx2.nightly: nightly-20261226 ARMSX2-nightly-20261226-cae5f600e0-Android-arm64.apk 64739661
+    BIEN com.nanodata.armsx: 0.7.1 ARMSX1-0.7.1.apk 68054070
+    BIEN org.ppsspp.ppsspp: 2.0.2 ppsspp.apk 0
+    BIEN io.github.rfandango.azahar: 097eb754f azahar-rf-097eb754f.apk 49256020
+    BIEN org.azahar_emu.azahar: 2127.1.1 azahar-android-vanilla-2127.1.1.apk 51235435
+    BIEN me.magnum.melondualds: 0.8.1 WatermelonDS-0.8.1.apk 28929998
+    BIEN me.magnum.melonds: 2.0.1 app-gitHub-prod-release.apk 21061910
+    BIEN me.magnum.melonds.nightly: nightly-release app-gitHub-nightly-release.apk 20440431
+    BIEN com.joeyos.dolphinemu: dolphin-2612 app-release.apk 22080522
+    BIEN info.cemu.cemu: 0.5 Cemu-0.5.apk 33124708
+    BIEN app.gamenative: v1.4.2 gamenative-v1.4.2.apk 575330553
+    BIEN com.droiddeck.launcher: 0.9.0 DroidDeck-0.9.0.apk 125077509
+    BIEN gamehub.lite: v5.1.8 GameHub-Lite-v5.1.8.apk 51993473
+    BIEN com.butterpollo.client: v8.1.5 nightjar.apk 38377060
+    BIEN com.limelight: v12.2 app-nonRoot-release.apk 11137885
+    BIEN com.limelight.noir: v20.3.0-experimental.9 app-nonRoot_game-arm64-v8a-pre-release.apk 39342935
+    BIEN com.limelight.qiin: v12.19.0 Moonlight.V+.12.19.0.apk 29326054
+    BIEN psplay.grill.com: v3.2.0_v9.0.0 PXPlay_Android_v9.0.0.apk 57134828
+    BIEN dev.imranr.obtainium: v1.7.6 app-arm64-v8a-release.apk 34351790
+    BIEN com.stormpanda.betterdualscreenassistant: 1.3.0 BetterDualScreenAssistant-v1.3.0.apk 3003975
+IntegracionTest > sitiosSinCuenta() FAILED
+> Task :nucleo:test FAILED
+BUILD FAILED in 1m 7s

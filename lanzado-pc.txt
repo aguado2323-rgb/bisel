@@ -1,0 +1,6 @@
+--------- beginning of main
+app.gamenative
+accion=app.gamenative.LAUNCH_GAME
+pantalla=0
+extra app_id=1145350 (Integer)
+extra game_source=STEAM (String)

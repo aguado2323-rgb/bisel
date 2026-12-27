@@ -1,0 +1,6 @@
+--------- beginning of main
+12-27 09:45:43.760  8165  8165 I Bisel   : Libretro, Invernadero: GitHub no admite más consultas durante una hora
+12-27 09:45:54.526  8165  8165 I Bisel   : Libretro: GitHub no admite más consultas durante una hora
+12-27 09:45:54.527  8165  8165 I Bisel   : 4 juegos con datos nuevos
+12-27 09:47:00.724  8165  8165 I Bisel   : Has jugado 1 min
+12-27 09:48:05.915 11422 11422 I Bisel   : Hay versión nueva de PPSSPP

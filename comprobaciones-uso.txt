@@ -1,0 +1,15 @@
+Idioma: es-rES
+Código: Z5JW6TQ3, aprobado: {"device_id":"a5b178ab-e1b1-403f-ace2-d05125b4f4a9","device_name":"Google sdk_gphone64_x86_64"}
+PSP leído: 1 (1 es correcto)
+Partidas en RomM: [('Orbita [2026-12-27_09-48-07-042].zip', 'bisel-ppsspp', 'ppsspp')]
+Partida tras traerla: 1 (1 es correcto)
+Copias locales: 1798364903833.zip 
+Bisel cerrado: [] (vacío es correcto)
+Partida subida tras cerrarse Bisel: {'perfil/ULES00001DATA/DATA.BIN': '77', 'perfil/ULES00001SLOT1/DATA.BIN': '5'} (77 o 78 y la ranura 5)
+Dos discos: Dos discos (Disc 1).chd Dos discos (Disc 2).chd Dos discos.m3u 
+Cometa descargado: c394933f2046efcbc3edfe293e66743c48f92c48 esperado c394933f2046efcbc3edfe293e66743c48f92c48
+GameNative: 1 entero, extra game_source=STEAM (String)
+PPSSPP instalado desde Bisel:  versionName=v2.0.2 installerPackageName=com.bisel.launcher.pruebas 
+Delante:  topResumedActivity=ActivityRecord{1655686 u0 org.ppsspp.ppsspp/.PpssppActivity} t51}
+Success
+Inicio: com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity

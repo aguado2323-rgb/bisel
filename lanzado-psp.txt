@@ -1,0 +1,7 @@
+--------- beginning of main
+org.ppsspp.ppsspp
+accion=android.intent.action.VIEW
+pantalla=0
+datos=content://com.bisel.launcher.pruebas.archivos/almacen/emulated/0/ROMs/psp/Orbita.iso
+leido=Success(2048)
+partida=Success(1)
