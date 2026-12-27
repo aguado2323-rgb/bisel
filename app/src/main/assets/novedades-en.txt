@@ -1,3 +1,4 @@
 Architecture 7/7: clean-up and final review. Bisel is now split into parts that can be fixed and extended separately.
 Whatever was no longer used is gone. Your games, saves, accounts and themes stay as they were, whichever version you come from.
+If you open a game right after updating, Bisel no longer covers it.
 To check it: do your usual round, switch to one screen, go back to two and play for a good while.

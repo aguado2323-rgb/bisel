@@ -200,6 +200,7 @@ abstract class Base : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        ReceptorActualizado.yaAbierta = true
         ocultarBarras()
         estado.alVolver(miPantalla)
         if (miPantalla == Display.DEFAULT_DISPLAY) estado.alVolverDelCliente()
@@ -231,9 +232,15 @@ abstract class Base : ComponentActivity() {
 /** Después de actualizarse, Bisel vuelve a abrirse. Si es el inicio de la consola, Android lo hace solo; si no, hace falta poder mostrarse encima o tocar el aviso. */
 class ReceptorActualizado : BroadcastReceiver() {
     override fun onReceive(contexto: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        // El aviso puede tardar varios segundos. Si Bisel ya se ha abierto, volver a abrirlo taparía el juego que se acabe de lanzar.
+        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED || yaAbierta) return
         val abrir = Intent(contexto, PrincipalActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { contexto.startActivity(abrir) }
+    }
+
+    companion object {
+        /** Bisel ya se ha visto desde que arrancó este proceso. Actualizarse siempre empieza uno nuevo. */
+        var yaAbierta = false
     }
 }
 

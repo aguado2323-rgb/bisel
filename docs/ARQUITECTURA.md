@@ -421,6 +421,10 @@ Los modelos (`Ajustes`, `Vista`, `Biblioteca`) y `Estado` están en la raíz. Ni
 
 Se conservan a propósito los lectores de formatos anteriores y lo que Bisel hace cuando la consola no es de AYN, no tiene segunda pantalla o no puede con el 3D.
 
+### Cambios que se notan
+
+- Un juego abierto justo después de actualizar Bisel ya no se tapa. Android puede tardar varios segundos en avisar de que la actualización ha acabado, y Bisel se volvía a abrir encima, daba el juego por no empezado y no subía la partida. Ya pasaba en la 0.3.25.
+
 ### Lo que sigue en `Estado`
 
 `Estado.kt` conecta las piezas y decide a dónde lleva cada cosa que se elige, además de las páginas de aparatos, PC y PS5. Separarlo más ya no quita dependencias: sería repartir pantallas.

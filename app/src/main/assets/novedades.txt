@@ -1,3 +1,4 @@
 Arquitectura 7/7: limpieza y repaso final. Bisel queda dividido en piezas que se pueden arreglar y ampliar por separado.
 Se ha retirado lo que ya no se usaba. Tus juegos, partidas, cuentas y temas siguen como estaban, vengas de la versión que vengas.
+Si abres un juego justo después de actualizar, Bisel ya no lo tapa.
 Para comprobarlo: haz tu recorrido habitual, pasa a una pantalla, vuelve a dos y juega un rato largo.
