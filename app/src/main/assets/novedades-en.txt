@@ -1,4 +1,4 @@
-Architecture 5/7: controller, navigation and dual screen. Bisel is still being tidied up inside. Buttons do the same as before.
-To check it: filter a console, open a game, press Select and then R3, and go back with B.
-You should still be on the same game with the same filter.
-What each screen shows is now decided in a single place.
+Architecture 6/7: themes and presentation. Bisel is still being tidied up inside. Your themes, colours and font look the same.
+To check it: try Racing and Platformer, make the text larger, remove the theme and open a console with covers.
+Removing a theme brings back the colours, font and background you had.
+With the screens swapped, lists are easier to read over a background that is only on one of them.

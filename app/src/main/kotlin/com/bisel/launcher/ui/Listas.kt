@@ -74,7 +74,7 @@ fun Migas(camino: List<String>, modifier: Modifier = Modifier) {
 @Composable
 private fun Interruptor(si: Boolean, elegido: Boolean, color: Color) {
     val c = LocalColores.current
-    val v by animateFloatAsState(if (si) 1f else 0f, tween(LocalAjustes.current.ritmo.milis.coerceAtMost(180)), label = "interruptor")
+    val v by animateFloatAsState(if (si) 1f else 0f, tween(LocalEstilo.current.ritmo.milis.coerceAtMost(180)), label = "interruptor")
     val via = if (si) (if (elegido) color else c.ac) else color.copy(alpha = .22f)
     Box(Modifier.size(44.dp, 25.dp).background(via, CircleShape).padding(3.dp)) {
         Box(Modifier.offset(x = 19.dp * v).size(19.dp).background(if (si) (if (elegido) (if (color == c.so) c.se else c.bg) else c.ao) else color.copy(alpha = if (elegido) .75f else .6f), CircleShape))
@@ -84,7 +84,7 @@ private fun Interruptor(si: Boolean, elegido: Boolean, color: Color) {
 /** Fondo de lo que va en un mismo grupo: una sola placa, con las esquinas solo en los extremos. */
 @Composable
 private fun placa(primero: Boolean, ultimo: Boolean): RoundedCornerShape {
-    val r = when (LocalAjustes.current.esquinas) { Esquinas.RECTAS -> 0.dp; Esquinas.SUAVES -> 12.dp; Esquinas.REDONDAS -> 20.dp }
+    val r = when (LocalEstilo.current.esquinas) { Esquinas.RECTAS -> 0.dp; Esquinas.SUAVES -> 12.dp; Esquinas.REDONDAS -> 20.dp }
     return RoundedCornerShape(if (primero) r else 0.dp, if (primero) r else 0.dp, if (ultimo) r else 0.dp, if (ultimo) r else 0.dp)
 }
 
@@ -95,7 +95,7 @@ private fun placa(primero: Boolean, ultimo: Boolean): RoundedCornerShape {
 @Composable
 fun Lista(renglones: List<Renglon>, elegido: Int, modifier: Modifier = Modifier, abierto: Int = -1, estrecha: Boolean = false, compacta: Boolean = false, /** Con el dedo, las flechas de cada valor. */ alCambiar: ((Int, Int) -> Unit)? = null, alTocar: (Int) -> Unit) {
     val c = LocalColores.current
-    val a = LocalAjustes.current
+    val a = LocalEstilo.current
     val s = rememberLazyListState((maxOf(elegido, abierto) - 2).coerceAtLeast(0))
     val conIcono = remember(renglones) { renglones.any { it.icono != null } }
     val cual = if (elegido >= 0) elegido else abierto

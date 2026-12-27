@@ -72,6 +72,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import kotlin.math.roundToInt
 import coil.imageLoader
+import com.bisel.launcher.aspecto.Oled
+import com.bisel.launcher.aspecto.Estilo
+import com.bisel.launcher.aspecto.Superficie
 import com.bisel.nucleo.Foco
 import com.bisel.launcher.Encuadre
 import androidx.compose.ui.layout.onSizeChanged
@@ -161,61 +164,21 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/**
- * Fondo, dos superficies, texto, texto apagado, línea, acento y texto sobre el color del texto. [ao] es lo
- * que se lee sobre el acento; [se] y [so], la selección y lo que se lee encima. [gr] es lo que va mal: errores, borrar
- * y batería baja. Nunca es el acento, que el usuario puede poner verde.
- */
-data class Colores(
-    val bg: Color, val s1: Color, val s2: Color, val fg: Color, val mu: Color, val ln: Color, val ac: Color, val on: Color,
-    val ao: Color = on, val se: Color = fg, val so: Color = on, val gr: Color = Color(0xFFFF6B60),
-    /** Encendido, conectado. */ val vivo: Color = Color(0xFF4CCB78), /** En reposo, pendiente. */ val espera: Color = Color(0xFFE8AE45)
-)
-
-val Oled = Colores(Color.Black, Color(0xFF121214), Color(0xFF1E1E21), Color(0xFFF5F5F2), Color(0xFFA5A5A1), Color(0xFF2B2B2E), Color(0xFFFF7033), Color.Black)
-val Claro = Colores(Color(0xFFF7F7F5), Color.White, Color(0xFFE8E8E4), Color(0xFF131314), Color(0xFF5C5C58), Color(0xFFD8D8D3), Color(0xFFB53C06), Color.White, gr = Color(0xFFB3261E), vivo = Color(0xFF176B30), espera = Color(0xFF7A5200))
-
-private fun rgb(c: Color) = c.toArgb() and 0xFFFFFF
-private fun color(rgb: Int) = Color(0xFF000000 or rgb.toLong())
-
-fun colores(a: Ajustes): Colores {
-    fun con(bg: Long, s1: Long, s2: Long, ln: Long) = (if (a.oscuro) Oled else Claro).copy(bg = Color(bg), s1 = Color(s1), s2 = Color(s2), ln = Color(ln))
-    val base = when (a.tono) {
-        Tono.PURO -> if (a.oscuro) Oled else Claro
-        Tono.GRIS -> if (a.oscuro) con(0xFF161617, 0xFF212123, 0xFF2C2C2F, 0xFF3A3A3D) else con(0xFFEAEAEB, 0xFFF7F7F8, 0xFFDCDCDE, 0xFFCACACD)
-        Tono.FRIO -> if (a.oscuro) con(0xFF0B1019, 0xFF141B27, 0xFF1F2938, 0xFF2D3A4D) else con(0xFFEDF2F8, 0xFFFBFDFF, 0xFFDBE4EF, 0xFFC6D2E1)
-        Tono.CALIDO -> if (a.oscuro) con(0xFF15100C, 0xFF201A15, 0xFF2D251E, 0xFF3E342B) else con(0xFFF8F1E6, 0xFFFFFCF6, 0xFFECE2D2, 0xFFD9CCB7)
-    }
-    val fondo = rgb(base.bg)
-    // Un color propio puede confundirse con el fondo: se aclara u oscurece lo justo.
-    val ac = when (a.acento) { Acento.PROPIO -> Rgb.visible(a.acentoPropio, fondo, 3.0); else -> rgb(Color(if (a.oscuro) a.acento.oscuro else a.acento.claro)) }
-    val se = when (a.seleccion) {
-        Tinte.TEXTO -> rgb(base.fg)
-        Tinte.ACENTO -> ac
-        Tinte.PALETA -> rgb(Color(if (a.oscuro) a.seleccionPaleta.oscuro else a.seleccionPaleta.claro))
-        Tinte.PROPIO -> Rgb.visible(a.seleccionPropia, fondo)
-    }
-    return base.copy(ac = color(ac), ao = color(Rgb.encima(ac)), se = color(se), so = if (a.seleccion == Tinte.TEXTO) base.on else color(Rgb.encima(se)))
-}
-
 val LocalColores = staticCompositionLocalOf { Oled }
 val LocalAjustes = staticCompositionLocalOf { Ajustes() }
+/** Cómo se ve la pantalla en la que se dibuja. [LocalAjustes] es solo para lo que se enseña. */
+val LocalEstilo = staticCompositionLocalOf { Estilo.de(Ajustes(), Superficie(arriba = true, doble = false)) }
 /** Al cambiar, se vuelven a dibujar todos los textos. */
 val LocalLengua = staticCompositionLocalOf { false }
 /** Se está dibujando en la pantalla grande, de 960 puntos, y no en la pequeña. */
 val LocalGrande = staticCompositionLocalOf { true }
 
-/** Detrás de la interfaz hay una imagen: las letras llevan [CERCO] para leerse también donde es más clara. */
-val LocalSobreImagen = staticCompositionLocalOf { false }
+/** Lo que llevan las letras alrededor cuando detrás hay una imagen, para leerse también donde es más clara. */
 private val CERCO = 6.dp
 
 /** Redondeo según lo que haya elegido el usuario. */
 @Composable
-fun esquina(base: Int): RoundedCornerShape = when (LocalAjustes.current.esquinas) {
-    Esquinas.RECTAS -> RoundedCornerShape(0.dp)
-    Esquinas.SUAVES -> RoundedCornerShape(base.dp)
-    Esquinas.REDONDAS -> RoundedCornerShape((base * 1.9f).dp)
-}
+fun esquina(base: Int): RoundedCornerShape = RoundedCornerShape(LocalEstilo.current.radio(base).dp)
 
 private val familias = HashMap<Int, FontFamily>()
 
@@ -235,10 +198,10 @@ private fun familia(t: Tipografia, peso: Int, ancho: Int): FontFamily = when (t)
 /** Lo que ocupan de ancho varios textos de un renglón, en puntos, con la letra que se haya elegido. */
 @Composable
 fun anchoDe(textos: List<String>, tam: Float, peso: Int): Float {
-    val a = LocalAjustes.current
+    val a = LocalEstilo.current
     val d = LocalDensity.current
     val medidor = rememberTextMeasurer()
-    val trazo = (peso + a.trazo.suma).coerceIn(300, 850)
+    val trazo = a.peso(peso)
     return remember(textos, tam, trazo, a.tipografia, d) {
         val estilo = TextStyle(fontSize = tam.sp, fontFamily = familia(a.tipografia, trazo, 100), fontWeight = FontWeight(trazo), fontFeatureSettings = "tnum")
         textos.sumOf { medidor.measure(it, estilo, maxLines = 1, density = d).size.width } / d.density
@@ -248,7 +211,7 @@ fun anchoDe(textos: List<String>, tam: Float, peso: Int): Float {
 /** Una caja que dice cuánto mide de ancho solo con la letra grande o en la pantalla estrecha, que es cuando algo puede no caber. Medir en cada renglón de una lista sale caro. */
 @Composable
 fun CajaMedida(modifier: Modifier, alinear: Alignment = Alignment.TopStart, dentro: @Composable androidx.compose.foundation.layout.BoxScope.(ancho: Float) -> Unit) {
-    if (LocalAjustes.current.letra <= 100 && LocalGrande.current) Box(modifier, alinear) { dentro(Float.MAX_VALUE) }
+    if (LocalEstilo.current.letra <= 100 && LocalGrande.current) Box(modifier, alinear) { dentro(Float.MAX_VALUE) }
     else androidx.compose.foundation.layout.BoxWithConstraints(modifier, alinear) { dentro(if (constraints.hasBoundedWidth) maxWidth.value else Float.MAX_VALUE) }
 }
 
@@ -278,11 +241,11 @@ fun Texto(
     /** Un cerco difuso del color del fondo, para lo que va sobre una imagen. */
     cerco: Dp = 0.dp
 ) {
-    val a = LocalAjustes.current
+    val a = LocalEstilo.current
     val c = LocalColores.current
-    val trazo = (peso + a.trazo.suma).coerceIn(300, 850)
+    val trazo = a.peso(peso)
     // Lo que va sobre una placa del color del foco lleva el color contrario, y ahí un cerco mancharía.
-    val aro = if (cerco > 0.dp || !LocalSobreImagen.current || color.copy(alpha = 1f).let { it != c.fg && it != c.ac && it != c.mu }) cerco else CERCO
+    val aro = if (cerco > 0.dp || !a.fondo.imagen || color.copy(alpha = 1f).let { it != c.fg && it != c.ac && it != c.mu }) cerco else CERCO
     BasicText(
         text = com.bisel.nucleo.Textos.de(texto),
         modifier = modifier,
@@ -298,7 +261,7 @@ fun Texto(
 
 @Composable
 fun Titular(texto: String, tam: Float, modifier: Modifier = Modifier, color: Color = LocalColores.current.fg, lineas: Int = 3, alinear: TextAlign = TextAlign.Start, cerco: Dp = 0.dp) =
-    Texto(texto, tam * LocalAjustes.current.titulares / 100f, modifier, color, peso = 700, ancho = 108, alto = 1.02f, juntar = -.02f, lineas = lineas, alinear = alinear, cerco = cerco)
+    Texto(texto, tam * LocalEstilo.current.titulares / 100f, modifier, color, peso = 700, ancho = 108, alto = 1.02f, juntar = -.02f, lineas = lineas, alinear = alinear, cerco = cerco)
 
 /** Lo que hace A sobre lo elegido, con las mismas palabras que el pie. Se lo dice también a quien usa un lector de pantalla. */
 val LocalVerbo = compositionLocalOf<String?> { null }
@@ -308,7 +271,7 @@ fun leido(vararg trozos: String): String = com.bisel.nucleo.Textos.run { tal(tro
 
 /** La placa de lo que está puesto o abierto. El color del foco nunca se usa para esto: dice dónde está el mando. */
 @Composable
-fun acentuada(): Color = LocalColores.current.ac.copy(alpha = if (LocalAjustes.current.oscuro) .2f else .16f)
+fun acentuada(): Color = LocalColores.current.ac.copy(alpha = if (LocalEstilo.current.oscuro) .2f else .16f)
 
 /** Un toque que no roba el foco del mando. Se lee de una vez, sin repetir los textos de dentro. */
 @Composable
@@ -327,7 +290,7 @@ fun Modifier.toque(etiqueta: String, elegido: Boolean = false, /** Lo que pasa a
  */
 @Composable
 fun Modifier.marco(elegido: Boolean, radio: Int = 12, /** Los botones no encogen ni se apagan. */ fijo: Boolean = false): Modifier {
-    val a = LocalAjustes.current
+    val a = LocalEstilo.current
     val c = LocalColores.current
     val forma = esquina(radio)
     val g = a.grosor.dp
@@ -347,7 +310,7 @@ fun Modifier.marco(elegido: Boolean, radio: Int = 12, /** Los botones no encogen
 /** Lo que no está elegido, más pequeño y más apagado si así se ha pedido. */
 @Composable
 fun Modifier.presencia(elegido: Boolean, /** En una lista, encoger dejaría cada renglón con un margen distinto. */ encoge: Boolean = true): Modifier {
-    val a = LocalAjustes.current
+    val a = LocalEstilo.current
     if ((a.aumento == 0 || !encoge) && a.atenuar == 0) return this
     val v by animateFloatAsState(if (elegido) 1f else 0f, tween(a.ritmo.foco), label = "presencia")
     return this.graphicsLayer {
@@ -360,7 +323,7 @@ fun Modifier.presencia(elegido: Boolean, /** En una lista, encoger dejaría cada
 
 /** Lo que el resplandor sale de su casilla. Las listas recortan lo que se sale de ellas, así que hay que dejarle ese sitio. */
 @Composable
-fun sangre(): Dp = LocalAjustes.current.let { if (it.marca == Marca.RESPLANDOR) (8 + it.grosor * 4).dp else 0.dp }
+fun sangre(): Dp = LocalEstilo.current.let { if (it.marca == Marca.RESPLANDOR) (8 + it.grosor * 4).dp else 0.dp }
 
 /** Dibuja [sangre] más allá de su sitio por los cuatro lados, sin ocupar más. El contenido tiene que llevar ese mismo margen. */
 fun Modifier.rebosa(sangre: Dp): Modifier = if (sangre == 0.dp) this else layout { pieza, limites ->
@@ -399,7 +362,7 @@ fun Modifier.respaldo(fondo: Color, fuerza: Float, aire: Dp): Modifier = if (fue
 /** Fondo de un renglón de una lista. [base] es el que tiene cuando no está elegido. */
 @Composable
 fun Modifier.fila(elegido: Boolean, radio: Int = 9, base: Color = Color.Transparent, /** En los menús no se atenúa nada: hay que poder leerlos. */ atenua: Boolean = true): Modifier {
-    val a = LocalAjustes.current
+    val a = LocalEstilo.current
     val c = LocalColores.current
     val forma = esquina(radio)
     // Un renglón va casi de lado a lado: con la mitad ya se nota.
@@ -417,7 +380,7 @@ fun Modifier.fila(elegido: Boolean, radio: Int = 9, base: Color = Color.Transpar
 @Composable
 fun tintaFila(elegido: Boolean, normal: Color = LocalColores.current.fg): Color {
     val c = LocalColores.current
-    return if (!elegido) normal else if (LocalAjustes.current.marca.let { it == Marca.AUTOMATICA || it == Marca.RELLENO }) c.so else c.fg
+    return if (!elegido) normal else if (LocalEstilo.current.rellena) c.so else c.fg
 }
 
 fun Modifier.fundido(vararg paradas: Pair<Float, Color>, vertical: Boolean = false): Modifier = this
@@ -507,7 +470,7 @@ private fun Imagenes(modelos: List<Any>?, modifier: Modifier, contentScale: Cont
     val sesgo = mirada?.takeIf { busca && medida.height > 0 }?.let { Foco.sesgo(it.columnas, medida.width.toFloat() / medida.height / it.forma, foco) } ?: encuadre?.sesgo ?: 0f
     val cargada = remember(modelos) { arrayOfNulls<Bitmap>(1) }
     LaunchedEffect(lista, colocada) { if (lista && colocada) { cargada[0]?.let { alTener?.invoke(ArteListo(it, sesgo, encuadre == Encuadre.ENTERO, mirada?.takeIf { busca }?.let { m -> { forma: Float, otro: Float? -> Foco.sesgo(m.columnas, forma / m.forma, otro ?: foco) } })) }; alEstar(true) } }
-    val visto by animateFloatAsState(if (lista && colocada) 1f else 0f, tween(if (tarda) LocalAjustes.current.ritmo.hasta(120) else 0), label = "llega")
+    val visto by animateFloatAsState(if (lista && colocada) 1f else 0f, tween(if (tarda) LocalEstilo.current.ritmo.hasta(120) else 0), label = "llega")
     Falta(lista && colocada || modelos != null && modelo == null)
     // Una carátula que tarda se pone encima de su título escrito. Un logo no lo taparía.
     val descubierta by remember { androidx.compose.runtime.derivedStateOf { visto < 1f } }
@@ -515,7 +478,7 @@ private fun Imagenes(modelos: List<Any>?, modifier: Modifier, contentScale: Cont
         if ((!lista || !logo && descubierta) && (tarda || modelos != null && modelo == null)) sustituta()
         if (modelo != null) {
             val contexto = LocalContext.current
-            val oscuro = LocalAjustes.current.oscuro
+            val oscuro = LocalEstilo.current.oscuro
             val pedido = remember(modelo, logo, oscuro) { if (logo) ImageRequest.Builder(contexto).data(modelo).transformations(LogoLegible(oscuro, oscuros)).build() else if (modelo is Difuminada) ImageRequest.Builder(contexto).data(modelo.imagen).size(128).transformations(Difuminar).build() else modelo }
             val entero = encuadre == Encuadre.ENTERO && modelo !is Difuminada
             if (entero) AsyncImage(remember(modelo) { ImageRequest.Builder(contexto).data(modelo).size(128).transformations(Difuminar).build() }, null, Modifier.fillMaxSize().graphicsLayer { alpha = visto }, contentScale = ContentScale.Crop)
@@ -642,13 +605,14 @@ fun BoxScope.SinArte(juego: Juego) = BoxWithConstraints(Modifier.fillMaxSize()) 
 @Composable
 fun logoDe(cuadro: Cuadro): Painter? {
     val a = LocalAjustes.current
+    val oscuro = LocalEstilo.current.oscuro
     val lista = if (cuadro.consola != null) Caratulas.candidatas(cuadro.consola, Arte.LOGO, a) else if (cuadro.juego != null) candidatas(cuadro.juego, Arte.LOGO, emptyList()).value else null
     var intento by remember(cuadro.clave, lista) { mutableIntStateOf(0) }
     val modelo = lista?.getOrNull(intento) ?: return null
     val contexto = LocalContext.current
     return key(modelo) {
         val pintor = rememberAsyncImagePainter(
-            remember(modelo, a.oscuro) { ImageRequest.Builder(contexto).data(modelo).size(960, 420).transformations(LogoLegible(a.oscuro, if (cuadro.consola != null) .12f else .6f)).build() },
+            remember(modelo, oscuro) { ImageRequest.Builder(contexto).data(modelo).size(960, 420).transformations(LogoLegible(oscuro, if (cuadro.consola != null) .12f else .6f)).build() },
             onState = { if (it is AsyncImagePainter.State.Error) { Caratulas.fallo(modelo); intento++ } }
         )
         pintor.takeIf { it.state is AsyncImagePainter.State.Success }
@@ -666,7 +630,7 @@ private class Capa(val cuadro: Cuadro, /** Por qué lado llega. */ val lado: Int
 /** El arte grande. Al pasar a otro juego, la imagen anterior espera a que la nueva esté lista y el cambio se hace como se haya elegido. */
 @Composable
 fun ArteVivo(cuadro: Cuadro, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop, /** Va muy borroso detrás de todo: solo se funde. */ velo: Boolean = false, /** Al entrar llega de más cerca y se posa. */ posa: Boolean = false) {
-    val a = LocalAjustes.current
+    val a = LocalEstilo.current
     val milis = a.ritmo.milis
     if (a.cambioArte == CambioArte.CORTE || milis == 0) return ArteDe(cuadro, modifier, contentScale, velo)
     val empuja = a.cambioArte == CambioArte.EMPUJAR && !velo
@@ -734,7 +698,7 @@ fun <T> Cambio(
     /** Lo nuevo llena la pantalla con su arte: aparece encima de lo anterior, que no se quita hasta el final. Si no, entre los dos se vería negro. */ tapa: (T) -> Boolean = { false },
     contenido: @Composable (T) -> Unit
 ) {
-    val a = LocalAjustes.current
+    val a = LocalEstilo.current
     val milis = a.ritmo.milis
     if (a.transicion == Transicion.NINGUNA || milis == 0) return Box(modifier) { key(clave(objetivo)) { contenido(objetivo) } }
     val tipo = if (soloFundir) Transicion.FUNDIDO else a.transicion
@@ -872,7 +836,7 @@ fun Rejilla(zona: Zona, elegido: Int, espacio: Dp, modifier: Modifier = Modifier
     fun Celda(i: Int, orden: Int, m: Modifier) = if (junta) celda(i, m) else EnSuTurno(orden.coerceIn(0, ultima), if (zona.columnas <= 1) 0f else .14f) { celda(i, it.then(m)) }
     val columnas = zona.columnas.coerceAtLeast(1)
     val filas = zona.filas.coerceAtLeast(1)
-    val milis = LocalAjustes.current.ritmo.milis
+    val milis = LocalEstilo.current.ritmo.milis
     BoxWithConstraints(modifier) {
         val puntos = zona.flujo == Desplazamiento.PAGINAS && zona.total > zona.porPagina
         val sobran = zona.flujo == Desplazamiento.VERTICAL && zona.total > zona.porPagina

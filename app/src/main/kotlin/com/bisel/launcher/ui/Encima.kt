@@ -49,7 +49,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.bisel.launcher.aspecto.Claro
+import com.bisel.launcher.aspecto.Oled
+import com.bisel.launcher.Actividad
 import com.bisel.launcher.Aviso
+import com.bisel.launcher.Golpe
 import com.bisel.launcher.Dialogo
 import com.bisel.launcher.Estado
 import com.bisel.launcher.Icono
@@ -63,13 +67,12 @@ import kotlinx.coroutines.delay
 
 /** Pregunta con las respuestas en fila. La que no estropea nada va primero y empieza elegida. */
 @Composable
-fun BoxScope.Pregunta(estado: Estado) {
-    val d = estado.dialogo
+fun BoxScope.Pregunta(d: Dialogo?, eleccion: Int, alElegir: (Int) -> Unit) {
     // Mientras se va, sigue enseñando lo que decía.
     var visto by remember { mutableStateOf<Dialogo?>(null) }
     if (d != null) visto = d
     val c = LocalColores.current
-    val r = LocalAjustes.current.ritmo
+    val r = LocalEstilo.current.ritmo
     AnimatedVisibility(d != null, Modifier.fillMaxSize(), enter = fadeIn(tween(r.hasta(140))), exit = fadeOut(tween(r.hasta(110)))) {
         val x = visto ?: return@AnimatedVisibility
         Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = .74f)).pointerInput(Unit) { detectTapGestures { } }, Alignment.Center) {
@@ -82,8 +85,8 @@ fun BoxScope.Pregunta(estado: Estado) {
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                     x.opciones.forEachIndexed { i, (texto, _) ->
-                        val esta = i == estado.eleccion
-                        Box(Modifier.weight(if (texto.length > 18) 1.4f else 1f).height(54.dp).fila(esta, 12, c.ln).toque(texto, esta) { estado.responder(i) }.padding(horizontal = 12.dp), Alignment.Center) { Texto(texto, 16f, color = tintaFila(esta), peso = 650, lineas = 1) }
+                        val esta = i == eleccion
+                        Box(Modifier.weight(if (texto.length > 18) 1.4f else 1f).height(54.dp).fila(esta, 12, c.ln).toque(texto, esta) { alElegir(i) }.padding(horizontal = 12.dp), Alignment.Center) { Texto(texto, 16f, color = tintaFila(esta), peso = 650, lineas = 1) }
                     }
                 }
             }
@@ -93,21 +96,21 @@ fun BoxScope.Pregunta(estado: Estado) {
 
 /** Panel lateral que sale con Select esté donde esté uno. */
 @Composable
-fun BoxScope.MenuRapido(estado: Estado) {
+fun BoxScope.MenuRapido(abierto: Boolean, renglones: List<com.bisel.launcher.Renglon>, elegido: Int, conRed: Boolean, alCerrar: () -> Unit, alCambiar: (Int, Int) -> Unit, alTocar: (Int) -> Unit) {
     val c = LocalColores.current
-    val r = LocalAjustes.current.ritmo
-    AnimatedVisibility(estado.rapido, Modifier.fillMaxSize(), enter = fadeIn(tween(r.hasta(180))), exit = fadeOut(tween(r.hasta(140)))) {
+    val r = LocalEstilo.current.ritmo
+    AnimatedVisibility(abierto, Modifier.fillMaxSize(), enter = fadeIn(tween(r.hasta(180))), exit = fadeOut(tween(r.hasta(140)))) {
         // Mientras se va, sigue enseñando lo que tenía.
-        var lista by remember { mutableStateOf(estado.renglonesRapido) }
-        if (estado.rapido) lista = estado.renglonesRapido
-        Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = .55f)).pointerInput(Unit) { detectTapGestures { estado.cerrarRapido() } }) {
+        var lista by remember { mutableStateOf(renglones) }
+        if (abierto) lista = renglones
+        Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = .55f)).pointerInput(Unit) { detectTapGestures { alCerrar() } }) {
             Column(
                 Modifier.align(Alignment.CenterEnd).animateEnterExit(slideInHorizontally(tween(r.hasta(180), easing = FastOutSlowInEasing)) { it }, slideOutHorizontally(tween(r.hasta(140))) { it })
                     .fillMaxHeight().width(380.dp).background(c.bg).drawBehind { drawRect(c.ln, size = Size(1.dp.toPx(), size.height)) }.pointerInput(Unit) { detectTapGestures { } }.padding(start = 18.dp, end = 26.dp, top = 22.dp, bottom = 16.dp),
                 Arrangement.spacedBy(12.dp)
             ) {
-                Row(Modifier.padding(horizontal = 14.dp).fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Texto("Menú rápido", 20f, peso = 700, lineas = 1); Hora(estado) }
-                if (lista.isNotEmpty()) Lista(lista, estado.enRapido, Modifier.weight(1f).fillMaxWidth(), alCambiar = estado::tocarValorRapido) { i -> estado.tocarRapido(i) }
+                Row(Modifier.padding(horizontal = 14.dp).fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Texto("Menú rápido", 20f, peso = 700, lineas = 1); Hora(conRed) }
+                if (lista.isNotEmpty()) Lista(lista, elegido, Modifier.weight(1f).fillMaxWidth(), alCambiar = alCambiar, alTocar = alTocar)
                 Teclitas(listOf("A" to "Elegir", "B" to "Cerrar"), Modifier.padding(start = 14.dp))
             }
         }
@@ -124,7 +127,7 @@ fun BoxScope.Hoja(estado: Estado, sistema: com.bisel.launcher.Sistema, v: Vista)
     var vista by remember { mutableStateOf<Vista.Lista?>(null) }
     val esta = estado.enHoja(v)
     if (esta) vista = v as Vista.Lista
-    val r = LocalAjustes.current.ritmo
+    val r = LocalEstilo.current.ritmo
     AnimatedVisibility(esta, Modifier.fillMaxSize(), enter = fadeIn(tween(r.hasta(180))), exit = fadeOut(tween(r.hasta(140)))) {
         val x = vista ?: return@AnimatedVisibility
         Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = .62f)).pointerInput(Unit) { detectTapGestures { estado.volver() } }) {
@@ -143,7 +146,7 @@ fun BoxScope.Hoja(estado: Estado, sistema: com.bisel.launcher.Sistema, v: Vista)
                 val sel = estado.seleccion(Estado.Z_RENGLONES, x)
                 val lista = estado.renglones(x)
                 Cambio(x, Modifier.weight(1f).fillMaxWidth()) { y ->
-                    Lista(estado.renglones(y), estado.seleccion(Estado.Z_RENGLONES, y), Modifier.fillMaxSize().let { if (y == estado.vista) it.cede(estado) else it }, alCambiar = estado::tocarValor) { i -> estado.tocar(Estado.Z_RENGLONES, i) }
+                    Lista(estado.renglones(y), estado.seleccion(Estado.Z_RENGLONES, y), Modifier.fillMaxSize().let { if (y == estado.vista) it.cede(estado.golpe) else it }, alCambiar = estado::tocarValor) { i -> estado.tocar(Estado.Z_RENGLONES, i) }
                 }
                 Explica(lista.getOrNull(sel)?.explicacion.orEmpty(), Modifier.fillMaxWidth().height(52.dp).padding(start = 4.dp))
                 Pistas(estado, Modifier.height(38.dp).padding(start = 4.dp), x)
@@ -165,18 +168,17 @@ private fun DeQuien(estado: Estado, sistema: com.bisel.launcher.Sistema, v: Vist
 
 /** Mensaje de unos segundos, en un rincón donde no tapa ni el título ni lo que se está eligiendo. */
 @Composable
-fun BoxScope.Avisar(estado: Estado) {
+fun BoxScope.Avisar(a: Aviso?) {
     val c = LocalColores.current
-    val a = estado.aviso
     var visto by remember { mutableStateOf<Aviso?>(null) }
     if (a != null) visto = a
-    val r = LocalAjustes.current.ritmo.hasta(160)
+    val r = LocalEstilo.current.ritmo.hasta(160)
     // Siempre en el mismo sitio: sobre la línea de ayuda, que es lo único que se puede tapar un momento.
     AnimatedVisibility(a != null, Modifier.align(Alignment.BottomEnd).padding(end = if (LocalGrande.current) 40.dp else 14.dp, bottom = 5.dp), enter = slideInVertically(tween(r)) { it / 2 } + fadeIn(tween(r)), exit = fadeOut(tween(r))) {
         val x = visto ?: return@AnimatedVisibility
         Row(Modifier.widthIn(max = 440.dp).background(c.fg, esquina(12)), verticalAlignment = Alignment.CenterVertically) {
             // El aviso va al revés que la pantalla, así que el color también es el del otro tema.
-            if (x.error) Box(Modifier.padding(start = 9.dp).width(4.dp).height(24.dp).background(if (LocalAjustes.current.oscuro) Claro.gr else Oled.gr, esquina(2)))
+            if (x.error) Box(Modifier.padding(start = 9.dp).width(4.dp).height(24.dp).background(if (LocalEstilo.current.oscuro) Claro.gr else Oled.gr, esquina(2)))
             Texto(x.texto, 16f, Modifier.padding(horizontal = 16.dp, vertical = 12.dp), c.on, peso = 600, lineas = 4)
         }
     }
@@ -184,9 +186,8 @@ fun BoxScope.Avisar(estado: Estado) {
 
 /** El contenido cede un poco contra el final de la lista y vuelve. */
 @Composable
-fun Modifier.cede(estado: Estado): Modifier {
-    val g = estado.golpe
-    val quieto = LocalAjustes.current.ritmo.milis == 0
+fun Modifier.cede(g: Golpe?): Modifier {
+    val quieto = LocalEstilo.current.ritmo.milis == 0
     val paso = remember { Animatable(0f) }
     LaunchedEffect(g) {
         if (g == null || quieto) return@LaunchedEffect
@@ -279,17 +280,15 @@ fun Teclitas(pistas: List<Pair<String, String>>, modifier: Modifier = Modifier, 
  * marcha; las demás se cuentan. Cuando no hay nada, solo queda el número de apps con versión nueva.
  */
 @Composable
-fun Mosca(estado: Estado, modifier: Modifier = Modifier) {
+fun Mosca(lista: List<Actividad>, /** Apps con versión nueva. */ nuevas: Int, modifier: Modifier = Modifier, alTocar: () -> Unit) {
     val c = LocalColores.current
-    val lista = estado.enMosca
-    val nuevas = estado.porActualizar
     // Con varias a la vez se van turnando.
     var turno by remember { mutableStateOf(0) }
     LaunchedEffect(lista.size) { turno = 0; while (lista.size > 1) { delay(4_000); turno++ } }
     val a = lista.getOrNull(turno.mod(lista.size.coerceAtLeast(1)))
-    val r = LocalAjustes.current.ritmo.hasta(200)
-    AnimatedVisibility((a != null || nuevas > 0) && !estado.enAsistente, modifier, enter = fadeIn(tween(r)), exit = fadeOut(tween(r))) {
-        Row(Modifier.height(36.dp).background(c.s1.copy(alpha = .92f), esquina(10)).toque("Actividad") { estado.ir(Vista.Lista("actividad")) }.padding(horizontal = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+    val r = LocalEstilo.current.ritmo.hasta(200)
+    AnimatedVisibility(a != null || nuevas > 0, modifier, enter = fadeIn(tween(r)), exit = fadeOut(tween(r))) {
+        Row(Modifier.height(36.dp).background(c.s1.copy(alpha = .92f), esquina(10)).toque("Actividad") { alTocar() }.padding(horizontal = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             if (a != null) Column(Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max).widthIn(max = 300.dp), Arrangement.spacedBy(4.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                     Texto(a.titulo, 14f, Modifier.widthIn(max = 170.dp), peso = 650, alto = 1.15f, lineas = 1)
@@ -316,7 +315,7 @@ fun Mosca(estado: Estado, modifier: Modifier = Modifier) {
 private fun Barra(parte: Float?) {
     val c = LocalColores.current
     val vaiven = remember { Animatable(0f) }
-    val quieta = LocalAjustes.current.ritmo.milis == 0
+    val quieta = LocalEstilo.current.ritmo.milis == 0
     LaunchedEffect(parte == null, quieta) { while (parte == null && !quieta) { vaiven.animateTo(1f, tween(1_100, easing = FastOutSlowInEasing)); vaiven.animateTo(0f, tween(1_100, easing = FastOutSlowInEasing)); delay(50) } }
     Canvas(Modifier.fillMaxWidth().height(3.dp)) {
         val r = CornerRadius(size.height / 2)

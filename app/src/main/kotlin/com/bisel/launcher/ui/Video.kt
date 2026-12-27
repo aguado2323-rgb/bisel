@@ -31,13 +31,13 @@ import kotlinx.coroutines.delay
  * falla, se pasa directamente al inicio: nunca debe dejar la consola parada.
  */
 @Composable
-fun Video(estado: Estado, principal: Boolean) {
+fun Video(principal: Boolean, callado: Boolean, alAcabar: () -> Unit) {
     val caja = remember { arrayOfNulls<MediaPlayer>(1) }
     // Pase lo que pase, el vídeo se acaba: a los 15 segundos o, si es propio y más largo, al terminar (un minuto como mucho).
     var limite by remember { mutableLongStateOf(15_000L) }
-    LaunchedEffect(limite) { delay(limite); estado.video = false }
+    LaunchedEffect(limite) { delay(limite); alAcabar() }
     DisposableEffect(Unit) { onDispose { caja[0]?.release(); caja[0] = null } }
-    Box(Modifier.fillMaxSize().background(Color.Black).toque("Saltar") { estado.video = false }) {
+    Box(Modifier.fillMaxSize().background(Color.Black).toque("Saltar") { alAcabar() }) {
         AndroidView(
             factory = { contexto ->
                 val lienzo = TextureView(contexto)
@@ -50,14 +50,14 @@ fun Video(estado: Estado, principal: Boolean) {
                                 caja[0] = MediaPlayer().apply {
                                     setDataSource(contexto, origen)
                                     setSurface(Surface(s))
-                                    if (!principal || estado.ajustes.bienvenida == Bienvenida.SILENCIO) setVolume(0f, 0f)
+                                    if (!principal || callado) setVolume(0f, 0f)
                                     setOnVideoSizeChangedListener { _, w, h -> if (w > 0 && h > 0) encajar(lienzo, ancho, alto, w, h) }
                                     setOnPreparedListener { if (principal) limite = (it.duration + 2_000L).coerceIn(15_000L, 60_000L); it.start() }
-                                    setOnCompletionListener { if (principal) estado.video = false }
-                                    setOnErrorListener { _, _, _ -> if (principal) estado.video = false; true }
+                                    setOnCompletionListener { if (principal) alAcabar() }
+                                    setOnErrorListener { _, _, _ -> if (principal) alAcabar(); true }
                                     prepareAsync()
                                 }
-                            }.onFailure { if (principal) estado.video = false }
+                            }.onFailure { if (principal) alAcabar() }
                         }
 
                         override fun onSurfaceTextureSizeChanged(s: SurfaceTexture, ancho: Int, alto: Int) = Unit

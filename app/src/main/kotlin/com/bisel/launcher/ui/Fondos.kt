@@ -41,37 +41,30 @@ import coil.compose.AsyncImage
 import com.bisel.launcher.Animado
 import com.bisel.launcher.Estado
 import com.bisel.launcher.Fondo
-import com.bisel.launcher.Lugar
 import com.bisel.nucleo.Qr
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Hay algo detrás de la interfaz: las piezas no deben pintar su propio fondo opaco. */
-fun hayFondo(estado: Estado, arriba: Boolean): Boolean = estado.ajustes.para(arriba || !estado.doble).let { a ->
-    a.fondo != Fondo.LISO && !com.bisel.launcher.Arranque.seguro && (!estado.doble || a.fondo == Fondo.VELADO || a.fondoPequena != null || a.fondoLugar == Lugar.TODAS || (a.fondoLugar == Lugar.ARRIBA) == arriba)
-}
-
 /**
- * Fondo de pantalla. [quieto] es para la muestra de Ajustes, que no reproduce vídeo. El arte difuminado no
- * se dibuja aquí porque depende de lo que se esté viendo.
+ * El fondo que tiene esta pantalla. [quieto] es para la muestra de Ajustes, que no reproduce vídeo, y para cuando se juega.
+ * El arte difuminado no se dibuja aquí porque depende de lo que se esté viendo.
  */
 @Composable
-fun FondoPantalla(estado: Estado, arriba: Boolean, quieto: Boolean = false) {
-    val a = LocalAjustes.current
-    val c = LocalColores.current
-    if (a.fondo == Fondo.LISO || a.fondo == Fondo.VELADO || !hayFondo(estado, arriba)) return
+fun FondoPantalla(quieto: Boolean, /** Los que dibuja Bisel se mueven. */ mueve: Boolean) {
+    val f = LocalEstilo.current.fondo
+    if (!f.imagen) return
     Box(Modifier.fillMaxSize()) {
-        when (a.fondo) {
-            Fondo.IMAGEN -> (if (arriba) a.fondoArriba else a.fondoAbajo.ifEmpty { a.fondoArriba }).takeIf { it.isNotEmpty() }?.let { ruta ->
-                val m = if (a.fondoDesenfoque > 0) Modifier.fillMaxSize().blur(a.fondoDesenfoque.dp) else Modifier.fillMaxSize()
-                key(ruta) { FondoArchivo(ruta, m, quieto || estado.sesion != null) }
+        when (f.clase) {
+            Fondo.IMAGEN -> if (f.archivo.isNotEmpty()) {
+                val m = if (f.desenfoque > 0) Modifier.fillMaxSize().blur(f.desenfoque.dp) else Modifier.fillMaxSize()
+                key(f.archivo) { FondoArchivo(f.archivo, m, quieto) }
             }
-            Fondo.LAMINA -> AsyncImage(a.lamina.archivo(LocalGrande.current), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            Fondo.ANIMADO -> FondoDibujado(a.fondoAnimado, estado.sesion == null && !estado.sistema.ahorro())
+            Fondo.LAMINA -> AsyncImage(f.lamina.archivo(LocalGrande.current), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Fondo.ANIMADO -> FondoDibujado(f.animado, mueve)
             else -> Unit
         }
-        if (a.fondoVelo > 0) Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = a.fondoVelo / 100f)))
+        if (f.velo > 0f) Box(Modifier.fillMaxSize().background(LocalColores.current.bg.copy(alpha = f.velo)))
     }
 }
 
@@ -185,7 +178,7 @@ half4 main(float2 xy) { float2 p = xy / tam.y * 26.0; float2 i = floor(p); float
 @Composable
 private fun FondoDibujado(tipo: Animado, mueve: Boolean) {
     val c = LocalColores.current
-    val oscuro = LocalAjustes.current.oscuro
+    val oscuro = LocalEstilo.current.oscuro
     val sombra = remember(tipo) { runCatching { RuntimeShader(fuente(tipo)) }.onFailure { android.util.Log.e("Bisel", "Fondo ${tipo.name}: ${it.message}") }.getOrNull() } ?: return
     val brocha = remember(sombra) { ShaderBrush(sombra) }
     var t by remember { mutableFloatStateOf(12f) }
