@@ -22,6 +22,9 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -179,6 +182,15 @@ enum class Ritmo(val nombre: String, val milis: Int) {
 
     /** El arte que pasa de una pantalla a la otra. Es lo que más espacio recorre, y el emulador espera a que llegue. */
     val cruzar: Int get() = (milis * 15 / 8).coerceAtMost(640)
+
+    /**
+     * Cuánto se ve el arte antes de llamar al emulador, contando lo que se tarda en prepararlo: con menos parecería un
+     * parpadeo. [cruza]: pasa de una pantalla a la otra. Sin animaciones no hay nada que enseñar y no se espera.
+     */
+    fun hastaLanzar(cruza: Boolean): Int = if (this == NINGUNO) 0 else if (cruza) maxOf(450, cruzar + 90) else 450
+
+    /** Lo que aún hay que esperar cuando prepararlo ha tardado [llevado] milisegundos. */
+    fun faltaParaLanzar(llevado: Long, cruza: Boolean): Long = (hastaLanzar(cruza) - llevado).coerceAtLeast(0)
 }
 
 /** Los fondos que trae Bisel. Cada uno es también un tema: lleva sus colores, su letra, sus esquinas y su forma de señalar lo elegido. */
@@ -565,6 +577,9 @@ data class Ajustes(
         pestanasOcultas = pestanasOcultas, filasInicio = filasInicio, filtros = filtros
     )
 
+    /** De estos a [a] solo cambia el aspecto. Ante la duda, no. */
+    fun soloCambiaElAspecto(a: Ajustes): Boolean = conAspecto(a) == a
+
     fun conAspecto(a: Ajustes) = copy(
         tema = a.tema, oscuro = a.oscuro, acento = a.acento, acentoPropio = a.acentoPropio and 0xFFFFFF, tono = a.tono, fondo = a.fondo, esquinas = a.esquinas,
         seleccion = a.seleccion, seleccionPaleta = a.seleccionPaleta, seleccionPropia = a.seleccionPropia and 0xFFFFFF, marca = a.marca, grosor = a.grosor.coerceIn(GROSOR), aumento = a.aumento.coerceIn(AUMENTO), atenuar = a.atenuar.coerceIn(ATENUAR),
@@ -621,13 +636,28 @@ class Almacen(contexto: Context) {
         runCatching { Ajustes.leer(t) }.onFailure { perdidos = true; prefs.edit().putString("ajustes_rotos", t).apply() }.getOrNull()
     }?.let { a -> val suya = prefs.getString("consola", null) ?: consola; if (suya == consola) a else a.deOtraConsola(suya) } ?: Ajustes()
 
-    fun guardar(a: Ajustes) = prefs.edit().putString("ajustes", a.texto()).putString("consola", consola).apply()
+    /** Los ajustes no se han podido guardar. Se seguirá intentando. */
+    @Volatile var alFallar: () -> Unit = {}
+
+    // Un solo hilo para los dos. commit y no apply: dice si ha podido, y Android no detiene la pantalla al salir para esperarlo.
+    private val ambito = CoroutineScope(SupervisorJob())
+    private val hilo = Dispatchers.IO.limitedParallelism(1)
+    private val deAjustes = Escritor<Ajustes>(ambito, hilo, { alFallar() }) { prefs.edit().putString("ajustes", it.texto()).putString("consola", consola).commit() }
+    private val deDiario = Escritor<Diario>(ambito, hilo) { d -> com.bisel.nucleo.Archivos.escribir(archivoDiario) { it.writeText(Ajustes.json.encodeToString(d.dias)) }; true }
+
+    /** [conCalma]: solo cambia el aspecto, y al mantener la cruceta llegan muchos seguidos. */
+    fun guardar(a: Ajustes, conCalma: Boolean = false) = deAjustes.poner(a, conCalma)
+
+    /** Bisel deja de verse: lo que esperase a reunirse se escribe ya. No detiene a quien llama. */
+    fun urgir() { deAjustes.urgir(); deDiario.urgir() }
+
+    suspend fun confirmar(plazo: Long = 5_000): Boolean = deAjustes.confirmar(plazo) && deDiario.confirmar(plazo)
 
     private val archivoDiario = File(contexto.filesDir, "diario.json")
 
     fun leerDiario(): Diario = Diario(runCatching { Ajustes.json.decodeFromString<Map<String, Map<String, Int>>>(archivoDiario.readText()) }.getOrDefault(emptyMap()))
 
-    fun guardarDiario(d: Diario) { runCatching { com.bisel.nucleo.Archivos.escribir(archivoDiario) { it.writeText(Ajustes.json.encodeToString(d.dias)) } } }
+    fun guardarDiario(d: Diario) = deDiario.poner(d)
 
     /** Número de encendido de la consola en el que ya se vio el vídeo de bienvenida. */
     var arranque: Int

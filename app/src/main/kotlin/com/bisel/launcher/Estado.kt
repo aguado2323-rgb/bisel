@@ -288,6 +288,7 @@ class Estado(
     lateinit var descargas: Descargas
     lateinit var medidor: Medidor
 
+    init { almacen.alFallar = { ambito.launch { avisar("No se han podido guardar los ajustes. Mira si queda sitio en la consola.", true) } } }
     init { if (almacen.perdidos) sincronia.olvidarAcuerdo() }
 
     private val pila = ArrayDeque<Vista>()
@@ -1433,7 +1434,7 @@ class Estado(
         cruce = null
         abriendo = j
         ambito.launch {
-            delay(450)
+            if (!quieto) delay(450)
             val toque = ajustes.juegosPs5.firstOrNull { it.widget == id }?.toque ?: -1
             val desde = System.currentTimeMillis()
             val como = runCatching { widgets.pulsar(id, toque) }.onFailure { android.util.Log.w("Bisel", "widget", it) }.getOrDefault(Widgets.Pulsado.VACIO)
@@ -1901,6 +1902,9 @@ class Estado(
     /** Hasta cuándo se deja leer lo que se ha jugado antes de avisar de otra cosa. */
     private var jugadoHasta = 0L
 
+    /** Nada se mueve, lo diga Bisel o lo diga Android: no hay movimiento al que esperar. */
+    private val quieto: Boolean get() = ajustes.ritmo == Ritmo.NINGUNO || sistema.sinAnimaciones
+
     /** [seguro]: ya se ha preguntado si se puede cerrar lo que hubiera abierto. */
     fun jugar(juego: Juego, deNuevo: Boolean = false, seguro: Boolean = false) {
         if (juego.consola == "ps5") return jugarPs5(juego)
@@ -1921,7 +1925,9 @@ class Estado(
             else preguntar("¿Cerrar ${abierto.titulo}?", "Lo que no hayas guardado dentro del juego se perderá.", "Cerrar y abrir ${juego.titulo}") { jugar(juego, deNuevo, true) }
         }
         lanzando = true
-        cruce = if (doble && ajustes.ritmo != Ritmo.NINGUNO) com.bisel.launcher.ui.Cruce.abrir(juego, pantallaDeJuego(juego)) else null
+        almacen.urgir()
+        val quieto = quieto
+        cruce = if (doble && !quieto) com.bisel.launcher.ui.Cruce.abrir(juego, pantallaDeJuego(juego)) else null
         com.bisel.launcher.ui.Recuerdo.cruzado = cruce != null
         abriendo = juego
         val empezado = SystemClock.uptimeMillis()
@@ -1946,9 +1952,10 @@ class Estado(
                         fotos, sitios?.ausentes ?: emptyList(), anterior, seguir
                     ).also(sincronia::recordar)
                 }
-                // El arte se ve al menos un instante: si no, parecería un parpadeo.
-                delay(((if (cruce != null) maxOf(450, a.ritmo.cruzar + 90) else 450) - (SystemClock.uptimeMillis() - empezado)).coerceAtLeast(0))
-                val quieto = a.ritmo == Ritmo.NINGUNO
+                val preparado = SystemClock.uptimeMillis() - empezado
+                val falta = (if (quieto) Ritmo.NINGUNO else a.ritmo).faltaParaLanzar(preparado, cruce != null)
+                if (falta > 0) delay(falta)
+                android.util.Log.i("Bisel", "Abrir: preparado en $preparado ms, a la vista $falta ms más")
                 (if (i != null) sistema.lanzar(i, juego, pantalla, seguir, quieto) else sistema.abrir(suApp!!, pantalla, quieto)).onSuccess {
                     sesion = Sesion(juego, pantalla, guardada.inicio, paquete)
                     pausado = false
@@ -2055,6 +2062,7 @@ class Estado(
 
     fun alSalir(pantalla: Int) {
         salida = System.currentTimeMillis()
+        almacen.urgir()
         delante -= pantalla
         // Bisel aún se ve mientras el emulador termina de entrar: si el arte se quitara ya, la lista asomaría un instante.
         if (pantalla == sesion?.pantalla) abriendo?.let { j -> ambito.launch { delay(600); if (abriendo?.id == j.id) abriendo = null } }
@@ -2071,7 +2079,7 @@ class Estado(
         // Al despertar, la otra puede existir y seguir apagada un momento: la partida continúa.
         if (s.pantalla != pantalla && sistema.existePantalla(s.pantalla)) return
         // Antes de dibujar nada: si no, la interfaz se vería un momento antes que el arte.
-        if (System.currentTimeMillis() - s.inicio >= 3_000 && ajustes.ritmo != Ritmo.NINGUNO) {
+        if (System.currentTimeMillis() - s.inicio >= 3_000 && !quieto) {
             val j = porId[s.juego]
             cruce = j?.takeIf { doble }?.let { com.bisel.launcher.ui.Cruce.volver(it, pantalla) }
             vuelta = j?.let { it to pantalla }
@@ -2103,7 +2111,8 @@ class Estado(
                 cambiar { copy(historial = historial + (s.juego to (historial[s.juego] ?: Registro(0, 0)).let { r -> r.copy(ultima = System.currentTimeMillis(), minutos = r.minutos + minutos) })) }
                 if (minutos > 0) { diario = diario.sesion(LocalDate.now(), LocalTime.now().toSecondOfDay() / 60, s.juego, minutos); almacen.guardarDiario(diario) }
                 if (avisa && minutos > 0) { avisar("Has jugado ${com.bisel.launcher.ui.duracion(minutos)}"); jugadoHasta = SystemClock.uptimeMillis() + 2_500 }
-                // Si Android cierra Bisel antes de terminar, el tiempo no se cuenta dos veces.
+                // Si Android cierra Bisel antes de terminar, el tiempo no se cuenta dos veces. Y no se da por contado sin estar en el disco.
+                almacen.confirmar()
                 withContext(Dispatchers.IO) { if (sincronia.recordada()?.inicio == s.inicio) sincronia.recordar(s.copy(contada = true)) }
             }
             s.anterior?.let { withContext(Dispatchers.IO) { Consola.aplicar(it) } }
@@ -2999,8 +3008,10 @@ class Estado(
 
     fun cambiar(f: Ajustes.() -> Ajustes) {
         val antes = ajustes
-        ajustes = ajustes.f()
-        almacen.guardar(ajustes)
+        val ahora = antes.f()
+        if (ahora == antes) return
+        ajustes = ahora
+        almacen.guardar(ahora, antes.soloCambiaElAspecto(ahora))
         gustos()
         recolocar()
         if (ajustes.caratulasSolas && Arte.entries.any { !antes.ensena(it) && ajustes.ensena(it) && it in biblioteca.artes(ajustes) } || !antes.conIconos && ajustes.conIconos && ajustes.caratulasSolas) completarImagenes(Busqueda.FALTAN)

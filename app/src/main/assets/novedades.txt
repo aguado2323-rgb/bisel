@@ -1,7 +1,7 @@
-Fase 1 de 4: partidas y copias por la red.
-Las copias de seguridad de tus partidas se comprueban enteras antes de darse por buenas. Si algo falla al hacerlas, la partida no se toca y las copias que hubiera siguen ahí.
-Bisel conserva las diez últimas copias que se pueden leer. Ya no borra otros .zip que tengas en esa carpeta, y una copia estropeada sale como «Dañada».
-Dos carpetas de red con las mismas rutas ya no se confunden: cada servidor y cada usuario tienen sus archivos, sus descargas y sus avisos.
-Si dos archivos que se están trayendo se llaman igual, Bisel pregunta y puede guardar los dos.
-En una descarga se lee de qué servidor viene.
-Falta por comprobar en una consola de verdad: la tarjeta microSD.
+Fase 2 de 4: respuesta del mando.
+Con «Sin animaciones», Bisel llama al emulador en cuanto lo tiene todo preparado. Antes esperaba casi medio segundo sin nada que enseñar. Lo que tarde el emulador en abrirse no depende de Bisel.
+Vale también si las animaciones están quitadas en los ajustes de Android.
+Los ajustes se ven al momento y se guardan aparte, sin detener la pantalla. Al mantener la cruceta ya no se escriben todos los valores intermedios.
+Favoritos, tiempos, carpetas y partidas se guardan nada más cambiar. Al salir de Bisel se guarda lo que quede pendiente.
+Si no queda sitio para guardar los ajustes, Bisel lo dice y lo vuelve a intentar.
+Falta por comprobar en una consola de verdad: los tiempos exactos en tu Thor.

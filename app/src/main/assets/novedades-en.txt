@@ -1,7 +1,7 @@
-Phase 1 of 4: saves and network copies.
-Backups of your saves are checked in full before they count. If anything fails while making one, the save is not touched and the backups you had are still there.
-Bisel keeps the last ten backups that can be read. It no longer deletes other .zip files you have in that folder, and a broken backup shows as "Damaged".
-Two network folders with the same paths are no longer mixed up: each server and each user has its own files, downloads and notices.
-If two files being copied have the same name, Bisel asks and can save both.
-A download now says which server it comes from.
-Still to be checked on a real console: the microSD card.
+Phase 2 of 4: controller response.
+With "No animations", Bisel calls the emulator as soon as everything is ready. It used to wait almost half a second with nothing to show. How long the emulator takes to open is not up to Bisel.
+This also applies when animations are turned off in Android settings.
+Settings show at once and are saved separately, without holding up the screen. Holding the D-pad no longer writes every value in between.
+Favorites, play time, folders and saves are stored as soon as they change. Leaving Bisel stores anything still pending.
+If there is no room to save the settings, Bisel says so and tries again.
+Still to be checked on a real device: the exact times on your Thor.
