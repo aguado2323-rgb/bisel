@@ -233,7 +233,7 @@ class ServicioSuperposicion : Service() {
 
     private fun donde(): Int {
         val s = estado.sesion ?: return 0
-        val otra = if (s.pantalla == android.view.Display.DEFAULT_DISPLAY) estado.segunda else android.view.Display.DEFAULT_DISPLAY
+        val otra = estado.reparto.libre
         return if (estado.ajustes.encimaOtra && estado.doble && otra != null) otra else s.pantalla
     }
 

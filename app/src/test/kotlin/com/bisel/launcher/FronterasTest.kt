@@ -52,4 +52,16 @@ class FronterasTest {
         assertEquals(setOf("sesiones/EnAndroid.kt"), quien("""Consola\.(aplicar|mover|congelar)\("""))
         assertEquals(setOf("sesiones/PartidasRomm.kt"), quien("""sincronia\.(sincronizar|recuperar|compartir|acordado)\("""))
     }
+
+    /** Qué va en cada pantalla se decide en un solo sitio, y ni ese ni el recorrido se miran entre sí. */
+    @Test
+    fun cadaPantallaConSuDueno() {
+        assertEquals(setOf("navegacion/Recorrido.kt"), quien("""\bcaminos\[|\bidas\[|\brecuerdos\["""))
+        assertEquals(emptySet(), codigo.filterKeys { it.startsWith("ui/") }.filterValues { Regex("""ajustes\.(dosPantallas|intercambiar) *(&&|\|\||!=|==)|(&&|\|\||!=|==) *(estado\.)?ajustes\.(dosPantallas|intercambiar)""").containsMatchIn(it) }.keys)
+        assertEquals(emptySet(), setOf("navegacion/Recorrido.kt", "navegacion/Mando.kt", "navegacion/Texto.kt").filter { Regex("""\bReparto\b""").containsMatchIn(codigo.getValue(it)) }.toSet())
+    }
+
+    /** Las teclas de Android se convierten en botones en un solo sitio. */
+    @Test
+    fun soloElMandoConoceLasTeclas() = assertEquals(setOf("navegacion/Mando.kt"), quien("""KeyEvent\.KEYCODE_(BUTTON|DPAD)"""))
 }
