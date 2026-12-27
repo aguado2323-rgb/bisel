@@ -786,7 +786,7 @@ object Paginas {
                 val dentro = if (ruta.isEmpty()) f.nombre else "$ruta/${f.nombre}"
                 val copia = e.descargas.de("red:$dentro")
                 add(if (f.carpeta) Renglon(f.nombre, "Abrir", abrir = { e.abrirRed(dentro) })
-                else Renglon(f.nombre, copia?.estado ?: Descargas.tamano(f.tamano), "Se guarda en la carpeta de su consola.", abrir = { if (copia != null && copia.fallo == null) e.descargas.cancelar(copia.id) else e.copiarDeRed(ruta, listOf(f)) }))
+                else Renglon(f.nombre, copia?.estado ?: Descargas.tamano(f.tamano), "Se guarda en la carpeta de su consola.", abrir = { if (copia != null) e.verDescarga(copia.id) else e.copiarDeRed(ruta, listOf(f)) }))
             }
             add(Renglon("Cambiar de carpeta de red", abrir = { cambiarRed(e) }))
         }

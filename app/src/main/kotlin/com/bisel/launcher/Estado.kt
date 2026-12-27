@@ -220,6 +220,7 @@ class Estado(
         raices = {
             carga.join()
             withContext(Dispatchers.IO) { descargas.limpiar() }
+            ajustes.raices.let { r -> sinCarpetas = r.isNotEmpty() && withContext(Dispatchers.IO) { r.none { File(it).isDirectory } } }
             ajustes.raices.ifEmpty { withContext(Dispatchers.IO) { sistema.raicesProbables().map { it.absolutePath } } }
         },
         antes = { locales }, guardar = biblioteca::guardarJuegos,
@@ -236,6 +237,9 @@ class Estado(
             if (ajustes.caratulasSolas && ajustes.asistenteHecho) completarImagenes()
         }
     )
+    /** Hay carpetas elegidas y no se ve ninguna: la tarjeta está fuera. */
+    private var sinCarpetas by mutableStateOf(false)
+
     /** Todavía no se sabe qué juegos hay. */
     val buscando: Boolean get() = cargando || escaneo.buscando
     var acceso by mutableStateOf(false)
@@ -343,7 +347,7 @@ class Estado(
         if (i < z.total && idDe(z.nombre, i, v) == id) return i
         // La lista se filtra una sola vez: con mil juegos, hacerlo por cada uno se nota.
         if (z.nombre == Z_JUEGOS) return listaJuegos(v).indexOfFirst { it.id == id }.takeIf { it in 0 until z.total } ?: i.coerceIn(0, (z.total - 1).coerceAtLeast(0))
-        return (0 until z.total).firstOrNull { idDe(z.nombre, it, v) == id } ?: i.coerceIn(0, (z.total - 1).coerceAtLeast(0))
+        return (0 until z.total).firstOrNull { idDe(z.nombre, it, v) == id } ?: if (v is Vista.Ficha) 0 else i.coerceIn(0, (z.total - 1).coerceAtLeast(0))
     }
 
     private fun recordar() {
@@ -1528,12 +1532,26 @@ class Estado(
         if (r.abrir != null) { sonar(Toque.ACEPTAR); rapido = false; r.abrir.invoke() } else if (r.cambiar != null) { sonar(Toque.MOVER); r.cambiar.invoke(1) } else sonar(Toque.TOPE)
     }
 
+    /** Por qué no hay ningún juego a la vista y qué lo arregla. Sin [orden], no hay nada que pulsar. */
+    class SinNada(val titulo: String, val texto: String, val verbo: String = "", val orden: (() -> Unit)? = null)
+
+    /** Lo dicen igual el mensaje, su botón, la línea de ayuda y el mando. */
+    fun vacio(v: Vista = vista): SinNada = when {
+        !acceso -> SinNada("Falta un permiso", "Para encontrar tus ROMs y sus carátulas, Bisel necesita acceso a los archivos.", "Dar permiso") { darAcceso() }
+        buscando -> SinNada("Buscando juegos", "La primera vez puede tardar un poco.")
+        v is Vista.Carpeta -> SinNada("Aquí no hay nada", "Vuelve para ver tus consolas.")
+        todas.isNotEmpty() -> SinNada("Todo está oculto", "Elige qué consolas quieres volver a ver. No se ha borrado ningún juego.", "Mostrar categorías") { ir(Vista.Lista("categorias")) }
+        juegos.isNotEmpty() -> SinNada("Todos tus juegos están ocultos", "Elige cuáles quieres volver a ver.", "Ver ocultos") { ir(Vista.Lista("ocultos")) }
+        ajustes.raices.isEmpty() -> SinNada("No hay juegos todavía", "Elige la carpeta que contiene tus consolas. Cada subcarpeta (ps2, switch, 3ds) será una categoría.", "Elegir carpeta") { elegirCarpetaDeRoms() }
+        sinCarpetas -> SinNada("No encuentro tus carpetas", "Puede que falte la tarjeta. Ponla y reinténtalo; tus ajustes siguen como estaban.", "Reintentar") { actualizarSistema(); escanear() }
+        else -> SinNada("No hay juegos en tus carpetas", "Cada consola va en una subcarpeta con su nombre: ps2, switch, 3ds.", "Revisar carpetas") { ir(Vista.Lista("biblioteca")) }
+    }
+
     fun aceptar() {
         if (vista is Vista.Leer || vista is Vista.Info) return mover(Direccion.ABAJO)
         val actual = zonaActual()
         if (actual == null) {
-            // Sin juegos todavía: el botón resuelve lo que falta.
-            if (pestana == Pestana.JUEGOS) { if (!acceso) darAcceso() else if (!buscando && todas.isEmpty()) elegirCarpetaDeRoms() }
+            if (vista == Vista.Inicio || vista is Vista.Carpeta) vacio().let { x -> if (x.orden == null) sonar(Toque.TOPE) else { sonar(Toque.ACEPTAR); x.orden.invoke() } }
             return
         }
         val (zona, i) = actual

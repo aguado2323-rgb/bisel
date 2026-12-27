@@ -34,7 +34,7 @@ object Botones {
         when (v) {
             Vista.Inicio, is Vista.Carpeta, Vista.Pc, Vista.Streaming, Vista.Ps5, Vista.Apps, Vista.Buscar -> {
                 when (zona) {
-                    "" -> if (v == Vista.Inicio && !e.buscando && e.todas.isEmpty()) pon(Boton.A, if (e.acceso) "Elegir carpeta" else "Dar permiso", orden = e::aceptar)
+                    "" -> if (v == Vista.Inicio) e.vacio(v).let { x -> if (x.orden != null) pon(Boton.A, x.verbo, orden = e::aceptar) }
                     Z.Z_CONSOLAS, Z.Z_FICHAS -> e.carpetas.getOrNull(i)?.let { k ->
                         pon(Boton.A, if (zona == Z.Z_FICHAS) "Ver sus juegos" else "Abrir", orden = e::aceptar)
                         k.juegos.filter { it.id in e.ajustes.historial && it.remoto == null }.maxByOrNull { e.ajustes.historial[it.id]?.ultima ?: 0 }?.let { j -> e.paso(j).let { p -> pon(Boton.JUGAR, if (p.juega) "Seguir con " + j.titulo.let { t -> if (t.length > 22) t.take(20).trimEnd() + "…" else t } else p.verbo, j.id, p.orden) } }
@@ -47,7 +47,11 @@ object Botones {
                         pon(Boton.A, "Escribir", orden = e::aceptar)
                         pon(Boton.X, "Borrar", orden = e::borrar)
                         pon(Boton.Y, "Espacio") { e.teclear(" ") }
-                        if (e.encontrados.isNotEmpty()) pon(Boton.START, "Resultados", orden = e::terminarEscritura)
+                        // Con algo escrito, Start va a los resultados y, si no hay ninguno, no saca de aquí. El menú sigue a mano.
+                        if (e.busqueda.isNotBlank()) {
+                            pon(Boton.START, if (e.encontrados.isNotEmpty()) "Resultados" else "", orden = e::terminarEscritura)
+                            pon(Boton.JUGAR, "Menú", orden = e::abrirRapido)
+                        }
                     }
                     else -> e.juegoDestacado(v)?.let { j ->
                         val directo = e.juegaAlAceptar(zona, j)

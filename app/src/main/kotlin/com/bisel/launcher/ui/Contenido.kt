@@ -177,7 +177,7 @@ fun Pistas(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.vist
         // «A cambia» y «‹ › cambia» es decirlo dos veces.
         if (lados == null || acciones[Boton.A]?.texto != lados) de(Boton.A)
         if (lados != null) add((if (lados == "Mover") "‹ ›" else "‹ ›") to lados)
-        de(Boton.B); if (chica || acciones[Boton.START]?.texto != "Menú") de(Boton.START); if (!chica) de(Boton.JUGAR); de(Boton.X); de(Boton.Y); de(Boton.R1, Boton.L1); de(Boton.R2, Boton.L2); if (!chica && v is Vista.Carpeta && estado.filtros(v).isNotEmpty()) add("RS ‹ ›" to "Letra"); if (!chica && acciones[Boton.START]?.texto == "Menú") de(Boton.START); if (!chica) de(Boton.SELECT)
+        de(Boton.B); if (chica || acciones[Boton.START]?.texto != "Menú") de(Boton.START); if (!chica) de(Boton.JUGAR); de(Boton.X); de(Boton.Y); de(Boton.R1, Boton.L1); de(Boton.R2, Boton.L2); if (!chica && v is Vista.Carpeta && estado.filtros(v).isNotEmpty()) add("RS ‹ ›" to "Letra"); if (!chica && acciones[Boton.START]?.texto == "Menú") de(Boton.START); if (!chica) de(Boton.SELECT); if (chica && v == Vista.Buscar) de(Boton.JUGAR)
     }
     Box(modifier, Alignment.CenterStart) { Teclitas(pistas, Modifier.fillMaxWidth(), if (chica) 13.dp else 18.dp) }
 }
@@ -187,7 +187,7 @@ fun Pistas(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.vist
 fun Contenido(estado: Estado, sistema: Sistema, modifier: Modifier = Modifier, v: Vista = estado.vista) {
     Column(if (v == estado.vista) modifier.cede(estado) else modifier) {
         when (v) {
-            Vista.Inicio, is Vista.Carpeta -> if (estado.zonas(v).none { it.total > 0 }) Vacio(estado) else Juegos(estado, v)
+            Vista.Inicio, is Vista.Carpeta -> if (estado.zonas(v).none { it.total > 0 }) Vacio(estado, v) else Juegos(estado, v)
             is Vista.Ficha -> Ficha(estado, v)
             Vista.Pc, Vista.Streaming, Vista.Ps5 -> Cintas(estado, v)
             Vista.Apps -> Apps(estado, sistema, estado.soloApps, Modifier.weight(1f), v)
@@ -217,12 +217,7 @@ private fun ColumnScope.Mensaje(titulo: String, texto: String, boton: String = "
 }
 
 @Composable
-private fun ColumnScope.Vacio(estado: Estado) = when {
-    !estado.acceso -> Mensaje("Falta un permiso", "Para encontrar tus ROMs y sus carátulas, Bisel necesita acceso a los archivos.", "Dar permiso") { estado.aceptar() }
-    estado.buscando -> Mensaje("Buscando juegos", "La primera vez puede tardar un poco.")
-    estado.todas.isNotEmpty() -> Mensaje("Todo está oculto", "En Ajustes, Distribución, Categorías, puedes volver a mostrar tus consolas.")
-    else -> Mensaje("No hay juegos todavía", "Elige la carpeta que contiene tus consolas. Cada subcarpeta (ps2, switch, 3ds) será una categoría.", "Elegir carpeta") { estado.aceptar() }
-}
+private fun ColumnScope.Vacio(estado: Estado, v: Vista) = estado.vacio(v).let { x -> Mensaje(x.titulo, x.texto, x.verbo) { estado.aceptar() } }
 
 private fun List<Zona>.de(nombre: String) = firstOrNull { it.nombre == nombre && it.total > 0 }
 
@@ -758,7 +753,7 @@ private fun ColumnScope.Buscar(estado: Estado) {
             val sel = estado.seleccion(Estado.Z_ENCONTRADOS, Vista.Buscar)
             BoxWithConstraints { Fila(z, sel, maxHeight) { i, m -> estado.encontrados.getOrNull(i)?.let { Portada(it, i == sel, m, conTitulo = false) { estado.tocar(Estado.Z_ENCONTRADOS, i) } } } }
         } else {
-            Texto(if (estado.busqueda.isBlank()) "Empieza a escribir. Con las iniciales también vale: gta, mgs, ff10." else "No hay ningún juego que se llame así.", 16f, color = c.mu)
+            Texto(if (estado.busqueda.isBlank()) "Empieza a escribir. Con las iniciales también vale: gta, mgs, ff10." else "Sin coincidencias · X borra", 16f, color = c.mu)
         }
     }
     Teclas(estado, Vista.Buscar)

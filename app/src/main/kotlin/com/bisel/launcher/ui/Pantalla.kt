@@ -50,7 +50,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -735,14 +734,18 @@ private fun Muestra(estado: Estado, sistema: Sistema, v: Vista, modifier: Modifi
     val dentro by produceState(false, viva, a.transicion, a.ritmo) { value = false; while (viva) { delay(1_100L + a.ritmo.milis * 2); value = !value } }
     val esta = if (dentro) estado.carpetas.firstOrNull()?.let { Vista.Carpeta(it.id) } ?: v else v
     CompositionLocalProvider(LocalSentido provides { (if (dentro) 1 else -1) to false }) {
-        if (enFila) Row(modifier.clearAndSetSemantics { }, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Box(Modifier.weight(1.45f)) { Miniatura(estado, true, 960f) { Arriba(estado, sistema, esta) } }
-            Box(Modifier.weight(1f)) { Miniatura(estado, false, 560f) { Abajo(estado, sistema, false, esta) } }
-        } else Column(modifier.clearAndSetSemantics { }.pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } } }, Arrangement.spacedBy(8.dp)) {
-            if (!estado.doble) Miniatura(estado, true, 960f) { Una(estado, sistema, esta) } else {
-                Miniatura(estado, true, 960f) { Arriba(estado, sistema, esta) }
-                Miniatura(estado, false, 560f) { Abajo(estado, sistema, false, esta) }
+        Box(modifier.clearAndSetSemantics { }) {
+            if (enFila) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1.45f)) { Miniatura(estado, true, 960f) { Arriba(estado, sistema, esta) } }
+                Box(Modifier.weight(1f)) { Miniatura(estado, false, 560f) { Abajo(estado, sistema, false, esta) } }
+            } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!estado.doble) Miniatura(estado, true, 960f) { Una(estado, sistema, esta) } else {
+                    Miniatura(estado, true, 960f) { Arriba(estado, sistema, esta) }
+                    Miniatura(estado, false, 560f) { Abajo(estado, sistema, false, esta) }
+                }
             }
+            // Un cristal: es solo para verla. Recoge el dedo antes que los botones de dentro y no lo gasta, así que la lista en la que está se sigue pudiendo arrastrar.
+            Box(Modifier.matchParentSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } })
         }
     }
 }
