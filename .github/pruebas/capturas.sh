@@ -58,8 +58,8 @@ arte ps2 Contraluz contraluz; arte ps2 'Fiebre blanca' fiebre; arte ps2 'Plaza M
 arte psx 'Hojalata (Disc 1)' hojalata; arte psp Orbita orbita; arte psp 'Vertigo solar' vertigo; arte n3ds Kites nortada; arte nds Invernadero invernadero
 arte pc 'Contraluz PC' contraluz; arte pc 'Salitre PC' salitre
 
-# «memoria» empieza con la versión de antes y pone esta encima a mitad.
-APK=$(ls app/build/outputs/apk/pruebas/*.apk); cp "$APK" /tmp/nueva.apk; [ "$PARTE" != memoria ] || APK=$(ls /tmp/antes/app/build/outputs/apk/pruebas/*.apk)
+# «memoria» y «actualiza» empiezan con la versión de antes y ponen esta encima a mitad.
+APK=$(ls app/build/outputs/apk/pruebas/*.apk); cp "$APK" /tmp/nueva.apk; [[ ! "$PARTE" =~ ^(memoria|actualiza)$ ]] || APK=$(ls /tmp/antes/app/build/outputs/apk/pruebas/*.apk)
 adb install -r "$APK" || { anota 'No se instala'; exit 1; }
 for f in falso/build/outputs/apk/*/debug/*.apk; do adb install -r "$f"; done
 for p in org.ppsspp.ppsspp; do adb shell appops set --uid $p MANAGE_EXTERNAL_STORAGE allow; done

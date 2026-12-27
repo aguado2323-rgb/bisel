@@ -1,5 +1,11 @@
-package com.bisel.launcher
+package com.bisel.launcher.preferencias
 
+import com.bisel.launcher.Acento
+import com.bisel.launcher.Ajustes
+import com.bisel.launcher.Partida
+import com.bisel.launcher.Registro
+import com.bisel.launcher.Ritmo
+import com.bisel.launcher.Tema
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit

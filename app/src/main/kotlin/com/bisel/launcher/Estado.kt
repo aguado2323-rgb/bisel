@@ -6,6 +6,11 @@ import android.view.Display
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.bisel.launcher.preferencias.Almacen
+import com.bisel.launcher.preferencias.Cambio
+import com.bisel.launcher.preferencias.Parte
+import com.bisel.launcher.preferencias.RepositorioAjustes
+import com.bisel.launcher.preferencias.Secretos
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Buscar
 import com.bisel.nucleo.Consolas
@@ -205,8 +210,9 @@ class Estado(
 ) {
     private var avisoPendiente: Job? = null
 
-    var ajustes by mutableStateOf(almacen.leer())
-        private set
+    private val repositorio = RepositorioAjustes(almacen)
+    /** Se cambian con [cambiar] y de ninguna otra forma. */
+    val ajustes: Ajustes get() = repositorio.valor
     var vista by mutableStateOf<Vista>(if (ajustes.asistenteHecho) Vista.Inicio else Vista.Asistente(0))
         private set
     var cursor by mutableStateOf(Cursor())
@@ -270,8 +276,8 @@ class Estado(
 
     fun alEncender() {
         val n = sistema.encendidos()
-        if (almacen.arranque == n || SystemClock.elapsedRealtime() > 5 * 60_000L) return
-        almacen.arranque = n
+        if (almacen.marcas.arranque == n || SystemClock.elapsedRealtime() > 5 * 60_000L) return
+        almacen.marcas.arranque = n
         if (ajustes.bienvenida != Bienvenida.NO) video = true
     }
 
@@ -436,7 +442,12 @@ class Estado(
     )
 
     /** Aparte, para que subir el volumen o cambiar un color no vuelva a ordenar la biblioteca entera: con miles de juegos se nota en cada pulsación. Quien recorre una lista la lee una vez, fuera del bucle. */
-    private val criba by derivadoIgual { ajustes.run { Criba(favoritos, ocultos, historial, titulos, ordenJuegos, ordenCategorias, rommSinDescargar, juegosAndroid, juegosPs5, ocultas, filasInicio) } }
+    private val criba by repositorio.mirar { Criba(favoritos, ocultos, historial, titulos, ordenJuegos, ordenCategorias, rommSinDescargar, juegosAndroid, juegosPs5, ocultas, filasInicio) }
+    private val formato by repositorio.mirar { tema }
+    private val appsOcultas by repositorio.mirar { appsOcultas }
+    private val pestanasOcultas by repositorio.mirar { pestanasOcultas }
+    private val conPanel by repositorio.mirar { panelJuego }
+    private val mosca by repositorio.mirar { if (mosca) moscaCosas else emptySet() }
 
     /** Todo: lo que hay en la consola y, si se quiere, lo de RomM que no está. */
     val juegos by derivado {
@@ -460,7 +471,7 @@ class Estado(
     private val deAndroid by derivado { apps.filter(::esJuego).map { Juego("${Consolas.ANDROID}:${it.paquete}", it.nombre, Consolas.ANDROID, it.paquete) } }
 
     /** Lo demás: la sección Apps. */
-    val soloApps by derivado { apps.filter { !esJuego(it) && it.paquete !in ajustes.appsOcultas } }
+    val soloApps by derivado { apps.filter { !esJuego(it) && it.paquete !in appsOcultas } }
 
     fun app(paquete: String): AppInstalada? = apps.firstOrNull { it.paquete == paquete }
 
@@ -503,12 +514,12 @@ class Estado(
     val categoriasVisibles by derivado { criba.ocultas.let { o -> todas.filter { it.id !in o } } }
 
     /** En Escaparate, lo reciente tiene su propia fila y no se repite entre las consolas. */
-    val carpetas by derivado { if (ajustes.tema == Tema.ESCAPARATE) categoriasVisibles.filter { it.id != RECIENTES && !(it.id == FAVORITOS && (enCintas && FilaInicio.FAVORITOS in ajustes.filasInicio || favoritosArriba)) } else categoriasVisibles }
+    val carpetas by derivado { if (formato == Tema.ESCAPARATE) categoriasVisibles.filter { it.id != RECIENTES && !(it.id == FAVORITOS && (enCintas && FilaInicio.FAVORITOS in criba.filasInicio || favoritosArriba)) } else categoriasVisibles }
 
-    val filaReciente by derivado { if (ajustes.tema == Tema.ESCAPARATE && RECIENTES !in ajustes.ocultas) recientes else emptyList() }
+    val filaReciente by derivado { if (formato == Tema.ESCAPARATE && RECIENTES !in criba.ocultas) recientes else emptyList() }
 
     /** Con las consolas en cuadrícula solo cabe una fila encima. Si no es la de Seguir jugando, es la de favoritos. */
-    val favoritosArriba: Boolean get() = ajustes.tema == Tema.ESCAPARATE && !enCintas && filaReciente.isEmpty() && filaFavoritos.isNotEmpty()
+    val favoritosArriba: Boolean get() = formato == Tema.ESCAPARATE && !enCintas && filaReciente.isEmpty() && filaFavoritos.isNotEmpty()
 
     val filaFavoritos by derivado { val c = criba; if (FilaInicio.FAVORITOS !in c.filasInicio || FAVORITOS in c.ocultas) emptyList() else ordenar(visibles.filter { it.id in c.favoritos }).take(TOPE_FILA) }
 
@@ -581,7 +592,7 @@ class Estado(
     val appsStreaming by derivado { appsDe(Sistema.streaming) }
     val appsPs5 by derivado { appsDe(Sistema.ps5) }
 
-    private fun porUso(js: List<Juego>) = js.sortedWith(compareByDescending<Juego> { ajustes.historial[it.id]?.ultima ?: 0L }.then(porTitulo()))
+    private fun porUso(js: List<Juego>) = criba.historial.let { h -> js.sortedWith(compareByDescending<Juego> { h[it.id]?.ultima ?: 0L }.then(porTitulo())) }
 
     val juegosPc by derivado { porUso(visibles.filter { it.consola == "pc" && !JuegosPc.esStreaming(it.ruta) }) }
     val juegosStreaming by derivado { porUso(visibles.filter { it.consola == "pc" && JuegosPc.esStreaming(it.ruta) }) }
@@ -591,7 +602,7 @@ class Estado(
 
     fun appsDe(v: Vista) = when (v) { Vista.Pc -> appsPc; Vista.Streaming -> appsStreaming; Vista.Ps5 -> appsPs5; else -> soloApps }
 
-    val pestanas by derivado { Pestana.entries.filter { if (it == Pestana.JUGANDO) acompana && ajustes.panelJuego else it == Pestana.JUEGOS || it == Pestana.AJUSTES || it !in ajustes.pestanasOcultas } }
+    val pestanas by derivado { Pestana.entries.filter { if (it == Pestana.JUGANDO) acompana && conPanel else it == Pestana.JUEGOS || it == Pestana.AJUSTES || it !in pestanasOcultas } }
 
     val pestana: Pestana
         get() = if (vista != VISTA_JUEGO && Paginas.seccionDe(vista) != null) Pestana.AJUSTES else when (vista) {
@@ -816,11 +827,13 @@ class Estado(
     private fun rejillaApps(total: Int, filas: Int) = Zona(Z_APPS, total, if (chica) 5 else 8, filas, ajustes.desplazamiento)
 
     /** El inicio de Escaparate son dos filas que se deslizan, salvo que se hayan fijado filas o columnas. */
-    val enCintas: Boolean get() = ajustes.tema == Tema.ESCAPARATE && when (ajustes.consolasEn) {
-        Colocacion.FILA -> true
-        Colocacion.CUADROS -> false
-        // Con dos pantallas, la de abajo es casi cuadrada y las consolas se ven mejor de varias en varias.
-        Colocacion.AUTOMATICA -> !doble && ajustes.columnasConsolas == 0 && ajustes.filasConsolas == 0
+    val enCintas by derivadoIgual {
+        ajustes.tema == Tema.ESCAPARATE && when (ajustes.consolasEn) {
+            Colocacion.FILA -> true
+            Colocacion.CUADROS -> false
+            // Con dos pantallas, la de abajo es casi cuadrada y las consolas se ven mejor de varias en varias.
+            Colocacion.AUTOMATICA -> !doble && ajustes.columnasConsolas == 0 && ajustes.filasConsolas == 0
+        }
     }
 
     /** Las consolas van en cuadrados, y las filas que quepan. */
@@ -1928,7 +1941,7 @@ class Estado(
             else preguntar("¿Cerrar ${abierto.titulo}?", "Lo que no hayas guardado dentro del juego se perderá.", "Cerrar y abrir ${juego.titulo}") { jugar(juego, deNuevo, true) }
         }
         lanzando = true
-        almacen.urgir()
+        repositorio.urgir()
         val quieto = quieto
         cruce = if (doble && !quieto) com.bisel.launcher.ui.Cruce.abrir(juego, pantallaDeJuego(juego)) else null
         com.bisel.launcher.ui.Recuerdo.cruzado = cruce != null
@@ -2065,7 +2078,7 @@ class Estado(
 
     fun alSalir(pantalla: Int) {
         salida = System.currentTimeMillis()
-        almacen.urgir()
+        repositorio.urgir()
         delante -= pantalla
         // Bisel aún se ve mientras el emulador termina de entrar: si el arte se quitara ya, la lista asomaría un instante.
         if (pantalla == sesion?.pantalla) abriendo?.let { j -> ambito.launch { delay(600); if (abriendo?.id == j.id) abriendo = null } }
@@ -2115,7 +2128,7 @@ class Estado(
                 if (minutos > 0) { diario = diario.sesion(LocalDate.now(), LocalTime.now().toSecondOfDay() / 60, s.juego, minutos); almacen.guardarDiario(diario) }
                 if (avisa && minutos > 0) { avisar("Has jugado ${com.bisel.launcher.ui.duracion(minutos)}"); jugadoHasta = SystemClock.uptimeMillis() + 2_500 }
                 // Si Android cierra Bisel antes de terminar, el tiempo no se cuenta dos veces. Y no se da por contado sin estar en el disco.
-                almacen.confirmar()
+                repositorio.confirmar()
                 withContext(Dispatchers.IO) { if (sincronia.recordada()?.inicio == s.inicio) sincronia.recordar(s.copy(contada = true)) }
             }
             s.anterior?.let { withContext(Dispatchers.IO) { Consola.aplicar(it) } }
@@ -2431,7 +2444,8 @@ class Estado(
             val ahora = ajustes.compartidos(yo)
             val junto = if (ahora == enviado) nuevo else Compartidos.mezclar(enviado, ahora, nuevo)
             if (junto != ahora) cambiar { conCompartidos(junto, yo) }
-            sincronia.acordado(nuevo)
+            // Un acuerdo apuntado sin que lo de aquí esté en el disco haría pasar por borrado lo que falte tras un cierre, y se borraría en todas.
+            if (repositorio.confirmar()) withContext(Dispatchers.IO) { sincronia.acordado(nuevo) }
             if (decirlo) avisar("Favoritos y tiempos al día")
         }.onFailure { if (decirlo) avisar(explicar(it), true) }
     }
@@ -2634,8 +2648,8 @@ class Estado(
     }
 
     /** Lo que enseña la mosca, según lo elegido. */
-    val enMosca by derivado { if (!ajustes.mosca) emptyList() else actividades.filter { it.cosa in ajustes.moscaCosas } }
-    val porActualizar: Int get() = if (ajustes.mosca && Cosa.APPS in ajustes.moscaCosas) actualizador.novedades else 0
+    val enMosca by derivado { mosca.let { m -> actividades.filter { it.cosa in m } } }
+    val porActualizar: Int get() = if (Cosa.APPS in mosca) actualizador.novedades else 0
 
     /** Lee una lista de apps en JSON y la suma a lo que ya sigue Bisel. */
     private fun importarApps(texto: String): Triple<Int, Int, Int> {
@@ -2828,13 +2842,13 @@ class Estado(
         if (!ajustes.asistenteHecho || sesion != null || ahora - ultimoIntento < 600_000L) return
         ultimoIntento = ahora
         if (ahora - catalogoLeido > 3_600_000L && biblioteca.actividad == null) traerRomm(callado = true)
-        if (ajustes.avisarNovedades && actualizador.apps.isNotEmpty() && ahora - almacen.revisado > 10 * 3_600_000L) buscarNovedades { respondidas, _ ->
-            if (respondidas > 0) almacen.revisado = System.currentTimeMillis()
+        if (ajustes.avisarNovedades && actualizador.apps.isNotEmpty() && ahora - almacen.marcas.revisado > 10 * 3_600_000L) buscarNovedades { respondidas, _ ->
+            if (respondidas > 0) almacen.marcas.revisado = System.currentTimeMillis()
             ofrecerBisel()
             val n = actualizador.apps.filter { it.nueva && it.paquete != sistema.yo }.map { it.nombre }
             if (n.isNotEmpty()) avisar("Hay versión nueva de " + if (n.size <= 2) n.joinToString(" y ") else "${n.take(2).joinToString(", ")} y ${n.size - 2} más")
         }
-        else if (ajustes.avisarNovedades && actualizador.apps.isNotEmpty() && ahora - almacen.biselRevisado > 3 * 3_600_000L) buscarBisel(false)
+        else if (ajustes.avisarNovedades && actualizador.apps.isNotEmpty() && ahora - almacen.marcas.biselRevisado > 3 * 3_600_000L) buscarBisel(false)
     }
 
     // Bisel, al día
@@ -2845,10 +2859,10 @@ class Estado(
     fun buscarBisel(aMano: Boolean) {
         if (aMano) avisar("Buscando una versión nueva de Bisel")
         actualizador.buscar(ajustes, sistema.yo) { respondidas, _ ->
-            if (respondidas > 0) almacen.biselRevisado = System.currentTimeMillis()
+            if (respondidas > 0) almacen.marcas.biselRevisado = System.currentTimeMillis()
             val b = bisel
             if (!aMano) ofrecerBisel()
-            else if (b?.nueva == true) { almacen.ofrecida = ""; ofrecerBisel() }
+            else if (b?.nueva == true) { almacen.marcas.ofrecida = ""; ofrecerBisel() }
             else avisar(if (respondidas == 0) "GitHub no responde. Prueba más tarde" else "Tienes la última versión de Bisel", respondidas == 0)
         }
     }
@@ -2857,8 +2871,8 @@ class Estado(
     private fun ofrecerBisel() {
         val b = bisel?.takeIf { it.nueva } ?: return
         val p = b.ultima ?: return
-        if (p.etiqueta == almacen.ofrecida || sesion != null || dialogo != null || enAsistente || video || vista == Vista.Escribir) return
-        almacen.ofrecida = p.etiqueta
+        if (p.etiqueta == almacen.marcas.ofrecida || sesion != null || dialogo != null || enAsistente || video || vista == Vista.Escribir) return
+        almacen.marcas.ofrecida = p.etiqueta
         Log.i("Bisel", "Ofrecida ${p.etiqueta}")
         preguntar(Dialogo("Bisel ${p.version.removePrefix("v")} ya se puede instalar", resumir(p.notas).ifEmpty { "Tienes la ${b.version}." }, listOf("Ahora no" to {}, "Actualizar" to { actualizarBisel() })))
     }
@@ -2879,11 +2893,11 @@ class Estado(
 
     /** La primera vez que se abre una versión, qué trae. */
     private fun contarNovedades() {
-        val antes = almacen.version
+        val antes = almacen.marcas.version
         // Recién instalado no hay nada que contar: para eso está el asistente.
-        if (!ajustes.asistenteHecho) { almacen.version = sistema.version; return }
+        if (!ajustes.asistenteHecho) { almacen.marcas.version = sistema.version; return }
         if (antes == sistema.version || dialogo != null || video || sesion != null) return
-        almacen.version = sistema.version
+        almacen.marcas.version = sistema.version
         preguntar(Dialogo("Bisel ${sistema.version}", resumir(sistema.novedades()), listOf("Entendido" to {})))
     }
 
@@ -3007,17 +3021,22 @@ class Estado(
         enIngles = ingles
     }
 
+    /** Cambia los ajustes y despierta solo a quien depende de lo que ha cambiado. */
     fun cambiar(f: Ajustes.() -> Ajustes) {
-        val antes = ajustes
-        val ahora = antes.f()
-        if (ahora == antes) return
-        ajustes = ahora
-        almacen.guardar(ahora, antes.soloCambiaElAspecto(ahora))
-        gustos()
-        recolocar()
-        if (ajustes.caratulasSolas && Arte.entries.any { !antes.ensena(it) && ajustes.ensena(it) && it in biblioteca.artes(ajustes) } || !antes.conIconos && ajustes.conIconos && ajustes.caratulasSolas) completarImagenes(Busqueda.FALTAN)
-        if (antes.dosPantallas != ajustes.dosPantallas) revisarPantallas?.invoke()
-        if (antes.imagenConsolas != ajustes.imagenConsolas || (!antes.logos && ajustes.logos)) biblioteca.completarConsolas(juegos, ajustes)
+        val c = repositorio.cambiar(f) ?: return
+        if (c.toca(Parte.FUENTES)) gustos()
+        // Los renglones de una página de ajustes dependen de cualquiera de ellos; una lista de juegos, no de su color.
+        if (c.mueveListas || vista is Vista.Lista || vista is Vista.Asistente) recolocar()
+        if (c.toca(Parte.LENGUA)) ponerLengua()
+        if (c.toca(Parte.IMAGENES, Parte.DISTRIBUCION)) buscarLoQueSeEnsena(c)
+        if (c.antes.dosPantallas != c.ahora.dosPantallas) revisarPantallas?.invoke()
+    }
+
+    /** Se enseña una clase de imagen que antes no hacía falta. */
+    private fun buscarLoQueSeEnsena(c: Cambio) {
+        val (antes, ahora) = c.antes to c.ahora
+        if (ahora.caratulasSolas && (Arte.entries.any { !antes.ensena(it) && ahora.ensena(it) && it in biblioteca.artes(ahora) } || !antes.conIconos && ahora.conIconos)) completarImagenes(Busqueda.FALTAN)
+        if (antes.imagenConsolas != ahora.imagenConsolas || (!antes.logos && ahora.logos)) biblioteca.completarConsolas(juegos, ahora)
     }
 
     private fun quitarAviso() { avisoPendiente?.cancel(); aviso = null }

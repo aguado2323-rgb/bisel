@@ -10,6 +10,9 @@ on:
       partes:
         description: Qué partes, en JSON
         default: '["uso", "integridad", "respuesta", "memoria", "laminas1", "laminas2", "laminas3", "laminas4", "laminas5", "pantallas", "lectura", "sesion", "quieto", "aspecto", "temas", "novedades"]'
+      antes:
+        description: Con qué versión se compara
+        default: v0.3.25
   push:
     branches: [capturas]
 
@@ -27,6 +30,7 @@ jobs:
         parte: ${{ fromJSON(inputs.partes || '["uso", "integridad", "respuesta", "memoria", "laminas1", "laminas2", "laminas3", "laminas4", "laminas5", "pantallas", "lectura", "sesion", "quieto", "aspecto", "temas", "novedades"]') }}
     env:
       BISEL_CAPTURAS: "1"
+      ANTES: ${{ inputs.antes || 'v0.3.25' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -37,19 +41,19 @@ jobs:
       - name: Compilar
         run: |
           mkdir -p capturas; chmod +x gradlew; set -o pipefail
-          # Dos ediciones: la publicada es solo para arm64 y este Android es x86, así que la nueva la sirve la propia prueba.
+          # La publicada es solo para arm64 y este Android es x86: la nueva la sirve la propia prueba, y la de antes se compila mirando ahí.
           if [ "${{ matrix.parte }}" = actualiza ]; then
-            sed -i '/launcher.pruebas/s#https://github.com/aguado2323-rgb/bisel#http://10.0.2.2/a/bisel#' app/src/main/assets/emuladores.json
-            GITHUB_RUN_NUMBER=99 ./gradlew --no-daemon :app:assemblePruebas > build.log 2>&1 || { tail -40 build.log > capturas/compilar.txt; exit 1; }
+            local_() { sed -i '/launcher.pruebas/s#https://github.com/aguado2323-rgb/bisel#http://10.0.2.2/a/bisel#' "$1/app/src/main/assets/emuladores.json"; grep -q 10.0.2.2/a/bisel "$1/app/src/main/assets/emuladores.json"; }
+            local_ .; GITHUB_RUN_NUMBER=99 ./gradlew --no-daemon :app:assemblePruebas > build.log 2>&1 || { tail -40 build.log > capturas/compilar.txt; exit 1; }
             mkdir -p /tmp/pub/api/v1/repos/a/bisel; cp app/build/outputs/apk/pruebas/*.apk /tmp/pub/bisel-pruebas-0.3.99.apk
-            echo '[{"tag_name":"v0.3.99","name":"Bisel 0.3.99","prerelease":true,"published_at":"2026-12-25T00:00:00Z","body":"- Primera novedad\n- Segunda novedad","assets":[{"name":"bisel-pruebas-0.3.99.apk","browser_download_url":"http://10.0.2.2/bisel-pruebas-0.3.99.apk"}]}]' > /tmp/pub/api/v1/repos/a/bisel/releases
-            export GITHUB_RUN_NUMBER=0
+            python3 -c "import json; print(json.dumps([dict(tag_name='v0.3.99', name='Bisel 0.3.99', prerelease=False, published_at='2026-12-25T00:00:00Z', body=open('app/src/main/assets/novedades.txt').read(), assets=[dict(name='bisel-pruebas-0.3.99.apk', browser_download_url='http://10.0.2.2/bisel-pruebas-0.3.99.apk')])]))" > /tmp/pub/api/v1/repos/a/bisel/releases
           fi
           # Para comparar: la versión publicada antes y esta, las dos con marcas de tiempo.
-          if [ "${{ matrix.parte }}" = respuesta ] || [ "${{ matrix.parte }}" = memoria ] || [[ "${{ matrix.parte }}" = laminas* ]] || [ "${{ matrix.parte }}" = sesion ] || [ "${{ matrix.parte }}" = quieto ]; then
-            git fetch -q --depth 1 origin tag v0.3.21; git worktree add -q /tmp/antes v0.3.21
+          if [ "${{ matrix.parte }}" = respuesta ] || [ "${{ matrix.parte }}" = memoria ] || [[ "${{ matrix.parte }}" = laminas* ]] || [ "${{ matrix.parte }}" = sesion ] || [ "${{ matrix.parte }}" = quieto ] || [ "${{ matrix.parte }}" = actualiza ]; then
+            git fetch -q --depth 1 origin tag $ANTES; git worktree add -q /tmp/antes $ANTES
             [ "${{ matrix.parte }}" != respuesta ] || python3 .github/pruebas/medir.py /tmp/antes
-            (cd /tmp/antes && chmod +x gradlew && GITHUB_RUN_NUMBER=21 ./gradlew --no-daemon :app:assemblePruebas > /tmp/antes.log 2>&1) || { tail -40 /tmp/antes.log > capturas/compilar.txt; exit 1; }
+            [ "${{ matrix.parte }}" != actualiza ] || local_ /tmp/antes
+            (cd /tmp/antes && chmod +x gradlew && GITHUB_RUN_NUMBER=${ANTES##*.} ./gradlew --no-daemon :app:assemblePruebas > /tmp/antes.log 2>&1) || { tail -40 /tmp/antes.log > capturas/compilar.txt; exit 1; }
           fi
           if [[ "${{ matrix.parte }}" = laminas* ]]; then
             K=app/src/main/kotlin/com/bisel/launcher/ui/Piezas.kt; sed -i 's/            color = color, fontSize = tam.sp/            color = Color.Magenta, fontSize = tam.sp/' $K; grep -q 'color = Color.Magenta' $K
