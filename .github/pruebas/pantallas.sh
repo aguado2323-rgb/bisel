@@ -66,7 +66,7 @@ adb shell input -d 0 keyevent 4; sleep 4; foto p-vuelta 1
 # Se va la segunda con las pantallas cambiadas y una ficha abierta: todo queda en la que hay
 doble; abrir; sleep 3; inicio; tecla $PAG; toca_ps2; sleep 2; tecla $DER; tecla $A; sleep 2; tecla $SEL; sleep 2; foto p-antes-de-quitar 1
 adb shell settings put global overlay_display_devices none; sleep 4; foto p-una 1; mira una; sale 'Con una pantalla, la ficha sigue' 'Jugar\|Emulador\|Instalar' una
-l=$(lado); tecla $SEL; sleep 1; foto p-una-select 1; quieto 'Con una pantalla, Select' "$l"; tecla $B $B; tecla $L1; sleep 1; foto p-una-ajustes 1
+l=$(lado); tecla $SEL; sleep 1; foto p-una-select 1; quieto 'Con una pantalla, Select' "$l"; mira una2; tecla $R3; tecla 106; sleep 1; mira una3; igual 'Con una pantalla, apretar los sticks no elige nada' una2 una3; tecla $B $B; tecla $L1; sleep 1; foto p-una-ajustes 1
 # El asistente no cambia nada de sitio
 doble; adb shell am force-stop $P; adb shell pm clear $P >/dev/null; adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow; abrir; sleep 5; foto p-asistente 1; mira a1; tecla $R3; tecla $SEL; sleep 1; mira a2; foto p-asistente-r3 1; igual 'En el asistente, R3 y Select no hacen nada' a1 a2
 adb shell settings put global overlay_display_devices none; sleep 2

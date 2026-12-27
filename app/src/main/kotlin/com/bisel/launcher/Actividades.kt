@@ -276,7 +276,8 @@ object Mando {
         }
         // Teclado, por si la consola se usa en un soporte: página arriba y abajo.
         if (codigo == KeyEvent.KEYCODE_PAGE_DOWN || codigo == KeyEvent.KEYCODE_PAGE_UP) { if (baja) estado.saltar(if (codigo == KeyEvent.KEYCODE_PAGE_DOWN) 1 else -1, e.repeatCount > 0); return true }
-        return false
+        // Los que aquí no hacen nada, como los sticks al apretarlos, no se le dejan a Android: los convierte en A y elegiría lo que haya.
+        return KeyEvent.isGamepadButton(codigo) && codigo != KeyEvent.KEYCODE_BUTTON_MODE
     }
 }
 
