@@ -569,6 +569,10 @@ object Paginas {
             Renglon("Profundidad", if (a.profundidad == 0) "No" else "${a.profundidad} %", "La sombra de lo elegido. Se ve en claro o con un fondo.", repite = true, cambiar = { p -> e.cambiar { copy(profundidad = (profundidad + p * 25).coerceIn(0, 100)) } }),
             Renglon("Movimiento reducido", siNo(a.reducido), "Nada se desplaza ni cambia de tamaño: solo se funde.", cambiar = { e.cambiar { copy(reducido = !reducido) } }),
             Renglon("Sonidos", if (a.volumenInterfaz == 0) "No" else "${a.volumenInterfaz} %", "Al moverse, aceptar, volver y llegar al final.", cambiar = { p -> e.cambiar { copy(volumenInterfaz = (volumenInterfaz + p * 25).coerceIn(0, 100)) } }),
+            if (a.volumenInterfaz > 0) e.volumenDeAbajo?.let { v ->
+                Renglon("Volumen de la pantalla de abajo", "$v %", "La consola lo aplica a todo lo que suena de Bisel, también arriba.", repite = Consola.disponible,
+                    cambiar = if (Consola.disponible) { p -> e.ponerVolumenDeAbajo((v + p * 7).coerceIn(0, 100)) } else null)
+            } else null,
             if (e.sonidosDelTema.puestos) Renglon("Quitar los sonidos del tema", "", "Vuelven los de Bisel. Los del tema se guardan.", verbo = "Quitar", abrir = { e.quitarSonidos() })
             else if (e.sonidosDelTema.guardados) Renglon("Volver a poner los sonidos del tema", "", "Los últimos que quitaste.", verbo = "Poner", abrir = { e.volverASonidosDelTema() }) else null,
             Renglon("Vibración", siNo(a.vibracion), if (a.vibracion && e.sistema.sinVibracion) "No se nota porque Android tiene quitada la respuesta al tocar. Se activa en sus ajustes, en Sonido y vibración." else "", cambiar = { e.cambiar { copy(vibracion = !vibracion) } }),
