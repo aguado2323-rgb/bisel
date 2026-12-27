@@ -1840,6 +1840,8 @@ class Estado(
         private set
     /** Días que se están viendo en Tu tiempo. Cero: siempre. */
     var periodo by mutableStateOf(7)
+    /** Lo jugado cada día, para las barras. */
+    val dias: List<Pair<java.time.LocalDate, Int>> get() = diario.ultimos(if (periodo == 30) 30 else 7, java.time.LocalDate.now())
 
     // Manuales y guías
 

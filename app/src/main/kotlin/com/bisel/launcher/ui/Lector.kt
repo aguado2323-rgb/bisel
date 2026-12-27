@@ -43,7 +43,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.bisel.launcher.Estado
+import com.bisel.launcher.Leyendo
 import com.bisel.nucleo.Direccion
 import java.time.LocalDate
 import java.time.format.TextStyle as Nombre
@@ -53,14 +53,13 @@ import kotlinx.coroutines.withContext
 
 /** Página de un manual o de una guía, a todo el ancho. Se recorre con la cruceta, el stick o el dedo. */
 @Composable
-fun Lector(estado: Estado, modifier: Modifier = Modifier) {
-    val l = estado.leyendo ?: return
+fun Lector(l: Leyendo, modifier: Modifier = Modifier) {
     val c = LocalColores.current
     val densidad = LocalDensity.current
     BoxWithConstraints(modifier.clipToBounds().background(if (l.documento.esTexto) c.bg else c.s1)) {
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
-        val ritmo = tween<Float>(LocalAjustes.current.ritmo.milis)
+        val ritmo = tween<Float>(LocalEstilo.current.ritmo.milis)
         val alto by animateFloatAsState(l.alto, ritmo, label = "alto")
         val lado by animateFloatAsState(l.lado, ritmo, label = "lado")
         fun medir(an: Float, al: Float) { l.vecesAncho = an / w; l.vecesAlto = al / h }
@@ -95,9 +94,9 @@ fun Lector(estado: Estado, modifier: Modifier = Modifier) {
             val forma = hojas.entries.firstOrNull { it.key.first == l.pagina }?.value?.let { it.width.toFloat() / it.height } ?: .7f
             val an = (if (l.tamano == 0) minOf(w, h * forma) else w * l.tamano / 100f).toInt()
             LaunchedEffect(l.pagina, an) {
-                hojas.pedir(estado, l.pagina, an)
+                hojas.pedir(l, l.pagina, an)
                 // La siguiente se deja lista para que pasar sea inmediato.
-                hojas.pedir(estado, l.pagina + 1, an)
+                hojas.pedir(l, l.pagina + 1, an)
                 hojas.keys.filter { it.second != an || it.first !in l.pagina - 1..l.pagina + 1 }.forEach(hojas::remove)
             }
             // Al cambiar de tamaño se ve la anterior estirada mientras se dibuja la nueva.
@@ -120,16 +119,14 @@ private fun Modifier.suelta() = layout { pieza, limites ->
     layout(limites.maxWidth, limites.maxHeight) { p.place(0, 0) }
 }
 
-private suspend fun SnapshotStateMap<Pair<Int, Int>, Bitmap>.pedir(estado: Estado, pagina: Int, ancho: Int) {
-    val l = estado.leyendo ?: return
+private suspend fun SnapshotStateMap<Pair<Int, Int>, Bitmap>.pedir(l: Leyendo, pagina: Int, ancho: Int) {
     if (pagina to ancho in this) return
     withContext(Dispatchers.Default) { l.documento.dibujar(pagina, ancho) }?.let { put(pagina to ancho, it) }
 }
 
 /** Línea de encima del lector: qué se lee y por qué página se va. */
 @Composable
-fun CabeceraLector(estado: Estado, modifier: Modifier = Modifier) {
-    val l = estado.leyendo ?: return
+fun CabeceraLector(l: Leyendo, modifier: Modifier = Modifier) {
     val c = LocalColores.current
     Row(modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Texto(l.juego.titulo, 16f, Modifier.weight(1f), peso = 600, lineas = 1)
@@ -139,10 +136,9 @@ fun CabeceraLector(estado: Estado, modifier: Modifier = Modifier) {
 
 /** Minutos jugados cada día. El de hoy, con el color de acento. */
 @Composable
-fun Barras(estado: Estado, modifier: Modifier = Modifier) {
+fun Barras(dias: List<Pair<LocalDate, Int>>, modifier: Modifier = Modifier) {
     val c = LocalColores.current
     val hoy = LocalDate.now()
-    val dias = estado.diario.ultimos(if (estado.periodo == 30) 30 else 7, hoy)
     val tope = dias.maxOf { it.second }.coerceAtLeast(30)
     val semana = dias.size == 7
     Row(modifier, Arrangement.spacedBy(if (semana) 10.dp else 3.dp), Alignment.Bottom) {
