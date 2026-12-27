@@ -72,6 +72,7 @@ class BiselApp : Application(), coil.ImageLoaderFactory {
             Sincronia(this, biblioteca) { sistema.volumenes() }, Actualizador(this, ambito), ambito
         )
         estado.descargas = Descargas(ambito, { cuentas.deRomm }, temporales, ServicioDescargas.vigia(this), alTerminar = { estado.avisar("${it.titulo} ya está en la consola") }, alAcabar = { estado.escanear() })
+        estado.descargas.alMoverse = estado::recolocar
         estado.medidor = Medidor(this, ambito).apply { descarga = { estado.descargas.cola.firstOrNull { it.fallo == null }?.porcentaje }; desde = { estado.sesion?.inicio } }
         runCatching { assets.open("en.txt").bufferedReader().useLines { com.bisel.nucleo.Textos.cargar(it) } }
         estado.ponerLengua()

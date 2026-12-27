@@ -15,6 +15,11 @@ class Accion(val texto: String, /** El juego al que se refiere, si no basta con 
  * o sugiere, Select cambia las pantallas de sitio, L1 y R1 cambian de sección y L2 y R2 saltan de letra.
  */
 object Botones {
+    private const val FICHA = "Ver ficha"
+
+    /** De una descarga se dice también lo que ocupa: es lo que se va a gastar. */
+    private fun contado(p: Estado.Paso) = if (p.verbo == "Descargar" && p.detalle.isNotEmpty()) "Descargar · ${p.detalle}" else p.verbo
+
     fun de(e: Estado, v: Vista = e.vista): Map<Boton, Accion> = buildMap {
         fun pon(b: Boton, texto: String, de: String = "", orden: () -> Unit) { put(b, Accion(texto, de, orden)) }
         fun letras() { pon(Boton.L2, "") { e.saltarLetra(-1) }; pon(Boton.R2, "Letra") { e.saltarLetra(1) } }
@@ -32,7 +37,7 @@ object Botones {
                     "" -> if (v == Vista.Inicio && !e.buscando && e.todas.isEmpty()) pon(Boton.A, if (e.acceso) "Elegir carpeta" else "Dar permiso", orden = e::aceptar)
                     Z.Z_CONSOLAS, Z.Z_FICHAS -> e.carpetas.getOrNull(i)?.let { k ->
                         pon(Boton.A, if (zona == Z.Z_FICHAS) "Ver sus juegos" else "Abrir", orden = e::aceptar)
-                        k.juegos.filter { it.id in e.ajustes.historial && it.remoto == null }.maxByOrNull { e.ajustes.historial[it.id]?.ultima ?: 0 }?.let { j -> pon(Boton.JUGAR, "Seguir con " + j.titulo.let { t -> if (t.length > 22) t.take(20).trimEnd() + "…" else t }) { e.jugar(j) } }
+                        k.juegos.filter { it.id in e.ajustes.historial && it.remoto == null }.maxByOrNull { e.ajustes.historial[it.id]?.ultima ?: 0 }?.let { j -> e.paso(j).let { p -> pon(Boton.JUGAR, if (p.juega) "Seguir con " + j.titulo.let { t -> if (t.length > 22) t.take(20).trimEnd() + "…" else t } else p.verbo, j.id, p.orden) } }
                         pon(Boton.X, "Sugerir juego") { e.ponme(k.id) }
                         pon(Boton.Y, "Opciones", orden = e::opciones)
                     }
@@ -46,8 +51,10 @@ object Botones {
                     }
                     else -> e.juegoDestacado(v)?.let { j ->
                         val directo = e.juegaAlAceptar(zona, j)
-                        pon(Boton.A, if (directo) e.verboJugar(j) else "Abrir", orden = e::aceptar)
-                        if (!directo) pon(Boton.JUGAR, e.verboJugar(j)) { e.jugar(j) }
+                        val p = e.paso(j)
+                        pon(Boton.A, if (directo) p.verbo else FICHA, j.id, e::aceptar)
+                        // Si mantener Start haría lo mismo que A, no se cuenta dos veces.
+                        if (!directo && p.verbo != FICHA) pon(Boton.JUGAR, p.verbo, j.id, p.orden)
                         pon(Boton.X, "Favorito") { e.marcarFavorito(j) }
                         pon(Boton.Y, "Opciones", orden = e::opciones)
                     }
@@ -61,7 +68,7 @@ object Botones {
                 val j = e.juegoDe(v)
                 pon(Boton.A, "Elegir", orden = e::aceptar)
                 if (j != null) {
-                    if (!e.descargando(j)) pon(Boton.JUGAR, e.verboJugar(j)) { e.jugar(j) }
+                    pon(Boton.JUGAR, contado(e.paso(j, true)), j.id, e.paso(j, true).orden)
                     pon(Boton.X, "Favorito") { e.marcarFavorito(j) }
                     pon(Boton.Y, "Opciones", orden = e::opciones)
                 }
@@ -88,7 +95,7 @@ object Botones {
             is Vista.Info -> {
                 pon(Boton.A, "") { e.mover(com.bisel.nucleo.Direccion.ABAJO) }
                 e.juegoDe(v)?.let { j ->
-                    if (!e.descargando(j)) pon(Boton.JUGAR, e.verboJugar(j)) { e.jugar(j) }
+                    pon(Boton.JUGAR, contado(e.paso(j, true)), j.id, e.paso(j, true).orden)
                     pon(Boton.X, "Buscar datos") { e.buscarDatos(j) }
                     pon(Boton.Y, "Opciones", orden = e::opciones)
                 }
@@ -114,7 +121,7 @@ object Botones {
                 if (r != null && (r.abrir != null || r.cambiar != null)) pon(Boton.A, r.verbo ?: if (r.abrir != null) "Elegir" else "Cambiar", orden = e::aceptar)
                 if (v == Z.PONME) {
                     pon(Boton.X, "Otro") { e.otra() }
-                    e.juegoDe(v)?.let { j -> pon(Boton.JUGAR, if (r?.verbo == e.verboJugar(j)) "" else e.verboJugar(j)) { e.jugar(j) } }
+                    e.juegoDe(v)?.let { j -> e.paso(j).let { p -> pon(Boton.JUGAR, if (r?.verbo == p.verbo) "" else p.verbo, j.id, p.orden) } }
                 }
                 if (v == Z.VISTA_JUEGO) { if (Consola.disponible) pon(Boton.B, "Volver al juego", orden = e::volverAlJuego) } else volver()
             }

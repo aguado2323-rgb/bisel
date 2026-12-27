@@ -224,7 +224,9 @@ class Estado(
         },
         antes = { locales }, guardar = biblioteca::guardarJuegos,
         publicar = { raices, juegos ->
+            val remotos = porId.values.filter { it.remoto != null }
             locales = juegos
+            seguirSiendo(remotos)
             if (ajustes.raices.isEmpty() && raices.isNotEmpty()) cambiar { copy(raices = raices) }
             seguirBajados()
             recolocar()
@@ -331,6 +333,7 @@ class Estado(
         Z_CONSOLAS, Z_FICHAS -> carpetas.getOrNull(i)?.id
         Z_APPS -> appsDe(v).getOrNull(i)?.paquete
         Z_RENGLONES -> renglones(v).getOrNull(i)?.id
+        Z_ACCIONES, Z_MAS -> juegoDe(v)?.let { j -> accionesFicha(j).getOrNull(if (zona == Z_MAS) i + 1 else i)?.clave }
         else -> null
     } ?: i.toString()
 
@@ -366,7 +369,7 @@ class Estado(
     }
 
     /** Las listas han cambiado: el cursor sigue sobre lo mismo, esté donde esté ahora. */
-    private fun recolocar() {
+    fun recolocar() {
         if (clave(vista) !in recuerdos || vista == Vista.Escribir) return
         if (vista == Vista.Inicio && ajustes.tema == Tema.VITRINA) fichaRecordada()
         cursor = recordado(vista)
@@ -1589,16 +1592,64 @@ class Estado(
     /** En Seguir jugando se juega con una pulsación. En lo demás, si así se ha elegido. */
     fun juegaAlAceptar(zona: String, j: Juego): Boolean = j.remoto == null && (zona == Z_RECIENTES || ajustes.jugarDirecto)
 
-    /** Lo que hará el botón de jugar con ese juego. */
-    fun verboJugar(j: Juego): String = when {
-        j.consola == "ps5" -> "Jugar"
-        j.remoto != null -> if (descargando(j)) "Descargando" else "Descargar"
-        seguir(j) -> "Seguir"
-        j.consola != Consolas.ANDROID && emulador(j) == null -> if (instalable(j) != null) "Instalar emulador" else "Jugar"
-        else -> "Jugar"
+    /** Lo siguiente que se puede hacer con un juego: cómo se llama y lo que pasa al pulsarlo, que es siempre lo mismo que se ha dicho. */
+    class Paso(val verbo: String, val detalle: String = "", /** Se juega ya, sin nada en medio. */ val juega: Boolean = false, val orden: () -> Unit)
+
+    /** [dentro]: desde su ficha o sus datos. Desde una lista, lo que no está en la consola se enseña antes de descargarlo. */
+    fun paso(j: Juego, dentro: Boolean = vista is Vista.Ficha || vista is Vista.Info): Paso {
+        fun bajar(verbo: String, detalle: String) = if (ajustes.raices.isEmpty()) Paso("Elegir carpeta", "Para guardar lo que descargues") { jugar(j) } else Paso(verbo, detalle) { jugar(j) }
+        val d = j.remoto?.let { descargas.de(it) }
+        val falta = instalable(j)
+        return when {
+            j.consola == "ps5" || j.consola == Consolas.ANDROID -> Paso(if (seguir(j)) "Seguir" else "Jugar", juega = true) { jugar(j) }
+            d != null && d.fallo == null -> Paso("Ver descarga") { verDescarga(d.id) }
+            j.remoto != null && !dentro -> Paso("Ver ficha") { verFicha(j) }
+            d != null -> bajar("Reintentar", d.estado)
+            j.remoto != null -> bajar("Descargar", j.remoto!!.tamano.takeIf { it > 0 }?.let { Descargas.tamano(it) } ?: "")
+            emulador(j) != null -> Paso(if (seguir(j)) "Seguir" else "Jugar", juega = true) { jugar(j) }
+            falta != null -> Paso("Ver emulador", falta.nombre) { ir(Vista.Lista("app", falta.paquete)) }
+            else -> Paso("Ver emuladores") { sinEmulador(j) }
+        }
     }
 
-    fun descargando(j: Juego): Boolean = j.remoto?.let { descargas.de(it) }?.let { it.fallo == null } == true
+    /** Ninguno de los que Bisel instala sirve: se enseña lo que hay y dónde añadir otro. */
+    private fun sinEmulador(j: Juego) {
+        ir(Vista.Lista("apps"))
+        avisar("Aquí no hay ningún emulador de ${Consolas.porId(j.consola)?.nombre ?: j.consola}. Instálalo por tu cuenta y Bisel lo usará.", true)
+    }
+
+    fun verDescarga(id: String) { sonar(Toque.ACEPTAR); ir(Vista.Lista("descarga", id)) }
+
+    fun reintentar(d: Descarga) {
+        if (ajustes.raices.isEmpty()) return elegirCarpetaDeRoms()
+        porId.values.firstOrNull { j -> j.remoto?.let { descargas.de(it)?.id } == d.id }?.let { return descargar(it) }
+        descargas.reintentar(d, ajustes.raices, ::avisar)
+    }
+
+    /**
+     * Lo que estaba en RomM y ahora está en la consola es el mismo juego, aunque al bajar varios discos el archivo se
+     * llame de otra forma: su ficha sigue abierta y conserva lo que se le hubiera puesto.
+     */
+    private fun seguirSiendo(remotos: List<Juego>) {
+        val ahora = porId
+        val perdidos = remotos.filter { it.id !in ahora }.ifEmpty { return }
+        val por = locales.mapNotNull { l -> biblioteca.deRomm(l)?.let { it.id to l.id } }.toMap()
+        val cambios = perdidos.mapNotNull { j -> por[j.remoto!!.id]?.let { j.id to it } }.toMap().ifEmpty { return }
+        fun de(v: Vista): Vista = when (v) {
+            is Vista.Ficha -> cambios[v.juego]?.let { Vista.Ficha(it) }
+            is Vista.Info -> cambios[v.juego]?.let { Vista.Info(it) }
+            is Vista.Logros -> cambios[v.juego]?.let { Vista.Logros(it) }
+            is Vista.Lista -> cambios[v.dato]?.let { Vista.Lista(v.id, it) }
+            else -> null
+        } ?: v
+        pila.indices.forEach { pila[it] = de(pila[it]) }
+        vista = de(vista).also { nueva -> if (nueva != vista) { caminos[nueva] = pila.toList(); recuerdos[clave(vista)]?.let { recuerdos[clave(nueva)] = it } } }
+        recuerdos.values.forEach { s -> s.elegidos.entries.forEach { x -> cambios[x.value.first]?.let { x.setValue(it to x.value.second) } } }
+        val a = ajustes
+        if (cambios.keys.any { it in a.favoritos || it in a.notas || it in a.titulos }) cambiar {
+            copy(favoritos = favoritos.mapTo(LinkedHashSet()) { cambios[it] ?: it }, notas = notas.mapKeys { cambios[it.key] ?: it.key }, titulos = titulos.mapKeys { cambios[it.key] ?: it.key })
+        }
+    }
 
     /** El emulador que Bisel puede instalar para ese juego. */
     fun instalable(j: Juego): Gestionada? = actualizador.apps.firstOrNull { j.consola in it.consolas && it.version == null }
@@ -1645,7 +1696,7 @@ class Estado(
     fun abrirApp(a: AppInstalada) { sistema.abrir(a, pantallaDe(Destino.AUTOMATICO)).onFailure { avisar("No se ha podido abrir ${a.nombre}") } }
 
     /** Un botón de la ficha. */
-    class AccionFicha(val texto: String, val detalle: String = "", val avance: Float? = null, val activa: Boolean = false, val orden: () -> Unit)
+    class AccionFicha(val texto: String, val detalle: String = "", val avance: Float? = null, val activa: Boolean = false, /** La distingue de las demás aunque cambie lo que dice. */ val clave: String = texto, val orden: () -> Unit)
 
     /** Lo que se cambia en la propia ficha con dos pantallas, a izquierda y derecha. */
     class ValorFicha(val nombre: String, val valor: String, val nota: String = "", val cambiar: (Int) -> Unit)
@@ -1661,19 +1712,16 @@ class Estado(
     /** El primero es el grande: jugar, descargar o instalar lo que falta. */
     fun accionesFicha(j: Juego): List<AccionFicha> = buildList {
         val bajando = j.remoto?.let { descargas.de(it) }
-        val i = emulador(j)
-        val falta = instalable(j)
-        add(when {
-            bajando != null && bajando.fallo == null -> AccionFicha(if (bajando.hecho == 0L) "En cola" else "Bajando ${bajando.porcentaje} %", Descargas.tamano(bajando.total), bajando.porcentaje / 100f) { sonar(Toque.TOPE) }
-            j.remoto != null && j.consola != "ps5" -> AccionFicha(if (bajando != null) "Reintentar" else "Descargar", if (bajando != null) (if (bajando.pausada) "En pausa" else "Se cortó") else Descargas.tamano(j.remoto!!.tamano)) { jugar(j) }
-            j.consola == Consolas.ANDROID -> AccionFicha(if (seguir(j)) "Seguir" else "Jugar", "App instalada") { jugar(j) }
+        val p = paso(j, true)
+        add(if (bajando != null && bajando.fallo == null) AccionFicha(bajando.estado, if (bajando.total > 0) Descargas.tamano(bajando.total) else "", bajando.parte, clave = "paso", orden = p.orden)
+        else AccionFicha(p.verbo, when {
+            j.consola == Consolas.ANDROID -> "App instalada"
             // Nunca hace falta un emulador: lo enseña la propia PS5.
-            j.consola == "ps5" -> AccionFicha("Jugar", if (deWidget(j)) "PXPlay" else appsPs5.firstOrNull()?.nombre ?: "Falta PXPlay") { jugar(j) }
-            i != null -> AccionFicha(if (seguir(j)) "Seguir" else "Jugar", nombre(i)) { jugar(j) }
-            falta != null -> AccionFicha("Instalar ${falta.nombre}") { ir(Vista.Lista("app", falta.paquete)) }
-            else -> AccionFicha("Falta un emulador", "") { ir(Vista.Lista("apps")) }
-        })
-        if (bajando != null) add(AccionFicha(if (bajando.fallo == null) "Cancelar" else "Quitar") { cancelarDescarga(bajando) })
+            j.consola == "ps5" -> if (deWidget(j)) "PXPlay" else appsPs5.firstOrNull()?.nombre ?: "Falta PXPlay"
+            p.juega -> emulador(j)?.let(::nombre) ?: ""
+            else -> p.detalle.ifEmpty { if (j.remoto == null) "No hay ninguno instalado" else "" }
+        }, clave = "paso", orden = p.orden))
+        if (bajando != null) add(AccionFicha(if (bajando.fallo == null) "Cancelar" else "Quitar", clave = "quitar") { cancelarDescarga(bajando) })
         val favorito = j.id in ajustes.favoritos
         add(AccionFicha("Favorito", activa = favorito) { marcarFavorito(j) })
         if (j.consola != Consolas.ANDROID) add(AccionFicha("Datos") { verInfo(j) })
@@ -1687,9 +1735,10 @@ class Estado(
 
     /** Lo descargado puede ser mucho: se pregunta antes de tirarlo. */
     fun cancelarDescarga(d: Descarga) {
-        if (d.fallo != null) return descargas.quitar(d)
-        if (d.hecho == 0L) return descargas.cancelar(d.id)
-        preguntar("¿Cancelar la descarga?", "Se borrarán los ${Descargas.tamano(d.hecho)} de ${d.titulo} que ya están en la consola.", "Cancelar descarga", "Seguir descargando") { descargas.cancelar(d.id) }
+        fun fuera() { if (vista == Vista.Lista("descarga", d.id)) volver(); descargas.de(d.id)?.let { if (it.fallo != null) descargas.quitar(it) else descargas.cancelar(it.id) } }
+        if (d.seBorraria == 0L) return fuera()
+        val pierde = "Se borrarán los ${Descargas.tamano(d.seBorraria)} de ${d.titulo} que ya están en la consola."
+        if (d.fallo != null) preguntar("¿Quitar la descarga?", pierde, "Quitar", "Conservar") { fuera() } else preguntar("¿Cancelar la descarga?", pierde, "Cancelar descarga", "Seguir descargando") { fuera() }
     }
 
     /** Primera vez: vale para toda la consola. Si se elige otro después, solo cambia ese juego. */
@@ -1836,13 +1885,11 @@ class Estado(
         if (juego.consola == "ps5") return jugarPs5(juego)
         // Desde una lista, lo que no está en la consola se enseña antes de descargarlo.
         if (juego.remoto != null && vista !is Vista.Ficha && vista !is Vista.Info) return verFicha(juego)
-        if (juego.remoto != null) { if (descargando(juego)) sonar(Toque.TOPE) else descargar(juego); return }
+        if (juego.remoto != null) { descargas.de(juego.remoto!!)?.takeIf { it.fallo == null }?.let { verDescarga(it.id) } ?: descargar(juego); return }
         val suApp = if (juego.consola == Consolas.ANDROID) app(juego.ruta) ?: return avisar("${juego.titulo} ya no está instalado") else null
         val i = emulador(juego)
         if (i == null && suApp == null) {
-            instalable(juego)?.let { return ir(Vista.Lista("app", it.paquete)) }
-            avisar("No hay ningún emulador de ${Consolas.porId(juego.consola)?.nombre ?: juego.consola} instalado", true)
-            return
+            return paso(juego).orden()
         }
         val paquete = i?.paquete ?: juego.ruta
         if (lanzando) return
@@ -2541,7 +2588,7 @@ class Estado(
     val actividades by derivado {
         buildList {
             val bajando = descargas.cola.filter { it.fallo == null }
-            bajando.firstOrNull()?.let { d -> add(Actividad(Cosa.DESCARGAS, d.titulo + if (bajando.size > 1) " y ${bajando.size - 1} más" else "", listOf("${d.porcentaje} %", descargas.ritmo(d)).filter { it.isNotEmpty() }.joinToString(", "), d.porcentaje / 100f)) }
+            bajando.firstOrNull()?.let { d -> add(Actividad(Cosa.DESCARGAS, d.titulo + if (bajando.size > 1) " y ${bajando.size - 1} más" else "", listOf(d.porcentaje?.let { "$it %" } ?: d.estado, descargas.ritmo(d)).filter { it.isNotEmpty() }.joinToString(", "), d.parte)) }
             actualizador.progreso?.let { (p, n) -> add(Actividad(Cosa.APPS, actualizador.apps.firstOrNull { it.paquete == p }?.nombre ?: p, if (n >= 100) "Instalando" else "$n %", n / 100f)) }
             if (actualizador.buscando) add(Actividad(Cosa.APPS, "Buscando versiones", "", null))
             bajandoModelo?.let { add(Actividad(Cosa.DATOS, "Imágenes de consolas", "${(it * 100).toInt()} %", it)) }
@@ -2959,7 +3006,7 @@ class Estado(
         val APROBAR: Vista = Vista.Lista("aprobar")
         val BISEL: Vista = Vista.Lista("bisel")
         /** Menús de un juego, de una consola o de una app. */
-        private val HOJAS = setOf("juego", "consola", "laapp", "partida", "guias", "quitarguia", "copias", "perfil", "modelo")
+        private val HOJAS = setOf("juego", "consola", "laapp", "partida", "guias", "quitarguia", "copias", "perfil", "modelo", "descarga")
         const val RECIENTES = "recientes"
         const val FAVORITOS = "favoritos"
         const val Z_RECIENTES = "recientes"

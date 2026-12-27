@@ -112,6 +112,7 @@ object Paginas {
             "guias", "quitarguia" -> (e.porId[v.dato]?.titulo ?: "Juego") to "Manual y guías"
             "ponme" -> "Nada que proponer" to "Ningún juego encaja con lo que pides. Prueba a cambiarlo."
             "descargas" -> "Descargas" to "Siguen mientras juegas."
+            "descarga" -> (e.descargas.de(v.dato)?.titulo ?: "Descarga") to "Sigue aunque salgas de aquí."
             "avisos" -> "Avisos" to "Lo último que ha dicho Bisel."
             "tiempo" -> "Tu tiempo" to "Lo que has jugado en esta consola."
             "copias" -> "Copias" to "Al recuperar una, la partida actual también se guarda aquí."
@@ -191,7 +192,7 @@ object Paginas {
 
     private val variasOpciones = setOf("Esperar antes de actualizar", "Sonidos", "Agrandar lo elegido", "Atenuar lo demás", "Oscurecer", "Desenfocar", "Fondo de los datos", "Vídeo de bienvenida", "Datos sobre el juego")
 
-    private val graves = setOf("Desinstalar", "Volver al aspecto original", "Desconectar", "Olvidar la lista cargada", "Quitar", "Quitar el modelo", "Quitar los sonidos del tema", "Quitar una guía", "Cerrar el juego")
+    private val graves = setOf("Desinstalar", "Volver al aspecto original", "Desconectar", "Olvidar la lista cargada", "Quitar", "Quitar el modelo", "Quitar los sonidos del tema", "Quitar una guía", "Cerrar el juego", "Cancelar descarga")
 
     private fun vestir(id: String, l: List<Renglon>): List<Renglon> {
         val suyos = grupos[id].orEmpty()
@@ -208,7 +209,7 @@ object Paginas {
     }
 
     /** Dentro del panel de opciones el nombre del juego ya está arriba: aquí, el de la página. */
-    fun nombreEnHoja(v: Vista): String? = when ((v as? Vista.Lista)?.id) { "partida" -> "Partida"; "guias" -> "Manual y guías"; "quitarguia" -> "Quitar una guía"; "copias" -> "Copias"; "perfil" -> "Rendimiento"; "modelo" -> "Modelo 3D"; else -> null }
+    fun nombreEnHoja(v: Vista): String? = when ((v as? Vista.Lista)?.id) { "partida" -> "Partida"; "guias" -> "Manual y guías"; "quitarguia" -> "Quitar una guía"; "copias" -> "Copias"; "perfil" -> "Rendimiento"; "modelo" -> "Modelo 3D"; "descarga" -> "Descarga"; else -> null }
 
     private fun lista(e: Estado, v: Vista.Lista): List<Renglon> {
         val a = e.ajustes
@@ -482,6 +483,7 @@ object Paginas {
             "ponme" -> ponme(e)
             "tiempo" -> tiempo(e)
             "descargas" -> descargas(e)
+            "descarga" -> descarga(e, v.dato)
             "avisos" -> avisos(e)
             "guias" -> guias(e, v.dato)
             "quitarguia" -> e.porId[v.dato]?.let { j -> val raiz = Guias.propias(j).path; e.guiasDe(j).filter { it.path.startsWith(raiz) }.map { f -> Renglon(Guias.nombre(j, f), "", "Se borra la copia de Bisel.", verbo = "Quitar", abrir = { e.preguntar("¿Quitar ${Guias.nombre(j, f)}?", "Se borra el archivo de la carpeta de Bisel.", "Quitar") { e.quitarGuia(j, f) } }) } }.orEmpty().ifEmpty { listOf(Renglon("No queda ninguna")) }
@@ -784,7 +786,7 @@ object Paginas {
                 val dentro = if (ruta.isEmpty()) f.nombre else "$ruta/${f.nombre}"
                 val copia = e.descargas.de("red:$dentro")
                 add(if (f.carpeta) Renglon(f.nombre, "Abrir", abrir = { e.abrirRed(dentro) })
-                else Renglon(f.nombre, copia?.let { it.fallo ?: "${it.porcentaje} %" } ?: Descargas.tamano(f.tamano), "Se guarda en la carpeta de su consola.", abrir = { if (copia != null && copia.fallo == null) e.descargas.cancelar(copia.id) else e.copiarDeRed(ruta, listOf(f)) }))
+                else Renglon(f.nombre, copia?.estado ?: Descargas.tamano(f.tamano), "Se guarda en la carpeta de su consola.", abrir = { if (copia != null && copia.fallo == null) e.descargas.cancelar(copia.id) else e.copiarDeRed(ruta, listOf(f)) }))
             }
             add(Renglon("Cambiar de carpeta de red", abrir = { cambiarRed(e) }))
         }
@@ -1133,10 +1135,28 @@ object Paginas {
     }
 
     private fun descargas(e: Estado): List<Renglon> = e.descargas.prefijo.let { p -> e.descargas.cola.map { d ->
-        val valor = d.fallo?.let { if (d.pausada) "En pausa" else "Se cortó" } ?: if (d.hecho == 0L) "En cola" else "${d.porcentaje} %"
-        Renglon(d.titulo, valor, d.fallo ?: listOf(Consolas.porId(d.consola)?.nombre ?: "", "${Descargas.tamano(d.hecho)} de ${Descargas.tamano(d.total)}", e.descargas.ritmo(d)).filter { it.isNotEmpty() }.joinToString(". "), id = d.id,
-            parte = if (d.fallo == null) d.porcentaje / 100f else null, verbo = if (d.fallo == null) "Cancelar" else "Quitar", juego = e.porId.values.firstOrNull { it.remoto?.let { r -> "$p${r.id}" } == d.id }, abrir = { e.cancelarDescarga(d) })
+        Renglon(d.titulo, d.estado, listOf(Consolas.porId(d.consola)?.nombre ?: "", como(e, d)).filter { it.isNotEmpty() }.joinToString(". "), id = d.id,
+            parte = d.parte, verbo = "Ver descarga", juego = e.porId.values.firstOrNull { it.remoto?.let { r -> "$p${r.id}" } == d.id }, abrir = { e.verDescarga(d.id) })
     } }.ifEmpty { listOf(Renglon("No hay descargas", "", "Lo que bajes de RomM o de una carpeta de red aparece aquí.")) }
+
+    private fun como(e: Estado, d: Descarga): String = d.fallo ?: listOf(
+        if (d.hecho > 0 && d.total > 0) "${Descargas.tamano(d.hecho)} de ${Descargas.tamano(d.total)}" else if (d.hecho > 0) "${Descargas.tamano(d.hecho)} bajados. El servidor no dice cuánto falta" else if (d.total > 0) Descargas.tamano(d.total) else "",
+        if (d.fase == Descarga.Fase.EXTRAYENDO) "Sacando los archivos del paquete" else e.descargas.ritmo(d)
+    ).filter { it.isNotEmpty() }.joinToString(". ")
+
+    /** Una descarga por dentro: primero lo que toca hacer con ella, y aparte cancelarla. */
+    private fun descarga(e: Estado, id: String): List<Renglon> {
+        val d = e.descargas.de(id) ?: return listOf(Renglon("Ya está en la consola", "", "La descarga ha terminado.", id = "sigue", principal = true, verbo = "Volver", abrir = e::volver))
+        return buildList {
+            if (d.fallo == null) add(Renglon("Seguir descargando", d.estado, como(e, d), id = "sigue", parte = d.parte, principal = true, verbo = "Volver", abrir = e::volver))
+            else {
+                add(Renglon("Reintentar", d.estado, como(e, d), id = "sigue", principal = true, verbo = "Reintentar", abrir = { e.reintentar(d) }))
+                if (d.causa == Descarga.Causa.CARPETA) add(Renglon("Carpetas de ROMs", "", "Comprueba que la tarjeta está puesta y que Bisel sigue usando esa carpeta.", verbo = "Abrir", abrir = ir(e, "biblioteca")))
+            }
+            add(Renglon(if (d.fallo == null) "Cancelar descarga" else "Quitar", "", if (d.seBorraria > 0) "Se borrarían los ${Descargas.tamano(d.seBorraria)} que ya están en la consola." else "No hay nada suyo guardado en la consola.", id = "quitar", verbo = if (d.fallo == null) "Cancelar" else "Quitar", abrir = { e.cancelarDescarga(d) }))
+            if (e.descargas.cola.size > 1) add(Renglon("Todas las descargas", e.descargas.cola.size.toString(), "", verbo = "Abrir", abrir = ir(e, "descargas")))
+        }
+    }
 
     private fun avisos(e: Estado): List<Renglon> = e.avisos.map { a ->
         Renglon(a.texto, java.time.Instant.ofEpochMilli(a.cuando).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("H:mm")), a.texto, id = a.cuando.toString())
@@ -1161,7 +1181,7 @@ object Paginas {
     private fun ponme(e: Estado): List<Renglon> = buildList {
         val j = e.propuesta?.let { e.porId[it.id] }
         if (j != null) {
-            add(Renglon(e.verboJugar(j), e.emulador(j)?.let(e::nombre) ?: "", principal = true, verbo = e.verboJugar(j), abrir = { e.jugar(j) }))
+            e.paso(j).let { p -> add(Renglon(p.verbo, e.emulador(j)?.let(e::nombre) ?: "", principal = true, verbo = p.verbo, abrir = p.orden)) }
             add(Renglon("Otro", "", "También con X.", verbo = "Buscar otro", abrir = { e.otra() }))
             add(Renglon("Ver su ficha", abrir = { e.abrirFicha(j) }))
         }

@@ -35,15 +35,33 @@ data class Descarga(
     val id: String, val titulo: String, val consola: String, val archivo: String, val total: Long, val varios: Boolean = false, val hecho: Long = 0, val fallo: String? = null,
     /** No ha fallado: falta algo que tenía al pedirla, como la tarjeta o la cuenta. */
     val pausada: Boolean = false,
+    val fase: Fase = Fase.ESPERA, val causa: Causa = Causa.OTRA,
     /** Lo que ya se tiene de una vez anterior, y cómo olvidarlo. */
     val aMedias: (File) -> Long = { 0 }, val descartar: (File) -> Unit = {},
     val traer: (File, () -> Boolean, (Long, Long) -> Unit) -> Unit
 ) {
-    val porcentaje: Int get() = if (total > 0) (hecho * 100 / total).toInt().coerceIn(0, 100) else 0
+    enum class Fase { ESPERA, PREPARANDO, BAJANDO, EXTRAYENDO }
+    enum class Causa { ESPACIO, CONEXION, CARPETA, CORTE, OTRA }
+
+    /** Nulo si no se sabe cuánto falta: el servidor no lo ha dicho o no se está bajando. */
+    val porcentaje: Int? get() = if (fase == Fase.BAJANDO && total > 0) (hecho * 100 / total).toInt().coerceIn(0, 100) else null
+    val parte: Float? get() = porcentaje?.let { it / 100f }
+
+    /** Cómo va, en dos o tres palabras. Las mismas en la ficha, en la lista y en la mosca. */
+    val estado: String get() = if (fallo != null) when (causa) {
+        Causa.ESPACIO -> "Sin espacio"; Causa.CONEXION -> "Sin conexión"; Causa.CARPETA -> "Carpeta no disponible"; Causa.CORTE -> "Se cortó"; Causa.OTRA -> if (pausada) "En pausa" else "Ha fallado"
+    } else when (fase) {
+        Fase.ESPERA -> "En cola"; Fase.PREPARANDO -> "Preparando"; Fase.BAJANDO -> porcentaje?.let { "Bajando $it %" } ?: "Bajando"; Fase.EXTRAYENDO -> "Extrayendo"
+    }
+
+    /** Lo bajado que se perdería al quitarla. Lo que viene en un paquete no se puede continuar: ya se ha tirado al fallar. */
+    val seBorraria: Long get() = if (fallo != null && varios) 0 else hecho
 }
 
 /** No se puede seguir ahora, pero nada se ha estropeado. */
-class Pausa(mensaje: String) : IOException(mensaje)
+class Pausa(mensaje: String, val causa: Descarga.Causa = Descarga.Causa.OTRA) : IOException(mensaje)
+
+class SinSitio(mensaje: String) : IOException(mensaje)
 
 /** La cuenta de RomM de este momento. [quien] la distingue de las demás y no es ninguna clave. */
 class CuentaDeRomm(val quien: String, val romm: Romm)
@@ -51,7 +69,8 @@ class CuentaDeRomm(val quien: String, val romm: Romm)
 /** Lo que necesita la cola de Android: que no cierre Bisel mientras trabaja. */
 interface Vigia {
     fun empieza()
-    fun va(titulo: String, tanto: Int, cuantas: Int)
+    /** [tanto] es nulo si no se sabe cuánto falta. */
+    fun va(titulo: String, tanto: Int?, cuantas: Int)
     fun acaba()
 }
 
@@ -73,6 +92,8 @@ class Descargas(
 
     var cola by mutableStateOf<List<Descarga>>(emptyList())
         private set
+    /** Una ha entrado, ha salido o ha fallado. No avisa de cada bloque que llega. */
+    var alMoverse: () -> Unit = {}
     private val encargos = HashMap<String, Encargo>()
     private var enMarcha = false
     private var activa: Activa? = null
@@ -107,10 +128,13 @@ class Descargas(
             }
         }, avisar)
         cola = cola.filterNot { it.id == d.id } + d
+        alMoverse()
         if (enMarcha) return
         enMarcha = true
         ambito.launch { trabajar() }
     }
+
+    fun reintentar(d: Descarga, raices: List<String>, avisar: (String) -> Unit) = pedir(d.copy(fallo = null, pausada = false, causa = Descarga.Causa.OTRA, fase = Descarga.Fase.ESPERA), raices, avisar)
 
     private suspend fun trabajar() {
         vigia.empieza()
@@ -136,6 +160,7 @@ class Descargas(
     private suspend fun una(a: Descarga): Boolean {
         val yo = Activa(a.id).also { activa = it }
         val e = encargos.getValue(a.id)
+        cambiar(a.id) { copy(fase = Descarga.Fase.PREPARANDO) }
         val lugar = e.lugar.await()
         val r = lugar.fold({ l -> withContext(disco) { runCatching { bajar(a, l, yo) } } }, { Result.failure(it) })
         activa = null
@@ -145,14 +170,17 @@ class Descargas(
             x == null -> { olvidar(a.id); alTerminar(a) }
             yo.cancelada -> olvidar(a.id)
             else -> {
-                cambiar(a.id) { copy(fallo = x.message ?: "No se ha podido descargar", pausada = x is Pausa) }
-                e.avisar("${a.titulo}: ${x.message ?: "No se ha podido descargar"}")
+                val causa = causaDe(x)
+                val dicho = explicar(x, causa)
+                cambiar(a.id) { copy(fallo = dicho, pausada = x is Pausa, causa = causa) }
+                alMoverse()
+                e.avisar("${a.titulo}: $dicho")
             }
         }
         return x == null
     }
 
-    private fun olvidar(id: String) { cola = cola.filterNot { it.id == id }; encargos -= id }
+    private fun olvidar(id: String) { cola = cola.filterNot { it.id == id }; encargos -= id; alMoverse() }
 
     fun cancelar(id: String) { activa?.takeIf { it.id == id }?.let { it.cancelada = true } ?: de(id)?.let(::quitar) }
 
@@ -172,7 +200,8 @@ class Descargas(
 
     /** A qué velocidad va y cuánto le queda. */
     fun ritmo(d: Descarga): String {
-        if (marca.first != d.id || velocidad <= 0) return ""
+        if (marca.first != d.id || velocidad <= 0 || d.fase != Descarga.Fase.BAJANDO) return ""
+        if (d.total <= 0) return "${tamano(velocidad)} por segundo"
         val s = (d.total - d.hecho) / velocidad
         return "${tamano(velocidad)} por segundo, " + if (s < 60) "menos de un minuto" else if (s < 3600) "${s / 60} min" else "${s / 3600} h ${s % 3600 / 60} min"
     }
@@ -203,7 +232,7 @@ class Descargas(
     }
 
     private fun bajar(d: Descarga, l: Lugar, yo: Activa) {
-        fun puesta() { if (!l.raiz.isDirectory) throw Pausa("Falta la tarjeta o la carpeta donde se iba a guardar. Ponla y reinténtalo.") }
+        fun puesta() { if (!l.raiz.isDirectory) throw Pausa("Falta la tarjeta o la carpeta donde se iba a guardar. Ponla y reinténtalo.", Descarga.Causa.CARPETA) }
         puesta()
         l.carpeta.mkdirs()
         val final = File(l.carpeta, nombre(d))
@@ -216,6 +245,8 @@ class Descargas(
                 try {
                     val paquete = File(obra, "paquete.zip")
                     traer(d, l, paquete, 0, seguir)
+                    // Con un juego de varios discos puede tardar más que la propia descarga.
+                    ambito.launch { cambiar(d.id) { copy(fase = Descarga.Fase.EXTRAYENDO) } }
                     Zip.extraer(paquete, final, File(obra, "dentro"), seguir = seguir)
                 } finally { temporales.soltar(obra) }
             } else traer(d, l, final, d.aMedias(final), seguir)
@@ -229,19 +260,40 @@ class Descargas(
     private fun traer(d: Descarga, l: Lugar, destino: File, aMedias: Long, seguir: () -> Boolean) {
         val hay = libre(l.carpeta)
         Espacio.falta(d.total, d.varios, aMedias, hay)?.let { hace ->
-            throw IOException(if (d.total > 0) "No hay sitio: hacen falta ${tamano(redondo(hace, true))} y quedan ${tamano(redondo(hay, false))}" else "No hay sitio: el servidor no dice cuánto ocupa y solo quedan ${tamano(redondo(hay, false))}")
+            throw SinSitio(if (d.total > 0) "No hay sitio: hacen falta ${tamano(redondo(hace, true))} y quedan ${tamano(redondo(hay, false))}" else "No hay sitio: el servidor no dice cuánto ocupa y solo quedan ${tamano(redondo(hay, false))}")
         }
         var ultimo = 0L
         d.traer(destino, seguir) { hecho, total ->
             val ahora = System.currentTimeMillis()
             if (ahora - ultimo > 250) {
                 ultimo = ahora
-                ambito.launch { vigia.va(d.titulo, if (total > 0) (hecho * 100 / total).toInt() else 0, cola.count { it.fallo == null }); medir(d.id, hecho); cambiar(d.id) { copy(hecho = hecho, total = if (total > 0) total else this.total) } }
+                ambito.launch { 
+                    medir(d.id, hecho)
+                    cambiar(d.id) { if (fallo == null && fase != Descarga.Fase.EXTRAYENDO) copy(fase = Descarga.Fase.BAJANDO, hecho = hecho, total = if (total > 0) total else this.total) else this }
+                    vigia.va(d.titulo, de(d.id)?.porcentaje, cola.count { it.fallo == null })
+                }
             }
         }
     }
 
     companion object {
+        /** Lo que hay que resolver para poder seguir, si se sabe. */
+        internal fun causaDe(x: Throwable): Descarga.Causa = when {
+            x is Pausa -> x.causa
+            x is SinSitio || generateSequence(x) { it.cause }.any { "ENOSPC" in it.message.orEmpty() || "No space left" in it.message.orEmpty() } -> Descarga.Causa.ESPACIO
+            x is java.net.UnknownHostException || x is java.net.ConnectException || x is java.net.NoRouteToHostException || x is java.net.SocketTimeoutException -> Descarga.Causa.CONEXION
+            x is java.net.SocketException || x is java.net.ProtocolException || x is java.io.EOFException || x is FalloRed && x.codigo == 0 && "cortado" in x.message.orEmpty() -> Descarga.Causa.CORTE
+            else -> Descarga.Causa.OTRA
+        }
+
+        /** Lo que dice Android de la red o del disco viene en inglés y con direcciones dentro. */
+        private fun explicar(x: Throwable, causa: Descarga.Causa): String = when {
+            causa == Descarga.Causa.CONEXION -> "No se llega al servidor. Revisa la conexión y reinténtalo."
+            causa == Descarga.Causa.CORTE && x !is FalloRed -> "La conexión se ha cortado a medias. Al reintentar sigue por donde iba."
+            causa == Descarga.Causa.ESPACIO && x !is SinSitio -> "Se ha acabado el sitio mientras se guardaba. Libera espacio y reinténtalo."
+            else -> x.message ?: "No se ha podido descargar"
+        }
+
         fun tamano(b: Long): String = when {
             b >= 1_000_000_000 -> "%.1f GB".format(java.util.Locale("es", "ES"), b / 1e9)
             b >= 1_000_000 -> "${b / 1_000_000} MB"
@@ -272,7 +324,7 @@ class ServicioDescargas : Service() {
     private var dicho = 0L
 
     /** La barra de la notificación de Android. Una vez por segundo basta. */
-    fun decir(titulo: String, tanto: Int, cuantas: Int) {
+    fun decir(titulo: String, tanto: Int?, cuantas: Int) {
         val ahora = android.os.SystemClock.uptimeMillis()
         if (ahora - dicho < 1_000) return
         dicho = ahora
@@ -293,7 +345,7 @@ class ServicioDescargas : Service() {
 
         fun vigia(contexto: Context) = object : Vigia {
             override fun empieza() { runCatching { contexto.startForegroundService(Intent(contexto, ServicioDescargas::class.java)) } }
-            override fun va(titulo: String, tanto: Int, cuantas: Int) { actual?.decir(titulo, tanto, cuantas) }
+            override fun va(titulo: String, tanto: Int?, cuantas: Int) { actual?.decir(titulo, tanto, cuantas) }
             override fun acaba() { actual?.stopSelf() }
         }
     }
