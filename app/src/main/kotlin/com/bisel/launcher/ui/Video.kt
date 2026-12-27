@@ -20,8 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.viewinterop.AndroidView
 import com.bisel.launcher.Biblioteca
-import com.bisel.launcher.Bienvenida
-import com.bisel.launcher.Estado
 import com.bisel.launcher.R
 import java.io.File
 import kotlinx.coroutines.delay

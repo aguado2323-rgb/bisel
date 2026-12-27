@@ -16,14 +16,11 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.Uri
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import android.provider.Settings
 import android.view.Display
-import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -46,13 +43,9 @@ import com.bisel.launcher.preferencias.Secretos
 import com.bisel.launcher.sesiones.Sincronia
 import com.bisel.launcher.sesiones.SitioAndroid
 import com.bisel.launcher.ui.Pantalla
-import com.bisel.nucleo.Direccion
 import com.bisel.nucleo.Emuladores
-import com.bisel.nucleo.Mantenida
-import com.bisel.nucleo.Repeticion
 import com.bisel.nucleo.Temporales
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 class BiselApp : Application(), coil.ImageLoaderFactory {
     /** Wikimedia rechaza las peticiones que no dicen de qué programa vienen. */

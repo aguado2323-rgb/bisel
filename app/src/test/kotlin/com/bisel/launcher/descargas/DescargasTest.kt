@@ -3,7 +3,6 @@ package com.bisel.launcher.descargas
 import com.bisel.launcher.HiloManual
 import com.bisel.launcher.enCarpeta
 import com.bisel.launcher.nombres
-import com.bisel.launcher.red.CuentaDeRomm
 import com.bisel.nucleo.CuentaRomm
 import com.bisel.nucleo.Datos
 import com.bisel.nucleo.JuegoRomm

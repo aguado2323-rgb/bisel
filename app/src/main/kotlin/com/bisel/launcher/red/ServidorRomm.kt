@@ -3,13 +3,9 @@ package com.bisel.launcher.red
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.bisel.launcher.descargas.Pausa
-import com.bisel.launcher.descargas.Procedencia
 import com.bisel.nucleo.CuentaRomm
 import com.bisel.nucleo.FalloRed
-import com.bisel.nucleo.JuegoRomm
 import com.bisel.nucleo.Romm
-import java.io.File
 import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -20,23 +16,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/** La cuenta de RomM de este momento. [quien] la distingue de las demás y no es ninguna clave. */
-class CuentaDeRomm(val quien: String, val romm: Romm)
-
-/** Un juego de RomM, con la cuenta con la que se pidió. */
-class DeRomm(private val j: JuegoRomm, private val suya: CuentaDeRomm?, private val ahora: () -> CuentaDeRomm?) : Procedencia {
-    override val nombre: String get() = "RomM"
-    override fun aMedias(destino: File): Long = suya?.romm?.aMedias(j, destino) ?: 0
-    override fun descartar(destino: File) { suya?.romm?.descartar(j, destino) }
-    override fun traer(destino: File, seguir: () -> Boolean, avance: (Long, Long) -> Unit) {
-        val cuenta = ahora()
-        if (suya == null) throw FalloRed("RomM no está conectado")
-        // El mismo número en otro servidor es otro juego.
-        if (cuenta == null || cuenta.quien != suya.quien) throw Pausa("Se pidió con otra cuenta de RomM. Vuelve a conectarla y reinténtalo, o quita la descarga.")
-        cuenta.romm.descargar(j, destino, seguir, avance)
-    }
-}
 
 /** Conectarse a RomM y olvidarlo. Las claves solo se escriben desde aquí. */
 class ServidorRomm(

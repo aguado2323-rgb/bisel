@@ -4,8 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.bisel.nucleo.Archivos
-import com.bisel.launcher.red.CuentaDeRomm
-import com.bisel.launcher.red.DeRomm
 import com.bisel.nucleo.JuegoRomm
 import com.bisel.nucleo.Romm
 import com.bisel.nucleo.Temporales
