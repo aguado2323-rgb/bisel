@@ -51,6 +51,7 @@ import com.bisel.nucleo.respuesta.Paso
 import com.bisel.nucleo.respuesta.Pulsador
 import com.bisel.nucleo.respuesta.Sonido
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.launch
 
 class BiselApp : Application(), coil.ImageLoaderFactory {
@@ -117,18 +118,26 @@ class BiselApp : Application(), coil.ImageLoaderFactory {
 /** Sonidos y vibración de la interfaz: une lo que pasa en Estado con lo que deciden el Mezclador y el Pulsador, y con el Altavoz y el Vibrador. */
 object Sonidos {
     private const val TRAZA = "BiselSonido"
+    private const val TRAS_ARRANCAR = 700L
 
     /** Sonidos de un tema de Cocoon que Bisel sabe usar, con sus nombres. */
     val nombres = setOf("navigate", "select", "back", "error", "folder_open")
 
     fun preparar(contexto: Context, estado: Estado) {
-        val altavoz = Altavoz(contexto, Executors.newSingleThreadExecutor()) { Log.w(TRAZA, "No se ha podido cargar $it") }
-        altavoz.leerImportados(estado.sonidosDelTema.carpeta, nombres)
-        altavoz.preparar()
+        val aparte = Executors.newSingleThreadScheduledExecutor()
+        val altavoz = Altavoz(contexto, aparte) { Log.w(TRAZA, "No se ha podido cargar $it") }
+        val vibrador = Vibrador(contexto)
+        val pulsador by lazy { Pulsador(vibrador.capacidades) }
+        // Recién encendida la consola puede tocar el vídeo de bienvenida, que suena desde el principio.
+        if (estado.ajustes.bienvenida == Bienvenida.SONIDO && SystemClock.elapsedRealtime() < Estado.TRAS_ENCENDER) altavoz.prepararBienvenida()
+        // Leer las muestras a la vez que se dibuja la primera pantalla la retrasa. Antes de verla nadie pulsa nada.
+        aparte.schedule({
+            altavoz.leerImportados(estado.sonidosDelTema.carpeta, nombres)
+            altavoz.preparar()
+            pulsador
+        }, TRAS_ARRANCAR, TimeUnit.MILLISECONDS)
         estado.alCambiarSonidos = { altavoz.leerImportados(estado.sonidosDelTema.carpeta, nombres) }
         estado.sinBienvenida = { altavoz.falta(Sonido.BIENVENIDA) }
-        val vibrador = Vibrador(contexto)
-        val pulsador = Pulsador(vibrador.capacidades)
         estado.alCallar = { altavoz.calla(); vibrador.calla() }
         val mezclador = Mezclador()
         val emisor = Emisor(SystemClock::uptimeMillis) { s ->

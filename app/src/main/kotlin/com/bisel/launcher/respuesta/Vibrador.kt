@@ -14,7 +14,8 @@ import com.bisel.nucleo.respuesta.Vibracion
 class Vibrador(contexto: Context) {
     private val motor: Vibrator? = runCatching { contexto.getSystemService(VibratorManager::class.java)?.defaultVibrator }.getOrNull()
 
-    val capacidades: Capacidades = runCatching {
+    /** Son varias preguntas a Android: la primera vez se hacen fuera del hilo que dibuja. */
+    val capacidades: Capacidades by lazy { runCatching {
         val m = motor?.takeIf { it.hasVibrator() } ?: return@runCatching Capacidades(false)
         val efectos = m.areEffectsSupported(*EFECTOS.values.toIntArray())
         val primitivas = m.arePrimitivesSupported(*PRIMITIVAS.values.toIntArray())
@@ -23,7 +24,7 @@ class Vibrador(contexto: Context) {
             EFECTOS.keys.filterIndexed { i, _ -> efectos[i] == Vibrator.VIBRATION_EFFECT_SUPPORT_YES }.toSet(),
             PRIMITIVAS.keys.filterIndexed { i, _ -> primitivas[i] }.toSet()
         )
-    }.getOrDefault(Capacidades(false))
+    }.getOrDefault(Capacidades(false)) }
 
     fun vibra(v: Vibracion) {
         val e = when (v) {

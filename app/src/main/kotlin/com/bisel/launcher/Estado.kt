@@ -233,7 +233,7 @@ class Estado(
 
     fun alEncender() {
         val n = sistema.encendidos()
-        if (almacen.marcas.arranque == n || SystemClock.elapsedRealtime() > 5 * 60_000L) return
+        if (almacen.marcas.arranque == n || SystemClock.elapsedRealtime() > TRAS_ENCENDER) return
         almacen.marcas.arranque = n
         if (ajustes.bienvenida != Bienvenida.NO) verBienvenida()
     }
@@ -2662,6 +2662,8 @@ class Estado(
     }
 
     companion object {
+        /** Hasta cuándo se da por recién encendida la consola. */
+        const val TRAS_ENCENDER = 5 * 60_000L
         /** Panel que acompaña al juego en la pantalla que queda libre. */
         val VISTA_JUEGO: Vista = Vista.Lista("jugando")
         val AJUSTES: Vista = Vista.Lista("ajustes")

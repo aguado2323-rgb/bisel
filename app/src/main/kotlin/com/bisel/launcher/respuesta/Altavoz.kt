@@ -38,9 +38,12 @@ class Altavoz(private val contexto: Context, private val aparte: Executor, priva
         }
     }
 
+    /** Carga solo el de la bienvenida, que es el único que puede sonar antes que [preparar]. */
+    fun prepararBienvenida() = aparte.execute { cargaDeBisel(Sonido.BIENVENIDA) }
+
     /** Carga los de Bisel. Va después de [leerImportados], para que al arrancar no suene uno que está sustituido. */
     fun preparar() = aparte.execute {
-        ARCHIVOS.forEach { (s, r) -> signature[s] = carga(s.name) { sonidos.load(contexto, r, 1) } }
+        ARCHIVOS.keys.forEach { if (!signature.containsKey(it)) cargaDeBisel(it) }
         antiguos[false] = carga("mover") { sonidos.load(contexto, R.raw.mover, 1) }
         antiguos[true] = carga("aceptar") { sonidos.load(contexto, R.raw.aceptar, 1) }
     }
@@ -50,6 +53,8 @@ class Altavoz(private val contexto: Context, private val aparte: Executor, priva
         propios.values.toList().also { propios.clear() }.forEach { cargas -= it; sonidos.unload(it) }
         carpeta.listFiles()?.forEach { f -> val n = f.nameWithoutExtension; if (n in nombres) carga(n) { sonidos.load(f.path, 1) }.let { if (it != NINGUNA) propios[n] = it } }
     }
+
+    private fun cargaDeBisel(s: Sonido) { signature[s] = carga(s.name) { sonidos.load(contexto, ARCHIVOS.getValue(s), 1) } }
 
     private fun carga(que: String, abre: () -> Int): Int {
         val id = runCatching(abre).getOrDefault(0)
