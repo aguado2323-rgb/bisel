@@ -254,8 +254,14 @@ fun CajaMedida(modifier: Modifier, alinear: Alignment = Alignment.TopStart, dent
 
 /** Cuánto hay que encoger [textos] para que quepan enteros en [ancho]. Con la letra grande, algo más pequeño se lee mejor que cortado. */
 @Composable
-fun encoge(textos: List<String>, tam: Float, peso: Int, ancho: Float): Float =
-    anchoDe(textos.map { com.bisel.nucleo.Textos.de(it) }, tam, peso).let { if (it <= ancho || it <= 0f) 1f else (ancho / it).coerceIn(.66f, 1f) }
+fun encoge(textos: List<String>, tam: Float, peso: Int, ancho: Float): Float {
+    if (ancho == Float.MAX_VALUE) return 1f
+    val dichos = textos.map { com.bisel.nucleo.Textos.de(it) }
+    // Una letra menor no ocupa en la misma proporción: se vuelve a medir con el tamaño que ha salido.
+    var k = 1f
+    repeat(3) { val mide = anchoDe(dichos, tam * k, peso); if (mide > ancho) k = (k * ancho / mide * .99f).coerceIn(.6f, 1f) }
+    return k
+}
 
 @Composable
 fun Texto(

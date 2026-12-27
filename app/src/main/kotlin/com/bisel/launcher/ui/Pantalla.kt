@@ -318,19 +318,41 @@ fun Hora(estado: Estado, modifier: Modifier = Modifier) {
     val red = !estado.conRed || a.wifi && s.wifi != null
     val azul = a.bluetooth && s.bluetooth != null
     if (!a.reloj && !a.bateria && !red && !azul) return
-    // En la pantalla estrecha la esquina no crece con la letra: se comía la hora y montaba los dibujos.
-    val k = if (LocalGrande.current || a.letra <= 100) 1f else 100f / a.letra
+    // En la pantalla estrecha, con todas las secciones, no cabe la esquina entera: antes se montaban los dibujos. Se queda lo que cabe, y la hora es lo último en irse.
+    if (LocalGrande.current) Esquina(s, estado.conRed, modifier, a.reloj, red, azul, a.bateria, a.bateria)
+    else BoxWithConstraints(modifier) {
+        val k = minOf(1f, 100f / a.letra)
+        val sitio = maxWidth.value
+        val hora = if (a.reloj) anchoDe(listOf("23:59"), 16f * k, 600) else 0f
+        val cifra = anchoDe(listOf("100 %"), 15f * k, 500) + 6
+        fun ocupa(red: Boolean, azul: Boolean, bateria: Boolean, porciento: Boolean) = hora +
+            listOf(hora > 0f, red || azul, bateria).count { it }.let { (it - 1).coerceAtLeast(0) * 12 } + (if (red) 18 else 0) + (if (azul) 20 else 0) + (if (bateria) 25 else 0) + if (porciento) cifra else 0f
+        when {
+            ocupa(red, azul, a.bateria, a.bateria) <= sitio -> Esquina(s, estado.conRed, Modifier, a.reloj, red, azul, a.bateria, a.bateria, k)
+            ocupa(red, azul, a.bateria, false) <= sitio -> Esquina(s, estado.conRed, Modifier, a.reloj, red, azul, a.bateria, false, k)
+            ocupa(red, false, a.bateria, false) <= sitio -> Esquina(s, estado.conRed, Modifier, a.reloj, red, false, a.bateria, false, k)
+            // Quedarse sin red es un aviso: pasa delante de la batería.
+            !estado.conRed && ocupa(true, false, false, false) <= sitio -> Esquina(s, estado.conRed, Modifier, a.reloj, true, false, false, false, k)
+            ocupa(false, false, a.bateria, false) <= sitio -> Esquina(s, estado.conRed, Modifier, a.reloj, false, false, a.bateria, false, k)
+            a.reloj -> Esquina(s, estado.conRed, Modifier, true, false, false, false, false, k * (sitio / hora).coerceIn(.6f, 1f))
+        }
+    }
+}
+
+@Composable
+private fun Esquina(s: Senales, conRed: Boolean, modifier: Modifier, reloj: Boolean, red: Boolean, azul: Boolean, bateria: Boolean, porciento: Boolean, k: Float = 1f) {
+    val c = LocalColores.current
     Row(modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        if (a.reloj) Texto(s.hora, 16f * k, peso = 600, lineas = 1)
+        if (reloj) Texto(s.hora, 16f * k, peso = 600, lineas = 1)
         if (red || azul) Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (red) Cobertura(if (estado.conRed) s.wifi else null)
+            if (red) Cobertura(if (conRed) s.wifi else null)
             // El dibujo es estrecho y sobra lienzo a los lados. Mide lo mismo con algo conectado que sin nada.
             if (azul) Box(Modifier.width(13.dp), Alignment.Center) {
                 Signo(if (s.bluetooth == true) com.bisel.launcher.Icono.BLUETOOTH_UNIDO else com.bisel.launcher.Icono.BLUETOOTH, 17.dp, if (s.bluetooth == true) c.fg else c.mu, Modifier.requiredSize(17.dp))
             }
         }
-        if (a.bateria) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Texto("${s.carga} %", 15f * k, color = c.mu, peso = 500, lineas = 1)
+        if (bateria) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (porciento) Texto("${s.carga} %", 15f * k, color = c.mu, peso = 500, lineas = 1)
             Bateria(s.carga, s.enchufada)
         }
     }
@@ -816,7 +838,7 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
                 else Secciones(estado, if (!estado.ajustes.oscuro && enJuegos(v) && tema == Tema.ESCAPARATE) Modifier.background(c.bg.copy(alpha = .88f), esquina(22)).padding(horizontal = 8.dp) else Modifier, v)
                 if (v !is Vista.Leer) Spacer(Modifier.weight(1f))
                 val tapada = !estado.ajustes.oscuro && (enJuegos(v) && tema == Tema.ESCAPARATE || conArte(v))
-                Hora(estado, if (tapada) Modifier.background(c.bg.copy(alpha = .88f), esquina(16)).padding(horizontal = 13.dp, vertical = 6.dp) else Modifier.padding(start = 16.dp))
+                Hora(estado, if (tapada) Modifier.background(c.bg.copy(alpha = .88f), esquina(16)).padding(horizontal = 13.dp, vertical = 6.dp) else Modifier.padding(start = if (LocalGrande.current) 16.dp else 8.dp))
             }
             Cambio(v, Modifier.weight(1f).fillMaxWidth(), clave = { x -> if (estado.enDosPaneles(x)) "ajustes" + estado.detras(x).count { estado.enDosPaneles(it) }.let { if (it > 1) it else 0 } else claveVista(x) }) { Centro(estado, sistema, it, conFondo) }
             Row(Modifier.fillMaxWidth().height(46.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { Pistas(estado, Modifier.weight(1f).fillMaxHeight(), v); Mosca(estado) }
@@ -978,9 +1000,11 @@ private fun DosPaneles(estado: Estado, sistema: Sistema, v: Vista) {
     val lista = estado.renglones(pagina)
     val sel = if (dentro) estado.seleccion(Estado.Z_RENGLONES, v) else -1
     val muestra = Paginas.conMuestra(pagina) && estado.todas.isNotEmpty()
+    // En la pantalla estrecha y con la letra grande no caben los dos: primero las secciones y, al entrar, lo de dentro.
+    val uno = !LocalGrande.current && LocalAjustes.current.letra > 110
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(30.dp)) {
-            Column(Modifier.width(anchoIzquierda()).fillMaxHeight(), Arrangement.spacedBy(12.dp)) {
+            if (!uno || !dentro) Column((if (uno) Modifier.weight(1f) else Modifier.width(272.dp)).fillMaxHeight(), Arrangement.spacedBy(12.dp)) {
                 if (!enRaiz) Row(Modifier.height(34.dp).toque("Volver") { estado.volver() }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
                     Signo(com.bisel.launcher.Icono.ATRAS, 18.dp, c.mu)
                     Texto(Paginas.rotulo(estado, padre).first, 18f, color = c.mu, peso = 650, lineas = 1)
@@ -990,7 +1014,7 @@ private fun DosPaneles(estado: Estado, sistema: Sistema, v: Vista) {
                 }
                 if (dentro && muestra && !estado.doble) Muestra(estado, sistema, Paginas.enMuestra(estado, pagina), Modifier.fillMaxWidth(.82f), (pagina as? Vista.Lista)?.id == "movimiento")
             }
-            Column(Modifier.weight(1f).fillMaxHeight().alpha(if (dentro) 1f else .5f)) {
+            if (!uno || dentro) Column(Modifier.weight(1f).fillMaxHeight().alpha(if (dentro) 1f else .5f)) {
                 Row(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 12.dp), Arrangement.spacedBy(20.dp), Alignment.Bottom) {
                     Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
                         Migas(if (dentro) estado.camino(v) else listOf("Ajustes", Paginas.rotulo(estado, pagina).first))
@@ -1005,7 +1029,7 @@ private fun DosPaneles(estado: Estado, sistema: Sistema, v: Vista) {
             }
         }
         val r = if (dentro) lista.getOrNull(sel) else hermanos.getOrNull(abierto)
-        Explica(r?.explicacion.orEmpty().ifEmpty { if (dentro) Paginas.rotulo(estado, pagina).second else "" }, Modifier.fillMaxWidth().height(50.dp).padding(start = anchoIzquierda() + 34.dp))
+        Explica(r?.explicacion.orEmpty().ifEmpty { if (dentro) Paginas.rotulo(estado, pagina).second else "" }, Modifier.fillMaxWidth().height(50.dp).padding(start = if (uno) 4.dp else 306.dp))
     }
 }
 
@@ -1156,9 +1180,6 @@ private fun DeQuien(estado: Estado, sistema: Sistema, v: Vista.Lista, modifier: 
 }
 
 /** Lo que crece la letra por encima de lo normal: con ella tienen que crecer los huecos de alto fijo. */
-@Composable
-private fun anchoIzquierda(): Dp = LocalAjustes.current.let { if (LocalGrande.current || it.letra <= 100) 272.dp else minOf(272f, 560f / it.medida(false) * .4f).dp }
-
 @Composable
 private fun aireDeLetra(): Float = (LocalAjustes.current.letra - 100).coerceAtLeast(0) / 100f
 
