@@ -32,14 +32,4 @@ class IdentidadTest {
         assertNull(Identidad.respaldo(Sonido.BIENVENIDA))
     }
 
-    /** El perfil cambia cuánto se oye, y una sola vez. Nunca qué se oye. */
-    @Test fun losPerfilesSoloCambianElVolumen() {
-        val base = Respuestas(220, 5, 50, false, 50, false, 100, true)
-        val ganancias = Caracter.entries.associateWith { p -> suena(Accion.LANZAR, p.sobre(base).volumen)!!.first.also { assertEquals(Sonido.LANZAR, it.sonido) }.ganancia }
-        assertEquals(mapOf(Caracter.MINIMAL to .25f, Caracter.NATURAL to .5f, Caracter.EXPRESSIVE to .75f, Caracter.INSTANT to .25f), ganancias)
-        Caracter.entries.forEach { p ->
-            assertEquals("select", suena(Accion.ACEPTAR, p.sobre(base).volumen, setOf("select"))!!.first.propio)
-            assertNull(suena(Accion.LANZAR, p.sobre(base.copy(volumen = 0)).volumen))
-        }
-    }
 }

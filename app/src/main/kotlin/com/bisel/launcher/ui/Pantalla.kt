@@ -483,12 +483,11 @@ private fun Titulo(d: Destacado, tam: Float, lineas: Int = 3, ancho: Dp = 430.dp
     var dibujado by remember(quien?.clave) { mutableStateOf(false) }
     LaunchedEffect(quien?.clave) { delay(50); if (!dibujado) escrito = true }
     val quieto = LocalEstilo.current.ritmo.milis == 0
-    val reducido = LocalEstilo.current.reducido
     LaunchedEffect(quien?.clave, logo != null) { if (logo != null) { if (escrito && !quieto) delay((250 - (android.os.SystemClock.uptimeMillis() - desde)).coerceAtLeast(0)); dibujado = true } }
     val paso by animateFloatAsState(if (dibujado && logo != null) 1f else 0f, tween(if (escrito) LocalEstilo.current.ritmo.hasta(120) else 0), label = "logo")
     // El logo de otra consola llega casi a su tamaño y se posa. Corriendo por la lista se queda quieto.
     val rumbo = LocalRumbo.current
-    val llega = remember(quien?.clave) { Animatable(if (d.esCategoria && !quieto && !reducido && !rumbo.corre) .97f else 1f) }
+    val llega = remember(quien?.clave) { Animatable(if (d.esCategoria && !quieto && !rumbo.corre) .97f else 1f) }
     val seccion = Movimientos(LocalEstilo.current.ritmo.milis).seccion
     LaunchedEffect(llega, dibujado) { if (dibujado && llega.value < 1f) llega.animateTo(1f, tween(seccion, easing = POSARSE)) }
     Box(modifier, BiasAlignment(h, 1f)) {
@@ -948,7 +947,7 @@ fun Info(estado: Estado, v: Vista.Info, modifier: Modifier = Modifier) {
     val j = estado.juegoDe(v) ?: return
     val d = estado.datos(j)
     val rollo = rememberScrollState()
-    val ritmo = LocalEstilo.current.recorre
+    val ritmo = LocalEstilo.current.ritmo.milis
     LaunchedEffect(estado.altoInfo) { rollo.animateScrollTo(estado.altoInfo, tween(ritmo)) }
     BoxWithConstraints(modifier) {
         val alto = constraints.maxHeight
