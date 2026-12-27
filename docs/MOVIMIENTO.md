@@ -13,7 +13,7 @@ Nueve versiones, M1 a M9, después de la arquitectura. Aquí está lo que se ade
 | M3 Velocidad | «M3 (sin publicar)» | `Velocidad` | Conectarla a `Mando` | pendiente | pendiente | pendiente |
 | M4 Consolas y fondos | | | Todo | pendiente | pendiente | pendiente |
 | M5 Acciones | | | Todo | pendiente | pendiente | pendiente |
-| M6 Sonido | «M6 (sin publicar)», dos | 17 muestras de la V1, V2 en `sonidos_v2.py`, `Mezclador`, `Altavoz` | Que Aldo elija A, B o C; pasar la V2 a `res/raw` y conectarla | pendiente | pendiente | pendiente |
+| M6 Sonido | «M6 (sin publicar)», dos | Signature V2.1 en `res/raw`, `Mezclador`, `Identidad` y `Altavoz`, conectados en `Sonidos` | Que Aldo apruebe la escucha de la V2.1; probarla en las consolas | pendiente | pendiente | pendiente |
 | M7 Vibración | «M7 (sin publicar)» | `Pulsador`, `Vibrador` | Calibrar en cada consola, conectarla | pendiente | pendiente | pendiente |
 | M8 Perfiles | «M8 (sin publicar)» | `Caracter` | Ajustes guardados, página, traducción | pendiente | pendiente | pendiente |
 | M9 Medición | «M9 (sin publicar)» | `fluidez.py` y el recorrido de cien juegos en `VelocidadTest` | Medir R7 y M9 en la misma consola | pendiente | pendiente | pendiente |
@@ -35,7 +35,7 @@ Un suceso sale de `Emisor` una vez, con su hora, y de ahí van a la vez la image
 4. **Ritmo.** Desde la fase 6 se lee de `LocalEstilo`, no de `LocalAjustes`.
 5. **Ajustes.** Los nuevos nacen con el valor que deja todo como estaba y se clasifican en `Parte`. Al actualizar no se aplica ningún perfil: se enseña el más parecido y cuántas cosas cambian.
 
-6. **Sonidos V2.** Cuando Aldo elija, se copian los archivos de `App_16bit` a `res/raw` y `Mezclador.nivel` pasa a 1 para todos: la V2 ya lleva los niveles dentro. La bienvenida suena solo al encender, nunca al volver del emulador ni de segundo plano. Al bajar el volumen a cero se llama a `Altavoz.calla()`.
+6. **Sonidos V2.1.** Ya conectados. Al unir la fase 5 de la arquitectura hay que conservar tres cosas de `Estado`: `sonar(toque, repetida)`, que distingue rápido de mover; `enUnaPulsacion`, que deja un solo sonido por pulsación; y `sonarBienvenida`, que suena una vez por vídeo.
 
 ## Lo que se aparta del encargo o de la guía
 

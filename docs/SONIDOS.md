@@ -1,8 +1,8 @@
 # Sonidos de la interfaz
 
-> Esta es la V1. La V2 está en revisión: la crea `herramientas/sonidos_v2.py`, con su informe, y no se copia a la app hasta que Aldo la apruebe.
+> Lo de abajo describe la V1, que está en `herramientas/v1`. La app lleva **Signature V2.1**, pendiente de que Aldo apruebe la escucha: los seis rehechos los hace `herramientas/sonidos_v21.py` y los once restantes son los de la V2. `python3 herramientas/sonidos_v21.py CARPETA` crea el ZIP con las comparativas, las medidas y lo que falta por probar en la consola.
 
-Los hace `herramientas/sonidos.py`. Son WAV mono de 16 bits a 48 kHz y están en `app/src/main/res/raw/`. Ningún código los usa todavía y, como el paquete descarta los recursos sin uso, no viajan en la app hasta que se conecten.
+Los hace `herramientas/sonidos.py`. Son WAV mono de 16 bits a 48 kHz y están en `herramientas/v1/`. No viajan en la app.
 
 > **Sin verificar en la consola.** Ni en el altavoz de una consola, ni con auriculares, ni por Bluetooth. Lo que sigue son medidas, y no dicen si un sonido gusta o cansa. Tampoco se ha medido el retardo con que suenan.
 
