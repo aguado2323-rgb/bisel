@@ -28,48 +28,90 @@ object Escaner {
     private val idSwitch = Regex("""\[([0-9A-F]{16})]""", RegexOption.IGNORE_CASE)
     private val etiquetaExtra = Regex("""[(\[](?:upd|update|dlc|patch|demo save)\b[^)\]]*[)\]]""", RegexOption.IGNORE_CASE)
 
-    fun escanear(raices: List<File>): List<Juego> {
-        val juegos = LinkedHashMap<String, Juego>()
-        // El identificador no lleva la ruta: así favoritos y tiempos valen en otra consola o en otra tarjeta.
-        fun anadir(j: Juego) {
-            val igual = juegos[j.id]
-            when {
-                igual == null -> juegos[j.id] = j
-                igual.ruta != j.ruta -> (j.id + "@" + j.ruta.substringBeforeLast('/').substringAfterLast('/')).let { juegos.putIfAbsent(it, j.copy(id = it)) }
-            }
-        }
-        raices.distinctBy { it.absolutePath }.filter { it.isDirectory }.forEach { raiz ->
+    fun escanear(raices: List<File>): List<Juego> = mirar(raices).juegos
+
+    /** Lo encontrado y las carpetas que no se han dejado leer. Vacía y sin leer no son lo mismo: de estas no se sabe qué hay. */
+    class Vuelta(val juegos: List<Juego>, val sinLeer: List<String>)
+
+    private class Paseo(val seguir: () -> Boolean, val listar: (File) -> Array<File>?) { val sinLeer = LinkedHashSet<String>() }
+
+    /** Ya no hace falta el resultado. */
+    class Interrumpido : RuntimeException("Búsqueda interrumpida")
+
+    /**
+     * Busca los juegos de [raices]. [antes] es la biblioteca que ya se tenía: lo que estuviera en una raíz que ahora falta
+     * o que no se deja leer se conserva, y cada archivo mantiene su identificador aunque las tarjetas vuelvan en otro orden.
+     * En cuanto [seguir] dice que no, lanza [Interrumpido].
+     */
+    fun mirar(raices: List<File>, antes: List<Juego> = emptyList(), seguir: () -> Boolean = { true }, listar: (File) -> Array<File>? = File::listFiles): Vuelta {
+        val p = Paseo(seguir, listar)
+        val hallados = mutableListOf<Juego>()
+        val (hay, faltan) = raices.distinctBy { it.absolutePath }.partition { it.isDirectory }
+        p.sinLeer += faltan.map { it.absolutePath }
+        hay.forEach { raiz ->
             val propia = Consolas.porCarpeta(raiz.name)
             if (propia != null) {
-                deConsola(raiz, propia).forEach(::anadir)
+                hallados += deConsola(p, raiz, propia)
             } else {
-                hijos(raiz).filter { it.isDirectory && !esIgnorada(it) }.forEach { carpeta ->
-                    Consolas.porCarpeta(carpeta.name)?.let { consola -> deConsola(carpeta, consola).forEach(::anadir) }
+                p.hijos(raiz).filter { it.isDirectory && !esIgnorada(it) }.forEach { carpeta ->
+                    Consolas.porCarpeta(carpeta.name)?.let { consola -> hallados += deConsola(p, carpeta, consola) }
                 }
-                sueltos(raiz).forEach(::anadir)
+                hallados += sueltos(p, raiz)
             }
         }
-        return juegos.values.sortedWith(compareBy({ it.consola }, { claveOrden(it.titulo) }))
+        if (!seguir()) throw Interrumpido()
+        val rutas = hallados.mapTo(HashSet()) { it.ruta }
+        val ausentes = antes.filter { j -> j.ruta !in rutas && p.sinLeer.any { j.ruta.startsWith("$it/") } }
+        val puestos = identificar(hallados.distinctBy { it.ruta }, antes, ausentes)
+        val cogidos = puestos.mapTo(HashSet()) { it.id }
+        return Vuelta((puestos + ausentes.filter { it.id !in cogidos }).sortedWith(compareBy({ it.consola }, { claveOrden(it.titulo) }, { it.id })), p.sinLeer.toList())
+    }
+
+    /**
+     * El identificador no lleva la ruta: así favoritos y tiempos valen en otra consola o en otra tarjeta. El segundo archivo
+     * con el mismo nombre añade su carpeta, y de ahí en adelante, además, una huella de dónde está. El que ya tenía uno
+     * lo conserva mientras exista el dueño del nombre corto, aunque su tarjeta no esté puesta. El nombre corto pasa al
+     * primero que quede si su dueño ya no existe, o si falta su tarjeta y lo que hay aquí es todo nuevo: son los mismos
+     * juegos copiados a otra.
+     */
+    private fun identificar(juegos: List<Juego>, antes: List<Juego>, ausentes: List<Juego>): List<Juego> {
+        val tenian = antes.associate { it.ruta to it.id }
+        val cogidos = ausentes.mapTo(HashSet()) { it.id }
+        val puestos = HashMap<String, String>()
+        juegos.groupBy { it.id }.forEach { (base, iguales) ->
+            fun poner(j: Juego, id: String): Boolean = cogidos.add(id).also { if (it) puestos[j.ruta] = id }
+            iguales.firstOrNull { tenian[it.ruta] == base }?.let { poner(it, base) }
+            val nuevos = iguales.none { j -> tenian[j.ruta].let { it == base || it?.startsWith("$base@") == true } }
+            if (nuevos) cogidos -= base
+            if (base !in cogidos) poner(iguales.first(), base)
+            iguales.filter { it.ruta !in puestos }.forEach { j -> tenian[j.ruta]?.takeIf { it.startsWith("$base@") }?.let { poner(j, it) } }
+            iguales.filter { it.ruta !in puestos }.forEach { j ->
+                val conCarpeta = base + "@" + j.ruta.substringBeforeLast('/').substringAfterLast('/')
+                val huella = Archivos.huella(j.ruta)
+                poner(j, conCarpeta) || poner(j, conCarpeta + "@" + huella.take(8)) || poner(j, "$conCarpeta@$huella")
+            }
+        }
+        return juegos.mapNotNull { j -> puestos[j.ruta]?.let { if (it == j.id) j else j.copy(id = it) } }
     }
 
     /** Archivos en la propia raíz: solo se aceptan si su extensión no deja dudas. */
-    private fun sueltos(raiz: File): List<Juego> = hijos(raiz).filter { it.isFile }
+    private fun sueltos(p: Paseo, raiz: File): List<Juego> = p.hijos(raiz).filter { it.isFile }
         .groupBy { Consolas.porExtensionExclusiva(it.extension) }
         .flatMap { (consola, archivos) -> if (consola == null) emptyList() else agrupar(archivos, consola) }
 
-    private fun deConsola(carpeta: File, consola: Consola): List<Juego> {
+    private fun deConsola(p: Paseo, carpeta: File, consola: Consola): List<Juego> {
         val archivos = mutableListOf<File>()
         val carpetasJuego = mutableListOf<File>()
-        reunir(carpeta, consola, PROFUNDIDAD, archivos, carpetasJuego)
+        reunir(p, carpeta, consola, PROFUNDIDAD, archivos, carpetasJuego)
         return carpetasJuego.map { juego(consola, it, emptyList()) } + agrupar(archivos, consola)
     }
 
-    private fun reunir(carpeta: File, consola: Consola, profundidad: Int, archivos: MutableList<File>, carpetasJuego: MutableList<File>) {
-        hijos(carpeta).sortedBy { it.isDirectory }.forEach { f ->
+    private fun reunir(p: Paseo, carpeta: File, consola: Consola, profundidad: Int, archivos: MutableList<File>, carpetasJuego: MutableList<File>) {
+        p.hijos(carpeta).sortedBy { it.isDirectory }.forEach { f ->
             when {
                 f.isDirectory && esIgnorada(f) -> Unit
                 f.isDirectory && consola.id == "ps3" && esJuegoPs3(f) -> carpetasJuego += f
-                f.isDirectory -> if (profundidad > 1) reunir(f, consola, profundidad - 1, archivos, carpetasJuego)
+                f.isDirectory -> if (profundidad > 1) reunir(p, f, consola, profundidad - 1, archivos, carpetasJuego)
                 f.extension.lowercase() in consola.extensiones -> archivos += f
             }
         }
@@ -152,5 +194,9 @@ object Escaner {
 
     private fun esIgnorada(f: File) = f.name.startsWith(".") || Consolas.normalizar(f.name) in ignoradas || f.name.lowercase() in ignoradas
 
-    private fun hijos(f: File): List<File> = f.listFiles()?.filterNot { it.name.startsWith(".") || it.name.endsWith(Zip.TEMPORAL) || it.name.endsWith(".bisel.zip") }?.sortedBy { it.name.lowercase() } ?: emptyList()
+    private fun Paseo.hijos(f: File): List<File> {
+        if (!seguir()) throw Interrumpido()
+        val todos = listar(f) ?: run { sinLeer += f.absolutePath; return emptyList() }
+        return todos.filterNot { it.name.startsWith(".") || it.name.endsWith(Zip.TEMPORAL) || it.name.endsWith(".bisel.zip") }.sortedBy { it.name.lowercase() }
+    }
 }
