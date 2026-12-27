@@ -108,7 +108,7 @@ fun duracion(minutos: Int): String = when {
 
 fun tiempo(estado: Estado, juego: Juego): String = estado.ajustes.historial[juego.id]?.let { duracion(it.total) } ?: ""
 
-private fun jugado(estado: Estado, juego: Juego): String {
+internal fun jugado(estado: Estado, juego: Juego): String {
     if (juego.remoto != null) return "En RomM, sin descargar"
     val r = estado.ajustes.historial[juego.id] ?: return "Sin empezar"
     val dia = Instant.ofEpochMilli(r.ultima).atZone(ZoneId.systemDefault()).toLocalDate()
@@ -828,7 +828,8 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
         Cambio(v, Modifier.fillMaxSize(), true, { x -> if (enJuegos(x) && tema == Tema.ESCAPARATE || conArte(x)) "arte" else if (enJuegos(x)) tema else if (ficha(x)) "velo" else "" }) { x ->
             Box(Modifier.fillMaxSize()) {
                 val d = destacado(estado, x)
-                if (enJuegos(x) && tema != Tema.ESCAPARATE || ficha(x) && !conArte(x)) Velo(d)
+                if (x == Vista.Inicio && estado.inicioEspecial == "Inmersivo") FondoInmersivo(estado)
+                else if (enJuegos(x) && tema != Tema.ESCAPARATE || ficha(x) && !conArte(x)) Velo(d)
                 if (enJuegos(x) && tema == Tema.ESCAPARATE || conArte(x)) {
                     // A sangre. El arte se retira por la izquierda, donde está el título, y por abajo, donde están los botones.
                     // En claro, un arte oscuro a medio borrar ensucia el blanco: empieza más a la derecha y de golpe.
