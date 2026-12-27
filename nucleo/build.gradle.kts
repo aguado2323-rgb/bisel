@@ -20,5 +20,7 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // Hay pruebas que van y vuelven con la partida más grande: con el medio giga de serie a veces no cabían todas las copias.
+    maxHeapSize = "1536m"
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
