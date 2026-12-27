@@ -9,8 +9,11 @@ maximo() { rm -f /tmp/vigila; wait; anota "$1: montón de Java $(sort -n /tmp/ps
 RID=$(api "http://localhost:8080/api/roms?limit=10" | python3 -c "import json,sys; print([r['id'] for r in json.load(sys.stdin)['items'] if r['fs_name']=='Orbita.iso'][0])")
 ultima() { api "http://localhost:8080/api/saves?rom_id=$RID" | python3 -c "import json,sys; print(max((s['id'] for s in json.load(sys.stdin) if (s['slot'] or '').startswith('bisel')), default=0))"; }
 veces 7 $START; sleep 2; inicio
+# La de antes avisa de que hay versión nueva en cuanto puede: se deja salir y se cierra, para que no se lleve ninguna pulsación
+for _ in $(seq 1 20); do adb logcat -d -s Bisel:I | grep -q Ofrecida && break; sleep 2; done; sleep 1; tecla $B; inicio
 # Partidas automáticas
-tecla $L1; veces 7 $ABAJO; tecla $A $DER; foto g-partidas 1; tecla $B; inicio
+solas() { adb shell cat /data/data/$P/shared_prefs/bisel.xml | grep -c 'partidasSolas&quot;:true'; }
+tecla $L1; veces 7 $ABAJO; tecla $A $DER; foto g-partidas 1; anota "Subir solas: $(solas) (1 es correcto)"; tecla $B; inicio
 vuelta() { # quién
   adb push /tmp/grande.bin $D/GRANDE.BIN >/dev/null; adb shell "printf $2 >> $D/GRANDE.BIN"; local antes; antes=$(ultima)
   adb logcat -b crash -c; inicio; sleep 1; [ "$1" = primera ] && { veces 4 $DER; tecla $A; sleep 3; jugar; } || tecla $A
