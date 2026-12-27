@@ -23,4 +23,11 @@ T=$(adb logcat -d -s BiselSonido:D | grep -c 'foco='); C=$(adb logcat -d -s Bise
 [ "$T" -gt 0 ] && [ "$C" = 0 ] && anota "En silencio, $T sucesos y ninguno suena: BIEN" || anota "En silencio, $T sucesos y suenan $C: MAL"
 adb logcat -d -s BiselSonido:D | grep -q ' vibra ' && anota 'Vibración quitada: MAL' || anota 'Vibración quitada: BIEN'
 pon '{"volumenInterfaz":50,"vibracion":true}'; adb logcat -c; inicio; tecla $DER $DER $IZQ; sleep 1; adb logcat -d -s BiselSonido:D | tail -30 | cut -c1-200 | tee -a $S/comprobaciones-$PARTE.txt
+# Con el timbre en silencio, el canal del sistema no se oye: Bisel tiene que salir por el multimedia.
+adb shell cmd audio set-ringer-mode SILENT >/dev/null 2>&1; adb shell cmd media_session volume --stream 3 --set 8 >/dev/null 2>&1; sleep 1; inicio; tecla $DER $IZQ $DER
+adb shell dumpsys audio > /tmp/audio.txt; adb shell dumpsys media.audio_flinger > /tmp/flinger.txt
+silencio() { awk -v c="- $1:" 'index($0,c){s=1} s&&/Muted:/{print $2; exit}' /tmp/audio.txt; }
+anota "Con el timbre en silencio: sistema mudo $(silencio STREAM_SYSTEM), multimedia mudo $(silencio STREAM_MUSIC)"
+U=$(adb shell dumpsys package $P | grep -oE 'appId=[0-9]+|userId=[0-9]+' | head -1 | cut -d= -f2); L=$(grep -E "u/pid:$U/" /tmp/audio.txt | tail -3); echo "$L" | cut -c1-260 | tee -a $S/comprobaciones-$PARTE.txt
+echo "$L" | grep -q USAGE_GAME && ! echo "$L" | grep -q ASSISTANCE_SONIFICATION && anota 'Los sonidos salen por el volumen multimedia: BIEN' || anota 'Los sonidos salen por el volumen multimedia: MAL'
 fallos 1; anota "Cierres: $(grep -c 'Process: com.bisel' $S/fallos-perfiles-1.txt)"

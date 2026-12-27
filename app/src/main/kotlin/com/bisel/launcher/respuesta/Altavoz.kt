@@ -18,8 +18,10 @@ import java.util.concurrent.Executor
  * está lista no suena. [alFallar] recibe lo que no se ha podido cargar.
  */
 class Altavoz(private val contexto: Context, private val aparte: Executor, private val alFallar: (String) -> Unit) {
+    // Con el volumen multimedia, el que mueven los botones de la consola. Como sonido del sistema iría con el del timbre, que en una
+    // consola suele estar a cero o en silencio sin que se vea.
     private val sonidos = SoundPool.Builder().setMaxStreams(VOCES)
-        .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
+        .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
     private val signature = ConcurrentHashMap<Sonido, Int>()
     private val propios = ConcurrentHashMap<String, Int>()
     private val antiguos = ConcurrentHashMap<Boolean, Int>()

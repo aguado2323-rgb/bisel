@@ -1,5 +1,5 @@
 Movimiento 3/3: tus perfiles. En Aspecto, «Movimiento y sonido» lo junta todo, también la vibración.
 Elige entre cuatro perfiles: Minimal, Natural, Expressive e Instant. Al actualizar no cambia nada de lo que tenías.
-Ajustes nuevos: profundidad, movimiento reducido, intensidad de la vibración y vibrar al navegar. Con «Probar» lo oyes y lo notas al momento.
+Ajustes nuevos: profundidad, movimiento reducido, intensidad de la vibración y vibrar al navegar. Con «Probar» lo oyes y lo notas al momento. Los sonidos van ahora con el volumen multimedia: antes iban con el del timbre y podían no oírse.
 Ningún perfil enciende los sonidos ni la vibración si los tienes quitados.
 Para comprobarlo: pasa por los cuatro perfiles, pulsa «Probar» en cada uno y vuelve al tuyo.
