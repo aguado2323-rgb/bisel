@@ -7,7 +7,7 @@ Quién es dueño de cada dato y por dónde se cambia. Se actualiza en cada fase 
 | Fase | Qué sale de Estado | Situación |
 |---|---|---|
 | 1/7 | Preferencias y persistencia | Hecha |
-| 2/7 | Biblioteca, índices, filtros y búsqueda | Pendiente |
+| 2/7 | Biblioteca, índices, filtros y búsqueda | Hecha |
 | 3/7 | Descargas, red y orígenes | Pendiente |
 | 4/7 | Sesiones, emuladores y partidas | Pendiente |
 | 5/7 | Navegación, mando y doble pantalla | Pendiente |
@@ -94,3 +94,50 @@ El formato en disco es el de la 0.3.25: ni claves nuevas ni valores por defecto 
 
 - Las pantallas de Compose leen el objeto entero de ajustes y se redibujan con cualquier cambio. Se separa en la fase 6.
 - Cifrar una clave se hace en el hilo que la guarda.
+
+## Fase 2: biblioteca, índices, filtros y búsqueda
+
+| Pieza | De qué es dueña |
+|---|---|
+| `Escaner` (`:nucleo`) | Leer las carpetas, dar a cada juego su identificador y decir cómo estaba cada carpeta: leída, ausente o ilegible |
+| `Escaneo` | Que se busque de una en una. Lo que se pida mientras tanto se junta en una sola búsqueda más. Es uno por proceso, también con dos pantallas |
+| `Biblioteca` | Los archivos: la lista guardada, los datos de cada juego, las imágenes y el catálogo de RomM |
+| `Catalogo` (`com.bisel.launcher.biblioteca`) | Los juegos que hay ahora y todas las listas que salen de ellos. No conoce a `Estado` |
+| `Listas`, `Buscar.Indice` (`:nucleo`) | Las cuentas: ordenar, agrupar, filtrar y buscar. No guardan nada ni saben quién dibuja |
+
+`Estado` conserva los nombres de siempre (`visibles`, `todas`, `porId`…), que solo preguntan al catálogo, y lo que es de la pantalla: qué filtro está puesto, qué se ha escrito en la búsqueda y dónde está el cursor.
+
+### De las carpetas a la pantalla
+
+1. Lo de la vez anterior se lee del disco aparte. Si una búsqueda acaba antes, se descarta.
+2. `Escaneo` entrega juegos y carpetas juntos, y `Catalogo.publicar` los cambia de una vez, con un número de versión que solo sube.
+3. Los de RomM que no están en la consola, los de Android y los de PS5 se añaden al unir. Los títulos cambiados se ponen al final.
+4. De esa unión salen las listas, cada una cuando alguien la mira.
+
+### Qué invalida cada lista
+
+| Lista | Se rehace si cambia |
+|---|---|
+| `juegos`, `porId` | Los juegos encontrados, el catálogo de RomM, las apps, los títulos puestos a mano o si se enseñan los no descargados |
+| `visibles` y el índice de búsqueda | Lo anterior o los juegos ocultos |
+| `todas`, `favoritos`, `recientes`, `masJugados`, los de PC y PS5 | Lo anterior, los favoritos, el historial, el orden o las categorías ocultas |
+| `porEmpezar` | Lo anterior o el día |
+
+El volumen, los colores, las notas y el resto de ajustes no rehacen ninguna.
+
+### Cambios que se notan
+
+- La búsqueda parte los títulos en palabras una sola vez, y no en cada tecla.
+- Si las carpetas están pero no se dejan leer, se dice así. Antes ponía que no había juegos en ellas.
+- Un juego oculto de RomM sigue oculto cuando pasa a estar en la consola con otro nombre de archivo. Antes volvía a aparecer.
+
+### Pruebas
+
+- `CatalogoTest` compara cada lista, cada filtro y quince búsquedas con las de la 0.3.25 (`ListasDeLa0325`, copiadas de aquella versión), con 0, 1, 1.000 y 10.000 juegos, cuatro órdenes y dos días.
+- También: la tarjeta que se va y vuelve, tres carpetas con el mismo archivo, lo guardado que llega tarde, RomM que llega después, y que un cambio de aspecto no rehace nada.
+- `FronterasTest`: las listas solo se hacen en el catálogo, y lo que ha salido de `Estado` no lo conoce.
+
+### Límites que quedan
+
+- `Biblioteca.kt` sigue reuniendo lista, datos e imágenes. La parte de red se separa en la fase 3 y la de imágenes en la 6.
+- Qué se elige y dónde queda el cursor sigue en `Estado` hasta la fase 5.

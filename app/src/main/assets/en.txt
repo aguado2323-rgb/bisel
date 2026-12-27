@@ -1961,6 +1961,8 @@ Elige cuáles quieres volver a ver.	Choose which ones you want to see again.
 Ver ocultos	View hidden
 No encuentro tus carpetas	Your folders cannot be found
 Puede que falte la tarjeta. Ponla y reinténtalo; tus ajustes siguen como estaban.	The card may be missing. Insert it and try again; your settings are as you left them.
+No puedo leer tus carpetas	Your folders cannot be read
+Están ahí, pero no dejan ver lo que hay dentro. Comprueba la tarjeta y reinténtalo; tus ajustes siguen como estaban.	They are there, but their contents cannot be seen. Check the card and try again; your settings are as you left them.
 No hay juegos en tus carpetas	There are no games in your folders
 Cada consola va en una subcarpeta con su nombre: ps2, switch, 3ds.	Each console goes in a subfolder with its name: ps2, switch, 3ds.
 Revisar carpetas	Check folders

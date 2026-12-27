@@ -23,10 +23,10 @@ class Escaneo(
     private val ambito: CoroutineScope, private val disco: CoroutineDispatcher = Dispatchers.IO,
     private val raices: suspend () -> List<String>,
     private val antes: () -> List<Juego>,
-    private val mirar: (List<File>, List<Juego>, () -> Boolean) -> List<Juego> = { r, a, seguir -> Escaner.mirar(r, a, seguir).juegos },
+    private val mirar: (List<File>, List<Juego>, () -> Boolean) -> Escaner.Vuelta = { r, a, seguir -> Escaner.mirar(r, a, seguir) },
     /** Escribe la biblioteca, si al llegarle el turno sigue haciendo falta. */
     private val guardar: (List<Juego>, () -> Boolean) -> Unit,
-    private val publicar: (List<String>, List<Juego>) -> Unit,
+    private val publicar: (List<String>, Escaner.Vuelta) -> Unit,
     /** Lo que se hace con calma cuando ya se ven los juegos. */
     private val despues: suspend () -> Unit,
     private val anotar: (String, Throwable) -> Unit = { t, e -> Log.w("Bisel", t, e) }
@@ -55,15 +55,15 @@ class Escaneo(
         try {
             val rs = raices()
             val tenia = antes()
-            val juegos = withContext(disco) {
+            val vuelta = withContext(disco) {
                 try {
-                    mirar(rs.map(::File), tenia, vigente).also { l ->
+                    mirar(rs.map(::File), tenia, vigente).also { v ->
                         // Sin sitio en el disco los juegos se ven igual, y el índice de antes sigue entero.
-                        runCatching { guardar(l, vigente) }.onFailure { if (it !is Escaner.Interrumpido) anotar("No se ha guardado la biblioteca", it) }
+                        runCatching { guardar(v.juegos, vigente) }.onFailure { if (it !is Escaner.Interrumpido) anotar("No se ha guardado la biblioteca", it) }
                     }
                 } catch (_: Escaner.Interrumpido) { null }
             }
-            if (juegos != null && vigente()) publicar(rs, juegos)
+            if (vuelta != null && vigente()) publicar(rs, vuelta)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

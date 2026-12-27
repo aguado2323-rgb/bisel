@@ -78,6 +78,7 @@ import com.bisel.launcher.Tema
 import com.bisel.launcher.Vista
 import com.bisel.launcher.deAparatos
 import com.bisel.nucleo.Arte
+import com.bisel.nucleo.Categoria
 import com.bisel.nucleo.Consola
 import com.bisel.nucleo.Consolas
 import com.bisel.nucleo.Datos
@@ -131,7 +132,7 @@ private class Destacado(
 }
 
 /** Si la casilla de una consola ya dice cuántos juegos tiene. Tiene que ir a la par con Casilla, ConsolaDibujada y Linea. */
-private fun cuentaEnSuCasilla(e: Estado, v: Vista, k: com.bisel.launcher.Categoria): Boolean {
+private fun cuentaEnSuCasilla(e: Estado, v: Vista, k: Categoria): Boolean {
     val z = e.zonas(v).firstOrNull { it.nombre == Estado.Z_CONSOLAS } ?: return false
     if (e.ajustes.tema == Tema.PANORAMICO || e.ajustes.tema == Tema.TIPOGRAFICO || e.ajustes.tema == Tema.CARTEL && z.columnas <= 2) return true
     val como = Caratulas.modo(k.id, e.ajustes)
