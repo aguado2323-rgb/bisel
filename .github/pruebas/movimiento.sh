@@ -35,7 +35,7 @@ ps2() { inicio; tecla $ABAJO; veces 2 $DER; }
 ps2; sleep 1.5; graba n5-cascada 9; tecla $A; sleep 1.8; tecla $A; sleep 1.8; adb shell input keyevent 4; sleep 1.2; adb shell input keyevent 4; guarda n5-cascada
 ps2; tecla $A; sleep 2; foto n6a-empuja 1; graba n6-empuja 9; tecla $DER; sleep 1.1; tecla $DER; sleep 1.1; tecla $DER; sleep 1.1; tecla $IZQ; sleep 1.1; adb shell input keyevent $DER $DER $DER; guarda n6-empuja; foto n6b-empuja 1
 tecla $A; sleep 1.5; graba n4-vecinos 9; tecla $R1; sleep 1; tecla $R1; sleep 1; tecla $L1; guarda n4-vecinos
-pon '{"ritmo":"LENTO"}'; ultimo; graba n7-lento 9; tecla $A; guarda n7-lento; atras; sleep 3
+pon '{"ritmo":"LENTO"}'; ps2; sleep 1.5; graba n5b-cascada-lenta 9; tecla $A; sleep 4; adb shell input keyevent 4; guarda n5b-cascada-lenta; ultimo; graba n7-lento 9; tecla $A; guarda n7-lento; atras; sleep 3
 pon '{"ritmo":"NINGUNO"}'; ultimo; graba n8-sin 9; tecla $A; guarda n8-sin; atras; sleep 2; foto n8b-sin 1
 pon '{"ritmo":"NORMAL","intercambiar":false}'; ps2; sleep 1.5; graba n9-derecho 9; tecla $A; sleep 1.5; tecla $DER; sleep 1; tecla $DER; sleep 1; tecla $A; guarda n9-derecho
 adb shell settings put global overlay_display_devices none

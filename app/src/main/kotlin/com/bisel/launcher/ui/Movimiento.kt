@@ -13,11 +13,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -25,8 +28,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -60,6 +65,7 @@ import com.bisel.launcher.Tema
 import com.bisel.launcher.Vista
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Juego
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -158,7 +164,15 @@ class Llegada(
     /** Se entra más adentro, en vez de volver. */ val entra: Boolean,
     /** Lo que ya estaba puesto al encender no llega: está. */ val empieza: Boolean
 ) {
-    private val reloj = Animatable(if (empieza) 0f else FIN)
+    /** Una carátula o cualquier otra cosa que llega en su turno. Si su imagen aún se está cargando, se la espera: si no, saldrían todas a la vez al acabar de cargar. */
+    class Pieza { internal var faltan = 0 }
+
+    private var ahora by mutableFloatStateOf(0f)
+    private var llegado by mutableStateOf(!empieza)
+    private val piezas = HashMap<Int, Pieza>()
+    private val salidas = mutableStateMapOf<Int, Float>()
+
+    fun pieza(orden: Int): Pieza = piezas.getOrPut(orden) { Pieza() }
 
     /** Cuántas veces se ha pedido que lleguen otra vez. */
     var vez by mutableIntStateOf(0)
@@ -169,45 +183,99 @@ class Llegada(
     fun otra(tras: Int) { espera = tras; vez++ }
 
     internal suspend fun corre() {
-        reloj.snapTo(0f)
+        val escala = (currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f) * ritmo.milis / Ritmo.NORMAL.milis
+        if (escala <= 0f) { llegado = true; return }
+        ahora = 0f
+        salidas.clear()
+        llegado = false
         if (espera > 0) delay(espera.toLong())
-        reloj.animateTo(FIN, tween((FIN * ritmo.milis / Ritmo.NORMAL.milis).toInt(), easing = LinearEasing))
+        var antes = withFrameNanos { it }
+        var sigue = 0
+        var turno = ESPERA
+        while (true) {
+            val t = withFrameNanos { it }
+            // Un fotograma que tarda, como el primero de una lista llena, no se come el movimiento.
+            val tramo = ((t - antes) / 1e6f).coerceAtMost(50f) / escala
+            antes = t
+            ahora += tramo
+            val n = (piezas.keys.maxOrNull() ?: -1) + 1
+            val salto = (REPARTO / (n - 1).coerceAtLeast(1)).coerceIn(SALTO_CORTO, SALTO)
+            while (sigue < n && turno <= ahora) {
+                if ((piezas[sigue]?.faltan ?: 0) > 0 && ahora < LIMITE && ahora - turno < PACIENCIA) break
+                val sale = maxOf(turno, ahora - tramo)
+                salidas[sigue++] = sale
+                turno = sale + salto
+            }
+            if (sigue >= n && ahora >= FIN && ahora - turno >= LLEGA) break
+        }
+        llegado = true
     }
 
-    /** De 0 a 1, cuánto ha llegado la pieza número [orden] de [de]. Por muchas que sean, la última no se hace esperar. */
-    fun paso(orden: Int, de: Int): Float {
-        val salto = minOf(SALTO, REPARTO / (de - 1).coerceAtLeast(1))
-        return POSARSE.transform(((reloj.value - ESPERA - orden.coerceIn(0, (de - 1).coerceAtLeast(0)) * salto) / LLEGA).coerceIn(0f, 1f))
-    }
+    private fun hecho(desde: Float) = POSARSE.transform(((ahora - desde) / LLEGA).coerceIn(0f, 1f))
+
+    /** De 0 a 1, cuánto ha llegado la carátula número [orden]. */
+    fun turno(orden: Int): Float = if (llegado) 1f else salidas[orden]?.let(::hecho) ?: 0f
+
+    /** Lo mismo con las piezas de una ficha, que son pocas y no esperan a nada. */
+    fun paso(orden: Int, de: Int): Float = if (llegado) 1f else hecho(ESPERA + orden.coerceIn(0, (de - 1).coerceAtLeast(0)) * SALTO_TEXTO)
 
     private companion object {
         // En milisegundos con la velocidad normal.
-        const val ESPERA = 60f
-        const val SALTO = 36f
-        const val REPARTO = 280f
+        const val ESPERA = 50f
         const val LLEGA = 340f
-        const val FIN = ESPERA + REPARTO + LLEGA
+        /** Entre una carátula y la siguiente. Con muchas a la vista, menos, para que la última no se haga esperar. */
+        const val SALTO = 45f
+        const val SALTO_CORTO = 18f
+        const val REPARTO = 520f
+        const val SALTO_TEXTO = 45f
+        const val FIN = ESPERA + SALTO_TEXTO * 6 + LLEGA
+        /** Cuánto se espera a una imagen que tarda, y a todas juntas. */
+        const val PACIENCIA = 300f
+        const val LIMITE = 1_200f
     }
 }
 
 /** Nulo si lo que se ve no llega en cascada. */
 val LocalLlegada = staticCompositionLocalOf<Llegada?> { null }
 
-/** Llega a su sitio en su turno. [sube]: desde cuánto más abajo; si no se dice, desde casi media pieza. */
+/** Una pieza de la ficha o un título: llega a su sitio desde [sube] más abajo, detrás de la anterior. */
 @Composable
-fun Modifier.llega(orden: Int, de: Int, sube: Dp? = null, encoge: Float = 0f): Modifier {
+fun Modifier.llega(orden: Int, de: Int, sube: Dp): Modifier {
     val l = LocalLlegada.current ?: return this
     return graphicsLayer {
         val p = l.paso(orden, de)
-        val falta = 1f - p
         // Sin capa aparte: recortaría el resplandor de lo elegido mientras aparece.
         compositingStrategy = CompositingStrategy.ModulateAlpha
         alpha = p
-        if (l.lado == 0) translationY = (sube?.toPx() ?: (size.height * .4f)) * falta
-        else translationX = l.lado * (sube?.toPx()?.times(2f) ?: (size.width * .4f)) * falta
-        scaleX = 1f - encoge * falta
-        scaleY = scaleX
+        if (l.lado == 0) translationY = sube.toPx() * (1f - p) else translationX = l.lado * sube.toPx() * 2 * (1f - p)
     }
+}
+
+private val LocalPieza = staticCompositionLocalOf<Llegada.Pieza?> { null }
+
+/** Una carátula: llega cuando la anterior ya ha salido y su imagen está cargada. El contenido tiene que ponerse el modificador que recibe. */
+@Composable
+fun EnSuTurno(orden: Int, encoge: Float = 0f, contenido: @Composable (Modifier) -> Unit) {
+    val l = LocalLlegada.current ?: return contenido(Modifier)
+    val pieza = remember(l, orden) { l.pieza(orden) }
+    CompositionLocalProvider(LocalPieza provides pieza) {
+        contenido(Modifier.graphicsLayer {
+            val p = l.turno(orden)
+            val falta = 1f - p
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+            alpha = p
+            if (l.lado == 0) translationY = size.height * .4f * falta else translationX = l.lado * size.width * .4f * falta
+            scaleX = 1f - encoge * falta
+            scaleY = scaleX
+        })
+    }
+}
+
+/** Lo que va dentro de una carátula y aún no está listo: no le toca hasta que lo esté. */
+@Composable
+fun Falta(lista: Boolean) {
+    val p = LocalPieza.current ?: return
+    if (!lista) DisposableEffect(p) { p.faltan++; onDispose { p.faltan-- } }
 }
 
 val LocalRumbo = staticCompositionLocalOf { Rumbo() }
