@@ -25,7 +25,8 @@ for x in r.iter('node'):
     a, b, d, e = map(int, re.findall(r'\d+', x.get('bounds')))
     # Lo que asoma cortado por un borde no es un botón pequeño.
     if a <= 0 or b <= 0 or d >= raiz[2] or e >= raiz[3]: continue
-    t = x.get('content-desc') or x.get('text'); n += 1
+    # Compose cuelga el nombre de un hijo.
+    t = next((y.get('content-desc') or y.get('text') for y in x.iter('node') if y.get('content-desc') or y.get('text')), ''); n += 1
     if not t: mudo += 1
     if min(d - a, e - b) < 88: c += 1; cortos.append(f'{t} {(d-a)/2:.0f}x{(e-b)/2:.0f}')
 print(f'{sys.argv[1]}: {n} sitios que se tocan, {c} con menos de 44 dp, {mudo} sin nombre', '; '.join(cortos[:12]))
