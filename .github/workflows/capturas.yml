@@ -9,7 +9,7 @@ on:
     inputs:
       partes:
         description: Qué partes, en JSON
-        default: '["uso", "integridad", "aspecto", "temas", "novedades"]'
+        default: '["uso", "integridad", "respuesta", "aspecto", "temas", "novedades"]'
   push:
     branches: [capturas]
 
@@ -20,11 +20,11 @@ concurrency:
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 32
+    timeout-minutes: ${{ matrix.parte == 'respuesta' && 60 || 32 }}
     strategy:
       fail-fast: false
       matrix:
-        parte: ${{ fromJSON(inputs.partes || '["uso", "integridad", "aspecto", "temas", "novedades"]') }}
+        parte: ${{ fromJSON(inputs.partes || '["uso", "integridad", "respuesta", "aspecto", "temas", "novedades"]') }}
     env:
       BISEL_CAPTURAS: "1"
     steps:
@@ -45,7 +45,16 @@ jobs:
             echo '[{"tag_name":"v0.3.99","name":"Bisel 0.3.99","prerelease":true,"published_at":"2026-12-25T00:00:00Z","body":"- Primera novedad\n- Segunda novedad","assets":[{"name":"bisel-pruebas-0.3.99.apk","browser_download_url":"http://10.0.2.2/bisel-pruebas-0.3.99.apk"}]}]' > /tmp/pub/api/v1/repos/a/bisel/releases
             export GITHUB_RUN_NUMBER=0
           fi
-          ./gradlew --no-daemon --continue :nucleo:test :samba:test :app:testPruebasUnitTest :app:assemblePruebas :falso:assembleDebug 2>&1 | tee build.log || { grep -E "^e: |^w: .*rror|FAILED|AssertionError|went wrong|R8" build.log | head -150 > capturas/compilar.txt; exit 1; }
+          # Para comparar: la versión publicada antes y esta, las dos con marcas de tiempo.
+          if [ "${{ matrix.parte }}" = respuesta ]; then
+            git fetch -q --depth 1 origin tag v0.3.21; git worktree add -q /tmp/antes v0.3.21
+            python3 .github/pruebas/medir.py /tmp/antes
+            (cd /tmp/antes && chmod +x gradlew && GITHUB_RUN_NUMBER=21 ./gradlew --no-daemon :app:assemblePruebas > /tmp/antes.log 2>&1) || { tail -40 /tmp/antes.log > capturas/compilar.txt; exit 1; }
+          fi
+          # Las marcas de tiempo llaman a Android, que en las pruebas sin él no está: allí va el código tal cual.
+          PRUEBAS=":nucleo:test :samba:test :app:testPruebasUnitTest"
+          if [ "${{ matrix.parte }}" = respuesta ]; then ./gradlew --no-daemon $PRUEBAS; PRUEBAS=; python3 .github/pruebas/medir.py .; fi
+          ./gradlew --no-daemon --continue $PRUEBAS :app:assemblePruebas :falso:assembleDebug 2>&1 | tee build.log || { grep -E "^e: |^w: .*rror|FAILED|AssertionError|went wrong|R8" build.log | head -150 > capturas/compilar.txt; exit 1; }
           grep -E "^w: " build.log | head -40 > capturas/avisos.txt || true
       - name: RomM de prueba
         run: pip install -q --break-system-packages opencv-python-headless; bash .github/pruebas/romm.sh 2>&1 | tee capturas/romm.txt; test ${PIPESTATUS[0]} = 0

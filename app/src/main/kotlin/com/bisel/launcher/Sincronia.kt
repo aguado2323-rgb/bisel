@@ -51,7 +51,7 @@ class Sincronia(private val contexto: Context, private val biblioteca: Bibliotec
     @Volatile private var deMemoria: SesionGuardada? = null
     @Volatile private var leida = false
 
-    @Synchronized fun recordar(s: SesionGuardada) { deMemoria = s; leida = true; runCatching { archivoSesion.writeText(Ajustes.json.encodeToString(s)) } }
+    @Synchronized fun recordar(s: SesionGuardada) { deMemoria = s; leida = true; runCatching { com.bisel.nucleo.Archivos.escribir(archivoSesion) { it.writeText(Ajustes.json.encodeToString(s)) } } }
     @Synchronized fun recordada(): SesionGuardada? {
         if (!leida) { deMemoria = runCatching { Ajustes.json.decodeFromString<SesionGuardada>(archivoSesion.readText()) }.getOrNull(); leida = true }
         return deMemoria

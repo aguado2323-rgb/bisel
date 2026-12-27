@@ -2024,3 +2024,5 @@ Dejar solo los otros	Keep only the others
 Ya se está trayendo otro {0}	Another {0} is already being copied
 En una carpeta no caben dos con el mismo nombre	A folder cannot hold two with the same name
 Espera a que termine o quítalo, y vuelve a pedir este	Wait for it to finish or remove it, then ask for this one again
+No se han podido guardar los ajustes.	Settings could not be saved.
+Mira si queda sitio en la consola.	Check that the device has free space.
