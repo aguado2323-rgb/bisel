@@ -23,7 +23,7 @@ class ParteTest {
     /** Cambiar uno solo toca su parte y ninguna más. */
     @Test
     fun cadaCambioTocaLaSuya() {
-        val nuevo = Json.parseToJsonElement(muestra()).jsonObject
+        val nuevo = Json.parseToJsonElement(muestra()).jsonObject + Json.parseToJsonElement(DESPUES).jsonObject
         guardados.forEach { n ->
             val c = Cambio(Ajustes(), Ajustes.leer(JsonObject(mapOf(n to nuevo.getValue(n))).toString()))
             assertEquals(Parte.entries.filter { n in it.nombres }.toSet(), c.partes, n)
@@ -37,6 +37,9 @@ class ParteTest {
         listOf(a.copy(tema = Tema.CARTEL), a.copy(letra = 90), a.copy(interfaz = 90), a.copy(dosPantallas = false), a.copy(favoritos = setOf("a"))).forEach { assertTrue(Cambio(a, it).mueveListas) }
     }
 }
+
+/** Los que han llegado después de la 0.3.25, también distintos de los de fábrica. */
+private const val DESPUES = """{"profundidad":75,"reducido":true,"intensidad":60,"vibrarAlNavegar":false}"""
 
 /** Todos los ajustes, distintos de los de fábrica, tal como los escribe la 0.3.25. */
 internal fun muestra(): String = ParteTest::class.java.getResource("/ajustes-0.3.25.json")!!.readText()
