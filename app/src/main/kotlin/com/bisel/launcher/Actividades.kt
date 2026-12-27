@@ -37,6 +37,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.bisel.launcher.descargas.Descargas
 import com.bisel.launcher.descargas.ServicioDescargas
+import com.bisel.launcher.navegacion.Mando
+import com.bisel.launcher.navegacion.RelojAndroid
+import com.bisel.launcher.navegacion.ejes
+import com.bisel.launcher.navegacion.pulsada
 import com.bisel.launcher.preferencias.Almacen
 import com.bisel.launcher.preferencias.Secretos
 import com.bisel.launcher.sesiones.Sincronia
@@ -60,6 +64,8 @@ class BiselApp : Application(), coil.ImageLoaderFactory {
         private set
     lateinit var estado: Estado
         private set
+    lateinit var mando: Mando
+        private set
 
     /** Se ha cambiado el idioma de Android. */
     override fun onConfigurationChanged(nueva: Configuration) { super.onConfigurationChanged(nueva); if (::estado.isInitialized) estado.ponerLengua() }
@@ -77,6 +83,7 @@ class BiselApp : Application(), coil.ImageLoaderFactory {
             sistema, Almacen(this), secretos, Emuladores.leer(json), Emuladores.leerApps(json), biblioteca,
             Sincronia(SitioAndroid(sistema), { cuentas.romm }, biblioteca::deRomm, temporales), Actualizador(this, ambito), ambito
         )
+        mando = Mando(estado, RelojAndroid)
         estado.descargas = Descargas(ambito, { cuentas.deRomm }, temporales, ServicioDescargas.vigia(this), alTerminar = { estado.avisar("${it.titulo} ya está en la consola") }, alAcabar = { estado.escanear() })
         estado.descargas.alMoverse = estado::recolocar
         estado.medidor = Medidor(this, ambito).apply { descarga = { estado.descargas.cola.firstOrNull { it.fallo == null }?.porcentaje }; desde = { estado.sesion?.inicio } }
@@ -150,153 +157,16 @@ object Sonidos {
     }
 }
 
-/** Traduce los botones de la consola a órdenes. Funciona igual desde cualquiera de las dos pantallas. */
-object Mando {
-    private val reloj = Handler(Looper.getMainLooper())
-
-    // Lo que se mantiene pulsado se repite con reloj propio: el de Android va a 20 por segundo desde el principio.
-
-    /** Lo que está pulsado, para dejar de repetir al soltarlo o al cambiar de sitio. */
-    private var pulsado = 0
-    private var turno = 0
-
-    private fun repetir(estado: Estado, que: Int, tipo: () -> Repeticion.Tipo, paso: (Boolean) -> Unit) {
-        val mio = ++turno
-        pulsado = que
-        val desde = SystemClock.uptimeMillis()
-        paso(false)
-        val vista = estado.vista
-        val encima = estado.dialogo != null || estado.rapido
-        fun otra() {
-            // Si el paso ha llevado a otra vista, no se sigue corriendo por ella sin querer.
-            if (turno != mio || pulsado != que || estado.vista != vista || (estado.dialogo != null || estado.rapido) != encima || estado.abriendo != null) return
-            paso(true)
-            reloj.postDelayed(::otra, Repeticion.espera(SystemClock.uptimeMillis() - desde, tipo()))
-        }
-        reloj.postDelayed(::otra, Repeticion.espera(0, tipo()))
-    }
-
-    fun soltar(que: Int = pulsado) { if (que == pulsado) { pulsado = 0; turno++ } }
-
-    private fun tipo(estado: Estado, d: Direccion): Repeticion.Tipo = when {
-        estado.vista == Vista.Escribir || estado.vista == Vista.Buscar -> Repeticion.Tipo.TECLADO
-        (d == Direccion.IZQUIERDA || d == Direccion.DERECHA) && (estado.vista is Vista.Lista || estado.rapido) -> Repeticion.Tipo.VALOR
-        else -> Repeticion.Tipo.LISTA
-    }
-
-    // Gatillos y stick derecho
-
-    /** Última vez que L2 o R2 llegaron como botón: hay mandos que los mandan además como eje. */
-    private var gatilloPulsado = 0L
-    private var izquierdo = false
-    private var derecho = false
-    private var stick = 0
-
-    /**
-     * El stick izquierdo lo convierte Android en cruceta; el derecho y los gatillos llegan aquí. Según el
-     * mando, el derecho es Z y RZ, o RX y RY con los gatillos en Z y RZ.
-     */
-    fun eje(estado: Estado, e: MotionEvent) {
-        if (!e.isFromSource(InputDevice.SOURCE_JOYSTICK) || e.action != MotionEvent.ACTION_MOVE || estado.video) return
-        val d = e.device
-        fun hay(eje: Int) = d?.getMotionRange(eje, InputDevice.SOURCE_JOYSTICK) != null
-        val gatillos = hay(MotionEvent.AXIS_LTRIGGER) || hay(MotionEvent.AXIS_BRAKE)
-        val enRx = !gatillos && hay(MotionEvent.AXIS_RX) && hay(MotionEvent.AXIS_RY)
-        val l = if (enRx) e.getAxisValue(MotionEvent.AXIS_Z) else maxOf(e.getAxisValue(MotionEvent.AXIS_LTRIGGER), e.getAxisValue(MotionEvent.AXIS_BRAKE))
-        val r = if (enRx) e.getAxisValue(MotionEvent.AXIS_RZ) else maxOf(e.getAxisValue(MotionEvent.AXIS_RTRIGGER), e.getAxisValue(MotionEvent.AXIS_GAS))
-        val porEje = SystemClock.uptimeMillis() - gatilloPulsado > 400
-        if (l > .6f && !izquierdo) { izquierdo = true; if (porEje) boton(estado, Boton.L2, KeyEvent.KEYCODE_BUTTON_L2) } else if (l < .4f && izquierdo) { izquierdo = false; soltar(KeyEvent.KEYCODE_BUTTON_L2) }
-        if (r > .6f && !derecho) { derecho = true; if (porEje) boton(estado, Boton.R2, KeyEvent.KEYCODE_BUTTON_R2) } else if (r < .4f && derecho) { derecho = false; soltar(KeyEvent.KEYCODE_BUTTON_R2) }
-        val x = e.getAxisValue(if (enRx) MotionEvent.AXIS_RX else MotionEvent.AXIS_Z)
-        val y = e.getAxisValue(if (enRx) MotionEvent.AXIS_RY else MotionEvent.AXIS_RZ)
-        val nuevo = when { abs(x) < .6f && abs(y) < .6f -> 0; abs(y) >= abs(x) -> if (y > 0) 1 else 2; x > 0 -> 3; else -> 4 }
-        if (nuevo == stick) return
-        stick = nuevo
-        if (nuevo == 0) return soltar(-1)
-        repetir(estado, -1, { Repeticion.Tipo.VALOR }) { otra -> when (nuevo) { 1 -> estado.saltar(1, otra); 2 -> estado.saltar(-1, otra); 3 -> estado.saltarLetra(1, otra); else -> estado.saltarLetra(-1, otra) } }
-    }
-
-    /** L2, R2 y Borrar siguen mientras se mantienen; lo demás, una vez por pulsación. */
-    private fun boton(estado: Estado, b: Boton, tecla: Int) {
-        val borrando = b == Boton.X && (estado.vista == Vista.Escribir || estado.vista == Vista.Buscar && estado.seleccion(Estado.Z_TECLAS) >= 0)
-        val corriendo = (b == Boton.L2 || b == Boton.R2) && estado.vista is Vista.Carpeta
-        if (borrando || corriendo) repetir(estado, tecla, { if (borrando) Repeticion.Tipo.TECLADO else Repeticion.Tipo.VALOR }) { estado.pulsar(b) } else estado.pulsar(b)
-    }
-
-    private val direcciones = mapOf(KeyEvent.KEYCODE_DPAD_UP to Direccion.ARRIBA, KeyEvent.KEYCODE_DPAD_DOWN to Direccion.ABAJO, KeyEvent.KEYCODE_DPAD_LEFT to Direccion.IZQUIERDA, KeyEvent.KEYCODE_DPAD_RIGHT to Direccion.DERECHA)
-    private val botones = mapOf(
-        KeyEvent.KEYCODE_BUTTON_A to Boton.A, KeyEvent.KEYCODE_DPAD_CENTER to Boton.A, KeyEvent.KEYCODE_ENTER to Boton.A,
-        KeyEvent.KEYCODE_BUTTON_B to Boton.B, KeyEvent.KEYCODE_BACK to Boton.B, KeyEvent.KEYCODE_ESCAPE to Boton.B,
-        KeyEvent.KEYCODE_BUTTON_X to Boton.X, KeyEvent.KEYCODE_BUTTON_Y to Boton.Y, KeyEvent.KEYCODE_BUTTON_START to Boton.START, KeyEvent.KEYCODE_BUTTON_SELECT to Boton.SELECT,
-        KeyEvent.KEYCODE_BUTTON_L1 to Boton.L1, KeyEvent.KEYCODE_BUTTON_R1 to Boton.R1, KeyEvent.KEYCODE_BUTTON_L2 to Boton.L2, KeyEvent.KEYCODE_BUTTON_R2 to Boton.R2
-    )
-
-    // Start abre el menú al soltarlo; si se mantiene, juega a lo que estaba elegido al apretarlo.
-    private var deStart: Mantenida<*>? = null
-
-    private fun start(estado: Estado, e: KeyEvent): Boolean {
-        if (e.action == KeyEvent.ACTION_DOWN) {
-            if (e.repeatCount == 0) deStart = Mantenida({ ms, f -> val r = Runnable(f); reloj.postDelayed(r, ms); { reloj.removeCallbacks(r) } }, estado::queMantiene, { estado.pulsar(Boton.JUGAR) }, { estado.pulsar(Boton.START) }).also { olvidarStart(); it.aprieta() }
-            else if (e.isLongPress) deStart?.cumple()
-        } else { deStart?.suelta(e.isCanceled); deStart = null }
-        return true
-    }
-
-    /** Sin el foco, la pulsación ya no se sabe cómo acaba. */
-    fun olvidarStart() { deStart?.olvida() }
-
-    fun tecla(estado: Estado, e: KeyEvent): Boolean {
-        val baja = e.action == KeyEvent.ACTION_DOWN
-        if (!estado.video && estado.segunda != null && !estado.enAsistente) {
-            if (e.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR) { if (baja && e.repeatCount == 0) estado.cambiarConStick(); return true }
-        }
-        if (e.keyCode == KeyEvent.KEYCODE_BUTTON_START && baja && e.repeatCount == 0 && !estado.conJugar()) { olvidarStart(); deStart = null }
-        else if (e.keyCode == KeyEvent.KEYCODE_BUTTON_START && !estado.video && (deStart != null || estado.conJugar())) return start(estado, e)
-        // Otro botón a la vez: ya no se está manteniendo Start sobre lo mismo.
-        if (baja && e.repeatCount == 0) olvidarStart()
-        if (estado.video) {
-            // Cualquier botón salta el vídeo de bienvenida, menos los del volumen.
-            if (e.keyCode == KeyEvent.KEYCODE_VOLUME_UP || e.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || e.keyCode == KeyEvent.KEYCODE_VOLUME_MUTE) return false
-            if (baja && e.repeatCount == 0) estado.video = false
-            return true
-        }
-        if (e.action == KeyEvent.ACTION_UP) soltar(e.keyCode)
-        val escribiendo = (estado.vista == Vista.Escribir || estado.vista == Vista.Buscar) && estado.dialogo == null && !estado.rapido
-        if (escribiendo && !KeyEvent.isGamepadButton(e.keyCode)) {
-            // Un teclado de verdad, por cable o Bluetooth, también vale.
-            val letra = e.unicodeChar
-            if (e.keyCode == KeyEvent.KEYCODE_DEL) { if (baja) estado.borrar(); return true }
-            if (e.keyCode == KeyEvent.KEYCODE_ENTER && e.device?.sources?.and(InputDevice.SOURCE_GAMEPAD) != InputDevice.SOURCE_GAMEPAD) { if (baja) estado.terminarEscritura(); return true }
-            if (letra >= 32 && !e.isCtrlPressed) { if (baja) estado.teclear(String(Character.toChars(letra))); return true }
-        }
-        val codigo = if (!estado.ajustes.botonesCambiados) e.keyCode else when (e.keyCode) { KeyEvent.KEYCODE_BUTTON_A -> KeyEvent.KEYCODE_BUTTON_B; KeyEvent.KEYCODE_BUTTON_B -> KeyEvent.KEYCODE_BUTTON_A; else -> e.keyCode }
-        val primera = baja && e.repeatCount == 0
-        direcciones[codigo]?.let { d ->
-            if (primera && estado.abriendo == null) repetir(estado, e.keyCode, { tipo(estado, d) }) { otra -> estado.mover(d, otra) }
-            return true
-        }
-        botones[codigo]?.let { b ->
-            if (b == Boton.L2 || b == Boton.R2) gatilloPulsado = SystemClock.uptimeMillis()
-            if (primera) boton(estado, b, e.keyCode)
-            return true
-        }
-        // Teclado, por si la consola se usa en un soporte: página arriba y abajo.
-        if (codigo == KeyEvent.KEYCODE_PAGE_DOWN || codigo == KeyEvent.KEYCODE_PAGE_UP) { if (baja) estado.saltar(if (codigo == KeyEvent.KEYCODE_PAGE_DOWN) 1 else -1, e.repeatCount > 0); return true }
-        // Los que aquí no hacen nada, como los sticks al apretarlos, no se le dejan a Android: los convierte en A y elegiría lo que haya.
-        return KeyEvent.isGamepadButton(codigo) && codigo != KeyEvent.KEYCODE_BUTTON_MODE
-    }
-}
-
 abstract class Base : ComponentActivity() {
     protected val app get() = application as BiselApp
     protected val estado get() = app.estado
 
     protected val miPantalla: Int get() = display?.displayId ?: Display.DEFAULT_DISPLAY
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean = Mando.tecla(estado, event) || super.dispatchKeyEvent(event)
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = app.mando.tecla(event.pulsada()) || super.dispatchKeyEvent(event)
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-        Mando.eje(estado, event)
+        event.ejes()?.let(app.mando::ejes)
         return super.dispatchGenericMotionEvent(event)
     }
 
@@ -343,14 +213,14 @@ abstract class Base : ComponentActivity() {
     }
 
     override fun onPause() {
-        Mando.soltar(); Mando.olvidarStart()
+        app.mando.perderFoco()
         estado.alSalir(miPantalla)
         super.onPause()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus) { Mando.olvidarStart(); return Mando.soltar() }
+        if (!hasFocus) return app.mando.perderFoco()
         ocultarBarras()
         // Al encender, Android vuelve a poner su barra un momento después de dar el foco.
         window.decorView.postDelayed({ ocultarBarras() }, 600)

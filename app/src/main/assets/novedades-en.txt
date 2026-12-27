@@ -1,5 +1,4 @@
-Architecture 4/7: sessions, emulators and saves. Bisel is still being tidied up inside. Playing and saving work the same.
-To check it: open a game, save inside it, come back to Bisel, open it again and look at the time played.
-Moving the game to the other screen can no longer make it count as finished.
-If the console cannot store the time right then, Bisel tries again.
-Opening another game right after coming back from one no longer leaves its performance mode on.
+Architecture 5/7: controller, navigation and dual screen. Bisel is still being tidied up inside. Buttons do the same as before.
+To check it: filter a console, open a game, press Select and then R3, and go back with B.
+You should still be on the same game with the same filter.
+What each screen shows is now decided in a single place.

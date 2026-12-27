@@ -60,7 +60,7 @@ import androidx.compose.ui.unit.dp
 import com.bisel.launcher.CambioArte
 import com.bisel.launcher.Estado
 import com.bisel.launcher.Ritmo
-import com.bisel.launcher.Rumbo
+import com.bisel.launcher.navegacion.Rumbo
 import com.bisel.launcher.Tema
 import com.bisel.launcher.Vista
 import com.bisel.nucleo.Arte
