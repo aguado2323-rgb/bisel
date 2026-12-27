@@ -349,7 +349,7 @@ Las piezas sueltas (`Piezas`, `Fondos`, `Video`, `Lector`, `Listas`) y los aviso
 ### Pruebas
 
 - `EstiloTest`: los 14 temas por los cinco formatos, todos los colores a mano y todas las combinaciones de fondo, frente a los cálculos de la 0.3.26. También quitar un tema, el arranque a salvo y el contraste de cada tema.
-- Capturas de antes y después con la misma biblioteca, comparadas punto a punto.
+- 548 pares de capturas de antes y después con la misma biblioteca, comparados punto a punto: los 14 temas y ninguno, en los cinco formatos, con una y dos pantallas, y 14 combinaciones a mano. Son iguales 538. Las otras 10 son las dos diferencias de arriba.
 - `aspecto.sh`, en el Android virtual.
 
 ### Límites que quedan
