@@ -12,7 +12,7 @@ Quién es dueño de cada dato y por dónde se cambia. Se actualiza en cada fase 
 | 4/7 | Sesiones, emuladores y partidas | Hecha |
 | 5/7 | Navegación, mando y doble pantalla | Hecha |
 | 6/7 | Motor de temas y presentación | Hecha |
-| 7/7 | Retirada de adaptadores, rendimiento y validación | Pendiente |
+| 7/7 | Retirada de adaptadores, rendimiento y validación | Hecha |
 
 Base de la migración: 0.3.25, código `21e185f`. Mismo paquete `com.bisel.launcher.pruebas` y misma firma en todas.
 
@@ -92,7 +92,7 @@ El formato en disco es el de la 0.3.25: ni claves nuevas ni valores por defecto 
 
 ### Límites que quedan
 
-- Las pantallas de Compose leen el objeto entero de ajustes y se redibujan con cualquier cambio. Se separa en la fase 6.
+- Las pantallas de Compose leen el objeto entero de ajustes y se redibujan con cualquier cambio. El aspecto ya se lee del estilo resuelto, que solo cambia si cambia lo que se ve.
 - Cifrar una clave se hace en el hilo que la guarda.
 
 ## Fase 2: biblioteca, índices, filtros y búsqueda
@@ -139,8 +139,7 @@ El volumen, los colores, las notas y el resto de ajustes no rehacen ninguna.
 
 ### Límites que quedan
 
-- `Biblioteca.kt` sigue reuniendo lista, datos e imágenes. La búsqueda de imágenes se separa en la fase 6.
-- Qué se elige y dónde queda el cursor sigue en `Estado` hasta la fase 5.
+- `Biblioteca.kt` sigue reuniendo lista, datos e imágenes.
 
 ## Fase 3: descargas, red y orígenes
 
@@ -356,3 +355,72 @@ Las piezas sueltas (`Piezas`, `Fondos`, `Video`, `Lector`, `Listas`) y los aviso
 
 - Las vistas enteras (`Pantalla`, `Contenido`) siguen recibiendo `Estado`, porque son las que eligen qué enseñar.
 - El fondo de Android lo pinta el sistema: Bisel solo decide si lo deja ver.
+
+## Fase 7: cómo queda
+
+### Quién depende de quién
+
+`ui` mira a todos y nadie mira a `ui`. Entre los paquetes que han salido de `Estado` se depende en un solo sentido:
+
+| Paquete | Depende de |
+|---|---|
+| `preferencias` | Nada de los demás |
+| `aspecto` | Nada de los demás |
+| `navegacion` | Nada de los demás |
+| `biblioteca` | `preferencias` |
+| `descargas` | Nada de los demás |
+| `red` | `descargas` |
+| `sesiones` | Nada de los demás |
+
+Los modelos (`Ajustes`, `Vista`, `Biblioteca`) y `Estado` están en la raíz. Ningún paquete recibe `Estado`, salvo `ui`. `:nucleo` no conoce Android ni a los demás módulos, y `:samba` solo conoce `:nucleo`. Todo esto lo mira `FronterasTest`.
+
+### De dónde sale cada efecto
+
+| Efecto | Dónde nace | Cuántos hay |
+|---|---|---|
+| Escribir ajustes | `Escritor`, a través de `RepositorioAjustes` | Uno por proceso |
+| Leer las carpetas de juegos | `Escaneo` | Uno a la vez |
+| Bajar un juego | `Transferencia`, de una en una | Uno por proceso |
+| Abrir y cerrar un emulador | `Sesiones`, a través de `Aparato` | Una sesión |
+| Subir o traer una partida | `PartidasRomm` | Una por juego a la vez |
+| Teclas, gatillos y sticks | `Mando` | Uno por proceso |
+| Pantallas que se conectan o se van | `PrincipalActivity` | Un oyente, que se quita al cerrarla |
+| Pantalla encendida, apps que cambian, perfiles de AYN | `BiselApp` | Un oyente de cada |
+| Sonido y vibración | `Estado.sonar` | Uno para las dos pantallas |
+
+### Cómo se sustituye cada adaptador en una prueba
+
+| De verdad | En la prueba | Dónde hay un ejemplo |
+|---|---|---|
+| `Almacen` | Otro `DiscoAjustes` | `RepositorioAjustesTest` |
+| `AparatoAndroid`, `EnCasa` | Otro `Aparato` y otra `Casa` | `SesionesTest` |
+| `SitioAndroid`, RomM | Otro `Sincronia.Sitio` y un servidor de mentira | `PartidasRommTest` |
+| `DeRomm`, la carpeta compartida | Otra `Procedencia` | `DescargasTest` |
+| El reloj del mando | Otro `Reloj` | `MandoTest` |
+| Lo que hay en cada vista | Otro `Contenido` | `RecorridoTest` |
+| Los hilos | El `CoroutineScope` y el `CoroutineDispatcher` del constructor | Todas |
+
+### Lo que se guarda en memoria y hasta dónde crece
+
+| Qué | Límite |
+|---|---|
+| Lo recordado de cada vista | 400 vistas |
+| Textos ya traducidos | 5.000, y se vacía |
+| Colores mirados de cada imagen | 800, y se vacía |
+| Copias de partidas ya leídas | 256 |
+| Turnos por juego | Se quitan al soltarlos |
+| Imágenes que han fallado | Hasta que se vuelve a buscar |
+| Sesiones cerradas y contadas | Un número por juego abierto, hasta que se cierra Bisel |
+| Descargas pedidas que no llegaron | Una línea cada una, hasta que se cierra Bisel |
+| Tamaño y logros de los juegos | Uno por juego de la biblioteca |
+
+### Lo que se ha retirado
+
+- Código sin nadie que lo usara y 32 importaciones.
+- La vuelta entre `red` y `descargas`: la cuenta con la que se pide un juego está ahora con las descargas.
+
+Se conservan a propósito los lectores de formatos anteriores y lo que Bisel hace cuando la consola no es de AYN, no tiene segunda pantalla o no puede con el 3D.
+
+### Lo que sigue en `Estado`
+
+`Estado.kt` conecta las piezas y decide a dónde lleva cada cosa que se elige, además de las páginas de aparatos, PC y PS5. Separarlo más ya no quita dependencias: sería repartir pantallas.
