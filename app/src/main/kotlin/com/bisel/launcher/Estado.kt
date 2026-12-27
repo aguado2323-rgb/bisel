@@ -247,6 +247,9 @@ class Estado(
     /** Si la muestra de la bienvenida no se ha podido cargar, el vídeo conserva su propio sonido. */
     var sinBienvenida: () -> Boolean = { true }
 
+    /** Por dónde sale el sonido, o qué lo impide. La pone la aplicación. */
+    var comoSuena: () -> String? = { null }
+
     /** Corta lo que esté sonando. */
     var alCallar: () -> Unit = {}
 
@@ -263,6 +266,7 @@ class Estado(
                 if (t == Toque.TOPE) golpe = Golpe(Direccion.ABAJO)
                 delay(espera)
             }
+            if (ajustes.volumenInterfaz > 0) comoSuena()?.let(::avisar)
         }
     }
 

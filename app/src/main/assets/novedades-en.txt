@@ -1,5 +1,5 @@
 Motion 3/3: your profiles. In Appearance, “Motion and sound” gathers everything, vibration included.
 Choose from four profiles: Minimal, Natural, Expressive and Instant. Updating changes nothing you had.
-New settings: depth, reduced motion, vibration strength and vibrate when navigating. With Try it you hear and feel them right away. Sounds now follow the media volume: before, they followed the ringer and could go unheard.
+New settings: depth, reduced motion, vibration strength and vibrate when navigating. With Try it you hear and feel them right away. Sounds now follow the media volume, and Try it says where they play or what stops them.
 No profile turns on sounds or vibration if you have them off.
 To check it: go through the four profiles, press Try it in each one and return to yours.

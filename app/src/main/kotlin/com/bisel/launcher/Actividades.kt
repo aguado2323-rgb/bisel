@@ -138,6 +138,7 @@ object Sonidos {
         }, TRAS_ARRANCAR, TimeUnit.MILLISECONDS)
         estado.alCambiarSonidos = { altavoz.leerImportados(estado.sonidosDelTema.carpeta, nombres) }
         estado.sinBienvenida = { altavoz.falta(Sonido.BIENVENIDA) }
+        estado.comoSuena = altavoz::comoSuena
         estado.alCallar = { altavoz.calla(); vibrador.calla() }
         val mezclador = Mezclador()
         val emisor = Emisor(SystemClock::uptimeMillis) { s ->

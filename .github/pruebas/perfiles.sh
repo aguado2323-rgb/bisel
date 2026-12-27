@@ -26,6 +26,9 @@ pon '{"volumenInterfaz":50,"vibracion":true}'; adb logcat -c; inicio; tecla $DER
 # Con el timbre en silencio, el canal del sistema no se oye: Bisel tiene que salir por el multimedia.
 adb shell cmd audio set-ringer-mode SILENT >/dev/null 2>&1; adb shell cmd media_session volume --stream 3 --set 8 >/dev/null 2>&1; sleep 1; inicio; tecla $DER $IZQ $DER
 adb shell dumpsys audio > /tmp/audio.txt; adb shell dumpsys media.audio_flinger > /tmp/flinger.txt
+adb logcat -c; abre_ajuste 0; sleep 1; adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1; L=$(adb shell cat /sdcard/v.xml | tr '>' '\n' | grep "$P" | grep 'text="Movimiento y sonido"' | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1)
+set -- $(echo "$L" | tr -c '0-9\n' ' '); adb shell input tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 1; veces 14 $ABAJO; tecla $A; foto g7-probar 4
+adb logcat -d -s BiselSonido:D | grep foco= | cut -c1-160 | tee -a $S/comprobaciones-$PARTE.txt
 silencio() { awk -v c="- $1:" 'index($0,c){s=1} s&&/Muted:/{print $2; exit}' /tmp/audio.txt; }
 anota "Con el timbre en silencio: sistema mudo $(silencio STREAM_SYSTEM), multimedia mudo $(silencio STREAM_MUSIC)"
 U=$(adb shell dumpsys package $P | grep -oE 'appId=[0-9]+|userId=[0-9]+' | head -1 | cut -d= -f2); L=$(grep -E "u/pid:$U/" /tmp/audio.txt | tail -3); echo "$L" | cut -c1-260 | tee -a $S/comprobaciones-$PARTE.txt
