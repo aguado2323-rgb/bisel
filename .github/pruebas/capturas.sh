@@ -21,7 +21,7 @@ adb root; sleep 3; adb wait-for-device
 # Si el Android virtual se atasca, se sigue con lo demás y queda escrito.
 ADB=$(type -P adb)
 rm -f /tmp/atascos
-adb() { [ "$(wc -l < /tmp/atascos 2>/dev/null || echo 0)" -ge 4 ] && return 124; timeout 60 "$ADB" "$@"; local r=$?; [ $r = 124 ] && echo x >> /tmp/atascos && echo "ATASCADO: adb $*" | cut -c1-160 >> "$S/comprobaciones-$PARTE.txt"; return $r; }
+adb() { [ "$(cat /tmp/atascos 2>/dev/null | wc -l )" -ge 4 ] && return 124; timeout 60 "$ADB" "$@"; local r=$?; [ $r = 124 ] && echo x >> /tmp/atascos && echo "ATASCADO: adb $*" | cut -c1-160 >> "$S/comprobaciones-$PARTE.txt"; return $r; }
 IDIOMA=${BISEL_IDIOMA:-es-ES}
 if [ "$(adb shell getprop persist.sys.locale)" != "$IDIOMA" ]; then
   # Android solo lee el idioma al arrancar: se reinicia lo de encima, sin apagar la máquina virtual.

@@ -14,7 +14,7 @@ on:
     branches: [capturas]
 
 concurrency:
-  group: capturas
+  group: capturas-${{ inputs.partes }}
   cancel-in-progress: true
 
 jobs:

@@ -33,31 +33,31 @@ doble() { adb shell settings put global overlay_display_devices "${1:-1240x1080/
 cual() { grep -q 'bounds="\[0,0\]\[1920' <(adb shell cat /sdcard/v.xml) && echo 0 || adb shell dumpsys display | grep -oE 'mDisplayId=[0-9]+' | cut -d= -f2 | sort -n | tail -1; }
 sin_asistente; doble; pon '{"ritmo":"NINGUNO","favoritos":["ps2:Nudo.iso","ps2:Marea baja (Spain).chd","ps2:Salitre.iso","ps2:Plaza Mayor.iso"]}'
 recorrido() { # nombre, aceptar, volver
-  inicio; tecla $PAG; toca_ps2; sleep 2; tecla $R2 $R2 $R2; sleep 1; tecla $DER $DER; sleep 2; foto p-$1-1lista 1; mira lista
+  A=$2; ps2; sleep 2; tecla $R2 $R2 $R2; sleep 1; tecla $DER $DER; sleep 2; foto p-$1-1lista 1; mira lista
   tecla $2; sleep 2; foto p-$1-2ficha 1; mira ficha; local l=$(lado)
   tecla $SEL; sleep 2; foto p-$1-3cambiadas 1; mira cambiadas; [ "$l" != "$(lado)" ] && anota "$1, Select cambia las pantallas: BIEN" || anota "$1, Select cambia las pantallas: MAL"
   tecla $R3; sleep 2; foto p-$1-4devueltas 1; mira devueltas; igual "$1, la ficha es la misma al volver con R3" ficha devueltas
   tecla $3; sleep 2; foto p-$1-5lista 1; mira lista2; igual "$1, filtro, fila y juego al volver a la lista" lista lista2
 }
-# PS2 está entre las consolas del inicio: se busca por su nombre en vez de contar
-toca_ps2() { local Q=${1:-PlayStation 2|PS2}; adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1
-  local L; L=$(adb shell cat /sdcard/v.xml | tr '>' '\n' | grep "$P" | grep -E '(text|content-desc)="('"$Q"')[^"]*"' | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tail -1)
-  [ -n "$L" ] || { anota "No se ve $Q"; return 1; }; set -- $(echo "$L" | tr -c '0-9\n' ' '); adb shell input -d $(cual) tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 1; }
+# Con favoritos, las consolas son la segunda fila: Switch, PS3, PS2, PlayStation y PSP. Se comprueba que se abre la que toca.
+abierta() { sleep 2; adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1; adb shell cat /sdcard/v.xml | grep -q "$1" || anota "MAL: no se ha abierto $1"; }
+ps2() { inicio; tecla $ABAJO; veces 2 $DER; tecla $A; abierta 'Marea baja'; }
+psp() { inicio; tecla $ABAJO; [ -z "$1" ] || tecla $ABAJO; veces 4 $DER; tecla $A; abierta 'Vertigo solar'; }
 recorrido normal $A $B
-pon '{"botonesCambiados":true}'; recorrido invertidos $B $A; pon '{"botonesCambiados":false}'
+pon '{"botonesCambiados":true}'; recorrido invertidos 97 96; A=96; pon '{"botonesCambiados":false}'
 
 # Una pregunta delante: ni Select ni R3 tocan lo de detrás
-inicio; tecla $PAG; toca_ps2; sleep 2; tecla $Y; sleep 1; foto p-opciones 1; tecla $B
+ps2; sleep 2; tecla $Y; sleep 1; foto p-opciones 1; tecla $B
 l=$(lado); tecla $START; sleep 1; foto p-menu 1; tecla $R3; sleep 2; foto p-menu-r3 1; [ "$l" != "$(lado)" ] && anota 'Con el menú rápido, R3 lo cierra y cambia: BIEN' || anota 'Con el menú rápido, R3 lo cierra y cambia: MAL'; tecla $B; tecla $R3; sleep 1
 # Escribiendo una dirección o una contraseña
 abre_ajuste 7; foto p-ajuste7 1; inicio; tecla $L1; tecla $PAG $PAG $PAG; adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1
 toca() { adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1
   local L; L=$(adb shell cat /sdcard/v.xml | tr '>' '\n' | grep "$P" | grep -iE "text=\"$1\"" | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1)
   [ -n "$L" ] || { anota "No se ve: $1"; return 1; }; set -- $(echo "$L" | tr -c '0-9\n' ' '); adb shell input -d $(cual) tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 1; }
-toca Biblioteca; sleep 1; toca 'Copiar de una carpeta de red'; sleep 2; escribir '10.0.2.2/juegos'; foto p-escribir 1; mira escribir; l=$(lado); tecla $R3; tecla $SEL; sleep 1; quieto 'Escribiendo' "$l"; mira escribir2; igual 'Lo escrito sigue ahí' escribir escribir2; tecla $B
+abre_ajuste 2; toca 'Copiar de una carpeta de red'; sleep 2; escribir '10.0.2.2/juegos'; foto p-escribir 1; mira escribir; l=$(lado); tecla $R3; tecla $SEL; sleep 1; quieto 'Escribiendo' "$l"; mira escribir2; igual 'Lo escrito sigue ahí' escribir escribir2; tecla $B
 
 # Jugando: el panel de la otra pantalla, y ni R3 ni Select cierran el juego
-pon '{"ritmo":"NORMAL"}'; psp() { inicio; tecla $PAG; toca_ps2 'PlayStation Portable|PSP'; sleep 3; }; psp; foto p-psp 1; l=$(lado); jugar; tecla $R3; sleep 6; foto p-jugando 1; quieto 'Abriendo un juego, R3' "$l"
+pon '{"ritmo":"NORMAL"}'; psp; foto p-psp 1; l=$(lado); jugar; tecla $R3; sleep 6; foto p-jugando 1; quieto 'Abriendo un juego, R3' "$l"
 anota "Juego en marcha: $(adb shell pidof org.ppsspp.ppsspp | wc -w) (1 es correcto)"
 D2=$(adb shell dumpsys display | grep -oE 'mDisplayId=[0-9]+' | cut -d= -f2 | sort -n | tail -1); adb shell input -d $D2 keyevent $SEL; sleep 2; adb shell input -d $D2 keyevent $R3; sleep 3; foto p-jugando-r3 1
 quieto 'Jugando' "$l"; anota "El juego sigue tras Select y R3 en el panel: $(adb shell pidof org.ppsspp.ppsspp | wc -w) (1 es correcto)"
@@ -66,7 +66,7 @@ adb shell settings put global overlay_display_devices none; sleep 4; foto p-sin-
 adb shell input -d 0 keyevent 4; sleep 4; foto p-vuelta 1
 
 # Se va la segunda con las pantallas cambiadas y una ficha abierta: todo queda en la que hay
-doble; abrir; sleep 3; inicio; tecla $PAG; toca_ps2; sleep 2; tecla $DER; tecla $A; sleep 2; tecla $SEL; sleep 2; foto p-antes-de-quitar 1
+doble; abrir; sleep 3; ps2; sleep 2; tecla $DER; tecla $A; sleep 2; tecla $SEL; sleep 2; foto p-antes-de-quitar 1
 adb shell settings put global overlay_display_devices none; sleep 4; foto p-una 1; mira una; sale 'Con una pantalla, la ficha sigue' 'Jugar\|Emulador\|emulador\|Instalar' una
 l=$(lado); tecla $SEL; sleep 1; foto p-una-select 1; quieto 'Con una pantalla, Select' "$l"; mira una2; tecla $R3; tecla 106; sleep 1; mira una3; igual 'Con una pantalla, apretar los sticks no elige nada' una2 una3; tecla $B $B; tecla $L1; sleep 1; foto p-una-ajustes 1
 # El asistente no cambia nada de sitio
