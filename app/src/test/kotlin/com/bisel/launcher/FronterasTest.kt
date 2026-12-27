@@ -77,4 +77,31 @@ class FronterasTest {
     @Test
     fun lasPiezasNoPidenElEstado() =
         assertEquals(emptySet(), setOf("ui/Piezas.kt", "ui/Fondos.kt", "ui/Video.kt", "ui/Lector.kt", "ui/Listas.kt", "ui/Modelo.kt").filter { Regex("""\bestado: Estado\b""").containsMatchIn(codigo.getValue(it)) }.toSet())
+
+    /** Entre los paquetes que han salido de Estado se depende en un solo sentido: ninguno acaba dependiendo de sí mismo. */
+    @Test
+    fun noHayVueltasEntrePaquetes() {
+        val usa = codigo.filterKeys { '/' in it }.entries.groupBy({ it.key.substringBefore('/') }) { (_, t) -> Regex("""com\.bisel\.launcher\.([a-z]\w*)\.""").findAll(t).map { it.groupValues[1] }.toSet() }
+            .mapValues { (p, d) -> d.flatten().toSet() - p }
+        fun alcanza(p: String): Set<String> { val hecho = LinkedHashSet<String>(); val cola = ArrayDeque(usa[p].orEmpty()); while (cola.isNotEmpty()) cola.removeFirst().let { if (hecho.add(it)) cola += usa[it].orEmpty() }; return hecho }
+        assertEquals(emptySet(), usa.keys.filter { it in alcanza(it) }.toSet())
+        // Quien dibuja mira a los demás, y nadie le mira a él.
+        assertEquals(emptySet(), usa.filterValues { "ui" in it }.keys)
+    }
+
+    /** Las reglas no saben de Android ni de la app, y la carpeta de red solo conoce las reglas. */
+    @Test
+    fun losModulosNoMiranHaciaArriba() {
+        fun modulo(m: String) = File("../$m/src/main").walkTopDown().filter { it.extension == "kt" }.map { it.readText() }.toList().also { assertTrue(it.isNotEmpty()) }
+        assertTrue(modulo("nucleo").none { Regex("""^import (android|androidx|com\.bisel\.(launcher|samba))\.""", RegexOption.MULTILINE).containsMatchIn(it) })
+        assertTrue(modulo("samba").none { Regex("""^import (android|androidx|com\.bisel\.launcher)\.""", RegexOption.MULTILINE).containsMatchIn(it) })
+    }
+
+    /** De cada aviso de Android hay un solo oyente en todo el proceso: dos harían lo mismo dos veces. */
+    @Test
+    fun cadaAvisoDeAndroidConUnOyente() {
+        assertEquals(setOf("Actividades.kt"), quien("""registerDisplayListener\(|registerReceiver\(object"""))
+        assertEquals(1, Regex("""\.registerDisplayListener\(""").findAll(codigo.getValue("Actividades.kt")).count())
+        assertEquals(setOf("Actividades.kt"), quien("""\b(Estado|Mando|Descargas|Sesiones)\((this|estado|ambito)""") - "Estado.kt")
+    }
 }

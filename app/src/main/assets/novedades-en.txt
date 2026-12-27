@@ -1,4 +1,4 @@
-Architecture 6/7: themes and presentation. Bisel is still being tidied up inside. Your themes, colours and font look the same.
-To check it: try Racing and Platformer, make the text larger, remove the theme and open a console with covers.
-Removing a theme brings back the colours, font and background you had.
-With the screens swapped, lists are easier to read over a background that is only on one of them.
+Architecture 7/7: clean-up and final review. Bisel is now split into parts that can be fixed and extended separately.
+Whatever was no longer used is gone. Your games, saves, accounts and themes stay as they were, whichever version you come from.
+If you open a game right after updating, Bisel no longer covers it.
+To check it: do your usual round, switch to one screen, go back to two and play for a good while.

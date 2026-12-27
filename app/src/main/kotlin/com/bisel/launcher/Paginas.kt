@@ -6,10 +6,8 @@ import com.bisel.launcher.descargas.Descargas
 import com.bisel.launcher.sesiones.Sincronia
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Consolas
-import com.bisel.nucleo.CuentaRomm
 import com.bisel.nucleo.Desplazamiento
 import com.bisel.nucleo.Dibujo
-import com.bisel.nucleo.Direccion
 import com.bisel.nucleo.Equipos
 import com.bisel.nucleo.FilaInicio
 import com.bisel.nucleo.Ganas
@@ -17,7 +15,6 @@ import com.bisel.nucleo.OrdenJuegos
 import com.bisel.nucleo.Rato
 import com.bisel.nucleo.Idioma
 import com.bisel.nucleo.Origen
-import com.bisel.nucleo.Rgb
 import com.bisel.nucleo.Romm
 import com.bisel.nucleo.Steam
 import com.bisel.nucleo.SteamGridDb

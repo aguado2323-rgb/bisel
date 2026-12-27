@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -68,7 +67,6 @@ import com.bisel.launcher.Boton
 import com.bisel.launcher.Botones
 import com.bisel.launcher.Caratulas
 import com.bisel.launcher.Dato
-import com.bisel.launcher.descargas.Descargas
 import com.bisel.launcher.Estado
 import com.bisel.launcher.Icono
 import com.bisel.launcher.ImagenConsola
@@ -82,7 +80,6 @@ import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Categoria
 import com.bisel.nucleo.Consola
 import com.bisel.nucleo.Consolas
-import com.bisel.nucleo.Destino
 import com.bisel.nucleo.Juego
 import com.bisel.nucleo.Rgb
 import com.bisel.nucleo.Zona

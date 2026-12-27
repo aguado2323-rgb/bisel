@@ -41,7 +41,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -60,7 +59,6 @@ import com.bisel.launcher.Icono
 import com.bisel.launcher.Paginas
 import com.bisel.launcher.Vista
 import com.bisel.nucleo.Direccion
-import com.bisel.nucleo.Zona
 import kotlinx.coroutines.delay
 
 // Lo que se pone encima de todo: preguntas, menú rápido, avisos y el arte del juego que se abre.

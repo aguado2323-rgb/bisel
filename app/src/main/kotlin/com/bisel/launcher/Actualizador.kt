@@ -169,11 +169,6 @@ class Actualizador(private val contexto: Context, private val ambito: CoroutineS
     private fun remitente(id: Int): IntentSender = PendingIntent.getBroadcast(
         contexto, id, Intent(contexto, ReceptorInstalacion::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
     ).intentSender
-
-    /** Lo que Bisel no sabe leer (webs, F-Droid) se lo pasa a Obtainium. */
-    fun abrirEnObtainium(url: String): Boolean = runCatching {
-        contexto.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("obtainium://add/$url")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }.isSuccess
 }
 
 class ReceptorInstalacion : BroadcastReceiver() {

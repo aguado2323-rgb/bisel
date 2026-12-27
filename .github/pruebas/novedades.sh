@@ -27,7 +27,7 @@ for k,v in json.load(sys.stdin).items():
 " | while read -r l; do anota "$l"; done
 # Lista de apps en JSON: archivo y dirección
 abre_ajuste 6; foto n20-apps 1.5; tecla $ABAJO $ABAJO; tecla $A; foto n21-lista 1.5; tecla $A; foto n22-explorar 1.5; tecla $ABAJO; tecla $A; foto n23-descargas 1.5; tecla $A; foto n24-importada 2; tecla $A; sleep 8; foto n25-lista-puesta 1; tecla $B; foto n26-apps-con-lista 6
-abre_ajuste 6; tecla $ABAJO $ABAJO; tecla $A; tecla $ABAJO; tecla $A; escribir 'http://10.0.2.2:8099/apps.json'; tecla $START; foto n27-desde-url 4; tecla $A
+abre_ajuste 6; tecla $ABAJO $ABAJO; tecla $A; tecla $ABAJO; tecla $A; escribir 'http://10.0.2.2:8099/apps.json'; tecla $START; for _ in $(seq 1 20); do adb logcat -d -s Bisel:I | grep -q 'Lista leída' && break; sleep 1; done; foto n27-desde-url 3; tecla $A
 tecla $ABAJO; tecla $A; sleep 2; anota "Exportadas: $(adb shell cat /sdcard/Bisel/apps.json | python3 -c "import json,sys; a=json.load(sys.stdin)['apps']; print(len(a), [x['id'] for x in a if 'vlc' in x['id'] or 'rara' in x['id']])")"
 # PC y PS5
 abre_ajuste 8; foto n30-pc 1.5; veces 3 $ABAJO; tecla $A; foto n31-como 1.5; tecla $A; veces 3 $ARRIBA; tecla $A; foto n32-local 1.5; tecla $A; escribir 'hades'; tecla $START; foto n33-steam 5; tecla $A; sleep 4; foto n34-anadido 1
