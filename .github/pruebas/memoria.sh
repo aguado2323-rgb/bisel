@@ -17,7 +17,7 @@ tecla $L1; veces 7 $ABAJO; tecla $A $DER; foto g-partidas 1; anota "Subir solas:
 vuelta() { # quién
   adb push /tmp/grande.bin $D/GRANDE.BIN >/dev/null; adb shell "printf $2 >> $D/GRANDE.BIN"; local antes; antes=$(ultima)
   adb logcat -b crash -c; inicio; sleep 1; [ "$1" = primera ] && { veces 4 $DER; tecla $A; sleep 3; jugar; } || tecla $A
-  sleep 4; touch /tmp/vigila; vigila; local t; t=$(date +%s); tecla 4
+  sleep 4; foto "g-$1-jugando" 1; touch /tmp/vigila; vigila; local t; t=$(date +%s); tecla 4
   for _ in $(seq 1 40); do sleep 2; [ "$(ultima)" != "$antes" ] && break; done
   sleep 2; maximo "$1, subir"; anota "$1: en RomM tras $(($(date +%s)-t)) s: $([ "$(ultima)" != "$antes" ] && echo SÍ || echo NO). Cierres: $(adb logcat -b crash -d | grep -c 'Process: com.bisel')"
   foto "g-$1-subida" 1
@@ -35,7 +35,7 @@ trae() { # quién
   anota "$1, restos: [$(adb shell "ls -A /data/data/$P/files/partidas" 2>/dev/null | tr '\n' ' ')], cierres: $(adb logcat -b crash -d | grep -c 'Process: com.bisel')"; tecla $B $B
 }
 vuelta primera a; trae primera
-adb install -r /tmp/nueva.apk >/dev/null || anota 'No se instala encima'; abrir; sleep 6; tecla $B; inicio
+adb install -r /tmp/nueva.apk >/dev/null || anota 'No se instala encima'; abrir; sleep 10; esta; tecla $B; inicio; sleep 2
 anota "Encima: $(adb shell dumpsys package $P | grep -m1 versionName | tr -s ' ')"
 vuelta nueva b; trae nueva
 # El servidor deja de contestar a mitad: la partida no se da por subida, y al volver a jugar sale
