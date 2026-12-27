@@ -1,7 +1,8 @@
-When you play, the artwork moves from the screen it is on to the game's screen and fills it. When you come back, it returns to its place.
-When you enter a console or a game, covers and details arrive one after another.
-When you move from one game to the next, its artwork pushes the previous one towards the side you are going, and the title goes with it.
-With the screens swapped, the game's description is on the large one, between its details and the buttons, leaving the artwork on the small one clear.
-The glow around what is selected is no longer cut off at the edges of the lists.
-If Android has animations turned off, Appearance, Motion tells you: without them, Bisel does not move either.
-Transitions come in from the correct side; sometimes they used the one from the previous change.
+What you download from RomM shows up in the library as soon as the batch ends, even if another download failed or you removed it.
+If you take the card out or change account while downloading, downloads pause and tell you why instead of going somewhere else.
+An interrupted download only resumes if the file on the server is the same. Nothing half done passes for a finished game.
+When cleaning up leftover downloads, Bisel only deletes its own: your folders stay even if their names look alike.
+Changing an image or a 3D model keeps the previous one if the new one is not valid or does not fit.
+Saves of exactly 64 MB can be brought back again.
+The low space notice says what is really needed and what is left.
+Bisel reads the library without holding up the start, and runs smoother with many games.
