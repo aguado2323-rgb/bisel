@@ -998,6 +998,7 @@ class Estado(
         poner(nuevo)
         alSeleccionar()
         if (directo || repetido) aceptar()
+        else if (!doble && vista == Vista.Inicio && inicioEspecial.isNotEmpty()) sonar(Toque.MOVER)
     }
 
     /** Lo que se haría al mantener Start, sobre qué juego y desde dónde. Si algo de esto cambia, es otra cosa. */

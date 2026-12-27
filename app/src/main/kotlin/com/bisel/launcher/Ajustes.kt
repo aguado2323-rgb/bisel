@@ -315,6 +315,7 @@ data class ArchivoBisel(val bisel: String, val consola: String = "", val ajustes
 /** Todo lo que el usuario puede cambiar, más favoritos e historial. Cero en filas o columnas es automático. */
 @Serializable
 data class Ajustes(
+    val porFormatoUna: Map<String, PerfilUna> = emptyMap(),
     val portadaUna: String = "Signature",
     val individual: PerfilUna? = null,
     // Aspecto

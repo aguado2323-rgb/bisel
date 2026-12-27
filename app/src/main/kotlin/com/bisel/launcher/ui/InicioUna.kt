@@ -1,6 +1,8 @@
 package com.bisel.launcher.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -67,7 +69,7 @@ internal fun Indice(e: Estado) {
             titulo?.let { j ->
                 ImagenJuego(j, Arte.PORTADA, Modifier.weight(1f).fillMaxWidth(), contentScale = androidx.compose.ui.layout.ContentScale.Fit) { PortadaEscrita(j, j.titulo) }
                 Texto(j.titulo, 21f, Modifier.padding(top = 12.dp), peso = 700, lineas = 2)
-                e.ajustes.historial[j.id]?.let { Texto("Tiempo jugado   ${it.minutos} min", 15f, color = c.mu) }
+                e.ajustes.historial[j.id]?.let { Texto("Tiempo jugado   ${it.total} min", 15f, color = c.mu) }
             }
         }
     }
@@ -99,7 +101,7 @@ internal fun GaleriaUna(e: Estado) {
             Texto("Sin juegos", 20f)
             return@Column
         }
-        val datos = listOfNotNull("${indice + 1} de ${juegos.size}", e.ajustes.historial[j.id]?.let { "${it.minutos} min" }).joinToString("   ·   ")
+        val datos = listOfNotNull("${indice + 1} de ${juegos.size}", e.ajustes.historial[j.id]?.let { "${it.total} min" }).joinToString("   ·   ")
         if (e.inicioEspecial == "Carrusel") {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 val paso = maxWidth / 6.4f
@@ -109,7 +111,11 @@ internal fun GaleriaUna(e: Estado) {
                     val ancho = paso * (if (distancia == 0) 1.18f else .82f)
                     val x = paso * ((i - indice).toFloat() + if (i > indice) .08f else if (i < indice) -.08f else 0f)
                     key(juegos[i].id, i) {
-                        Portada(juegos[i], seleccion == i, Modifier.offset(x = x).size(ancho, alto), false) { e.tocar(Estado.Z_JUEGOS, i) }
+                        val ms = LocalEstilo.current.recorre
+                        val pos by animateDpAsState(x, tween(ms), label = "posición")
+                        val w by animateDpAsState(ancho, tween(ms), label = "ancho")
+                        val h by animateDpAsState(alto, tween(ms), label = "alto")
+                        Portada(juegos[i], seleccion == i, Modifier.offset(x = pos).size(w, h), false) { e.tocar(Estado.Z_JUEGOS, i) }
                     }
                 }
             }

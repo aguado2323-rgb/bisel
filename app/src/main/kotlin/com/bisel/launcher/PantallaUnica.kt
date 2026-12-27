@@ -19,8 +19,8 @@ data class PerfilUna(
     val filasInicio: Set<FilaInicio> = setOf(FilaInicio.FAVORITOS, FilaInicio.EMPEZAR),
 )
 
-private fun Ajustes.perfil() = PerfilUna(tema, columnasJuegos, filasJuegos, columnasConsolas, consolasEn, filasConsolas, desplazamiento, rejillaConsola, vistaJuegos, vistaConsola, filasInicio)
-private fun Ajustes.conPerfil(p: PerfilUna) = copy(tema = p.tema, columnasJuegos = p.columnasJuegos, filasJuegos = p.filasJuegos, columnasConsolas = p.columnasConsolas, consolasEn = p.consolasEn, filasConsolas = p.filasConsolas, desplazamiento = p.desplazamiento, rejillaConsola = p.rejillaConsola, vistaJuegos = p.vistaJuegos, vistaConsola = p.vistaConsola, filasInicio = p.filasInicio)
+internal fun Ajustes.perfil() = PerfilUna(tema, columnasJuegos, filasJuegos, columnasConsolas, consolasEn, filasConsolas, desplazamiento, rejillaConsola, vistaJuegos, vistaConsola, filasInicio)
+internal fun Ajustes.conPerfil(p: PerfilUna) = copy(tema = p.tema, columnasJuegos = p.columnasJuegos, filasJuegos = p.filasJuegos, columnasConsolas = p.columnasConsolas, consolasEn = p.consolasEn, filasConsolas = p.filasConsolas, desplazamiento = p.desplazamiento, rejillaConsola = p.rejillaConsola, vistaJuegos = p.vistaJuegos, vistaConsola = p.vistaConsola, filasInicio = p.filasInicio)
 
 internal fun Ajustes.visible(dos: Boolean): Ajustes {
     if (dos) return this

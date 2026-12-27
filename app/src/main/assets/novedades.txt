@@ -1,1 +1,1 @@
-Una pantalla 5/7 · Carrusel e Inmersivo. Arriba para elegir plataforma, abajo para explorar sus juegos. Usa izquierda y derecha para recorrer la fila.
+Una pantalla 6/7 · Cada formato recuerda su distribución. El carrusel se mueve al ritmo del perfil elegido y respeta movimiento reducido. La selección táctil usa el sonido y la vibración de navegación configurados.

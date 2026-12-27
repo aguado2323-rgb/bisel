@@ -34,7 +34,12 @@ object Paginas {
         val actual = e.inicioEspecial.takeIf { it in extras } ?: a.tema.nombre
         return Renglon("Formato", actual, extras[actual] ?: a.tema.lema, cambiar = { paso ->
             val nuevo = actual.gira(paso, opciones)
-            e.cambiar { copy(tema = if (nuevo in setOf("Índice", "Carrusel", "Inmersivo")) Tema.VITRINA else temas.find { it.nombre == nuevo } ?: Tema.ESCAPARATE, portadaUna = if (nuevo in extras) nuevo else "") }
+            e.cambiar {
+                val base = if (nuevo in setOf("Índice", "Carrusel", "Inmersivo")) Tema.VITRINA else temas.find { it.nombre == nuevo } ?: Tema.ESCAPARATE
+                val guardados = porFormatoUna + (actual to perfil())
+                val destino = guardados[nuevo] ?: PerfilUna(tema = base, filasInicio = filasInicio)
+                conPerfil(destino.copy(tema = base)).copy(porFormatoUna = guardados, portadaUna = if (nuevo in extras) nuevo else "")
+            }
         })
     }
 

@@ -21,7 +21,7 @@ enum class Parte(/** Si al cambiar puede haber que volver a colocar el cursor en
     /** Qué imagen se enseña de cada cosa: puede haber que buscar las que falten. */
     IMAGENES(true, Ajustes::imagenJuegos, Ajustes::imagenConsolas, Ajustes::logos),
     DISTRIBUCION(
-        true, Ajustes::portadaUna, Ajustes::individual, Ajustes::tema, Ajustes::letra, Ajustes::interfaz, Ajustes::interfazChica, Ajustes::columnasJuegos, Ajustes::filasJuegos, Ajustes::columnasConsolas, Ajustes::consolasEn, Ajustes::filasConsolas,
+        true, Ajustes::porFormatoUna, Ajustes::portadaUna, Ajustes::individual, Ajustes::tema, Ajustes::letra, Ajustes::interfaz, Ajustes::interfazChica, Ajustes::columnasJuegos, Ajustes::filasJuegos, Ajustes::columnasConsolas, Ajustes::consolasEn, Ajustes::filasConsolas,
         Ajustes::desplazamiento, Ajustes::forma, Ajustes::titulosVisibles, Ajustes::rejillaConsola, Ajustes::vistaJuegos, Ajustes::secciones, Ajustes::vistaConsola,
         Ajustes::ocultas, Ajustes::ordenCategorias, Ajustes::ordenJuegos, Ajustes::pestanasOcultas, Ajustes::filasInicio, Ajustes::filtros
     ),
