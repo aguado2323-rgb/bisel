@@ -208,7 +208,9 @@ Hacen falta JDK 17 y el SDK 35 de Android. GitHub compila y publica una versión
 
 Bisel es un proyecto independiente, sin relación con AYN, Nintendo, Sony, Valve ni ningún emulador. Los nombres y las marcas son de sus dueños y solo se usan para decir con qué funciona.
 
-<!-- Café: cuando exista la cuenta, poner aquí el enlace, crear .github/FUNDING.yml y rellenar CAFE en Paginas.kt. -->
+## Apoyar Bisel
+
+Bisel es gratis y lo seguirá siendo. Si te gusta y quieres aportar algo, puedes [invitarme a un café en Ko-fi](https://ko-fi.com/aguado23). Nada de la app depende de ello.
 
 ## Licencia
 

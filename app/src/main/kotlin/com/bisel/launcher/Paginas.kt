@@ -69,7 +69,7 @@ object Paginas {
     private val columnas = "Cuántos elementos se ven a la vez en cada fila. En Automático decide el tema."
 
     /** Dirección para aportar dinero a Bisel. Vacía, no aparece nada en Ajustes. */
-    private const val CAFE = ""
+    private const val CAFE = "https://ko-fi.com/aguado23"
 
     /** Sección de Ajustes a la que pertenece cada página: su lista se sigue viendo a un lado. */
     private val secciones = mapOf(
