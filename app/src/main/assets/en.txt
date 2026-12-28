@@ -2216,3 +2216,34 @@ Jugados  {0#}	Played  {0#}
 Favoritos  {0#}	Favorites  {0#}
 Sin empezar  {0#}	Not started  {0#}
 En la consola  {0#}	On the console  {0#}
+el Monday	on Monday
+el Tuesday	on Tuesday
+el Wednesday	on Wednesday
+el Thursday	on Thursday
+el Friday	on Friday
+el Saturday	on Saturday
+el Sunday	on Sunday
+en January	in January
+en January de {0#}	in January {0#}
+en February	in February
+en February de {0#}	in February {0#}
+en March	in March
+en March de {0#}	in March {0#}
+en April	in April
+en April de {0#}	in April {0#}
+en May	in May
+en May de {0#}	in May {0#}
+en June	in June
+en June de {0#}	in June {0#}
+en July	in July
+en July de {0#}	in July {0#}
+en August	in August
+en August de {0#}	in August {0#}
+en September	in September
+en September de {0#}	in September {0#}
+en October	in October
+en October de {0#}	in October {0#}
+en November	in November
+en November de {0#}	in November {0#}
+en December	in December
+en December de {0#}	in December {0#}
