@@ -263,8 +263,8 @@ data class EquipoGuardado(
 }
 
 @Serializable
-data class OrigenGuardado(val nombre: String, val url: String, val tipo: Origen.Tipo, val apk: String? = null, val titulo: String? = null, val preliminares: Boolean = false, val version: String? = null) {
-    val origen get() = Origen(url, tipo, apk, titulo, preliminares, version)
+data class OrigenGuardado(val nombre: String, val url: String, val tipo: Origen.Tipo, val apk: String? = null, val titulo: String? = null, val preliminares: Boolean = false, val version: String? = null, val pasos: List<String> = emptyList()) {
+    val origen get() = Origen(url, tipo, apk, titulo, preliminares, version, pasos = pasos)
 }
 
 /** Lo jugado a un juego entre todas las consolas. Cada una solo cambia su cuenta, así que sumar dos veces es imposible. */

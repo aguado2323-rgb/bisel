@@ -17,6 +17,7 @@ import com.bisel.nucleo.Origen
 import com.bisel.nucleo.Publicacion
 import com.bisel.nucleo.Red
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -26,6 +27,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Una app que Bisel puede instalar o poner al día. */
 data class Gestionada(
@@ -61,10 +63,11 @@ class Actualizador(private val contexto: Context, private val ambito: CoroutineS
     fun preparar(catalogo: List<Emulador>, otras: Map<String, Origen>, instaladas: List<AppInstalada>, a: Ajustes) {
         val nombres = instaladas.associateBy { it.paquete }
         val origenes = LinkedHashMap<String, Triple<String, Origen, List<String>>>()
-        catalogo.forEach { e -> e.origenes.forEach { (p, o) -> origenes[p] = Triple(nombres[p]?.nombre ?: nombreDe(e, p), o, e.consolas) } }
-        // Las que se pueden instalar desde aquí llevan nombre. El asistente de dos pantallas solo sirve en las consolas que las tienen.
-        otras.forEach { (p, o) -> if (p in nombres || p == contexto.packageName || (o.nombre != null && ("dualscreen" !in p || Consola.disponible))) origenes.putIfAbsent(p, Triple(nombres[p]?.nombre ?: o.nombre ?: "Bisel", o, emptyList())) }
-        a.importadas.forEach { (p, o) -> if (o.tipo != Origen.Tipo.OBTAINIUM) origenes[p] = Triple(nombres[p]?.nombre ?: o.nombre, o.origen, origenes[p]?.third ?: emptyList()) }
+        catalogo.forEach { e -> e.origenes.forEach { (p, o) -> origenes[p] = Triple(nombres[p]?.nombre ?: o.nombre ?: nombreDe(e, p), o, e.consolas) } }
+        // Las que se pueden instalar desde aquí llevan nombre. Las de AYN solo sirven en sus consolas.
+        otras.forEach { (p, o) -> if (p in nombres || p == contexto.packageName || (o.nombre != null && (!o.soloAyn || Consola.disponible))) origenes.putIfAbsent(p, Triple(nombres[p]?.nombre ?: o.nombre ?: "Bisel", o, emptyList())) }
+        // De las que ya conoce, la lista cargada cambia de dónde se bajan, no para qué sirven.
+        a.importadas.forEach { (p, o) -> if (o.tipo != Origen.Tipo.OBTAINIUM) origenes[p] = origenes[p].let { ya -> Triple(nombres[p]?.nombre ?: o.nombre, o.origen.copy(grupo = ya?.second?.grupo, que = ya?.second?.que), ya?.third ?: emptyList()) } }
         val antes = apps.associateBy { it.paquete }
         apps = origenes.map { (p, d) ->
             val info = runCatching { contexto.packageManager.getPackageInfo(p, 0) }.getOrNull()
@@ -101,6 +104,9 @@ class Actualizador(private val contexto: Context, private val ambito: CoroutineS
         }
     }
 
+    /** Está bajando, instalándose o esperando su turno. */
+    fun enMarcha(paquete: String): Boolean = progreso?.first == paquete || enCola.any { it.first == paquete }
+
     fun puedeInstalar(): Boolean = contexto.packageManager.canRequestPackageInstalls()
 
     fun pedirPermiso() {
@@ -133,8 +139,11 @@ class Actualizador(private val contexto: Context, private val ambito: CoroutineS
                     if (info.packageName != g.paquete) throw java.io.IOException("El archivo es de otra app (${info.packageName})")
                 }
                 // Antes de entregarlo: Android puede contestar al momento.
-                ReceptorInstalacion.alTerminar[g.paquete] = { fallo -> if (fallo == null) { alInstalar(g.paquete, p.marca); avisar("${g.nombre} instalado") } else { avisar("${g.nombre}: $fallo"); fallo(g.paquete, fallo) } }
+                val contestado = CompletableDeferred<Unit>()
+                ReceptorInstalacion.alTerminar[g.paquete] = { fallo -> contestado.complete(Unit); if (fallo == null) { alInstalar(g.paquete, p.marca); avisar("${g.nombre} instalado") } else { avisar("${g.nombre}: $fallo"); fallo(g.paquete, fallo) } }
                 withContext(Dispatchers.IO) { entregar(f, g.paquete) }
+                // La siguiente espera a que se conteste a la pregunta de Android: si no, saldría una encima de otra.
+                if (enCola.isNotEmpty()) withTimeoutOrNull(ESPERA_RESPUESTA) { contestado.await() }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 val motivo = e.message ?: "no se ha podido descargar"
@@ -169,6 +178,11 @@ class Actualizador(private val contexto: Context, private val ambito: CoroutineS
     private fun remitente(id: Int): IntentSender = PendingIntent.getBroadcast(
         contexto, id, Intent(contexto, ReceptorInstalacion::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
     ).intentSender
+
+    private companion object {
+        /** Si se sale de la pregunta sin contestar, Android no avisa: pasado esto, sigue la cola. */
+        const val ESPERA_RESPUESTA = 120_000L
+    }
 }
 
 class ReceptorInstalacion : BroadcastReceiver() {

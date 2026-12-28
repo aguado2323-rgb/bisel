@@ -2203,3 +2203,56 @@ Ver más	See more
 Qué trabaja en la consola	What is working on the console
 Es la cuenta de Android, de los últimos minutos.	These are Android's own figures, from the last few minutes.
 Sin identificar: {0} %	Unidentified: {0} %
+Instalar apps	Install apps
+Marca los emuladores y las apps que quieras tener.	Mark the emulators and apps you want.
+Bisel los baja de donde los publica cada proyecto.	Bisel downloads them from where each project publishes them.
+Instalar emuladores y apps	Install emulators and apps
+Marca las que quieras.	Mark the ones you want.
+Bisel las baja de donde las publica cada proyecto y las instala una detrás de otra.	Bisel downloads them from where each project publishes them and installs them one after another.
+Elige varias de una lista y Bisel las instala una detrás de otra.	Pick several from a list and Bisel installs them one after another.
+Instalar 1 app	Install 1 app
+Instalar {0} apps	Install {0} apps
+Android te pedirá que confirmes cada una.	Android will ask you to confirm each one.
+La instalación continúa mientras terminas.	Installation continues while you finish.
+También se puede después, en Ajustes, Emuladores y apps.	You can also do it later in Settings, Emulators and apps.
+Nada marcado	Nothing marked
+Marcar	Mark
+Para tus juegos	For your games
+Más emuladores	More emulators
+Juegos de PC	PC games
+Streaming	Streaming
+Utilidades	Utilities
+De tu lista	From your list
+Sus juegos se abren desde el propio emulador, no desde Bisel.	Its games open from the emulator itself, not from Bisel.
+Tu PS5 o tu PS4 a distancia	Your PS5 or PS4 remotely
+Controles para las dos pantallas	Controls for both screens
+Sigue y actualiza apps desde donde se publican	Tracks and updates apps from where they are published
+PlayStation 4, experimental	PlayStation 4, experimental
+Wii U en dos pantallas	Wii U on two screens
+Xbox 360, experimental	Xbox 360, experimental
+Aventuras gráficas clásicas	Classic point-and-click adventures
+Juegos Flash	Flash games
+Doom, Duke Nukem 3D y otros de su época	Doom, Duke Nukem 3D and others of their time
+Juegos de Windows en dos pantallas	Windows games on two screens
+Juegos de Windows	Windows games
+Juegos de PortMaster	PortMaster games
+Clásicos convertidos a Android	Classics ported to Android
+Ajusta el rendimiento a las imágenes por segundo	Tunes performance to the frame rate
+Frecuencia del procesador y la gráfica	Processor and GPU frequency
+Busca controladores de la gráfica	Finds GPU drivers
+Qué juegos funcionan y con qué ajustes	Which games work, and with which settings
+RetroAchievements sin conexión	RetroAchievements offline
+Qué hace la consola al dormir y despertar	What the console does on sleep and wake
+Copia carpetas entre aparatos	Syncs folders between devices
+Convierte juegos a CHD	Converts games to CHD
+Ordena tus ROMs	Organizes your ROMs
+Guías, mapas y listas de cada juego	Guides, maps and checklists for each game
+Lector de guías	Guide reader
+Datos del juego en la segunda pantalla	Game data on the second screen
+Apps de 32 bits en consolas de 64	32-bit apps on 64-bit consoles
+El botón de inicio en cada pantalla	The home button on each screen
+Las luces de la AYN Thor	AYN Thor lights
+Ajustes para la AYN Thor	AYN Thor settings
+Panel, energía y ventilador de la AYN Thor	AYN Thor panel, power and fan
+Ajustes para la Odin 2 Portal	Odin 2 Portal settings
+Ajustes para las AYN Odin	AYN Odin settings

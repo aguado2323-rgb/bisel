@@ -1,4 +1,4 @@
-La comprobación de consumo acierta mejor con el culpable.
-Si un proceso de Android se queda atascado, el resultado dice cuál es y qué hacer.
-Ya no pide cerrar otras apps cuando la consola está tranquila.
-Para comprobarlo: abre Ajustes, Sistema, Comprobar el consumo y espera sin tocar nada.
+Elige qué emuladores y apps instalar la primera vez que abres Bisel.
+Marcas los que quieras en una lista y Bisel los baja e instala uno detrás de otro.
+La lista tiene ahora unas 75 apps, también RetroArch, Dolphin y Flycast.
+Para verlo sin empezar de nuevo: abre Ajustes, Emuladores y apps, Instalar emuladores y apps.
