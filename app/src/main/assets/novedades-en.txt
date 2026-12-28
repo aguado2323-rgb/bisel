@@ -1,3 +1,4 @@
-The date you last played is now the same on both screens.
-Before, a game from last night could say “yesterday” on top and “today” below. Calendar days now count everywhere.
-To check it: with the menu on top and the art below, select a game you played yesterday and compare both screens.
+Bisel is now signed with a private key, so it is a new app and installs next to the test edition.
+To move over, follow the steps in docs/FIRMA.md on GitHub: save a copy of your settings in the test edition and restore it in the new one.
+You need to connect your accounts again. Your saves are not touched.
+RomM never switches from https to http on its own, and the network folder connection is up to date.

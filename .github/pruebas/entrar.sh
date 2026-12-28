@@ -15,5 +15,6 @@ tecla $ARRIBA $A; espera 'Dirección de RomM'; tecla $START; for _ in $(seq 1 15
 C=$(adb logcat -d -s Bisel:I | grep -oE 'Código [A-Z0-9]{8}' | tail -1 | cut -d' ' -f2)
 anota "Código: $C, aprobado: $(api -X POST -d "{\"user_code\":\"$C\",\"approved_scopes\":[\"me.read\",\"me.write\",\"roms.read\",\"platforms.read\",\"assets.read\",\"assets.write\",\"roms.user.read\",\"roms.user.write\"]}" http://localhost:8080/api/auth/device/approve | cut -c1-160)"
 sleep 8; foto 07-romm-conectado
+tecla $START; foto 08a-instalar 2
 tecla $START; foto 08-emuladores
 tecla $START; foto 09-aspecto 3

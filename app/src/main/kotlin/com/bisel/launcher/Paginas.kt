@@ -74,7 +74,7 @@ object Paginas {
     /** Sección de Ajustes a la que pertenece cada página: su lista se sigue viendo a un lado. */
     private val secciones = mapOf(
         "aspecto" to listOf("aspecto", "formatos", "formato", "abajo", "temas", "colores", "color", "letra", "movimiento", "fondos", "imagenes", "titulo", "enpantalla", "mosca", "paquete"), "rejillas" to listOf("rejillas", "categorias", "pestanas", "filasInicio", "seccion"),
-        "biblioteca" to listOf("biblioteca", "red", "ocultos"), "fuentes" to listOf("fuentes", "regiones", "datosFicha"), "romm" to listOf("romm"), "cuentas" to listOf("cuentas"), "apps" to listOf("apps", "app", "listaApps"),
+        "biblioteca" to listOf("biblioteca", "red", "ocultos"), "fuentes" to listOf("fuentes", "regiones", "datosFicha"), "romm" to listOf("romm"), "cuentas" to listOf("cuentas"), "apps" to listOf("apps", "app", "listaApps", "instalar"),
         "partidas" to listOf("partidas", "conocidas"), "equipos" to listOf("equipos", "equipo", "steam", "pcLocal", "pcRemoto", "ps5", "widgetsPs5", "widgetPs5", "cliente"), "pantallas" to listOf("pantallas"),
         "alJugar" to listOf("alJugar", "datosJuego", "consolaAyn"), "tiempo" to listOf("tiempo"), "arranque" to listOf("arranque"), "sistema" to listOf("sistema", "bisel"), "apoyar" to listOf("apoyar")
     ).flatMap { (s, l) -> l.map { it to s } }.toMap()
@@ -144,6 +144,7 @@ object Paginas {
             "modelo" -> "Modelo 3D" to (Consolas.porId(v.dato)?.nombre ?: "")
             "modelos" -> "Elige un modelo" to "Los más valorados, primero."
             "bisel" -> "Actualizar Bisel" to "Tus ajustes, favoritos y partidas se conservan."
+            "instalar" -> "Instalar emuladores y apps" to "Marca las que quieras. Bisel las baja de donde las publica cada proyecto y las instala una detrás de otra."
             "listaApps" -> "Lista de apps en JSON" to "Las apps que quieres que Bisel instale y tenga al día."
             "actividad" -> "Actividad" to "Lo que Bisel está haciendo ahora. Sigue mientras juegas."
             "equipo" -> (e.ajustes.equipos.getOrNull(v.dato.toIntOrNull() ?: -1)?.nombre ?: "Equipo") to ""
@@ -449,7 +450,8 @@ object Paginas {
                     }
                 }))
                 add(Renglon("Lista de apps en JSON", if (a.importadas.isEmpty()) "" else "${a.importadas.size} apps", "Carga desde un archivo o una dirección las apps que quieras seguir, o guarda las tuyas.", abrir = ir(e, "listaApps")))
-            } + e.actualizador.apps.map { g ->
+                add(Renglon("Instalar emuladores y apps", "", "Elige varias de una lista y Bisel las instala una detrás de otra.", abrir = ir(e, "instalar")))
+            } + e.actualizador.apps.filter { it.version != null || e.actualizador.enMarcha(it.paquete) }.map { g ->
                 val estado = when {
                     e.actualizador.progreso?.first == g.paquete -> e.actualizador.progreso!!.second.let { if (it >= 100) "Instalando" else "$it %" }
                     e.actualizador.enCola.any { it.first == g.paquete } -> "En cola"
@@ -475,6 +477,7 @@ object Paginas {
                 if (a.importadas.isNotEmpty()) add(Renglon("Olvidar la lista cargada", "${a.importadas.size}", "No desinstala nada. Bisel vuelve a seguir solo las que ya conoce.", verbo = "Olvidar", abrir = { e.preguntar("¿Olvidar la lista cargada?", "No se desinstala nada: esas apps dejan de aparecer aquí.", "Olvidar") { e.cambiar { copy(importadas = emptyMap(), listaUrl = "") }; e.actualizarSistema() } }))
             }
             "app" -> app(e, v.dato)
+            "instalar" -> paraInstalar(e, null)
             "partidas" -> buildList {
                 add(Renglon("Subir al terminar de jugar", siNo(a.partidasSolas), "Si en RomM hay una más nueva, no la sustituye: te pregunta en la ficha del juego.", cambiar = { e.cambiar { copy(partidasSolas = !partidasSolas) } }))
                 add(Renglon("Compartir favoritos y tiempos", siNo(a.compartir), "Lleva favoritos, tiempo jugado y títulos a tus otras consolas con Bisel. Necesita un RomM reciente.", cambiar = { e.cambiar { copy(compartir = !compartir) }; if (e.ajustes.compartir) e.compartirPronto(true) }))
@@ -1382,6 +1385,7 @@ object Paginas {
         add(Paso("permiso", "Tus archivos", "Bisel necesita acceso a los archivos para encontrar tus ROMs, sus carátulas y las partidas."))
         add(Paso("carpetas", "Tus juegos", "Elige la carpeta que contiene tus consolas. Cada subcarpeta (ps2, switch, 3ds) será una categoría."))
         add(Paso("romm", "Tu servidor", "Si usas RomM, verás también los juegos que no has descargado, con sus carátulas."))
+        add(Paso("instalar", "Instalar apps", "Marca los emuladores y las apps que quieras tener. Bisel los baja de donde los publica cada proyecto."))
         add(Paso("emuladores", "Tus emuladores", "Con qué se abre cada consola. Cambia con izquierda y derecha."))
         add(Paso("aspecto", "Tu estilo", "Prueba temas y colores. La muestra enseña tus juegos con cada cambio."))
         if (e.segunda != null) add(Paso("pantallas", "Dos pantallas", "Arriba se ve el arte del juego y abajo están las listas. Select las intercambia."))
@@ -1405,13 +1409,56 @@ object Paginas {
     }
 
     /** Lo que hace Start en cada paso, que es lo mismo que su botón de seguir. */
-    fun verboDeSeguir(e: Estado, paso: Int): String = when (paso) { 0 -> "Empezar"; pasos(e).lastIndex -> "Entrar en Bisel"; else -> "Siguiente" }
+    fun verboDeSeguir(e: Estado, paso: Int): String = when { paso == 0 -> "Empezar"; paso == pasos(e).lastIndex -> "Entrar en Bisel"; porInstalarAqui(e, paso) -> instalarLas(e.marcadas.size); else -> "Siguiente" }
+
+    /** En el paso de instalar, con algo marcado, seguir es instalarlo. */
+    private fun porInstalarAqui(e: Estado, paso: Int) = pasos(e).getOrNull(paso)?.id == "instalar" && e.marcadas.isNotEmpty()
+
+    private fun instalarLas(n: Int) = if (n == 1) "Instalar 1 app" else "Instalar $n apps"
 
     fun siguiente(e: Estado, paso: Int) {
+        if (porInstalarAqui(e, paso)) return e.instalarMarcadas()
         if (paso + 1 < pasos(e).size) return e.raiz(Vista.Asistente(paso + 1))
         e.cambiar { copy(asistenteHecho = true) }
         e.raiz(Vista.Inicio)
         if (e.ajustes.caratulasSolas) e.completarImagenes()
+    }
+
+    private val otrosBisel = setOf("com.bisel.launcher", "com.bisel.launcher.pruebas")
+
+    /** Todo lo que Bisel sabe instalar, para marcarlo. En las listas de Obtainium, un número en vez del paquete es algo que solo se sigue. El primer renglón instala lo marcado; sin nada marcado, es [seguir]. */
+    private fun paraInstalar(e: Estado, seguir: Renglon?): List<Renglon> {
+        val conJuegos = e.todas.map { it.id }.toSet() - Consolas.ANDROID
+        val nombres = listOf("Para tus juegos", "Más emuladores", "Juegos de PC", "Streaming", "Utilidades", "De tu lista")
+        fun grupo(g: Gestionada) = when {
+            g.paquete in e.ajustes.importadas && g.consolas.isEmpty() && g.origen.grupo == null -> 5
+            g.origen.grupo == "streaming" -> 3
+            g.origen.grupo == "utilidad" -> 4
+            g.origen.grupo == "pc" || g.consolas == listOf("pc") -> 2
+            g.consolas.any { it in conJuegos } -> 0
+            else -> 1
+        }
+        val n = e.marcadas.size
+        val hacer = if (n > 0) Renglon(instalarLas(n), "", "Android te pedirá que confirmes cada una.", principal = true, id = "hacer", verbo = "Instalar", abrir = { e.instalarMarcadas() })
+            else seguir?.let { Renglon(it.titulo, it.valor, it.explicacion, principal = true, id = "hacer", abrir = it.abrir) } ?: Renglon("Nada marcado", id = "hacer")
+        return listOf(hacer) + e.actualizador.apps.filter { it.paquete != e.sistema.yo && it.paquete !in otrosBisel && '.' in it.paquete }.groupBy(::grupo).toSortedMap().flatMap { (n, l) ->
+            l.sortedBy { it.nombre.lowercase() }.mapIndexed { i, g ->
+                val bajando = e.actualizador.progreso?.takeIf { it.first == g.paquete }?.second
+                val libre = g.version == null && !e.actualizador.enMarcha(g.paquete)
+                val para = g.consolas.sortedBy { it !in conJuegos }.mapNotNull { Consolas.porId(it)?.corto }.let { c -> c.take(5).joinToString(", ") + if (c.size > 5) "…" else "" }
+                Renglon(
+                    g.nombre, if (bajando != null) (if (bajando >= 100) "Instalando" else "$bajando %") else if (!libre && g.version == null) "En cola" else if (g.version != null) "Instalada" else siNo(g.paquete in e.porInstalar),
+                    g.fallo?.replaceFirstChar { it.uppercase() } ?: listOfNotNull(
+                        g.origen.que ?: para.ifEmpty { null },
+                        // Los que no están en el catálogo se instalan igual, pero Bisel no sabe pasarles un juego.
+                        if (g.origen.grupo == "emulador") "Sus juegos se abren desde el propio emulador, no desde Bisel." else null,
+                        g.origen.url.substringAfter("//").removePrefix("www.").trimEnd('/')
+                    ).joinToString("\n"),
+                    id = g.paquete, parte = bajando?.let { it / 100f }, verbo = if (!libre) null else if (g.paquete in e.porInstalar) "Quitar" else "Marcar",
+                    cambiar = if (libre) { _ -> e.marcarParaInstalar(g.paquete) } else null
+                ).apply { if (i == 0) this.grupo = nombres[n] }
+            }
+        }
     }
 
     private fun asistente(e: Estado, paso: Int): List<Renglon> {
@@ -1427,6 +1474,7 @@ object Paginas {
             ) else listOf(seguir()) + a.raices.map { r -> Renglon(lugar(r), "", verbo = "Quitar", abrir = { quitarCarpeta(e, r) }) } +
                 listOf(Renglon("Añadir otra", if (e.buscando) "Buscando" else com.bisel.launcher.ui.cuantos(e.cuantosLocales), abrir = { e.elegirCarpetaDeRoms() }))
             "romm" -> if (e.biblioteca.cuentas.romm != null) listOf(seguir(), Renglon("RomM", e.biblioteca.actividad ?: "${e.biblioteca.romm.size} juegos")) else conectarRomm(e) + seguir("No uso RomM", "Puedes conectarlo más adelante en Ajustes, RomM.", false)
+            "instalar" -> paraInstalar(e, seguir(luego = if (e.actualizador.progreso != null) "La instalación continúa mientras terminas." else "También se puede después, en Ajustes, Emuladores y apps."))
             "emuladores" -> listOf(seguir(luego = "Sin emulador, los juegos de esa consola se ven pero no se abren. Después, en Ajustes, Emuladores y apps.")) + e.todas.filter { c -> c.id != Consolas.ANDROID && Consolas.porId(c.id) != null }.map { c ->
                 val hay = e.emuladores(c.id)
                 val puesto = hay.firstOrNull { it.paquete == a.emuladorConsola[c.id] } ?: hay.firstOrNull()

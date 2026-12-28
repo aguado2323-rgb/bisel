@@ -2388,7 +2388,7 @@ class Estado(
     private fun importarApps(texto: String): Triple<Int, Int, Int> {
         val l = com.bisel.nucleo.Actualizar.leerLista(texto)
         if (l.isEmpty()) throw FalloRed("Ese archivo no tiene ninguna app. Tiene que ser una lista en JSON con la dirección de cada una.")
-        val nuevas = l.associate { it.paquete to OrigenGuardado(it.nombre, it.origen.url, it.origen.tipo, it.origen.filtroApk, it.origen.filtroTitulo, it.origen.preliminares, it.origen.version) }
+        val nuevas = l.associate { it.paquete to OrigenGuardado(it.nombre, it.origen.url, it.origen.tipo, it.origen.filtroApk, it.origen.filtroTitulo, it.origen.preliminares, it.origen.version, it.origen.pasos) }
         cambiar { copy(importadas = importadas + nuevas) }
         actualizarSistema()
         return Triple(l.size, l.count { app(it.paquete) != null }, l.count { it.origen.tipo == Origen.Tipo.OBTAINIUM })
@@ -2417,7 +2417,7 @@ class Estado(
     fun exportarApps() = probar("Guardando la lista", {
         val f = File(Biblioteca.publica, "apps.json")
         f.parentFile?.mkdirs()
-        val l = actualizador.apps.map { com.bisel.nucleo.Actualizar.DeLista(it.paquete, it.nombre, it.origen) } + ajustes.importadas.filter { (p, _) -> actualizador.apps.none { it.paquete == p } }.map { (p, o) -> com.bisel.nucleo.Actualizar.DeLista(p, o.nombre, o.origen) }
+        val l = actualizador.apps.filter { it.version != null || it.consolas.isNotEmpty() || it.paquete in ajustes.importadas }.map { com.bisel.nucleo.Actualizar.DeLista(it.paquete, it.nombre, it.origen) } + ajustes.importadas.filter { (p, _) -> actualizador.apps.none { it.paquete == p } }.map { (p, o) -> com.bisel.nucleo.Actualizar.DeLista(p, o.nombre, o.origen) }
         f.writeText(com.bisel.nucleo.Actualizar.escribirLista(l))
         "${l.size} apps guardadas en Bisel/apps.json"
     })
@@ -2426,6 +2426,21 @@ class Estado(
     fun conInstalar(falta: String, seguir: () -> Unit) {
         if (actualizador.puedeInstalar()) return seguir()
         ambito.launch { if (withContext(Dispatchers.IO) { sistema.permitirInstalar() }) seguir() else { avisar(falta); actualizador.pedirPermiso() } }
+    }
+
+    /** Las apps marcadas para instalar, en la primera configuración o en Ajustes. */
+    var porInstalar by mutableStateOf(almacen.marcas.porInstalar)
+        private set
+
+    fun marcarParaInstalar(paquete: String) { porInstalar = if (paquete in porInstalar) porInstalar - paquete else porInstalar + paquete; almacen.marcas.porInstalar = porInstalar }
+
+    /** Las marcadas que aún se pueden instalar. */
+    val marcadas: List<Gestionada> get() = actualizador.apps.filter { it.paquete in porInstalar && it.version == null && !actualizador.enMarcha(it.paquete) }
+
+    fun instalarMarcadas() = conInstalar("Permite a Bisel instalar apps y vuelve a pulsar") {
+        val l = marcadas
+        porInstalar = emptySet(); almacen.marcas.porInstalar = porInstalar
+        l.forEach(::instalar)
     }
 
     fun actualizarTodas() = conInstalar("Permite a Bisel instalar apps y vuelve a pulsar") {

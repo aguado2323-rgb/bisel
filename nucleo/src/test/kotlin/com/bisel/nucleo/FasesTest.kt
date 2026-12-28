@@ -158,6 +158,34 @@ class FasesTest {
         assertTrue(runCatching { Actualizar.leerLista("<html>") }.exceptionOrNull() is FalloRed)
     }
 
+    /** RetroArch reparte cada versión en su carpeta: hay que entrar en la más alta, y la versión solo está en la dirección. */
+    @Test fun `una web con carpetas por version`() {
+        val o = Emuladores.leer(catalogo).first { it.id == "retroarch" }.origenes.getValue("com.retroarch.aarch64")
+        val raiz = "<a href=\"/stable/1.9.14/\">1.9.14</a><a href=\"/stable/1.22.2/\">1.22.2</a><a href=\"/stable/1.21.0/\">1.21.0</a><a href=\"/nightly/\">n</a>"
+        val version = Actualizar.seguir(o.url, raiz, o.pasos[0])!!
+        assertEquals("https://buildbot.libretro.com/stable/1.22.2/", version)
+        val android = Actualizar.seguir(version, "<a href=\"/stable/1.22.2/windows/\">w</a><a href=\"/stable/1.22.2/android/\">a</a>", o.pasos[1])!!
+        for (enlace in listOf("RetroArch_aarch64.apk", "/stable/1.22.2/android/RetroArch_aarch64.apk")) {
+            val p = Actualizar.enWeb(o.copy(url = android), "<a href=\"RetroArch.apk\">x</a><a href=\"$enlace\">y</a>")!!
+            assertEquals("1.22.2", p.version); assertEquals("https://buildbot.libretro.com/stable/1.22.2/android/RetroArch_aarch64.apk", p.paquete.url)
+        }
+        assertNull(Actualizar.seguir(o.url, "<a href=\"/nightly/\">n</a>", o.pasos[0]))
+        val l = listOf(Actualizar.DeLista("com.retroarch.aarch64", "RetroArch", o))
+        assertEquals(l, Actualizar.leerLista(Actualizar.escribirLista(l)))
+    }
+
+    @Test fun `todo lo que se puede instalar esta bien escrito`() {
+        val apps = Emuladores.leerApps(catalogo)
+        val todas = Emuladores.leer(catalogo).flatMap { it.origenes.entries.map { o -> o.key to o.value } } + apps.toList()
+        assertEquals(todas.size, todas.distinctBy { it.first }.size)
+        todas.forEach { (p, o) ->
+            assertTrue(Regex("[A-Za-z][\\w]*(\\.[A-Za-z][\\w]*)+").matches(p), p); assertTrue(o.url.startsWith("https://"), p)
+            (listOfNotNull(o.filtroApk, o.filtroTitulo, o.version) + o.pasos).forEach { Regex(it) }
+            assertTrue(o.grupo in setOf(null, "emulador", "pc", "streaming", "utilidad"), p)
+        }
+        apps.filter { it.value.grupo != null }.forEach { (p, o) -> assertTrue(!o.nombre.isNullOrBlank(), p) }
+    }
+
     private val reglas = Emuladores.leer(catalogo).associate { it.id to it.partidas }
     private fun escribir(r: File, ruta: String, texto: String, hace: Long = 0) = File(r, ruta).apply { parentFile.mkdirs(); writeText(texto); setLastModified(1_790_000_000_000L - hace * 1000) }
 
@@ -420,7 +448,7 @@ class FasesTest {
         emus.forEach { e -> e.consolas.forEach { assertTrue(it in conocidas, "${e.id}: $it") } }
         assertEquals(emus.size, emus.map { it.id }.toSet().size)
         assertEquals(2, emus.first { it.id == "azahar" }.partidas?.perfil)
-        assertEquals(Origen.Tipo.RELEASE_JSON, emus.first { it.id == "eden" }.origenes["dev.eden.eden_nightly"]?.tipo)
+        assertEquals(Origen.Tipo.RELEASE_JSON, emus.first { it.id == "eden" }.origenes["dev.eden.eden_emulator.nightly"]?.tipo)
         assertTrue(Emuladores.leerApps(catalogo).containsKey("com.limelight"))
     }
 

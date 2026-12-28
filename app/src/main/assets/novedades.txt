@@ -1,3 +1,4 @@
-La fecha de la última partida ya es la misma en las dos pantallas.
-Antes, lo que jugaste anoche podía salir como «ayer» arriba y «hoy» abajo. Ahora cuentan los días del calendario en todas partes.
-Para comprobarlo: con el menú arriba y el arte abajo, ponte sobre un juego que jugaste ayer y compara las dos pantallas.
+Bisel sale ahora firmado con una clave privada, así que es una app nueva y se instala al lado de la de pruebas.
+Para pasarte, sigue los pasos de docs/FIRMA.md en GitHub: guarda la copia de los ajustes en la de pruebas y recupérala en la nueva.
+Las cuentas hay que volver a conectarlas. Tus partidas no se tocan.
+RomM no pasa nunca de https a http por su cuenta, y se ha puesto al día la conexión con las carpetas de red.

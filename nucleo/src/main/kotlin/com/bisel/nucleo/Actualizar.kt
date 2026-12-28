@@ -17,7 +17,15 @@ data class Origen(
     /** Dónde está el número de versión dentro de la etiqueta, si no es lo primero. */
     val version: String? = null,
     /** Cómo se llama la app, para enseñarla antes de instalarla. */
-    val nombre: String? = null
+    val nombre: String? = null,
+    /** En qué grupo sale al elegir qué instalar: emulador, pc, streaming o utilidad. */
+    val grupo: String? = null,
+    /** Para qué sirve, en pocas palabras. */
+    val que: String? = null,
+    /** Solo sirve en las consolas AYN. */
+    val soloAyn: Boolean = false,
+    /** En una web, los enlaces que hay que seguir antes de llegar a la página de los APK. De varios, el de la versión más alta. */
+    val pasos: List<String> = emptyList()
 ) {
     /** OBTAINIUM es lo que Bisel no sabe leer: tiendas que no dejan bajar sin su app o sin pasar por anuncios. */
     enum class Tipo { GITHUB, RELEASE_JSON, WEB, OBTAINIUM, FDROID, GITLAB, APK }
@@ -48,7 +56,7 @@ object Actualizar {
     fun ultima(o: Origen, minimoDias: Int = 0, ahora: Long = System.currentTimeMillis()): Publicacion? = when (o.tipo) {
         Origen.Tipo.GITHUB -> elegir(o, publicaciones(api(o.url).let { Red.exigir(it, cabeceras = cabeceras(it)) }.json), minimoDias, ahora)
         Origen.Tipo.RELEASE_JSON -> Red.exigir(o.url).json.let { r -> elegir(o.copy(preliminares = true), listOf(r), minimoDias, ahora) }
-        Origen.Tipo.WEB -> enWeb(o, Red.exigir(o.url).texto)
+        Origen.Tipo.WEB -> o.pasos.fold(o.url) { url, paso -> seguir(url, Red.exigir(url).texto, paso) ?: return null }.let { enWeb(o.copy(url = it), Red.exigir(it).texto) }
         Origen.Tipo.FDROID -> enFdroid(o.url).let { (api, repo) -> leerFdroid(Red.exigir(api).json, repo) }
         Origen.Tipo.GITLAB -> elegir(o, deGitlab(Red.exigir(gitlab(o.url)).json), minimoDias, ahora)
         Origen.Tipo.APK -> Red.pedir(o.url, "HEAD").let { r ->
@@ -94,9 +102,17 @@ object Actualizar {
             .minWithOrNull(compareBy({ if (estaArquitectura.containsMatchIn(it.nombre)) 0 else 1 }, { if (it.nombre.contains("debug", true)) 1 else 0 }, { it.nombre.length }))
     }
 
+    private fun enlaces(html: String) = Regex("""href=["']([^"']+)["']""").findAll(html).map { it.groupValues[1].replace("&amp;", "&") }
+
+    /** El enlace de la página que cumple [paso]; si hay varios, el de la versión más alta. */
+    internal fun seguir(url: String, html: String, paso: String): String? = Regex(paso).let { p ->
+        enlaces(html).map { java.net.URI(url).resolve(it.replace(" ", "%20")).toString() }.filter { p.containsMatchIn(it) }.maxWithOrNull { a, b -> compararListas(partes(a), partes(b)) }
+    }
+
     internal fun enWeb(o: Origen, html: String): Publicacion? {
         val filtro = Regex(o.filtroApk ?: """\.apk$""")
-        val enlaces = Regex("""href=["']([^"']+)["']""").findAll(html).map { it.groupValues[1].replace("&amp;", "&") }.filter { filtro.containsMatchIn(it) }.toList()
+        // Con pasos, la versión suele estar en la carpeta y no en el nombre del archivo.
+        val enlaces = enlaces(html).map { if (o.pasos.isEmpty()) it else java.net.URI(o.url).resolve(it.replace(" ", "%20")).toString() }.filter { filtro.containsMatchIn(it) }.toList()
         fun version(e: String) = o.version?.let { Regex(it).find(e)?.let { m -> m.groupValues.getOrElse(1) { m.value } } } ?: Regex("""\d+(?:[._]\d+)+""").find(e.substringBefore('?'))?.value?.replace('_', '.')
         // La página puede listar también las anteriores, en cualquier orden.
         val enlace = enlaces.filter { version(it) != null }.maxWithOrNull { a, b -> compararListas(partes(version(a)!!), partes(version(b)!!)) } ?: return null
@@ -198,7 +214,7 @@ object Actualizar {
             val id = a.texto("id")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
             DeLista(
                 id, ajustes.texto("appName")?.takeIf { it.isNotBlank() } ?: a.texto("name")?.takeIf { it.isNotBlank() } ?: id,
-                Origen(url, tipo, if (tipo == Origen.Tipo.WEB) regla("customLinkFilterRegex") ?: regla("apkFilterRegEx") else regla("apkFilterRegEx"), regla("filterReleaseTitlesByRegEx"), ajustes.si("includePrereleases"), regla("versionExtractionRegEx"))
+                Origen(url, tipo, if (tipo == Origen.Tipo.WEB) regla("customLinkFilterRegex") ?: regla("apkFilterRegEx") else regla("apkFilterRegEx"), regla("filterReleaseTitlesByRegEx"), ajustes.si("includePrereleases"), regla("versionExtractionRegEx"), pasos = ajustes.en("intermediateLink").lista.mapNotNull { it.texto("customLinkFilterRegex")?.takeIf { r -> r.isNotBlank() && runCatching { Regex(r) }.isSuccess } })
             )
         }.distinctBy { it.paquete }
     }
@@ -225,6 +241,7 @@ object Actualizar {
                     put("includePrereleases", a.origen.preliminares); put("appName", a.nombre)
                     a.origen.filtroApk?.let { put(if (a.origen.tipo == Origen.Tipo.WEB) "customLinkFilterRegex" else "apkFilterRegEx", it) }
                     a.origen.filtroTitulo?.let { put("filterReleaseTitlesByRegEx", it) }; a.origen.version?.let { put("versionExtractionRegEx", it) }
+                    if (a.origen.pasos.isNotEmpty()) put("intermediateLink", JsonArray(a.origen.pasos.map { p -> buildJsonObject { put("customLinkFilterRegex", p) } }))
                 }
                 put("additionalSettings", ajustes.toString())
                 if (a.origen.tipo == Origen.Tipo.WEB) put("overrideSource", "HTML")

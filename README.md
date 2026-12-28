@@ -86,7 +86,7 @@ The console page changes with the format too:
 
 ### Emulators
 
-- During the first setup, or later from Settings, Emulators and apps, you can mark several emulators and apps and install them in one go.
+- During the first setup, or later from Settings, Emulators and apps, you can mark the emulators and apps you want, from a list of about 75, and install them in one go.
 - Installs and updates come from where each project publishes them: GitHub, GitLab, Codeberg, F-Droid, IzzyOnDroid, websites and direct APKs.
 - You can hold a version, wait a few days before updating, and load or share app lists in Obtainium's format.
 
@@ -215,7 +215,7 @@ You need JDK 17 and the Android SDK 35. GitHub builds and publishes a version wi
 
 **Data and images,** downloaded when needed: [libretro-database](https://github.com/libretro/libretro-database) and Libretro thumbnails, Wikipedia (CC BY-SA 4.0, shown with its source), Wikidata, Wikimedia Commons, SteamGridDB, ScreenScraper, IGDB, Steam, RetroAchievements and Sketchfab.
 
-**Projects it learned from or works with:** [Argosy](https://github.com/rommapp/argosy-launcher) (GPL-3.0), used to check how each emulator is launched; [Better Dual-Screen Assistant](https://github.com/stormpanda/better-dual-screen-assistant), whose documentation explains the AYN settings (no code of theirs is used); [RomM](https://github.com/rommapp/romm), [Obtainium](https://github.com/ImranR98/Obtainium), ES-DE, Cocoon and iiSU.
+**Projects it learned from or works with:** [Argosy](https://github.com/rommapp/argosy-launcher) (GPL-3.0), used to check how each emulator is launched; [Better Dual-Screen Assistant](https://github.com/stormpanda/better-dual-screen-assistant), whose documentation explains the AYN settings (no code of theirs is used); [Obtainium Emulation Pack](https://github.com/RJNY/Obtainium-Emulation-Pack), by RJNY and contributors (public domain, Unlicense), where the download addresses and filters for the emulators and apps come from; [Obtainium](https://github.com/ImranR98/Obtainium), whose list format Bisel uses; [RomM](https://github.com/rommapp/romm), ES-DE, Cocoon and iiSU.
 
 Bisel is an independent project. It is not affiliated with AYN, Nintendo, Sony, Valve or any emulator. Names and trademarks belong to their owners and are used only to say what Bisel works with.
 
