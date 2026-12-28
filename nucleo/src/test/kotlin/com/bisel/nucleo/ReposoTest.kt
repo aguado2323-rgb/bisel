@@ -40,7 +40,7 @@ class ReposoTest {
         val f = File("../app/src/main/assets/en.txt").let { if (it.isFile) it else File("app/src/main/assets/en.txt") }
         val r = Reposo(.2, 30.0, false, 12, 40, 60.0, listOf(Reposo.Gasto("Dolphin", 1.0, true), Reposo.Gasto("surfaceflinger", .5, false)), 50, 55, 6.1, 1, "Alto", listOf(120, 60), "Animado", "Escaparate")
         assertTrue("Bisel gasta el 0,2 % del procesador y dibuja 30,0 veces por segundo." in r.texto)
-        assertEquals(12, r.texto.lines().size)
+        assertEquals(10, r.texto.lines().size)
         val casos = listOf(r, r.copy(seMueve = true), r.copy(dibuja = 0.0), r.copy(dibuja = 0.0, compone = 0.0), r.copy(dibuja = 0.0, compone = 0.0, rendimiento = 0), r.copy(dibuja = 0.0, bisel = 5.0), r.copy(otros = listOf(Reposo.Gasto("Dolphin", 9.0, true))))
         assertEquals(7, casos.map { it.causa }.toSet().size)
         try {
@@ -48,7 +48,7 @@ class ReposoTest {
             Textos.poner(true)
             casos.forEach { c -> assertTrue(Textos.de(c.titulo) != c.titulo, c.titulo); c.texto.lines().zip(Textos.de(c.texto).lines()).forEach { (es, en) -> assertTrue(es != en, es) } }
             val en = Textos.de(r.texto)
-            assertTrue("Performance mode: High." in en && "Chosen background: Animated." in en && "Others using the most: Dolphin 1.0 %, surfaceflinger 0.5 %." in en, en)
+            assertTrue("Performance mode: High." in en && "Background: Animated. Format: Showcase." in en && "Others using the most: Dolphin 1.0 %, surfaceflinger 0.5 %." in en, en)
         } finally { Textos.poner(false) }
     }
 }

@@ -1516,8 +1516,9 @@ class Estado(
             val formato = inicioEspecial.ifEmpty { ajustes.tema.nombre }
             val r = Consumo.medir(sistema.contexto, ajustes, formato, doble, Consolas.todas.any { Caratulas.modelo(it.id) != null })
             // Moverse por Bisel también es trabajo: con eso el resultado diría lo que no es.
-            if (vista != Vista.Inicio || cursor != donde || sesion != null || dialogo != null || rapido) return@launch avisar("Se ha tocado algo y la medida no vale. Repítela", true)
-            preguntar(Dialogo(r.titulo, r.texto, listOf("Cerrar" to {})))
+            if (sesion != null || dialogo != null || rapido) return@launch avisar("La medida no vale", true)
+            if (vista != Vista.Inicio || cursor != donde) preguntar(Dialogo("La medida no vale", "Se ha tocado algo mientras se medía. Moverse por Bisel también gasta, y el resultado diría lo que no es.", listOf("Cerrar" to {})))
+            else preguntar(Dialogo(r.titulo, r.texto, listOf("Cerrar" to {})))
         }
     }
 

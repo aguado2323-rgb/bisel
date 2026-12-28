@@ -59,7 +59,7 @@ data class Reposo(
         Causa.NADA -> "Si la consola se calienta así, no es por Bisel."
     }
 
-    /** Cada dato en su renglón: se lee de un vistazo y cabe en una foto. */
+    /** Un dato por renglón, y pocos: tiene que caber en la pantalla pequeña y en una foto. */
     val texto: String get() = listOfNotNull(
         consejo,
         "Bisel gasta el ${n(bisel)} % del procesador y dibuja ${n(dibuja)} veces por segundo.",
@@ -69,10 +69,11 @@ data class Reposo(
         otros.filter { it.tanto >= POCO }.take(3).takeIf { it.isNotEmpty() }?.joinToString(", ") { "${it.nombre} ${n(it.tanto)} %" }?.let { "Los demás que más gastan: $it." },
         grados?.let { g -> "Procesador a $g grados, y ${gradosAntes ?: g} al empezar." },
         vatios?.let { "Consumo de la batería: ${n(it)} W." },
-        nombreRendimiento.ifEmpty { null }?.let { "Modo de rendimiento: $it." },
-        hercios.takeIf { it.isNotEmpty() }?.joinToString(" / ") { "$it Hz" }?.let { "Pantallas a $it." },
-        "Fondo elegido: $fondo.".takeIf { fondo.isNotEmpty() },
-        "Formato elegido: $formato.".takeIf { formato.isNotEmpty() }
+        listOfNotNull(
+            nombreRendimiento.ifEmpty { null }?.let { "Modo de rendimiento: $it." },
+            hercios.takeIf { it.isNotEmpty() }?.joinToString(" / ") { "$it Hz" }?.let { "Pantallas a $it." }
+        ).joinToString(" ").ifEmpty { null },
+        "Fondo: $fondo. Formato: $formato.".takeIf { fondo.isNotEmpty() }
     ).joinToString("\n")
 
     private fun n(v: Double) = "%.1f".format(Textos.local, v)

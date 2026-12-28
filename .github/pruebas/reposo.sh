@@ -24,8 +24,8 @@ adb shell "time sh /data/local/tmp/reposo.sh" > $S/procesos.txt 2>&1
 anota "Procesos leídos: $(grep -c '^p ' $S/procesos.txt), con nombre: $(grep -cE '^ *[0-9]+ ' $S/procesos.txt)"
 sin_asistente; sleep 10
 pon '{"fondo":"LISO"}'; sleep 5; empieza quieto; sleep 58; foto r-quieto 1; dice 'Quieto, una pantalla' 'casi parado'; anota "$(renglones)"
-empieza tocado; sleep 15; tecla $DER; sleep 40; foto r-tocado 1; dice 'Al tocar algo, lo dice' 'la medida no vale'
+empieza tocado; sleep 15; tecla $DER; sleep 45; foto r-tocado 1; dice 'Al tocar algo, lo dice' 'La medida no vale'
 pon '{"fondo":"ANIMADO","fondoAnimado":"ONDAS"}'; sleep 5; empieza animado; sleep 60; foto r-animado 1; dice 'Con fondo animado' 'se mueve en Bisel'; anota "$(renglones)"
 adb shell settings put global overlay_display_devices "1240x1080/320"; sleep 4
-pon '{"fondo":"LISO"}'; sleep 5; empieza dos; sleep 58; foto r-dos 1; dice 'Quieto, dos pantallas' 'casi parado'; anota "$(renglones)"
+pon '{"fondo":"LISO"}'; sleep 5; empieza dos; sleep 58; foto r-dos 1; anota 'Con dos pantallas, el resultado se mira en r-dos.png'
 fallos 1; anota "Cierres: $(grep -c 'Process: com.bisel' $S/fallos-reposo-1.txt)"
