@@ -908,7 +908,7 @@ class FasesTest {
             va("Hay versión nueva de GameNative, Moonlight y 3 más", "New version of GameNative, Moonlight and 3 more")
             va("Publicada: 1.2. No se puede seguir", "Published: 1.2. Cannot be followed")
             va("Fps, temperatura del procesador, memoria en uso", "Fps, processor temperature, memory in use")
-            va("2004, Team Ico, Aventura", "2004, Team Ico, Adventure")
+            va("hace 5 días", "5 days ago"); va("hace 3 semanas", "3 weeks ago"); va("2004, Team Ico, Aventura", "2004, Team Ico, Adventure")
             va("12 juegos  ·  3 en RomM  ·  2 consolas  ·  1 sin emulador\nA abre lo elegido y Start, el menú rápido. Si mantienes Start, juegas sin pasar por la ficha. L1 y R1 cambian de sección.",
                 "12 games  ·  3 in RomM  ·  2 consoles  ·  1 without emulator\nA opens the selected item and Start opens the quick menu. Hold Start to play without going through the game's page. L1 and R1 change section.")
             va("Viene de 192.168.1.20/juegos. Sigue aunque salgas de aquí.", "It comes from 192.168.1.20/juegos. It keeps going if you leave this page.")

@@ -2205,3 +2205,14 @@ Ver más	See more
 Qué trabaja en la consola	What is working on the console
 Es la cuenta de Android, de los últimos minutos.	These are Android's own figures, from the last few minutes.
 Sin identificar: {0} %	Unidentified: {0} %
+Apoyar Bisel	Support Bisel
+Bisel es gratis y lo seguirá siendo. No cambia nada si no aportas.	Bisel is free and will stay free. Nothing changes if you don't chip in.
+Si te gusta y quieres aportar algo.	If you like it and want to chip in.
+Invitar a un café	Buy me a coffee
+Se abre en el navegador. También puedes escribir la dirección en el móvil.	It opens in the browser. You can also type the address on your phone.
+No se ha podido abrir el navegador	The browser could not be opened
+Todos  {0#}	All  {0#}
+Jugados  {0#}	Played  {0#}
+Favoritos  {0#}	Favorites  {0#}
+Sin empezar  {0#}	Not started  {0#}
+En la consola  {0#}	On the console  {0#}

@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap
 object Textos {
     private const val TAL_CUAL = '\u2060'
 
-    private class Frase(val patron: Regex, val pista: String, val traduccion: String, val soloDentro: Boolean)
+    private class Frase(val patron: Regex, val pista: String, val traduccion: String, val soloDentro: Boolean, /** Cuánto texto fijo lleva: a igual pista, gana la más concreta. */ val fijo: Int)
 
     @Volatile var ingles = false
         private set
@@ -42,7 +42,7 @@ object Textos {
             val destino = hueco.replace(a) { m -> "{${orden.indexOf(m.groupValues[1].toInt())}}" }
             val numeros = hueco.findAll(de).map { it.groupValues[2] == "#" }.toList()
             val patron = trozos.withIndex().joinToString("") { (i, t) -> Regex.escape(t) + (numeros.getOrNull(i)?.let { if (it) "(\\d[\\d.,]*)" else "(.+?)" } ?: "") }
-            conHuecos += Frase(Regex(patron, RegexOption.DOT_MATCHES_ALL), trozos.maxBy { it.length }, destino, dentro)
+            conHuecos += Frase(Regex(patron, RegexOption.DOT_MATCHES_ALL), trozos.maxBy { it.length }, destino, dentro, trozos.sumOf { it.length })
         }
         renglones.forEach { r ->
             val p = r.split('\t').takeIf { it.size == 2 } ?: return@forEach
@@ -64,7 +64,7 @@ object Textos {
         exactas = solas
         sinMayusculas = solas.entries.associate { it.key.lowercase() to it.value }
         // Primero las más concretas.
-        frases = conHuecos.sortedByDescending { it.pista.length }
+        frases = conHuecos.sortedWith(compareByDescending<Frase> { it.pista.length }.thenByDescending { it.fijo })
         hechas.clear()
     }
 

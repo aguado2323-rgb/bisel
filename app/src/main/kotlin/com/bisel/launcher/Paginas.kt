@@ -68,12 +68,15 @@ object Paginas {
     private fun vuelta(actual: Int, paso: Int) = (actual + paso).coerceIn(0, 10)
     private val columnas = "Cuántos elementos se ven a la vez en cada fila. En Automático decide el tema."
 
+    /** Dirección para aportar dinero a Bisel. Vacía, no aparece nada en Ajustes. */
+    private const val CAFE = ""
+
     /** Sección de Ajustes a la que pertenece cada página: su lista se sigue viendo a un lado. */
     private val secciones = mapOf(
         "aspecto" to listOf("aspecto", "formatos", "formato", "abajo", "temas", "colores", "color", "letra", "movimiento", "fondos", "imagenes", "titulo", "enpantalla", "mosca", "paquete"), "rejillas" to listOf("rejillas", "categorias", "pestanas", "filasInicio", "seccion"),
         "biblioteca" to listOf("biblioteca", "red", "ocultos"), "fuentes" to listOf("fuentes", "regiones", "datosFicha"), "romm" to listOf("romm"), "cuentas" to listOf("cuentas"), "apps" to listOf("apps", "app", "listaApps"),
         "partidas" to listOf("partidas", "conocidas"), "equipos" to listOf("equipos", "equipo", "steam", "pcLocal", "pcRemoto", "ps5", "widgetsPs5", "widgetPs5", "cliente"), "pantallas" to listOf("pantallas"),
-        "alJugar" to listOf("alJugar", "datosJuego", "consolaAyn"), "tiempo" to listOf("tiempo"), "arranque" to listOf("arranque"), "sistema" to listOf("sistema", "bisel")
+        "alJugar" to listOf("alJugar", "datosJuego", "consolaAyn"), "tiempo" to listOf("tiempo"), "arranque" to listOf("arranque"), "sistema" to listOf("sistema", "bisel"), "apoyar" to listOf("apoyar")
     ).flatMap { (s, l) -> l.map { it to s } }.toMap()
 
     fun seccionDe(v: Vista): String? = (v as? Vista.Lista)?.let { secciones[it.id] }
@@ -148,6 +151,7 @@ object Paginas {
             "pantallas" -> "Pantallas y controles" to ""
             "arranque" -> "Al encender" to "Qué pasa cuando arranca la consola."
             "sistema" -> "Sistema" to ""
+            "apoyar" -> "Apoyar Bisel" to "Bisel es gratis y lo seguirá siendo. No cambia nada si no aportas."
             "juego" -> (e.porId[v.dato]?.titulo ?: "Juego") to "Más opciones"
             "partida" -> (e.porId[v.dato]?.titulo ?: "Juego") to "Partida guardada"
             "guias", "quitarguia" -> (e.porId[v.dato]?.titulo ?: "Juego") to "Manual y guías"
@@ -216,7 +220,7 @@ object Paginas {
     /** El dibujo de cada renglón. Solo en las páginas de [conDibujo]: en las demás no ayudaría a encontrar nada. */
     private val dibujos = mapOf(
         "Aspecto" to Icono.PALETA, "Distribución" to Icono.COLUMNAS, "Biblioteca" to Icono.CARPETA, "Imágenes y datos" to Icono.IMAGEN, "RomM" to Icono.SERVIDOR, "Cuentas" to Icono.PERSONA, "Emuladores y apps" to Icono.DESCARGA, "Partidas" to Icono.GUARDAR,
-        "PC, streaming y PS5" to Icono.MONITOR, "Intercambiar pantallas" to Icono.CAMBIO, "Pantallas y controles" to Icono.MANDO, "Al jugar" to Icono.MEDIDOR, "Tu tiempo" to Icono.RELOJ, "Al encender" to Icono.ENCENDER, "Sistema" to Icono.CHIP,
+        "PC, streaming y PS5" to Icono.MONITOR, "Intercambiar pantallas" to Icono.CAMBIO, "Pantallas y controles" to Icono.MANDO, "Al jugar" to Icono.MEDIDOR, "Tu tiempo" to Icono.RELOJ, "Al encender" to Icono.ENCENDER, "Sistema" to Icono.CHIP, "Apoyar Bisel" to Icono.CAFE, "Invitar a un café" to Icono.CAFE,
         "Tema" to Icono.PALETA, "Formato" to Icono.COLUMNAS, "Pantalla de abajo" to Icono.IMAGEN, "Personalizar formato" to Icono.AJUSTES, "Logos en tarjetas" to Icono.LAPIZ, "Claro u oscuro" to Icono.SOL, "Color y selección" to Icono.GOTA, "Texto y tamaño" to Icono.LETRA, "Movimiento y sonido" to Icono.MOVER, "Fondo de pantalla" to Icono.MURO, "Imágenes" to Icono.IMAGEN, "Logo y título" to Icono.LAPIZ, "En pantalla" to Icono.OJO, "Guardar este estilo" to Icono.GUARDAR, "Cargar un estilo" to Icono.CARGAR, "Volver al aspecto original" to Icono.VOLVER,
         "Jugar con" to Icono.MANDO, "Empezar de nuevo" to Icono.REFRESCAR, "Ver su ficha" to Icono.INFO, "Favorito" to Icono.ESTRELLA, "Buscar sus datos" to Icono.LUPA, "Usar de fondo de pantalla" to Icono.MURO, "Cambiar título" to Icono.LAPIZ, "Emulador para toda la consola" to Icono.CHIP, "Rendimiento" to Icono.RAYO, "Partida" to Icono.GUARDAR, "Manual y guías" to Icono.LIBRO, "Nota" to Icono.NOTA,
         "Ocultar" to Icono.OCULTAR, "Archivo" to Icono.ARCHIVO, "No es un juego" to Icono.REJILLA, "Información de la app" to Icono.INFO, "Desinstalar" to Icono.BASURA, "Modelo 3D" to Icono.CUBO, "Emulador" to Icono.MANDO, "Columnas" to Icono.COLUMNAS, "Filas" to Icono.FILAS, "Filas y columnas como las demás" to Icono.VOLVER, "Lugar en el inicio" to Icono.LISTA, "En el inicio" to Icono.OJO,
@@ -224,7 +228,7 @@ object Paginas {
         "Juegos de PC en la consola" to Icono.MANDO, "Streaming desde tu PC" to Icono.MONITOR, "PS5" to Icono.ESTELA, "Cómo funciona" to Icono.INFO, "Actualizar Bisel" to Icono.DESCARGA, "Guardar copia de los ajustes" to Icono.GUARDAR, "Recuperar copia de los ajustes" to Icono.CARGAR, "Qué trae esta versión" to Icono.DATOS,
         "Filas del inicio" to Icono.FILAS, "Categorías" to Icono.LISTA, "Secciones" to Icono.REJILLA
     )
-    private val conDibujo = setOf("ajustes", "aspecto", "juego", "consola", "laapp", "rapido", "equipos", "sistema")
+    private val conDibujo = setOf("ajustes", "aspecto", "juego", "consola", "laapp", "rapido", "equipos", "sistema", "apoyar")
 
     /** Renglones que llevan a otra pantalla sin ser una página de opciones. */
     private val entran = setOf("Imágenes", "Ver su ficha", "Manual y guías", "Juegos de Android", "Cambiar título", "Nota", "Copiar de una carpeta de red", "Archivo de arriba", "Archivo de abajo", "Archivo", "Elegir un archivo", "Cargar un paquete", "Escribir su código", "Desde un archivo", "Desde una dirección", "Añadir carpeta", "Añadir una guía", "Cargar un estilo")
@@ -260,7 +264,7 @@ object Paginas {
         val permiteColumnas = e.repartida || a.tema != Tema.CARTEL
         val permiteFilas = e.repartida || a.tema != Tema.PANORAMICO
         return when (v.id) {
-            "ajustes" -> listOf(
+            "ajustes" -> listOfNotNull(
                 Renglon("Aspecto", e.inicioEspecial.ifBlank { a.tema.nombre }, "Tema, colores, selección, letra, transiciones, fondo de pantalla e imágenes.", pagina = "aspecto", verbo = "Abrir", abrir = ir(e, "aspecto")),
                 Renglon("Distribución", "", "Filas, columnas, desplazamiento, categorías y secciones.", pagina = "rejillas", verbo = "Abrir", abrir = ir(e, "rejillas")),
                 Renglon("Biblioteca", if (e.buscando) "Buscando" else "${e.cuantosLocales} juegos", "Carpetas de ROMs, orden y juegos ocultos.", pagina = "biblioteca", verbo = "Abrir", abrir = ir(e, "biblioteca")),
@@ -274,7 +278,8 @@ object Paginas {
                 Renglon("Al jugar", a.encima.nombre.let { if (a.encima == Encima.NO) "" else it }, if (e.doble) "Imágenes por segundo, temperatura y consumo sobre el juego, panel en la otra pantalla y controles de la consola." else "Imágenes por segundo, temperatura y consumo sobre el juego, y controles de la consola.", pagina = "alJugar", verbo = "Abrir", abrir = ir(e, "alJugar")),
                 Renglon("Tu tiempo", e.diario.ultimos(7, java.time.LocalDate.now()).sumOf { it.second }.let { if (it == 0) "" else "${com.bisel.launcher.ui.duracion(it)} esta semana" }, "Cuánto juegas cada día y a qué.", pagina = "tiempo", verbo = "Abrir", abrir = ir(e, "tiempo")),
                 Renglon("Al encender", "", "Usar Bisel como inicio y vídeo de bienvenida.", pagina = "arranque", verbo = "Abrir", abrir = ir(e, "arranque")),
-                Renglon("Sistema", BuildConfig.VERSION_NAME, "Ajustes de Android, copia de seguridad y versión.", pagina = "sistema", verbo = "Abrir", abrir = ir(e, "sistema"))
+                Renglon("Sistema", BuildConfig.VERSION_NAME, "Ajustes de Android, copia de seguridad y versión.", pagina = "sistema", verbo = "Abrir", abrir = ir(e, "sistema")),
+                if (CAFE.isEmpty()) null else Renglon("Apoyar Bisel", "", "Si te gusta y quieres aportar algo.", pagina = "apoyar", verbo = "Abrir", abrir = ir(e, "apoyar"))
             )
             "aspecto" -> listOfNotNull(
                 Renglon("Tema", a.conTema?.nombre ?: "Ninguno", "Fondos, colores y letra inspirados en videojuegos y consolas.", abrir = ir(e, "temas")),
@@ -531,6 +536,7 @@ object Paginas {
                 Renglon("Comprobar el consumo", "", "Qué trabaja en la consola cuando no la tocas, por si se calienta. Tarda un minuto.", verbo = "Comprobar", abrir = { e.comprobarConsumo() }),
                 Renglon("Qué trae esta versión", BuildConfig.VERSION_NAME, "Código abierto, GPL-3.0. github.com/aguado2323-rgb/bisel", verbo = "Leer", abrir = { e.verNovedades() })
             )
+            "apoyar" -> listOf(Renglon("Invitar a un café", com.bisel.nucleo.Textos.tal(CAFE.removePrefix("https://")), "Se abre en el navegador. También puedes escribir la dirección en el móvil.", verbo = "Abrir", abrir = { e.sistema.abrirWeb(CAFE).onFailure { e.avisar("No se ha podido abrir el navegador") } }))
             "bisel" -> bisel(e)
             "juego" -> juego(e, v.dato)
             "partida" -> partida(e, v.dato)

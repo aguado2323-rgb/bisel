@@ -139,6 +139,8 @@ class Sistema(val contexto: Context) {
     /** Cuántas veces se ha encendido la consola. */
     fun encendidos(): Int = Settings.Global.getInt(contexto.contentResolver, Settings.Global.BOOT_COUNT, 0)
 
+    fun abrirWeb(direccion: String): Result<Unit> = runCatching { contexto.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(direccion)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+
     fun abrir(accion: String, conPaquete: Boolean = false): Result<Unit> = runCatching {
         val intent = Intent(accion).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (conPaquete) intent.data = Uri.fromParts("package", contexto.packageName, null)
