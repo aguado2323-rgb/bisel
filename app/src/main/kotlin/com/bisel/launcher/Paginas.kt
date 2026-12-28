@@ -1220,7 +1220,7 @@ object Paginas {
         val bajando = e.actualizador.progreso?.takeIf { it.first == b.paquete }?.second
         if (b.nueva && p != null) {
             add(Renglon(if (bajando == null) "Actualizar a la ${p.version.removePrefix("v")}" else if (bajando >= 100) "Instalando" else "Descargando", bajando?.let { if (it < 100) "$it %" else "" } ?: Descargas.tamano(p.paquete.tamano), b.fallo?.replaceFirstChar { it.uppercase() } ?: "Bisel se cierra un momento y vuelve a abrirse. La primera vez, Android pide confirmación.", id = "actualizar", principal = true, parte = bajando?.let { it / 100f }, verbo = "Actualizar", abrir = { if (bajando == null) e.actualizarBisel() }))
-            if (p.notas.isNotBlank()) add(Renglon("Qué trae", "", "", verbo = "Leer", abrir = { e.preguntar(Dialogo("Bisel ${p.version.removePrefix("v")}", e.resumir(p.notas), listOf("Cerrar" to {}, "Actualizar" to { e.actualizarBisel() }))) }))
+            if (p.notas.isNotBlank()) add(Renglon("Qué trae", "", "", verbo = "Leer", abrir = { e.preguntar(Dialogo("Bisel ${p.version.removePrefix("v")}", e.resumir(p.notas.split("**En español**").let { if (Textos.ingles) it.first() else it.last() }), listOf("Cerrar" to {}, "Actualizar" to { e.actualizarBisel() }))) }))
         }
         add(Renglon("Buscar versión nueva", if (e.actualizador.buscando) "Buscando" else if (p != null && !b.nueva) "Al día" else "", b.fallo ?: "Bisel también mira solo cada pocas horas.", verbo = "Buscar", abrir = { e.buscarBisel(true) }))
         add(Renglon("Avisar de versiones nuevas", siNo(e.ajustes.avisarNovedades), "De Bisel y de las demás apps.", cambiar = { e.cambiar { copy(avisarNovedades = !avisarNovedades) } }))

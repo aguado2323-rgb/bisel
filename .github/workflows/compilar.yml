@@ -72,6 +72,12 @@ jobs:
           path: salida/*.apk
           if-no-files-found: error
 
+      # En inglés primero, como la página. Bisel enseña solo la parte de su idioma.
+      - name: Escribir las notas
+        run: |
+          cd app/src/main/assets
+          { cat novedades-en.txt; printf '\n**En español**\n\n'; cat novedades.txt; } > "$GITHUB_WORKSPACE/notas.md"
+
       # Cada compilación correcta se publica: Obtainium y el propio Bisel la detectan solos.
       - name: Publicar versión
         uses: softprops/action-gh-release@v2
@@ -79,5 +85,5 @@ jobs:
           tag_name: v0.3.${{ github.run_number }}
           name: Bisel 0.3.${{ github.run_number }}
           files: salida/*.apk
-          body_path: app/src/main/assets/novedades.txt
+          body_path: notas.md
           fail_on_unmatched_files: true
