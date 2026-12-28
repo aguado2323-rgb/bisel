@@ -91,12 +91,8 @@ import com.bisel.nucleo.Consola
 import com.bisel.nucleo.Consolas
 import com.bisel.nucleo.Datos
 import com.bisel.nucleo.Juego
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
-import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlinx.coroutines.delay
 
@@ -114,15 +110,7 @@ fun tiempo(estado: Estado, juego: Juego): String = estado.ajustes.historial[jueg
 internal fun jugado(estado: Estado, juego: Juego): String {
     if (juego.remoto != null) return "En RomM, sin descargar"
     val r = estado.ajustes.historial[juego.id] ?: return "Sin empezar"
-    val dia = Instant.ofEpochMilli(r.ultima).atZone(ZoneId.systemDefault()).toLocalDate()
-    val cuando = when (val dias = ChronoUnit.DAYS.between(dia, LocalDate.now())) {
-        0L -> "hoy"
-        1L -> "ayer"
-        in 2..6 -> "el " + dia.dayOfWeek.getDisplayName(TextStyle.FULL, espanol)
-        in 7..59 -> "hace " + (dias / 7).let { if (it == 1L) "1 semana" else "$it semanas" }
-        else -> "en " + dia.month.getDisplayName(TextStyle.FULL, espanol) + if (dia.year == LocalDate.now().year) "" else " de ${dia.year}"
-    }
-    return "Jugado $cuando, ${duracion(r.total)}"
+    return "Jugado ${com.bisel.nucleo.Elegir.cuando(r.ultima, System.currentTimeMillis())}, ${duracion(r.total)}"
 }
 
 /** "2004, Rockstar North, Acción" con lo que se sepa. */
@@ -974,7 +962,7 @@ private fun datosDe(estado: Estado, j: Juego, cuales: Set<DatoFicha>): List<Dato
         fun pon(q: DatoFicha, valor: String?, parte: Float? = null) { if (q in cuales && !valor.isNullOrBlank()) add(DatoSuelto(q.corto, valor, parte)) }
         if (j.remoto != null) { if (DatoFicha.JUGADO in cuales) add(DatoSuelto("Está", "En RomM")) } else if (r == null) pon(DatoFicha.JUGADO, "Sin empezar") else {
             pon(DatoFicha.JUGADO, duracion(r.total), d?.dura?.takeIf { it > 0 }?.let { (r.total.toFloat() / it).coerceAtMost(1f) })
-            pon(DatoFicha.ULTIMA, com.bisel.nucleo.Elegir.ultimaVez(r.ultima, System.currentTimeMillis()))
+            pon(DatoFicha.ULTIMA, com.bisel.nucleo.Elegir.cuando(r.ultima, System.currentTimeMillis()))
         }
         estado.biblioteca.compatible(j)?.let { add(DatoSuelto("En GameNative", it)) }
         pon(DatoFicha.DURA, d?.dura?.let { if (it < 60) "$it min" else "${(it + 30) / 60} h" })

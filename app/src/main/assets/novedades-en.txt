@@ -1,4 +1,3 @@
-The power use check is better at finding what is to blame.
-If an Android process gets stuck, the result says which one it is and what to do.
-It no longer asks you to close other apps when the console is calm.
-To check it: open Settings, System, Check power use and wait without touching anything.
+The date you last played is now the same on both screens.
+Before, a game from last night could say “yesterday” on top and “today” below. Calendar days now count everywhere.
+To check it: with the menu on top and the art below, select a game you played yesterday and compare both screens.
