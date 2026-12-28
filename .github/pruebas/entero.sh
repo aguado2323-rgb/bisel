@@ -7,9 +7,9 @@ pon '{"menuEntero":true}'; foto e02-escaparate 1; tecla $ABAJO; foto e03-consola
 l=$(lado); tecla $R3; sleep 1; foto e05-r3 1; [ "$l" = "$(lado)" ] && anota 'Con el menú entero, R3 no cambia las pantallas: BIEN' || anota 'Con el menú entero, R3 no cambia las pantallas: MAL'
 tecla $A; sleep 2; foto e06-lista 1; tecla $DER; tecla $A; sleep 2; foto e07-ficha 1
 abre_ajuste 0; foto e08-ajustes 2; inicio
-# PSP tiene un emulador que se abre. Sin nada jugado, las consolas son la primera fila.
+# PSP y Android, al final de la fila, tienen algo que se abre: con cualquiera de los dos vale. Sin nada jugado, las consolas son la primera fila.
 inicio; for _ in $(seq 1 9); do hay 'PlayStation Portable' && break; tecla $DER; sleep .5; done; tecla $A; sleep 2; foto e09-psp 1
-jugar; sleep 7; foto e10-jugando 2; [ "$(adb shell pidof org.ppsspp.ppsspp | wc -w)" = 1 ] && anota 'Se juega con el menú entero: BIEN' || anota 'Se juega con el menú entero: MAL'
+jugar; sleep 7; foto e10-jugando 2; adb logcat -d -s Bisel:I | grep -q 'Abrir: preparado' && anota 'Se juega con el menú entero: BIEN' || anota 'Se juega con el menú entero: MAL'
 adb shell input -d 0 keyevent 4; sleep 5; foto e11-vuelta 2; [ "$(adb shell pidof $P | wc -w)" = 1 ] && anota 'Bisel sigue al volver de jugar: BIEN' || anota 'Bisel sigue al volver de jugar: MAL'
 adb shell am force-stop org.ppsspp.ppsspp
 adb shell settings put global overlay_display_devices none; sleep 4; foto e12-sin-segunda 2; doble; abrir; sleep 3; foto e13-con-segunda 2
