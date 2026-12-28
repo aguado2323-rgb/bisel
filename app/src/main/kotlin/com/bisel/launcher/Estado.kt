@@ -1513,7 +1513,7 @@ class Estado(
             irAInicio()
             avisar("Midiendo durante un minuto. No toques nada")
             val donde = cursor
-            val formato = if (doble) ajustes.tema.nombre else inicioEspecial.ifEmpty { ajustes.tema.nombre }
+            val formato = inicioEspecial.ifEmpty { ajustes.tema.nombre }
             val r = Consumo.medir(sistema.contexto, ajustes, formato, doble, Consolas.todas.any { Caratulas.modelo(it.id) != null })
             // Moverse por Bisel también es trabajo: con eso el resultado diría lo que no es.
             if (vista != Vista.Inicio || cursor != donde || sesion != null || dialogo != null || rapido) return@launch avisar("Se ha tocado algo y la medida no vale. Repítela", true)

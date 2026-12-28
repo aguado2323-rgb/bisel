@@ -12,8 +12,8 @@ PY
   adb push /tmp/a.xml /data/local/tmp/a.xml >/dev/null; adb shell am force-stop $P; adb shell "cat /data/local/tmp/a.xml > $F"; abrir; sleep 8; inicio; sleep 1
 }
 ve() { adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1; adb shell cat /sdcard/v.xml | tr '>' '\n' | grep "$P"; }
-toca() { set -- "$1" $(ve | grep "text=\"$1\"" | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tail -1 | tr -c '0-9\n' ' '); [ -n "$5" ] && adb shell input -d 0 tap $((($2+$4)/2)) $((($3+$5)/2)) || anota "No se ve «$1»: MAL"; sleep 1.5; }
-empieza() { abre_ajuste 0; for _ in 1 2 3; do ve | grep -q 'text="Sistema"' && break; veces 5 $ABAJO; done; toca Sistema; veces 5 $ABAJO; toca 'Comprobar el consumo'; foto "r-$1-pregunta" 1; toca Empezar; foto "r-$1-midiendo" 1; }
+# Ajustes, Sistema (el decimocuarto) y el séptimo renglón. En la pregunta empieza elegido «Cancelar».
+empieza() { abre_ajuste 13; sleep 1; veces 6 $ABAJO; foto "r-$1-renglon" 1; tecla $A; foto "r-$1-pregunta" 1; tecla $DER; tecla $A; foto "r-$1-midiendo" 1; }
 dice() { ve | grep -q "$2" && anota "$1: BIEN" || anota "$1: MAL ($(ve | grep -oE 'text="[^"]{12,}"' | head -5 | tr '\n' ' '))"; }
 renglones() { ve | grep -oE 'text="[^"]*Bisel gasta[^"]*"' | sed 's/&#10;/ | /g'; }
 python3 - <<'PY'

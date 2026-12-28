@@ -26,6 +26,7 @@ class ReposoTest {
         fun app(t: Double) = listOf(Reposo.Gasto("surfaceflinger", 9.0, false), Reposo.Gasto("Dolphin", t, true))
         assertEquals(Reposo.Causa.NADA, quieto.causa)
         assertEquals(Reposo.Causa.RENDIMIENTO, quieto.copy(rendimiento = 2).causa)
+        assertEquals(Reposo.Causa.NADA, quieto.copy(compone = 5.2).causa)
         assertEquals(Reposo.Causa.OTRA_DIBUJA, quieto.copy(compone = 60.0, rendimiento = 2).causa)
         assertEquals(Reposo.Causa.OTRA_APP, quieto.copy(otros = app(8.0), compone = 60.0).causa)
         assertEquals(Reposo.Causa.NADA, quieto.copy(otros = app(1.0)).causa)

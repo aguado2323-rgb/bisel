@@ -22,5 +22,9 @@ for t in ESCAPARATE CARTEL VITRINA PANORAMICO TIPOGRAFICO; do
   pon "{\"fondo\":\"LISO\",\"tema\":\"$t\"}"; sleep 12; foto "d-$t-inicio" 1; rato "$t, inicio"
   tecla $DER $DER; tecla $A; sleep 12; foto "d-$t-juegos" 1; rato "$t, dentro de una consola"
 done
+# El menú de una pantalla arriba y, abajo, el arte y los datos.
+una() { pon "{\"fondo\":\"LISO\",\"menuEntero\":true,\"individual\":{\"tema\":\"$1\",\"portadaUna\":\"$2\"}}"; tecla $ABAJO; sleep 12; foto "d-entero-$3" 1; rato "Menú entero, $3"; }
+una ESCAPARATE '' escaparate; una VITRINA Carrusel carrusel; una VITRINA Inmersivo inmersivo; una ESCAPARATE Estantería estanteria; una VITRINA Índice indice; una ESCAPARATE Signature signature
+pon '{"menuEntero":false}'
 for f in VELADO LAMINA; do pon "{\"fondo\":\"$f\",\"tema\":\"ESCAPARATE\"}"; sleep 12; rato "Fondo $f, inicio"; done
 fallos 1; anota "Cierres: $(grep -c 'Process: com.bisel' $S/fallos-doble-1.txt)"

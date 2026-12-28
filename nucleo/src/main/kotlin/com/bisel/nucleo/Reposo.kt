@@ -35,7 +35,7 @@ data class Reposo(
             otra >= MUCHO && otra > bisel -> Causa.OTRA_APP
             dibuja >= SEGUIDO -> if (seMueve) Causa.FONDO else Causa.DIBUJA
             bisel >= MUCHO -> Causa.TRABAJA
-            (compone ?: 0.0) - dibuja >= SEGUIDO -> Causa.OTRA_DIBUJA
+            (compone ?: 0.0) - dibuja >= AJENO -> Causa.OTRA_DIBUJA
             (rendimiento ?: 0) > 0 -> Causa.RENDIMIENTO
             else -> Causa.NADA
         }
@@ -85,6 +85,8 @@ data class Reposo(
         private const val MUCHO = 3.0
         private const val POCO = .3
         private const val SEGUIDO = 5.0
+        /** Más alto: con la segunda pantalla encendida, Android compone por su cuenta unas cinco veces por segundo aunque nadie dibuje. */
+        private const val AJENO = 12.0
 
         /** Lo que ha trabajado cada proceso y cómo se llama. Lo lee el servicio de la consola: Android no se lo enseña a las apps. */
         val guion = """
