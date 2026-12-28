@@ -108,7 +108,7 @@ fun duracion(minutos: Int): String = when {
 
 fun tiempo(estado: Estado, juego: Juego): String = estado.ajustes.historial[juego.id]?.let { duracion(it.total) } ?: ""
 
-private fun jugado(estado: Estado, juego: Juego): String {
+internal fun jugado(estado: Estado, juego: Juego): String {
     if (juego.remoto != null) return "En RomM, sin descargar"
     val r = estado.ajustes.historial[juego.id] ?: return "Sin empezar"
     val dia = Instant.ofEpochMilli(r.ultima).atZone(ZoneId.systemDefault()).toLocalDate()
@@ -828,7 +828,8 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
         Cambio(v, Modifier.fillMaxSize(), true, { x -> if (enJuegos(x) && tema == Tema.ESCAPARATE || conArte(x)) "arte" else if (enJuegos(x)) tema else if (ficha(x)) "velo" else "" }) { x ->
             Box(Modifier.fillMaxSize()) {
                 val d = destacado(estado, x)
-                if (enJuegos(x) && tema != Tema.ESCAPARATE || ficha(x) && !conArte(x)) Velo(d)
+                if (x == Vista.Inicio && estado.inicioEspecial == "Inmersivo") FondoInmersivo(estado)
+                else if (enJuegos(x) && tema != Tema.ESCAPARATE || ficha(x) && !conArte(x)) Velo(d)
                 if (enJuegos(x) && tema == Tema.ESCAPARATE || conArte(x)) {
                     // A sangre. El arte se retira por la izquierda, donde está el título, y por abajo, donde están los botones.
                     // En claro, un arte oscuro a medio borrar ensucia el blanco: empieza más a la derecha y de golpe.
@@ -1147,23 +1148,88 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
             }
         }
         estado.zonas(v).none { it.total > 0 } -> Contenido(estado, sistema, Modifier.fillMaxSize(), v)
+        v == Vista.Inicio && (estado.inicioEspecial == "Carrusel" || estado.inicioEspecial == "Inmersivo") -> GaleriaUna(estado)
+        v == Vista.Inicio && estado.inicioEspecial == "Estantería" -> Estanteria(estado, d.titulo, d.sobre)
+        v == Vista.Inicio && estado.inicioEspecial == "Índice" -> Indice(estado)
+        v == Vista.Inicio && estado.inicioEspecial == "Signature" -> Column(Modifier.fillMaxSize()) {
+            val accion = com.bisel.launcher.Botones.de(estado, v)[com.bisel.launcher.Boton.A]
+            BoxWithConstraints(Modifier.weight(1.35f).fillMaxWidth(.59f).padding(start = 5.dp)) {
+                val limiteLogo = maxHeight * .52f
+                val compacta = maxHeight < 218.dp || LocalEstilo.current.letra > 125
+                val margen = if (compacta) 5.dp else 11.dp
+                val plataforma = d.consola ?: d.juego?.let { Consolas.porId(it.consola) }
+                val nombre = if (d.esCategoria) d.sobre else plataforma?.nombre ?: d.sobre
+                val largo = d.titulo.length
+                val tam = when {
+                    compacta -> if (largo > 25) 29f else 36f
+                    largo <= 15 -> 56f
+                    largo <= 34 -> 43f
+                    else -> 34f
+                }
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+                    if (d.esCategoria) {
+                        val consola = d.consola
+                        if (consola != null) {
+                            val escala = estado.ajustes.consolaLogo.coerceIn(50, 200) / 100f
+                            val altoLogo = minOf(limiteLogo, (if (compacta) 72.dp else 108.dp) * escala)
+                            DibujoConsola(
+                                consola, Arte.LOGO,
+                                Modifier.weight(1f, false).width(340.dp * escala).height(altoLogo),
+                                contentScale = androidx.compose.ui.layout.ContentScale.Inside
+                            ) {
+                                Titular(d.titulo, tam, Modifier.align(Alignment.BottomStart), lineas = 2)
+                            }
+                        } else Titular(d.titulo, tam, Modifier.weight(1f, false), lineas = 2)
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            val lado = if (compacta) 23.dp else 31.dp
+                            when {
+                                plataforma?.id == "pc" || nombre.equals("PC", true) -> Signo(com.bisel.launcher.Icono.MONITOR, lado)
+                                plataforma == null -> Signo(com.bisel.launcher.Icono.MANDO, lado)
+                                else -> DibujoConsola(plataforma, Arte.ICONO, Modifier.size(lado)) {
+                                    Signo(com.bisel.launcher.Icono.MANDO, lado)
+                                }
+                            }
+                            Texto(nombre.ifBlank { "Juegos" }, if (compacta) 16f else 19f, peso = 650, lineas = 1)
+                        }
+                        Spacer(Modifier.height(margen))
+                        Titular(d.titulo, tam, Modifier.weight(1f, false), lineas = if (compacta) 1 else 2)
+                    }
+                    val datos = d.detalle.ifBlank { d.pie }
+                    if (estado.ajustes.logoDatos && datos.isNotBlank()) Texto(datos, if (compacta) 15f else 17f, Modifier.padding(top = margen), peso = 500, lineas = 1)
+                    if (accion != null && accion.texto.isNotBlank()) {
+                        Spacer(Modifier.height(margen * 1.65f))
+                        Row(Modifier.redondo(28).background(c.ac).toque(accion.texto) {
+                            if (estado.vista == v) estado.pulsar(com.bisel.launcher.Boton.A)
+                        }.padding(horizontal = if (compacta) 16.dp else 22.dp, vertical = if (compacta) 6.dp else 10.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(Modifier.size(if (compacta) 20.dp else 24.dp).redondo(16).background(c.on), Alignment.Center) {
+                                Texto("A", 14f, color = c.ac, peso = 750, alto = 1f, lineas = 1)
+                            }
+                            Texto(accion.texto, if (compacta) 17f else 20f, color = c.on, peso = 700, alto = 1.15f, lineas = 1)
+                        }
+                    }
+                }
+            }
+            Contenido(estado, sistema, Modifier.weight(1f).fillMaxWidth(), v)
+        }
         tema == Tema.ESCAPARATE -> Column(Modifier.fillMaxSize()) {
             // El rótulo tiene un sitio fijo: al pasar de un juego a otro no sube ni baja nada.
-            Rotulo(d, Modifier.llega(0, 6, 18.dp).asoma(d.titulo).height((if (estado.enCintas && v !is Vista.Carpeta) 148.dp else 142.dp) + 36.dp * aireDeLetra()).width(640.dp), 40f, altoLogo = 62.dp, fijo = true, datos = resumen(estado, d))
+            Rotulo(d, Modifier.llega(0, 6, 18.dp).asoma(d.titulo).fillMaxHeight(if (estado.enCintas && v !is Vista.Carpeta) .34f else .32f).fillMaxWidth(.65f), 40f, altoLogo = 62.dp, fijo = true, datos = resumen(estado, d))
             Contenido(estado, sistema, Modifier.weight(1f).fillMaxWidth(), v)
         }
         tema == Tema.PANORAMICO -> Column(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp)) {
             val sitio = estado.ajustes.logoSitio.takeIf { it != Sitio.TEMA }?.let { sitioDe(estado.ajustes, d) }
-            if (sitio != null) Box(Modifier.fillMaxWidth().height(160.dp).redondo(14).background(c.s1)) { ArteConTitulo(d, sitio, 34f, 420.dp, 74.dp, 16.dp) }
-            else Row(Modifier.fillMaxWidth().height(160.dp), Arrangement.spacedBy(28.dp)) {
-                Rotulo(d, Modifier.width(310.dp).fillMaxHeight(), 34f, altoLogo = 74.dp)
+            if (sitio != null) Box(Modifier.fillMaxWidth().fillMaxHeight(.35f).redondo(14).background(c.s1)) { ArteConTitulo(d, sitio, 34f, 420.dp, 74.dp, 16.dp) }
+            else Row(Modifier.fillMaxWidth().fillMaxHeight(.35f), Arrangement.spacedBy(18.dp)) {
+                Rotulo(d, Modifier.fillMaxWidth(.39f).fillMaxHeight(), 34f, altoLogo = 74.dp)
                 Box(Modifier.weight(1f).fillMaxHeight().redondo(14).background(c.s1)) { ArteGrande(d) }
             }
             Contenido(estado, sistema, Modifier.weight(1f).fillMaxWidth(), v)
         }
-        else -> Row(Modifier.fillMaxSize(), Arrangement.spacedBy(38.dp)) {
+        else -> Row(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp)) {
             when (tema) {
-                Tema.CARTEL -> Box(Modifier.width(470.dp).fillMaxHeight().redondo(16).background(c.s1)) { ArteConTitulo(d, sitioDe(estado.ajustes, d) ?: Sitio.CENTRO, 40f, 360.dp, 104.dp, 22.dp) }
+                Tema.CARTEL -> Box(Modifier.weight(.46f).fillMaxHeight().redondo(16).background(c.s1)) { ArteConTitulo(d, sitioDe(estado.ajustes, d) ?: Sitio.CENTRO, 40f, 360.dp, 104.dp, 22.dp) }
                 Tema.TIPOGRAFICO -> Column(Modifier.weight(1f).fillMaxHeight().padding(bottom = 6.dp), Arrangement.spacedBy(14.dp, Alignment.Bottom)) {
                     val enorme = if (d.esCategoria) d.corto else d.titulo
                     val tam = when { enorme.length <= 3 -> 210f; enorme.length <= 6 -> 128f; enorme.length <= 10 -> 88f; enorme.length <= 24 -> 68f; else -> 48f } * LocalEstilo.current.titulares.coerceAtMost(110) / 100f
@@ -1171,9 +1237,9 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
                     Texto(if (d.esCategoria) d.titulo else d.sobre, 19f, peso = 700, lineas = 1)
                     Texto(d.detalle, 17f, lineas = 1)
                 }
-                else -> Column(Modifier.width(270.dp).fillMaxHeight()) {
+                else -> Column(Modifier.weight(.30f).fillMaxHeight()) {
                     val j = d.juego?.takeIf { d.cuadro.consola == null && !d.esCategoria }
-                    d.cuadro.consola?.let { ConsolaGrande(it, Modifier.fillMaxWidth().height(220.dp)) }
+                    d.cuadro.consola?.let { ConsolaGrande(it, Modifier.fillMaxWidth().fillMaxHeight(.56f)) }
                     // La carátula se queda con lo que deja el rótulo, que siempre mide lo mismo: al pasar de un juego a otro no cambia de tamaño.
                     if (j != null) BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp, bottom = 14.dp), Alignment.BottomStart) {
                         ImagenJuego(j, Arte.PORTADA, Modifier.heightIn(max = maxHeight * (estado.ajustes.caratulaTamano / 100f)).aspectRatio(Caratulas.proporcion(estado.ajustes.copy(imagenJuegos = Arte.PORTADA, forma = com.bisel.launcher.Forma.CONSOLA), j.consola), true).redondo(12), d.otros) { PortadaEscrita(j, corto(j)) }
@@ -1181,7 +1247,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
                     Rotulo(d, (if (j != null) Modifier.height(158.dp) else Modifier.weight(1f)).fillMaxWidth(), if (j != null) 30f else 38f, altoLogo = if (j != null) 72.dp else 110.dp)
                 }
             }
-            Contenido(estado, sistema, Modifier.width(if (tema == Tema.VITRINA) 572.dp else 372.dp).fillMaxHeight(), v)
+            Contenido(estado, sistema, Modifier.weight(if (tema == Tema.VITRINA) .70f else .54f).fillMaxHeight(), v)
         }
     }
 }

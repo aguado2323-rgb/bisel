@@ -299,7 +299,7 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
                 when (tema) {
                     Tema.CARTEL -> if (z.columnas > 2) Portada(j, i == sel, m, alTocar = toque) else Linea(j.titulo, detalle, listOf(j), i == sel, z.columnas == 1, m, 18f, j.remoto != null, null, toque)
                     Tema.TIPOGRAFICO -> Linea(j.titulo, detalle, null, i == sel, z.columnas == 1, m, if (z.columnas == 1) 25f else 18f, j.remoto != null, null, toque)
-                    Tema.PANORAMICO -> if (enLista) Linea(j.titulo, detalle, listOf(j), i == sel, true, m, 18f, j.remoto != null, null, toque, conIcono = true) else Ancha(j.titulo, detalle, listOf(j), i == sel, m, null, toque)
+                    Tema.PANORAMICO -> if (enLista) Linea(j.titulo, detalle, listOf(j), i == sel, true, m, 18f, j.remoto != null, null, toque, conIcono = true) else Ancha(j.titulo, detalle, listOf(j), i == sel, m, null, toque, !estado.doble && estado.ajustes.logosPanorama)
                     else -> if (enLista) Linea(j.titulo, detalle, listOf(j), i == sel, true, m, 18f, j.remoto != null, null, toque, conIcono = true) else Portada(j, i == sel, m, alTocar = toque)
                 }
             }
@@ -337,7 +337,8 @@ private fun ColumnScope.Tiras(estado: Estado, v: Vista, ajustes: com.bisel.launc
     val seccion = estado.seccionDe(v)
     val activa = tiras.indexOfFirst { estado.seleccion(it.zona, v) >= 0 }.coerceAtLeast(0)
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-        val dos = tiras.size > 1
+        val unica = !pc && estado.inicioEspecial == "Signature"
+        val dos = !unica && tiras.size > 1
         val chicas = !LocalGrande.current
         val chica = if (!dos) 0.dp else if (!LocalGrande.current) 92.dp else 74.dp
         val rotulo = 25.dp
@@ -345,7 +346,7 @@ private fun ColumnScope.Tiras(estado: Estado, v: Vista, ajustes: com.bisel.launc
         val enRejilla = pc && seccion.cuadros && tiras[activa].zona == Estado.Z_PC
         val grande = if (enRejilla) cabe.coerceAtLeast(90.dp) else (cabe.coerceIn(90.dp, if (!LocalGrande.current) 250.dp else 236.dp) * (if (pc) seccion.tamano / 100f else 1f)).coerceAtLeast(76.dp)
         // Con las filas más bajas cabe también la tercera.
-        val vistas = 2 + if (pc && !enRejilla) ((cabe - grande) / (rotulo + chica.coerceAtLeast(1.dp))).toInt().coerceAtLeast(0) else 0
+        val vistas = if (unica) 1 else 2 + if (pc && !enRejilla) ((cabe - grande) / (rotulo + chica.coerceAtLeast(1.dp))).toInt().coerceAtLeast(0) else 0
         // Siempre dos a la vista: la activa y la siguiente o, en la última, la anterior.
         val primera = activa.coerceAtMost((tiras.size - vistas).coerceAtLeast(0))
         Column(Modifier.fillMaxSize()) {
@@ -367,7 +368,7 @@ private fun ColumnScope.Tiras(estado: Estado, v: Vista, ajustes: com.bisel.launc
                             Rejilla(zonas.first { it.nombre == t.zona }, sel, 6.dp, Modifier.height(h).fillMaxWidth()) { i, m -> t.juegos.getOrNull(i)?.let { j -> Portada(j, i == sel, m) { estado.tocar(t.zona, i) } } }
                         }
                         else if (t.juegos != null) Cinta(estado, t.nombre, total, sel, estado.lugarEn(t.zona, v), esta, h, rotulo, { i, a -> (a - MARCO) * (t.juegos.getOrNull(i)?.let { Caratulas.proporcion(ajustes, it.consola) } ?: .7f) + MARCO }) { i, s, m ->
-                            t.juegos.getOrNull(i)?.let { j -> Portada(j, s, m, conTitulo = false) { estado.tocar(t.zona, i) } }
+                            t.juegos.getOrNull(i)?.let { j -> Portada(j, s, m, conTitulo = unica && ajustes.titulosVisibles) { estado.tocar(t.zona, i) } }
                         }
                         else Cinta(estado, t.nombre, total, sel, estado.lugarEn(t.zona, v), esta, h, rotulo, { _, a ->
                             // Al elegirla crece, pero nunca se estrecha: se veía como si la casilla se deformara.
@@ -473,9 +474,20 @@ private fun Cinta(
         deslizar(milis, { destino.coerceAtMost(s.maxValue.toFloat()) - s.value }) { d -> s.scrollBy(d) }
     }
     Column {
-        Row(Modifier.height(altoRotulo).padding(start = 5.dp), Arrangement.spacedBy(8.dp)) {
+        val firma = estado.inicioEspecial == "Signature" && estado.vista == Vista.Inicio && activa
+        Row((if (firma) Modifier.fillMaxWidth() else Modifier).height(altoRotulo).padding(start = 5.dp), Arrangement.spacedBy(8.dp)) {
             Texto(nombre, 15f, color = if (activa) c.fg else c.mu, peso = if (activa) 700 else 600, lineas = 1)
             if (activa && total > 1) Texto("${recordado + 1} de $total", 14f, color = c.mu, peso = 550, alto = 1.4f, lineas = 1)
+            if (firma) {
+                val filas = estado.zonas().filter { it.total > 0 }
+                val aqui = filas.indexOfFirst { it.nombre == estado.zonaDe(Vista.Inicio)?.first }
+                Spacer(Modifier.weight(1f))
+                if (aqui > 0) Texto("↑", 17f, Modifier.toque("Fila anterior") { estado.irAFilaInicio(filas[aqui - 1].nombre) }.padding(horizontal = 10.dp), peso = 700)
+                if (aqui >= 0 && aqui < filas.lastIndex) Texto("↓", 17f, Modifier.toque("Fila siguiente") { estado.irAFilaInicio(filas[aqui + 1].nombre) }.padding(horizontal = 10.dp), peso = 700)
+                if (filas.any { it.nombre == Estado.Z_CONSOLAS } && filas.getOrNull(aqui)?.nombre != Estado.Z_CONSOLAS) {
+                    Texto("Biblioteca  ›", 15f, Modifier.toque("Biblioteca") { estado.irAFilaInicio(Estado.Z_CONSOLAS) }.padding(horizontal = 6.dp), peso = 650)
+                }
+            }
         }
         val altura by animateDpAsState(alto, tween(milis, easing = FastOutSlowInEasing), label = "cinta")
         val medio = with(densidad) { (ancho(0, alto * .88f) + hueco).toPx() }.coerceAtLeast(1f)
@@ -642,7 +654,7 @@ private fun Titulos(k: Categoria, tam: Float) {
 }
 
 @Composable
-private fun Ancha(titulo: String, detalle: String, juegos: List<Juego>, elegida: Boolean, modifier: Modifier, categoria: Categoria?, alTocar: () -> Unit) {
+private fun Ancha(titulo: String, detalle: String, juegos: List<Juego>, elegida: Boolean, modifier: Modifier, categoria: Categoria?, alTocar: () -> Unit, superponer: Boolean = false) {
     val c = LocalColores.current
     val j = juegos.first()
     Column(modifier.toque(titulo, elegida, alTocar = alTocar)) {
@@ -654,6 +666,15 @@ private fun Ancha(titulo: String, detalle: String, juegos: List<Juego>, elegida:
                 else DibujoConsola(suya, Caratulas.arte(como), Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp)) { Texto(categoria.corto, 26f, Modifier.align(Alignment.Center), peso = 750, lineas = 1) }
             } else if (j.consola == Consolas.ANDROID) ImagenJuego(j, Arte.FONDO, Modifier.fillMaxSize().redondo(7), juegos) { PortadaEscrita(j, "") }
             else ImagenJuego(j, if (LocalAjustes.current.imagenJuegos == Arte.LOGO) Arte.LOGO else Arte.FONDO, Modifier.fillMaxSize().redondo(7).background(c.s1).alpha(if (j.remoto != null) .5f else 1f), juegos, if (LocalAjustes.current.imagenJuegos == Arte.LOGO) ContentScale.Fit else ContentScale.Crop) { Box(Modifier.fillMaxSize().background(c.s2).padding(12.dp), Alignment.CenterStart) { Texto(categoria?.corto ?: j.titulo, 20f, peso = 700, alto = 1.1f, lineas = 2) } }
+            if (superponer && (LocalAjustes.current.imagenJuegos != Arte.LOGO || j.consola == Consolas.ANDROID)) {
+                key(j.id) {
+                    var visible by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                    if (visible) Box(Modifier.fillMaxSize().redondo(7).background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, .42f to Color.Transparent, 1f to Color.Black.copy(alpha = .64f))))
+                    ImagenJuego(j, Arte.LOGO, Modifier.align(Alignment.BottomStart).fillMaxWidth(.56f).fillMaxHeight(.46f)
+                        .padding(start = 10.dp, bottom = 8.dp), contentScale = ContentScale.Fit, alEstar = { visible = it })
+                }
+            }
         }
         Column(Modifier.padding(start = 6.dp, end = 4.dp, top = 1.dp)) {
             Texto(titulo, 15f, peso = 600, alto = 1.2f, lineas = 1)
