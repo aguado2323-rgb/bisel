@@ -1518,7 +1518,7 @@ class Estado(
             // Moverse por Bisel también es trabajo: con eso el resultado diría lo que no es.
             if (sesion != null || dialogo != null || rapido) return@launch avisar("La medida no vale", true)
             if (vista != Vista.Inicio || cursor != donde) preguntar(Dialogo("La medida no vale", "Se ha tocado algo mientras se medía. Moverse por Bisel también gasta, y el resultado diría lo que no es.", listOf("Cerrar" to {})))
-            else preguntar(Dialogo(r.titulo, r.texto, listOf("Cerrar" to {})))
+            else preguntar(Dialogo(r.titulo, r.texto, listOf("Cerrar" to {}) + listOfNotNull(r.detalle?.let { d -> "Ver más" to { preguntar(Dialogo("Qué trabaja en la consola", d, listOf("Cerrar" to {}))) } })))
         }
     }
 

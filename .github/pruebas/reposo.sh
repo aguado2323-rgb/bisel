@@ -17,11 +17,13 @@ empieza() { abre_ajuste 13; sleep 1; veces 6 $ABAJO; foto "r-$1-renglon" 1; tecl
 dice() { ve | grep -q "$2" && anota "$1: BIEN" || anota "$1: MAL ($(ve | grep -oE 'text="[^"]{12,}"' | head -5 | tr '\n' ' '))"; }
 renglones() { ve | grep -oE 'text="[^"]*Bisel gasta[^"]*"' | sed 's/&#10;/ | /g'; }
 python3 - <<'PY'
-t=open('nucleo/src/main/kotlin/com/bisel/nucleo/Reposo.kt').read(); t=t[t.index('val guion = """')+15:]; open('/tmp/reposo.sh','w').write(t[:t.index('"""')].replace("${'$'}","$"))
+t=open('nucleo/src/main/kotlin/com/bisel/nucleo/Reposo.kt').read(); t=t[t.index('val guion = """')+15:]; open('/tmp/reposo.sh','w').write(t[:t.index('"""')].replace("${'$'}","$").replace("$TROZOS","8"))
 PY
 adb push /tmp/reposo.sh /data/local/tmp/reposo.sh >/dev/null
-adb shell "time sh /data/local/tmp/reposo.sh" > $S/procesos.txt 2>&1
-anota "Procesos leídos: $(grep -c '^p ' $S/procesos.txt), con nombre: $(grep -cE '^ *[0-9]+ ' $S/procesos.txt)"
+adb shell "time (for k in 0 1 2 3 4 5 6 7; do sh /data/local/tmp/reposo.sh \$k; done)" > $S/procesos.txt 2>&1
+anota "Procesos leídos: $(grep -cE '^p [0-9]+ [0-9]+ [0-9]+ [0-9]+ .' $S/procesos.txt) de $(adb shell 'ls -d /proc/[0-9]*' | wc -l), el trozo mayor $(for k in 0 1 2 3 4 5 6 7; do adb shell sh /data/local/tmp/reposo.sh $k | wc -c; done | sort -n | tail -1) letras; $(grep real $S/procesos.txt)"
+anota "Nombres: $(adb shell sh /data/local/tmp/reposo.sh nombres $(adb shell pidof surfaceflinger),$(adb shell pidof system_server) | tr '\n' ' ')"
+adb shell sh /data/local/tmp/reposo.sh android > $S/android.txt; anota "Cuenta de Android: $(grep -cE '^ *\+?[0-9.]+% [0-9]+/' $S/android.txt) renglones"
 sin_asistente; sleep 10
 pon '{"fondo":"LISO"}'; sleep 5; empieza quieto; sleep 58; foto r-quieto 1; dice 'Quieto, una pantalla' 'casi parado'; anota "$(renglones)"
 empieza tocado; sleep 15; tecla $DER; sleep 45; foto r-tocado 1; dice 'Al tocar algo, lo dice' 'La medida no vale'

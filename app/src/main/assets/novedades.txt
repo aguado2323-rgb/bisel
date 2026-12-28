@@ -1,5 +1,4 @@
-Con dos pantallas ya puedes elegir los formatos de una: Signature, Carrusel, Inmersivo, Estantería, Índice y los demás.
-Están en la misma lista que los de siempre. Al poner uno, el menú pasa entero arriba y abajo se ve el arte, con los datos que elijas.
-En Signature claro, la barra de secciones es más fina, no roza el borde y va a la altura de la hora. El logo de la consola se lee sobre cualquier imagen.
-Los diseños de dos pantallas no cambian.
-Para comprobarlo: abre Ajustes, Aspecto, Formato, baja hasta Menú arriba, arte abajo, y pon Signature.
+La comprobación de consumo ya dice quién gasta.
+Si algo de fuera de Bisel ocupa el procesador, el resultado lo avisa en lugar de darlo por bueno.
+Con Ver más sale cada app o proceso con lo que gasta, también los de Android.
+Para comprobarlo: abre Ajustes, Sistema, Comprobar el consumo, espera sin tocar nada y pulsa Ver más.

@@ -2194,3 +2194,10 @@ Si no hay, su hero.	If there is none, its hero image.
 En horizontal	Sideways
 En horizontal, las carátulas se pasan hacia los lados.	Sideways, you move through the covers left and right.
 Ver en horizontal	Show sideways
+Bisel está casi parado, la consola no	Bisel is almost idle, the console is not
+Algo de fuera de Bisel ocupa el procesador, y eso calienta. Pulsa Ver más.	Something outside Bisel is using the processor, and that adds heat. Press See more.
+No se ha podido ver qué más trabaja.	It was not possible to see what else is working.
+Ver más	See more
+Qué trabaja en la consola	What is working on the console
+Es la cuenta de Android, de los últimos minutos.	These are Android's own figures, from the last few minutes.
+Sin identificar: {0} %	Unidentified: {0} %
