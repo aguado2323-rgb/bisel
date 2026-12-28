@@ -1,5 +1,5 @@
-Bisel tells you what is working on your console while you are not touching it.
-If the console heats up while idle, you can now find out why: Bisel, another open app or the performance mode.
-It measures for one minute on the home screen and shows the processor, the graphics chip, the temperature and what uses the most.
-On AYN consoles it can see everything; on others, only what Bisel uses.
-To check it: close your games, open Settings, System, Check power use, and do not touch anything until the result appears.
+With two screens you can now choose the single-screen formats: Signature, Carousel, Immersive, Shelves, Index and the rest.
+They are in the same list as the usual ones. When you pick one, the whole menu moves to the top and the art shows below, with the details you choose.
+In light Signature, the section bar is slimmer, stays clear of the edge and lines up with the clock. The console logo reads well over any image.
+The dual-screen designs do not change.
+To check it: open Settings, Appearance, Format, scroll down to Menu on top, art below, and apply Signature.
