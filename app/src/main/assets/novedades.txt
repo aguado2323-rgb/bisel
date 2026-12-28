@@ -1,4 +1,4 @@
 Elige qué emuladores y apps instalar la primera vez que abres Bisel.
 Marcas los que quieras en una lista y Bisel los baja e instala uno detrás de otro.
-La lista tiene ahora unas 75 apps, también RetroArch, Dolphin y Flycast.
+La lista tiene ahora unas 75 apps, también RetroArch, Flycast y Vita3K.
 Para verlo sin empezar de nuevo: abre Ajustes, Emuladores y apps, Instalar emuladores y apps.

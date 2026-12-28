@@ -123,7 +123,38 @@ class IntegracionTest {
         probar("Logo de Libretro") { Libretro().datos(Consulta("Gran Turismo 4", ps2, "x", artes = setOf(Arte.LOGO)))!!.logo!!.also { assertTrue(Red.pedir(it).correcta) } }
         val catalogo = File("../app/src/main/assets/emuladores.json").readText()
         (Emuladores.leer(catalogo).flatMap { it.origenes.entries.map { o -> o.key to o.value } } + Emuladores.leerApps(catalogo).toList()).filter { "bisel" !in it.first }
-            .forEach { (p, o) -> probar(p) { Actualizar.ultima(o)?.let { "${it.etiqueta} ${it.paquete.nombre} ${it.paquete.tamano}" } ?: error("sin APK") } }
+            .forEach { (p, o) -> probar(p) { Actualizar.ultima(o)?.let { assertTrue(esDe(it.paquete.url, p), "${it.paquete.nombre} es de otra app"); "${it.etiqueta} ${it.paquete.nombre} ${it.paquete.tamano}" } ?: error("sin APK") } }
         assertNull(fallos.joinToString().ifEmpty { null })
+    }
+
+    /** Si el APK de esa dirección es de ese paquete, sin bajarlo entero: el índice del zip y, con él, el manifiesto. */
+    private fun esDe(url: String, paquete: String): Boolean {
+        fun trozo(rango: String) = (java.net.URI(url).toURL().openConnection() as java.net.HttpURLConnection).run {
+            setRequestProperty("Range", "bytes=$rango"); setRequestProperty("User-Agent", Red.agente); connectTimeout = 20_000; readTimeout = 30_000
+            check(responseCode == 206) { "no deja leer por trozos ($responseCode)" }
+            inputStream.use { it.readBytes() } to getHeaderField("Content-Range").substringAfter('/').toLong()
+        }
+        fun leer(b: ByteArray) = java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val (cola, _) = trozo("-65536")
+        val fin = (cola.size - 22 downTo 0).first { leer(cola).getInt(it) == 0x06054b50 }
+        val (indice, _) = leer(cola).let { val desde = it.getInt(fin + 16).toLong() and 0xffffffffL; trozo("$desde-${desde + it.getInt(fin + 12) - 1}") }
+        val i = leer(indice)
+        var en = 0
+        while (en < indice.size) {
+            val nombre = String(indice, en + 46, i.getShort(en + 28).toInt() and 0xffff)
+            if (nombre == "AndroidManifest.xml") {
+                val desde = i.getInt(en + 42).toLong() and 0xffffffffL
+                val mide = i.getInt(en + 20)
+                val (b, _) = trozo("$desde-${desde + 30 + 65535 + mide}")
+                val datos = 30 + leer(b).getShort(26) + leer(b).getShort(28)
+                val xml = if (i.getShort(en + 10).toInt() == 0) b.copyOfRange(datos, datos + mide) else java.util.zip.InflaterInputStream(b.inputStream(datos, mide), java.util.zip.Inflater(true)).readBytes()
+                // En la tabla de textos, cada uno lleva delante lo que mide: así «com.winlator» no vale por «com.winlator.cmod».
+                val texto = String(xml, Charsets.ISO_8859_1)
+                val n = paquete.length.toChar()
+                return "$n$n$paquete\u0000" in texto || (n + paquete).toByteArray(Charsets.UTF_16LE).toString(Charsets.ISO_8859_1) + "\u0000\u0000" in texto
+            }
+            en += 46 + nombre.length + i.getShort(en + 30) + i.getShort(en + 32)
+        }
+        return false
     }
 }

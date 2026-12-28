@@ -50,7 +50,6 @@
       "partidas": { "rutas": ["{rom}", "melonDS/saves", "Android/data/{paquete}/files/saves"], "modo": "archivo", "extensiones": ["sav", "srm"] } },
     { "id": "dolphin", "nombre": "Dolphin", "consolas": ["gc", "wii"], "paquetes": ["org.dolphinemu.dolphinemu", "org.dolphinemu.handheld", "com.joeyos.dolphinemu", "org.dolphinemu.mmjr*"], "actividad": "org.dolphinemu.dolphinemu.ui.main.MainActivity", "accion": "android.intent.action.MAIN", "entrega": "uri", "extra": "AutoStartFile",
       "origenes": {
-        "org.dolphinemu.dolphinemu": { "url": "https://dolphin-emu.org/download/", "tipo": "web", "apk": "dl\\.dolphin-emu\\.org/releases/.+/dolphin-.+\\.apk$", "version": "dolphin-(\\d+[a-z]?)\\.apk" },
         "com.joeyos.dolphinemu": { "nombre": "DolphinCS", "url": "https://github.com/JoeysRetroHandhelds/DolphinCS" },
         "org.dolphinemu.mmjr": { "nombre": "Dolphin MMJR2", "url": "https://github.com/Medard22/Dolphin-MMJR2-VBI" }
       } },
@@ -94,7 +93,6 @@
     "com.rfandango.haku_x": { "nombre": "hakuX", "grupo": "emulador", "que": "Xbox", "url": "https://github.com/rfandango/hakuX" },
     "com.izzy2lost.x1box": { "nombre": "X1 Box", "grupo": "emulador", "que": "Xbox", "url": "https://github.com/izzy2lost/xemu" },
     "xendroid.compose": { "nombre": "XenDroid", "grupo": "emulador", "que": "Xbox 360, experimental", "url": "https://github.com/rfandango/XenDroid" },
-    "emu.x360mobile.com": { "nombre": "X360 Mobile", "grupo": "emulador", "que": "Xbox 360, experimental", "url": "https://github.com/Ashnar2602/X360-Mobile---OFFICIAL" },
     "org.scummvm.scummvm": { "nombre": "ScummVM", "grupo": "emulador", "que": "Aventuras gráficas clásicas", "url": "https://www.scummvm.org/downloads/", "tipo": "web", "apk": "android-arm64-v8a\\.apk$", "version": "scummvm-(\\d+(?:\\.\\d+)+)-android" },
     "io.wip.pico8": { "nombre": "Pico8 Android", "grupo": "emulador", "que": "PICO-8", "url": "https://github.com/Macs75/pico8-android" },
     "io.navivani.swiff": { "nombre": "Swiff", "grupo": "emulador", "que": "Juegos Flash", "url": "https://github.com/NaviVani-dev/Swiff" },
