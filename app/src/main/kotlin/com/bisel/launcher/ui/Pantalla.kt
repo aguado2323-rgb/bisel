@@ -1154,6 +1154,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
         v == Vista.Inicio && estado.inicioEspecial == "Signature" -> Column(Modifier.fillMaxSize()) {
             val accion = com.bisel.launcher.Botones.de(estado, v)[com.bisel.launcher.Boton.A]
             BoxWithConstraints(Modifier.weight(1.35f).fillMaxWidth(.59f).padding(start = 5.dp)) {
+                val limiteLogo = maxHeight * .52f
                 val compacta = maxHeight < 218.dp || LocalEstilo.current.letra > 125
                 val margen = if (compacta) 5.dp else 11.dp
                 val plataforma = d.consola ?: d.juego?.let { Consolas.porId(it.consola) }
@@ -1166,21 +1167,36 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
                     else -> 34f
                 }
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        val lado = if (compacta) 23.dp else 31.dp
-                        when {
-                            plataforma?.id == "pc" || nombre.equals("PC", true) -> Signo(com.bisel.launcher.Icono.MONITOR, lado)
-                            plataforma == null -> Signo(com.bisel.launcher.Icono.MANDO, lado)
-                            else -> DibujoConsola(plataforma, Arte.ICONO, Modifier.size(lado)) {
-                                Signo(com.bisel.launcher.Icono.MANDO, lado)
+                    if (d.esCategoria) {
+                        val consola = d.consola
+                        if (consola != null) {
+                            val escala = estado.ajustes.consolaLogo.coerceIn(50, 200) / 100f
+                            val altoLogo = minOf(limiteLogo, (if (compacta) 72.dp else 108.dp) * escala)
+                            DibujoConsola(
+                                consola, Arte.LOGO,
+                                Modifier.weight(1f, false).width(340.dp * escala).height(altoLogo),
+                                contentScale = androidx.compose.ui.layout.ContentScale.Inside
+                            ) {
+                                Titular(d.titulo, tam, Modifier.align(Alignment.BottomStart), lineas = 2)
                             }
+                        } else Titular(d.titulo, tam, Modifier.weight(1f, false), lineas = 2)
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            val lado = if (compacta) 23.dp else 31.dp
+                            when {
+                                plataforma?.id == "pc" || nombre.equals("PC", true) -> Signo(com.bisel.launcher.Icono.MONITOR, lado)
+                                plataforma == null -> Signo(com.bisel.launcher.Icono.MANDO, lado)
+                                else -> DibujoConsola(plataforma, Arte.ICONO, Modifier.size(lado)) {
+                                    Signo(com.bisel.launcher.Icono.MANDO, lado)
+                                }
+                            }
+                            Texto(nombre.ifBlank { "Juegos" }, if (compacta) 16f else 19f, peso = 650, lineas = 1)
                         }
-                        Texto(nombre.ifBlank { "Juegos" }, if (compacta) 16f else 19f, peso = 650, lineas = 1)
+                        Spacer(Modifier.height(margen))
+                        Titular(d.titulo, tam, Modifier.weight(1f, false), lineas = if (compacta) 1 else 2)
                     }
-                    Spacer(Modifier.height(margen))
-                    Texto(d.titulo, tam, Modifier.weight(1f, false), peso = 750, alto = 1.06f, juntar = -.025f, lineas = if (compacta) 1 else 2)
                     val datos = d.detalle.ifBlank { d.pie }
-                    if (datos.isNotBlank()) Texto(datos, if (compacta) 15f else 17f, Modifier.padding(top = margen), peso = 500, lineas = 1)
+                    if (estado.ajustes.logoDatos && datos.isNotBlank()) Texto(datos, if (compacta) 15f else 17f, Modifier.padding(top = margen), peso = 500, lineas = 1)
                     if (accion != null && accion.texto.isNotBlank()) {
                         Spacer(Modifier.height(margen * 1.65f))
                         Row(Modifier.redondo(28).background(c.ac).toque(accion.texto) {

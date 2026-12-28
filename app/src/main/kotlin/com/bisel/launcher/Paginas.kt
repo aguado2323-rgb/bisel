@@ -28,7 +28,7 @@ import java.io.File
 object Paginas {
     private fun selectorFormato(e: Estado, a: Ajustes): Renglon {
         if (e.doble) return Renglon("Formato", a.tema.nombre, a.tema.lema, cambiar = { p -> e.cambiar { copy(tema = tema.gira(p, Tema.entries)) } })
-        val extras = linkedMapOf("Carrusel" to "Carátulas alrededor de la selección.", "Inmersivo" to "Una portada grande y una tira de juegos.", "Estantería" to "Una fila por plataforma.", "Índice" to "Consolas, títulos y ficha en tres columnas.", "Signature" to "El juego en grande y una fila para seguir jugando.")
+        val extras = linkedMapOf("Carrusel" to "Carátulas alrededor de la selección.", "Inmersivo" to "Fondo a pantalla completa y una tira de juegos.", "Estantería" to "Una fila por plataforma.", "Índice" to "Consolas, títulos y ficha en tres columnas.", "Signature" to "El juego en grande y una fila para seguir jugando.")
         val temas = Tema.entries.filter { it != Tema.TIPOGRAFICO }
         val opciones = extras.keys.toList() + temas.map { it.nombre }
         val actual = e.inicioEspecial.takeIf { it in extras } ?: a.tema.nombre
@@ -233,6 +233,10 @@ object Paginas {
 
     private fun lista(e: Estado, v: Vista.Lista): List<Renglon> {
         val a = e.ajustes
+        val rejillaLibre = e.inicioEspecial.isEmpty() || e.inicioEspecial == "Signature"
+        val consolasLibres = e.doble || e.inicioEspecial.isEmpty() && a.tema != Tema.VITRINA
+        val permiteColumnas = e.doble || a.tema != Tema.CARTEL
+        val permiteFilas = e.doble || a.tema != Tema.PANORAMICO
         return when (v.id) {
             "ajustes" -> listOf(
                 Renglon("Aspecto", e.inicioEspecial.ifBlank { a.tema.nombre }, "Tema, colores, selección, letra, transiciones, fondo de pantalla e imágenes.", pagina = "aspecto", verbo = "Abrir", abrir = ir(e, "aspecto")),
@@ -311,15 +315,15 @@ object Paginas {
             "laapp" -> laApp(e, v.dato)
             "filasInicio" -> FilaInicio.entries.map { f -> Renglon(f.nombre, siNo(f in a.filasInicio), f.lema, cambiar = { e.cambiar { copy(filasInicio = if (f in filasInicio) filasInicio - f else filasInicio + f) } }) }
             "rejillas" -> listOfNotNull(
-                Renglon("Filas del inicio", "${a.filasInicio.size + 2}", "Además de Seguir jugando y Consolas. En el tema Escaparate.", abrir = ir(e, "filasInicio")),
-                Renglon("Filtros en cada consola", siNo(a.filtros), "Todos, jugados, favoritos y sin empezar, con L2 y R2.", cambiar = { e.cambiar { copy(filtros = !filtros) } }),
-                Renglon("Los juegos se ven en", a.vistaJuegos.nombre, "La lista lleva el icono de cada juego. Para una sola consola, ponte encima y pulsa Y.", cambiar = { p -> e.cambiar { copy(vistaJuegos = vistaJuegos.gira(p, VistaJuegos.entries), vistaConsola = emptyMap()) } }).takeIf { a.tema != Tema.CARTEL && a.tema != Tema.TIPOGRAFICO },
-                Renglon("Columnas de juegos", auto(a.columnasJuegos), columnas, cambiar = { p -> e.cambiar { copy(columnasJuegos = vuelta(columnasJuegos, p)) } }),
-                Renglon("Filas de juegos", auto(a.filasJuegos), "El resto se alcanza desplazando.", cambiar = { p -> e.cambiar { copy(filasJuegos = vuelta(filasJuegos, p)) } }),
-                Renglon("Consolas en Escaparate", a.consolasEn.nombre, if (e.doble) "En automático, en cuadrados." else "En automático, en una fila.", cambiar = { p -> e.cambiar { copy(consolasEn = consolasEn.gira(p, Colocacion.entries)) } }),
-                Renglon("Columnas de consolas", auto(a.columnasConsolas), columnas, cambiar = { p -> e.cambiar { copy(columnasConsolas = vuelta(columnasConsolas, p)) } }),
-                Renglon("Filas de consolas", auto(a.filasConsolas), cambiar = { p -> e.cambiar { copy(filasConsolas = vuelta(filasConsolas, p)) } }),
-                Renglon("Desplazamiento", nombre(a.desplazamiento), "En vertical, en horizontal o pasando páginas enteras.", cambiar = { p -> e.cambiar { copy(desplazamiento = desplazamiento.gira(p, Desplazamiento.entries)) } }),
+                Renglon("Filas del inicio", "${a.filasInicio.size + 2}", "Además de Seguir jugando y Consolas. En el tema Escaparate.", abrir = ir(e, "filasInicio")).takeIf { e.doble || a.tema == Tema.ESCAPARATE && rejillaLibre },
+                Renglon("Filtros en cada consola", siNo(a.filtros), "Todos, jugados, favoritos y sin empezar, con L2 y R2.", cambiar = { e.cambiar { copy(filtros = !filtros) } }).takeIf { rejillaLibre && (e.doble || a.tema != Tema.VITRINA) },
+                Renglon("Los juegos se ven en", a.vistaJuegos.nombre, "La lista lleva el icono de cada juego. Para una sola consola, ponte encima y pulsa Y.", cambiar = { p -> e.cambiar { copy(vistaJuegos = vistaJuegos.gira(p, VistaJuegos.entries), vistaConsola = emptyMap()) } }).takeIf { a.tema != Tema.CARTEL && a.tema != Tema.TIPOGRAFICO }?.takeIf { rejillaLibre },
+                Renglon("Columnas de juegos", auto(a.columnasJuegos), columnas, cambiar = { p -> e.cambiar { copy(columnasJuegos = vuelta(columnasJuegos, p)) } }).takeIf { rejillaLibre && permiteColumnas },
+                Renglon("Filas de juegos", auto(a.filasJuegos), "El resto se alcanza desplazando.", cambiar = { p -> e.cambiar { copy(filasJuegos = vuelta(filasJuegos, p)) } }).takeIf { rejillaLibre && permiteFilas },
+                Renglon("Consolas en Escaparate", a.consolasEn.nombre, if (e.doble) "En automático, en cuadrados." else "En automático, en una fila.", cambiar = { p -> e.cambiar { copy(consolasEn = consolasEn.gira(p, Colocacion.entries)) } }).takeIf { e.doble || a.tema == Tema.ESCAPARATE && e.inicioEspecial.isEmpty() },
+                Renglon("Columnas de consolas", auto(a.columnasConsolas), columnas, cambiar = { p -> e.cambiar { copy(columnasConsolas = vuelta(columnasConsolas, p)) } }).takeIf { consolasLibres && permiteColumnas },
+                Renglon("Filas de consolas", auto(a.filasConsolas), cambiar = { p -> e.cambiar { copy(filasConsolas = vuelta(filasConsolas, p)) } }).takeIf { consolasLibres && permiteFilas },
+                Renglon("Desplazamiento", nombre(a.desplazamiento), "En vertical, en horizontal o pasando páginas enteras.", cambiar = { p -> e.cambiar { copy(desplazamiento = desplazamiento.gira(p, Desplazamiento.entries)) } }).takeIf { rejillaLibre },
                 Renglon("Categorías", "${e.categoriasVisibles.size} de ${e.todas.size}", "Qué consolas se ven y en qué orden.", abrir = ir(e, "categorias")),
                 Renglon("Secciones", "${e.pestanas.count { it != Pestana.JUGANDO }} de ${Pestana.entries.size - 1}", "Quita las pestañas que no uses.", abrir = ir(e, "pestanas"))
             ) + aparatos.map { p ->
@@ -768,10 +772,10 @@ object Paginas {
                 val puesto = hay.firstOrNull { it.paquete == a.emuladorConsola[id] } ?: hay.firstOrNull()
                 if (puesto != null) add(Renglon("Emulador", e.nombre(puesto), "Con el que se abren sus juegos, salvo los que tengan uno propio.", cambiar = { d -> e.cambiar { copy(emuladorConsola = emuladorConsola + (id to puesto.gira(d, hay).paquete)) } }))
             }
-            if (a.tema != Tema.CARTEL && a.tema != Tema.TIPOGRAFICO) add(Renglon("Sus juegos se ven en", if (a.enLista(id)) VistaJuegos.LISTA.nombre else VistaJuegos.CUADRICULA.nombre, "La lista lleva el icono de cada juego.", cambiar = { e.cambiarVista(id) }))
-            if (!a.enLista(id) || a.tema == Tema.CARTEL || a.tema == Tema.TIPOGRAFICO) add(Renglon("Columnas", auto(r?.get(0) ?: a.columnasJuegos), columnas, cambiar = { p -> e.ponerRejilla(id, columnas = vuelta(r?.get(0) ?: a.columnasJuegos, p)) }))
-            if (!a.enLista(id) || a.tema == Tema.CARTEL || a.tema == Tema.TIPOGRAFICO) add(Renglon("Filas", auto(r?.get(1) ?: a.filasJuegos), cambiar = { p -> e.ponerRejilla(id, filas = vuelta(r?.get(1) ?: a.filasJuegos, p)) }))
-            if (r != null) add(Renglon("Filas y columnas como las demás", "", "Olvida los valores propios de esta consola.", abrir = { e.cambiar { copy(rejillaConsola = rejillaConsola - id) } }))
+            if (e.doble || (e.inicioEspecial in setOf("", "Signature"))) if (a.tema != Tema.CARTEL && a.tema != Tema.TIPOGRAFICO) add(Renglon("Sus juegos se ven en", if (a.enLista(id)) VistaJuegos.LISTA.nombre else VistaJuegos.CUADRICULA.nombre, "La lista lleva el icono de cada juego.", cambiar = { e.cambiarVista(id) }))
+            if (e.doble || (e.inicioEspecial in setOf("", "Signature") && a.tema != Tema.CARTEL)) if (!a.enLista(id) || a.tema == Tema.CARTEL || a.tema == Tema.TIPOGRAFICO) add(Renglon("Columnas", auto(r?.get(0) ?: a.columnasJuegos), columnas, cambiar = { p -> e.ponerRejilla(id, columnas = vuelta(r?.get(0) ?: a.columnasJuegos, p)) }))
+            if (e.doble || (e.inicioEspecial in setOf("", "Signature") && a.tema != Tema.PANORAMICO)) if (!a.enLista(id) || a.tema == Tema.CARTEL || a.tema == Tema.TIPOGRAFICO) add(Renglon("Filas", auto(r?.get(1) ?: a.filasJuegos), cambiar = { p -> e.ponerRejilla(id, filas = vuelta(r?.get(1) ?: a.filasJuegos, p)) }))
+            if (e.doble || (e.inicioEspecial in setOf("", "Signature"))) if (r != null) add(Renglon("Filas y columnas como las demás", "", "Olvida los valores propios de esta consola.", abrir = { e.cambiar { copy(rejillaConsola = rejillaConsola - id) } }))
             add(Renglon("Lugar en el inicio", "${e.todas.indexOfFirst { it.id == id } + 1} de ${e.todas.size}", "Izquierda la adelanta y derecha la atrasa.", cambiar = { p -> moverCategoria(e, id, p) }))
             add(Renglon("En el inicio", if (oculta) "Oculta" else "Visible", "Oculta, sus juegos siguen saliendo al buscar.", cambiar = { e.cambiar { copy(ocultas = if (oculta) ocultas - id else ocultas + id) } }))
         }

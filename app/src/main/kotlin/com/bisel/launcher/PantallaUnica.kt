@@ -33,7 +33,7 @@ internal fun Ajustes.editarVista(dos: Boolean, f: Ajustes.() -> Ajustes): Ajuste
     val nuevo = actual.f()
     if (dos) {
         val una = if (individual == null && nuevo.perfil() != perfil()) perfil() else individual
-        return nuevo.copy(individual = una, portadaUna = portadaUna, porFormatoUna = porFormatoUna)
+        return nuevo.copy(individual = una, logosPanorama = logosPanorama, portadaUna = portadaUna, porFormatoUna = porFormatoUna)
     }
     val guardado = if (actual.perfil() == nuevo.perfil()) nuevo.individual else nuevo.perfil()
     return nuevo.conPerfil(perfil()).copy(individual = guardado)

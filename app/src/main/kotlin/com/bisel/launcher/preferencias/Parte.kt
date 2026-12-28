@@ -9,7 +9,7 @@ import kotlin.reflect.KProperty1
  */
 enum class Parte(/** Si al cambiar puede haber que volver a colocar el cursor en una lista de juegos o de consolas. */ val mueveListas: Boolean, private vararg val campos: KProperty1<Ajustes, *>) {
     PINTURA(
-        false, Ajustes::logosPanorama, Ajustes::oscuro, Ajustes::acento, Ajustes::acentoPropio, Ajustes::tono, Ajustes::fondo, Ajustes::esquinas, Ajustes::seleccion, Ajustes::seleccionPaleta, Ajustes::seleccionPropia,
+        false, Ajustes::oscuro, Ajustes::acento, Ajustes::acentoPropio, Ajustes::tono, Ajustes::fondo, Ajustes::esquinas, Ajustes::seleccion, Ajustes::seleccionPaleta, Ajustes::seleccionPropia,
         Ajustes::marca, Ajustes::grosor, Ajustes::aumento, Ajustes::atenuar, Ajustes::lamina, Ajustes::sinTema, Ajustes::titulares, Ajustes::tipografia, Ajustes::trazo,
         Ajustes::fondoAnimado, Ajustes::fondoVelo, Ajustes::fondoDesenfoque, Ajustes::fondoLugar, Ajustes::fondoPequena, Ajustes::fondoArriba, Ajustes::fondoAbajo,
         Ajustes::fotoAparatos, Ajustes::fondoConsolas, Ajustes::sinHero, Ajustes::encuadre, Ajustes::encuadres, Ajustes::logoSitio, Ajustes::logoTamano, Ajustes::logoPlaca, Ajustes::logoDatos,
@@ -19,7 +19,7 @@ enum class Parte(/** Si al cambiar puede haber que volver a colocar el cursor en
     MOVIMIENTO(false, Ajustes::transicion, Ajustes::cambioArte, Ajustes::ritmo, Ajustes::profundidad, Ajustes::reducido),
     SONIDO(false, Ajustes::volumenInterfaz, Ajustes::vibracion, Ajustes::intensidad, Ajustes::vibrarAlNavegar),
     /** Qué imagen se enseña de cada cosa: puede haber que buscar las que falten. */
-    IMAGENES(true, Ajustes::imagenJuegos, Ajustes::imagenConsolas, Ajustes::logos),
+    IMAGENES(true, Ajustes::logosPanorama, Ajustes::imagenJuegos, Ajustes::imagenConsolas, Ajustes::logos),
     DISTRIBUCION(
         true, Ajustes::porFormatoUna, Ajustes::portadaUna, Ajustes::individual, Ajustes::tema, Ajustes::letra, Ajustes::interfaz, Ajustes::interfazChica, Ajustes::columnasJuegos, Ajustes::filasJuegos, Ajustes::columnasConsolas, Ajustes::consolasEn, Ajustes::filasConsolas,
         Ajustes::desplazamiento, Ajustes::forma, Ajustes::titulosVisibles, Ajustes::rejillaConsola, Ajustes::vistaJuegos, Ajustes::secciones, Ajustes::vistaConsola,

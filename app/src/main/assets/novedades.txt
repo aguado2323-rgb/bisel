@@ -1,1 +1,1 @@
-Signature · Icono de plataforma, títulos grandes con hasta dos líneas, datos y acción del mando separados. Panorámico · Activa o desactiva Logos en tarjetas en Ajustes > Aspecto. Solo en una pantalla.
+Signature · Al elegir una consola en una pantalla, la cabecera muestra el mismo logo que la tarjeta, sin repetir el icono ni el nombre. Si falta el logo, muestra solo el nombre.
