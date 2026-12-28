@@ -22,10 +22,84 @@ data class PerfilUna(
 internal fun Ajustes.perfil() = PerfilUna(tema, columnasJuegos, filasJuegos, columnasConsolas, consolasEn, filasConsolas, desplazamiento, rejillaConsola, vistaJuegos, vistaConsola, filasInicio)
 internal fun Ajustes.conPerfil(p: PerfilUna) = copy(tema = p.tema, columnasJuegos = p.columnasJuegos, filasJuegos = p.filasJuegos, columnasConsolas = p.columnasConsolas, consolasEn = p.consolasEn, filasConsolas = p.filasConsolas, desplazamiento = p.desplazamiento, rejillaConsola = p.rejillaConsola, vistaJuegos = p.vistaJuegos, vistaConsola = p.vistaConsola, filasInicio = p.filasInicio)
 
+/** Lo que se puede cambiar en cada formato de una pantalla. De serie, como los dibuja Bisel. */
+@Serializable
+data class OpcionesUna(
+    /** Signature e Inmersivo: el botón que dice lo que hace A. */
+    val boton: Boolean = true,
+    /** Signature: el alto de la fila de abajo, en tanto por ciento. Lo que crece se lo quita al juego en grande. */
+    val fila: Int = 100,
+    /** Inmersivo: el alto de la tira de juegos y cuánto se oscurece el fondo donde va el texto. */
+    val tira: Int = 100,
+    val sombra: Int = 100,
+    /** Carrusel: cuántas carátulas se ven a cada lado y lo que miden. */
+    val lados: Int = 3,
+    val ladosTamano: Int = 80,
+    /** Estantería: cuántas filas se ven a la vez, o 0 en automático, y si la primera es la de seguir jugando. */
+    val estantes: Int = 0,
+    val estanteReciente: Boolean = true,
+    /** Índice: juegos a la vista en cada columna, sus carátulas y la ficha de la derecha. */
+    val renglones: Int = 8,
+    val miniaturas: Boolean = true,
+    val ficha: Boolean = true
+) {
+    /** Un archivo de otra persona puede traer cualquier número. */
+    fun enOrden() = copy(fila = fila.coerceIn(FILA), tira = tira.coerceIn(TIRA), sombra = sombra.coerceIn(SOMBRA), lados = lados.coerceIn(LADOS), ladosTamano = ladosTamano.coerceIn(LADOS_TAMANO), estantes = estantes.coerceIn(ESTANTES), renglones = renglones.coerceIn(RENGLONES))
+
+    /** Las de ese formato, como de serie. Las de los demás no se tocan. */
+    fun deSerie(formato: String): OpcionesUna = OpcionesUna().let { s ->
+        when (formato) {
+            "Signature" -> copy(boton = s.boton, fila = s.fila)
+            "Inmersivo" -> copy(boton = s.boton, tira = s.tira, sombra = s.sombra)
+            "Carrusel" -> copy(lados = s.lados, ladosTamano = s.ladosTamano)
+            "Estantería" -> copy(estantes = s.estantes, estanteReciente = s.estanteReciente)
+            "Índice" -> copy(renglones = s.renglones, miniaturas = s.miniaturas, ficha = s.ficha)
+            else -> this
+        }
+    }
+
+    companion object {
+        val FILA = 70..130
+        val TIRA = 70..150
+        val SOMBRA = 50..100
+        val LADOS = 1..4
+        val LADOS_TAMANO = 50..100
+        val ESTANTES = 0..4
+        val RENGLONES = 5..12
+    }
+}
+
+/** Los formatos que solo hay con una pantalla. Se guardan por su nombre, en español. */
+internal val FORMATOS_UNA = linkedMapOf(
+    "Carrusel" to "Carátulas alrededor de la selección.", "Inmersivo" to "Fondo a pantalla completa y una tira de juegos.", "Estantería" to "Una fila por plataforma.",
+    "Índice" to "Consolas, títulos y ficha en tres columnas.", "Signature" to "El juego en grande y una fila para seguir jugando."
+)
+
+/** Los que reparten los juegos como Vitrina: una consola y, aparte, sus juegos. Los demás van sobre Escaparate. */
+private val SOBRE_VITRINA = setOf("Índice", "Carrusel", "Inmersivo")
+
+private val TEMAS_UNA = Tema.entries - Tema.TIPOGRAFICO
+
+/** Todos los que se pueden elegir con una pantalla. */
+internal val TODOS_UNA = FORMATOS_UNA.keys.toList() + TEMAS_UNA.map { it.nombre }
+
+/** El formato propio de una pantalla que se está viendo, o vacío si es uno de los de siempre. */
+internal fun Ajustes.formatoEspecial(dos: Boolean): String =
+    portadaUna.takeIf { !dos && it in FORMATOS_UNA && tema == if (it in SOBRE_VITRINA) Tema.VITRINA else Tema.ESCAPARATE } ?: ""
+
+/** Pasa a otro formato de una pantalla. Lo de este se guarda, y el nuevo vuelve como se dejó. */
+internal fun Ajustes.conFormatoUna(nuevo: String): Ajustes {
+    val base = if (nuevo in SOBRE_VITRINA) Tema.VITRINA else TEMAS_UNA.find { it.nombre == nuevo } ?: Tema.ESCAPARATE
+    val guardados = porFormatoUna + (formatoEspecial(false).ifEmpty { tema.nombre } to perfil())
+    val destino = guardados[nuevo] ?: PerfilUna(tema = base, filasInicio = filasInicio)
+    return conPerfil(destino.copy(tema = base)).copy(porFormatoUna = guardados, portadaUna = if (nuevo in FORMATOS_UNA) nuevo else "")
+}
+
+/** Los ajustes tal como los ve ese modo de pantalla. Con una, [Ajustes.individual] lleva siempre lo que se está viendo, aunque aún se herede de la otra. */
 internal fun Ajustes.visible(dos: Boolean): Ajustes {
     if (dos) return this
-    val p = individual ?: perfil()
-    return conPerfil(if (p.tema == Tema.TIPOGRAFICO) p.copy(tema = Tema.ESCAPARATE) else p)
+    val p = (individual ?: perfil()).let { if (it.tema == Tema.TIPOGRAFICO) it.copy(tema = Tema.ESCAPARATE) else it }
+    return conPerfil(p).copy(individual = p)
 }
 
 internal fun Ajustes.editarVista(dos: Boolean, f: Ajustes.() -> Ajustes): Ajustes {
@@ -33,8 +107,7 @@ internal fun Ajustes.editarVista(dos: Boolean, f: Ajustes.() -> Ajustes): Ajuste
     val nuevo = actual.f()
     if (dos) {
         val una = if (individual == null && nuevo.perfil() != perfil()) perfil() else individual
-        return nuevo.copy(individual = una, logosPanorama = logosPanorama, portadaUna = portadaUna, porFormatoUna = porFormatoUna)
+        return nuevo.copy(individual = una, logosPanorama = logosPanorama, portadaUna = portadaUna, porFormatoUna = porFormatoUna, opcionesUna = opcionesUna)
     }
-    val guardado = if (actual.perfil() == nuevo.perfil()) nuevo.individual else nuevo.perfil()
-    return nuevo.conPerfil(perfil()).copy(individual = guardado)
+    return nuevo.conPerfil(perfil()).copy(individual = if (actual.perfil() == nuevo.perfil()) individual else nuevo.perfil())
 }

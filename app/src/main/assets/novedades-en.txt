@@ -1,4 +1,7 @@
-Sound on the Thor. The device keeps a separate volume for the bottom screen and applies it to all of Bisel: at zero, nothing is heard.
-In Appearance, “Motion and sound” shows that volume and lets you raise it without leaving Bisel.
-Try it also says how high it is, or whether it is what keeps you from hearing anything.
-To check it: raise “Bottom screen volume”, press Try it and move around the home screen.
+Your single-screen views, your way. In Appearance, “Customize format” adjusts Signature, Immersive, Carousel, Shelves and Index separately: sizes, rows, shade, button and details.
+Immersive respects the hero framing and your choice for games without one.
+From Shelves, L1 and R1 move to the next game inside its page.
+Carousel is centered, and large text no longer gets cut off.
+RomM only says it has synced once the result is really saved.
+Nothing changes with two screens.
+To check it: pick a format in Appearance and open “Customize format”.

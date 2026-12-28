@@ -6,6 +6,7 @@ import com.bisel.launcher.Partida
 import com.bisel.nucleo.Acceso
 import com.bisel.nucleo.AccesoDirecto
 import com.bisel.nucleo.AccesoPorOrdenes
+import com.bisel.nucleo.Archivos
 import com.bisel.nucleo.Copias
 import com.bisel.nucleo.Espacio
 import com.bisel.nucleo.FalloRed
@@ -301,7 +302,8 @@ class Sincronia(private val sitio: Sitio, private val romm: () -> Romm?, /** Ese
         throw IOException("Otra consola está guardando a la vez. Se intentará más tarde.")
     }
 
-    fun acordado(c: Compartidos) = runCatching { archivoBase.writeText(Ajustes.json.encodeToString(c)) }
+    /** Falso si no se ha podido apuntar: entonces sigue valiendo el acuerdo anterior, entero. */
+    fun acordado(c: Compartidos): Boolean = runCatching { Archivos.escribir(archivoBase) { it.writeText(Ajustes.json.encodeToString(c)) } }.getOrDefault(false)
 
     /** Los ajustes han cambiado por otra vía: la próxima vez se suma lo de los dos lados, sin borrar nada. */
     fun olvidarAcuerdo() { archivoBase.delete() }
