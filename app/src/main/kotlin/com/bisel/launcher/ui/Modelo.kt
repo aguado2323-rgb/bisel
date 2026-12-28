@@ -16,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -84,7 +83,8 @@ private fun Giratorio(archivo: File, modifier: Modifier, alEstar: (Boolean) -> U
         if (datos == null || v == null || !v.cargar(datos)) return@LaunchedEffect alEstar(false)
         var primero = 0L
         var dicho = false
-        while (true) withFrameNanos { t ->
+        // En las pantallas de 120 Hz, a la mitad: girando tan despacio no se distingue, y cada vuelta redibuja la pantalla entera.
+        cadencia(60) { t ->
             if (primero == 0L) primero = t
             v.dibujar(t, (t - primero) / 1e9f)
             if (!dicho && v.listo) { dicho = true; Log.i("Bisel", "Modelo 3D en pantalla: ${archivo.parentFile?.parentFile?.name}"); alEstar(true) }

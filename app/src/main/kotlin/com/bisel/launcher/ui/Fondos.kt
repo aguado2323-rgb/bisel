@@ -23,14 +23,15 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
@@ -184,9 +185,11 @@ private fun FondoDibujado(tipo: Animado, mueve: Boolean) {
     var t by remember { mutableFloatStateOf(12f) }
     if (mueve) LaunchedEffect(Unit) {
         var antes = 0L
-        while (true) withFrameNanos { n -> if (antes == 0L) antes = n; if (n - antes > 30_000_000L) { t += ((n - antes) / 1e9f).coerceAtMost(.1f); antes = n } }
+        cadencia(30) { n -> if (antes != 0L) t += ((n - antes) / 1e9f).coerceAtMost(.1f); antes = n }
     }
-    Box(Modifier.fillMaxSize().drawBehind {
+    // La aurora y la niebla son las que más cuentas hacen en cada punto, y no tienen ningún borde: a mitad de tamaño se ven igual.
+    val suave = tipo == Animado.AURORA || tipo == Animado.NIEBLA
+    Box(Modifier.fillMaxSize().then(if (suave) Modifier.enPequeno(2).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier).drawBehind {
         sombra.setFloatUniform("tam", size.width, size.height)
         sombra.setFloatUniform("t", t)
         sombra.setFloatUniform("claro", if (oscuro) 0f else 1f)
