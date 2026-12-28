@@ -23,7 +23,7 @@ concurrency:
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ contains('respuesta memoria fluidez consumo laminas1 laminas2 laminas3 laminas4 laminas5 lectura sesion cadena', matrix.parte) && 60 || 32 }}
+    timeout-minutes: ${{ contains('respuesta memoria fluidez consumo doble laminas1 laminas2 laminas3 laminas4 laminas5 lectura sesion cadena', matrix.parte) && 60 || 32 }}
     strategy:
       fail-fast: false
       matrix:

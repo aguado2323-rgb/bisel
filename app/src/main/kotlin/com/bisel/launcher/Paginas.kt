@@ -519,6 +519,7 @@ object Paginas {
                 }),
                 Renglon("Recuperar copia de los ajustes", "", "Elige el archivo ajustes.json. Los actuales se guardan antes en la carpeta Bisel.", abrir = { e.elegirArchivo("ajustes") }),
                 Renglon("Último cierre", Cierres.ultimo(e.sistema.contexto)?.substringBefore("  ") ?: "Ninguno", "Si Bisel se cierra solo, aquí queda el motivo. Hazle una foto y con eso se arregla.", verbo = "Ver", abrir = { e.verCierre() }),
+                Renglon("Comprobar el consumo", "", "Qué trabaja en la consola cuando no la tocas, por si se calienta. Tarda un minuto.", verbo = "Comprobar", abrir = { e.comprobarConsumo() }),
                 Renglon("Qué trae esta versión", BuildConfig.VERSION_NAME, "Código abierto, GPL-3.0. github.com/aguado2323-rgb/bisel", verbo = "Leer", abrir = { e.verNovedades() })
             )
             "bisel" -> bisel(e)

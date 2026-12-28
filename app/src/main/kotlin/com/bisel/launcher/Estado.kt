@@ -1504,6 +1504,24 @@ class Estado(
 
     fun tocarValorRapido(i: Int, paso: Int) { renglonesRapido.getOrNull(i)?.cambiar?.let { enRapido = i; it(paso); sonarValor(renglonesRapido.getOrNull(i)?.valor) } }
 
+    private var midiendo: Job? = null
+
+    /** Mide un rato en el inicio, sin que nadie toque nada, y dice qué es lo que trabaja. */
+    fun comprobarConsumo() = preguntar("¿Comprobar el consumo?", "Bisel vuelve al inicio y mide durante un minuto. Cierra antes los juegos y no toques nada hasta que salga el resultado.", "Empezar") {
+        midiendo?.cancel()
+        midiendo = ambito.launch {
+            irAInicio()
+            avisar("Midiendo durante un minuto. No toques nada")
+            val donde = cursor
+            val formato = inicioEspecial.ifEmpty { ajustes.tema.nombre }
+            val r = Consumo.medir(sistema.contexto, ajustes, formato, doble, Consolas.todas.any { Caratulas.modelo(it.id) != null })
+            // Moverse por Bisel también es trabajo: con eso el resultado diría lo que no es.
+            if (sesion != null || dialogo != null || rapido) return@launch avisar("La medida no vale", true)
+            if (vista != Vista.Inicio || cursor != donde) preguntar(Dialogo("La medida no vale", "Se ha tocado algo mientras se medía. Moverse por Bisel también gasta, y el resultado diría lo que no es.", listOf("Cerrar" to {})))
+            else preguntar(Dialogo(r.titulo, r.texto, listOf("Cerrar" to {})))
+        }
+    }
+
     fun verCierre() {
         val t = Cierres.ultimo(sistema.contexto) ?: return avisar("Bisel no se ha cerrado solo")
         preguntar(Dialogo("Último cierre", Cierres.resumen(t), listOf("Cerrar" to {})))

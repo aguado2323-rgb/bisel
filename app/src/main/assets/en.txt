@@ -2142,6 +2142,36 @@ Fila siguiente	Next row
 Biblioteca  ›	Library  ›
 Anterior	Previous
 Sin juegos	No games
+Comprobar el consumo	Check power use
+Qué trabaja en la consola cuando no la tocas, por si se calienta. Tarda un minuto.	What works on the console while you are not touching it, in case it heats up. It takes one minute.
+Comprobar	Check
+¿Comprobar el consumo?	Check power use?
+Bisel vuelve al inicio y mide durante un minuto. Cierra antes los juegos y no toques nada hasta que salga el resultado.	Bisel goes back to the home screen and measures for one minute. Close your games first and do not touch anything until the result appears.
+Midiendo durante un minuto. No toques nada	Measuring for one minute. Do not touch anything
+La medida no vale	The measurement is not valid
+Se ha tocado algo mientras se medía. Moverse por Bisel también gasta, y el resultado diría lo que no es.	Something was touched while measuring. Moving around Bisel uses power too, so the result would be misleading.
+Lo que más trabaja es otra app	Another app is working the most
+Trabaja lo que se mueve en Bisel	What moves in Bisel is working
+Bisel no para de dibujar	Bisel keeps drawing
+Bisel no para de trabajar	Bisel keeps working
+Bisel está quieto, pero otra app dibuja	Bisel is idle, but another app is drawing
+Bisel está casi parado	Bisel is almost idle
+Ciérrala del todo y repite la prueba.	Close it completely and repeat the test.
+Con el fondo liso y sin consolas en 3D gasta mucho menos.	With a plain background and no 3D consoles it uses much less.
+No debería pasar: hazle una foto a esto y con eso se arregla.	This should not happen: take a photo of this so it can be fixed.
+Cierra las apps recientes y repite la prueba.	Close your recent apps and repeat the test.
+El rendimiento no está en Normal, y eso calienta aunque no se haga nada.	Performance is not set to Normal, and that adds heat even when nothing is happening.
+Si la consola se calienta así, no es por Bisel.	If the console heats up like this, it is not because of Bisel.
+Bisel gasta el {0} % del procesador y dibuja {1} veces por segundo.	Bisel uses {0} % of the processor and draws {1} times per second.
+Toda la consola gasta el {0} % del procesador.	The whole console uses {0} % of the processor.
+La gráfica está ocupada al {0} %.	The graphics chip is {0} % busy.
+La consola compone {0} imágenes por segundo.	The console composes {0} frames per second.
+Los demás que más gastan: {0}.	Others using the most: {0}.
+Procesador a {0} grados, y {1} al empezar.	Processor at {0} degrees, and {1} at the start.
+Consumo de la batería: {0} W.	Battery draw: {0} W.
+Modo de rendimiento: {0}. Pantallas a {1}.	Performance mode: {0}. Screens at {1}.
+Pantallas a {0}.	Screens at {0}.
+Fondo: {0}. Formato: {1}.	Background: {0}. Format: {1}.
 Con el menú entero, va siempre en la pantalla de arriba	With the full menu, it always stays on the top screen
 Reparto de las pantallas	Screen layout
 Menú arriba, arte abajo	Menu on top, art below
