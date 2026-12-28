@@ -1,5 +1,4 @@
-Bisel trabaja menos, para que la consola se caliente menos.
-Mientras juegas, los datos del juego en la otra pantalla se leen con mucho menos esfuerzo, y no se miden si no se ven.
-Los fondos animados, el arte difuminado y las consolas en 3D gastan menos y se ven igual.
-En las listas, un nombre que no cabe pasa dos veces y se queda quieto.
-Para comprobarlo: deja Bisel abierto un par de minutos sin tocar nada y escucha el ventilador. Después juega con los datos en la otra pantalla.
+La comprobación de consumo acierta mejor con el culpable.
+Si un proceso de Android se queda atascado, el resultado dice cuál es y qué hacer.
+Ya no pide cerrar otras apps cuando la consola está tranquila.
+Para comprobarlo: abre Ajustes, Sistema, Comprobar el consumo y espera sin tocar nada.

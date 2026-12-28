@@ -161,7 +161,7 @@ class Estado(
     /** Se cambian con [cambiar] y de ninguna otra forma. */
     var segunda by mutableStateOf<Int?>(null)
         private set
-    private val activos by derivadoIgual { repositorio.valor.visible(doble) }
+    private val activos by derivadoIgual { repositorio.valor.visible(repartida) }
     val ajustes: Ajustes get() = activos
     private val recorrido = Recorrido(if (ajustes.asistenteHecho) Vista.Inicio else Vista.Asistente(0), Lugares())
     override val vista: Vista get() = recorrido.vista
@@ -365,9 +365,13 @@ class Estado(
     fun enDosPaneles(v: Vista): Boolean = (!doble || sesion == null) && !enAsistente && (v == AJUSTES || Paginas.seccionDe(v) != null)
 
     /** Qué va en cada pantalla. */
-    val reparto: Reparto get() = Reparto(segunda, ajustes.dosPantallas, ajustes.intercambiar, sesion?.pantalla, enDosPaneles(vista), guia != null)
+    val reparto: Reparto get() = Reparto(segunda, ajustes.dosPantallas, ajustes.intercambiar, sesion?.pantalla, enDosPaneles(vista), guia != null, ajustes.menuEntero)
 
+    /** Bisel usa las dos pantallas. */
     val doble: Boolean get() = segunda != null && repositorio.valor.dosPantallas
+
+    /** El menú está repartido entre las dos: las listas en una y el arte en otra. Con el menú entero arriba, la grande va como si fuera la única, salvo mientras se juega. */
+    val repartida: Boolean get() = doble && (!repositorio.valor.menuEntero || sesion != null)
 
     // Biblioteca
 
@@ -599,12 +603,12 @@ class Estado(
         is Vista.Ficha -> juegoDe(v)?.let { j ->
             val n = accionesFicha(j).size
             // Con una pantalla, los botones van en fila y el emulador se cambia en Opciones. Con dos hay sitio para todo.
-            if (!doble) listOf(Zona(Z_ACCIONES, n, n))
+            if (!repartida) listOf(Zona(Z_ACCIONES, n, n))
             else listOf(Zona(Z_ACCIONES, 1, 1), Zona(Z_MAS, n - 1, if (n > 5) 3 else (n - 1).coerceAtLeast(1), if (n > 5) 2 else 1), Zona(Z_VALORES, valoresFicha(j).size, 1, valoresFicha(j).size.coerceAtLeast(1)))
         } ?: emptyList()
         is Vista.Logros -> listOf(Zona(Z_LOGROS, biblioteca.progreso[v.juego]?.logros?.size ?: 0, 1, 6))
         is Vista.Imagenes -> {
-            val (c, f) = when (v.arte) { Arte.PORTADA -> (if (doble) 4 else 5) to 2; Arte.FONDO -> 3 to (if (doble) 4 else 3); Arte.LOGO -> 4 to 4; Arte.ICONO -> 6 to 4 }
+            val (c, f) = when (v.arte) { Arte.PORTADA -> (if (repartida) 4 else 5) to 2; Arte.FONDO -> 3 to (if (repartida) 4 else 3); Arte.LOGO -> 4 to 4; Arte.ICONO -> 6 to 4 }
             listOf(Zona(Z_ARTES, Arte.entries.size, Arte.entries.size), Zona(Z_OPCIONES, hallazgos.size, c, f), Zona(Z_PIE, 4, 4))
         }
         Vista.Pc, Vista.Streaming, Vista.Ps5 -> {
@@ -615,12 +619,12 @@ class Estado(
             val equipos = fila(Z_EQUIPOS, if (s.aparatos || n == 0) fichasDe(v).size else 0)
             (if (s.aparatosAntes) listOf(equipos, juegos) else listOf(juegos, equipos)) + fila(Z_APPS, if (s.apps) appsDe(v).size else 0)
         }
-        Vista.Apps -> listOf(rejillaApps(soloApps.size, if (doble) 4 else 3))
+        Vista.Apps -> listOf(rejillaApps(soloApps.size, if (repartida) 4 else 3))
         Vista.Buscar -> listOf(fila(Z_ENCONTRADOS, encontrados.size), Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
         Vista.Escribir -> listOf(Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
         is Vista.Lista -> listOf(Zona(Z_RENGLONES, renglones(v).size, if (v == TEMAS && enDosPaneles(v)) 3 else 1, when {
             v == VISTA_JUEGO -> 5
-            v == PONME -> if (doble) 7 else 6
+            v == PONME -> if (repartida) 7 else 6
             // En Ajustes, con una pantalla, encima va la muestra y debajo la explicación.
             enDosPaneles(v) -> 6
             else -> 6
@@ -637,7 +641,7 @@ class Estado(
     private fun rejillaApps(total: Int, filas: Int) = Zona(Z_APPS, total, if (chica) 5 else 8, filas, ajustes.desplazamiento)
 
     /** El inicio de Escaparate son dos filas que se deslizan, salvo que se hayan fijado filas o columnas. */
-    val inicioEspecial: String get() = ajustes.formatoEspecial(doble)
+    val inicioEspecial: String get() = ajustes.formatoEspecial(repartida)
 
     fun juegosEstante(zona: String): List<Juego> = if (zona == Z_RECIENTES) filaReciente else if (zona == Z_FAVORITOS) filaFavoritos else
         carpetas.firstOrNull { "fila:" + it.id == zona }?.juegos.orEmpty()
@@ -649,7 +653,7 @@ class Estado(
             Colocacion.FILA -> true
             Colocacion.CUADROS -> false
             // Con dos pantallas, la de abajo es casi cuadrada y las consolas se ven mejor de varias en varias.
-            Colocacion.AUTOMATICA -> !doble && ajustes.columnasConsolas == 0 && ajustes.filasConsolas == 0
+            Colocacion.AUTOMATICA -> !repartida && ajustes.columnasConsolas == 0 && ajustes.filasConsolas == 0
         }
     }
 
@@ -659,7 +663,7 @@ class Estado(
     private fun ladoCuadro(columnas: Int) = (if (chica) 532f else 880f) / columnas
 
     /** Lo que queda para las consolas debajo de la fila de arriba, si la hay. Con tan pocas columnas que un cuadrado no cabe, se usan casillas altas. */
-    private val altoCuadros: Float get() = if (filaReciente.isNotEmpty() || favoritosArriba) (if (chica) 280f else if (doble) 300f else 178f) else (if (chica) 370f else if (doble) 390f else 262f)
+    private val altoCuadros: Float get() = if (filaReciente.isNotEmpty() || favoritosArriba) (if (chica) 280f else if (repartida) 300f else 178f) else (if (chica) 370f else if (repartida) 390f else 262f)
 
     /** Cuánto más cabe con la interfaz encogida, o menos si se ha agrandado. */
     private val holgura: Float get() = 1f / ajustes.medida(!chica)
@@ -670,11 +674,14 @@ class Estado(
     /** Las columnas y filas automáticas, contando con lo que mide la interfaz. Las listas siguen teniendo una columna. */
     private fun Pair<Int, Int>.alTamano(): Pair<Int, Int> = (if (first == 1) 1 else (first * holgura).roundToInt().coerceIn(2, 14)) to (second * holgura).roundToInt().coerceAtLeast(1)
 
+    /** Lo que ocupan las listas, sin contar el tamaño de la interfaz. */
+    private val medidasLista: Pair<Int, Int> get() = if (chica) 532 to 400 else if (repartida) 880 to 420 else when (ajustes.tema) { Tema.CARTEL -> 372 to 400; Tema.VITRINA -> 572 to 350; Tema.PANORAMICO -> 880 to 262; else -> 880 to 270 }
+
     /** Las filas que dejan cada casilla con su forma cuando solo se han elegido las columnas. */
     private fun filasPara(columnas: Int, forma: Float): Int {
         // En las listas, hasta dos columnas siguen siendo renglones. A partir de ahí el nombre no cabe y se pasa a casillas.
         if (ajustes.tema == Tema.TIPOGRAFICO || ajustes.tema == Tema.CARTEL && columnas <= 2) return renglonesEn(7f)
-        val (ancho, alto) = if (chica) 532 to 400 else if (doble) 880 to 420 else when (ajustes.tema) { Tema.CARTEL -> 372 to 400; Tema.VITRINA -> 572 to 350; Tema.PANORAMICO -> 880 to 262; else -> 880 to 270 }
+        val (ancho, alto) = medidasLista
         val casilla = (ancho * holgura / columnas - 12) / forma + if (ajustes.titulosVisibles || ajustes.tema == Tema.PANORAMICO) 30 else 8
         return (alto * holgura / casilla).roundToInt().coerceIn(1, 10)
     }
@@ -689,13 +696,13 @@ class Estado(
     private fun rejillaSeccion(v: Vista, total: Int, s: Seccion): Zona {
         val forma = Caratulas.proporcion(ajustes.para(s), if (v == Vista.Ps5) "ps5" else "pc")
         // Debajo asoma siempre la fila siguiente.
-        val (ancho, alto) = if (chica) 532f to 250f else if (doble) 880f to 290f else 880f to 138f
-        val columnas = s.columnas.siNo((ancho / (alto / (if (doble) 2 else 1) * forma)).roundToInt().coerceIn(2, 10))
+        val (ancho, alto) = if (chica) 532f to 250f else if (repartida) 880f to 290f else 880f to 138f
+        val columnas = s.columnas.siNo((ancho / (alto / (if (repartida) 2 else 1) * forma)).roundToInt().coerceIn(2, 10))
         return Zona(Z_PC, total, columnas, s.filas.siNo((alto / (ancho / columnas / forma)).roundToInt().coerceIn(1, 6)), ajustes.desplazamiento)
     }
 
     private fun zonaUna(id: String, total: Int, columnas: Int, filas: Int): Zona? {
-        if (doble) return null
+        if (repartida) return null
         val flujo = ajustes.desplazamiento
         return when (ajustes.tema) {
             Tema.CARTEL -> Zona(id, total, 1, filas.siNo(renglonesEn(7f)).coerceIn(3, renglonesEn(8f)), flujo)
@@ -729,17 +736,24 @@ class Estado(
         val ancha = forma > 1.2f
         fun caben(ancho: Int, alto: Int) = (ancho / (alto * forma)).roundToInt().coerceIn(2, 10)
         val (c, f) = when (ajustes.tema) {
-            Tema.ESCAPARATE -> if (chica) (if (ancha) 3 to 3 else if (forma > .9f) caben(532, 138) to 3 else caben(532, 196) to 2) else if (doble) (if (ancha) 5 to 3 else if (forma > .9f) caben(880, 134) to 3 else caben(880, 190) to 2) else (if (ancha) 5 else caben(880, 124)) to 2
+            Tema.ESCAPARATE -> if (chica) (if (ancha) 3 to 3 else if (forma > .9f) caben(532, 138) to 3 else caben(532, 196) to 2) else if (repartida) (if (ancha) 5 to 3 else if (forma > .9f) caben(880, 134) to 3 else caben(880, 190) to 2) else (if (ancha) 5 else caben(880, 124)) to 2
             Tema.VITRINA -> if (ancha) 3 to 3 else caben(if (chica) 532 else 572, 180) to 2
             Tema.CARTEL, Tema.TIPOGRAFICO -> 1 to 8
             Tema.PANORAMICO -> if (chica) 3 to 3 else 4 to 2
         }.alTamano()
-        if (ajustes.enLista(categoria) && ajustes.tema != Tema.CARTEL && ajustes.tema != Tema.TIPOGRAFICO) return Zona(Z_JUEGOS, total, 1, renglonesEn(if (doble) 8f else if (ajustes.tema == Tema.PANORAMICO || ajustes.tema == Tema.ESCAPARATE) 5f else 7f), ajustes.desplazamiento)
+        if (ajustes.enLista(categoria) && ajustes.tema != Tema.CARTEL && ajustes.tema != Tema.TIPOGRAFICO) return Zona(Z_JUEGOS, total, 1, renglonesEn(if (repartida) 8f else if (ajustes.tema == Tema.PANORAMICO || ajustes.tema == Tema.ESCAPARATE) 5f else 7f), ajustes.desplazamiento)
         val propia = ajustes.rejillaConsola[categoria]
         val pedidas = propia?.getOrNull(0) ?: ajustes.columnasJuegos
         val lineas = propia?.getOrNull(1) ?: ajustes.filasJuegos
+        if (ajustes.vistaDe(categoria) == VistaJuegos.HORIZONTAL) {
+            // Una fila que corre hacia los lados, con tantas columnas a la vista como carátulas llenan su alto.
+            val (ancho, alto) = medidasLista
+            val filas = lineas.siNo(1)
+            val hueco = alto * holgura / filas - if (ajustes.titulosVisibles || ajustes.tema == Tema.PANORAMICO) 34 else 8
+            return Zona(Z_JUEGOS, total, pedidas.siNo((ancho * holgura / (hueco.coerceAtLeast(40f) * if (ajustes.tema == Tema.PANORAMICO) 1.9f else forma)).roundToInt().coerceIn(2, 10)), filas, Desplazamiento.HORIZONTAL)
+        }
         zonaUna(Z_JUEGOS, total, pedidas, lineas)?.let { return it }
-        if (!doble && ajustes.tema == Tema.VITRINA) {
+        if (!repartida && ajustes.tema == Tema.VITRINA) {
             val maximo = ((if (ancha) 3 else 5) * holgura).roundToInt().coerceIn(2, 6)
             val visibles = pedidas.siNo(maximo).coerceAtMost(maximo)
             val alto = (600f / visibles - 10f) / forma + if (ajustes.titulosVisibles) 30f else 0f
@@ -984,7 +998,7 @@ class Estado(
     }
 
     fun irAFilaInicio(nombre: String) {
-        if (vista != Vista.Inicio || doble || inicioEspecial != "Signature") return
+        if (vista != Vista.Inicio || repartida || inicioEspecial != "Signature") return
         val z = zonas()
         val n = z.indexOfFirst { it.nombre == nombre && it.total > 0 }
         if (n < 0 || zonaActual()?.first == nombre) return
@@ -1004,7 +1018,7 @@ class Estado(
         poner(nuevo)
         alSeleccionar()
         if (directo || repetido) aceptar()
-        else if (!doble && vista == Vista.Inicio && inicioEspecial.isNotEmpty()) sonar(Toque.MOVER)
+        else if (!repartida && vista == Vista.Inicio && inicioEspecial.isNotEmpty()) sonar(Toque.MOVER)
     }
 
     /** Lo que se haría al mantener Start, sobre qué juego y desde dónde. Si algo de esto cambia, es otra cosa. */
@@ -1382,6 +1396,7 @@ class Estado(
             Reparto.Cambio.MUEVE_EL_JUEGO -> { sonar(Toque.SECCION); pasarDePantalla() }
             Reparto.Cambio.JUEGO_FIJO -> { sonar(Toque.TOPE); avisar("Aquí no se puede mover un juego en marcha") }
             Reparto.Cambio.APAGADA -> { sonar(Toque.TOPE); avisar("Activa antes las dos pantallas en Ajustes, Pantallas y controles") }
+            Reparto.Cambio.MENU_ARRIBA -> { sonar(Toque.TOPE); avisar("Con el menú entero, va siempre en la pantalla de arriba") }
             Reparto.Cambio.CAMBIA -> { sonar(Toque.SECCION); intercambiar() }
         }
     }
@@ -1488,6 +1503,24 @@ class Estado(
     }
 
     fun tocarValorRapido(i: Int, paso: Int) { renglonesRapido.getOrNull(i)?.cambiar?.let { enRapido = i; it(paso); sonarValor(renglonesRapido.getOrNull(i)?.valor) } }
+
+    private var midiendo: Job? = null
+
+    /** Mide un rato en el inicio, sin que nadie toque nada, y dice qué es lo que trabaja. */
+    fun comprobarConsumo() = preguntar("¿Comprobar el consumo?", "Bisel vuelve al inicio y mide durante un minuto. Cierra antes los juegos y no toques nada hasta que salga el resultado.", "Empezar") {
+        midiendo?.cancel()
+        midiendo = ambito.launch {
+            irAInicio()
+            avisar("Midiendo durante un minuto. No toques nada")
+            val donde = cursor
+            val formato = inicioEspecial.ifEmpty { ajustes.tema.nombre }
+            val r = Consumo.medir(sistema.contexto, ajustes, formato, doble, Consolas.todas.any { Caratulas.modelo(it.id) != null })
+            // Moverse por Bisel también es trabajo: con eso el resultado diría lo que no es.
+            if (sesion != null || dialogo != null || rapido) return@launch avisar("La medida no vale", true)
+            if (vista != Vista.Inicio || cursor != donde) preguntar(Dialogo("La medida no vale", "Se ha tocado algo mientras se medía. Moverse por Bisel también gasta, y el resultado diría lo que no es.", listOf("Cerrar" to {})))
+            else preguntar(Dialogo(r.titulo, r.texto, listOf("Cerrar" to {}) + listOfNotNull(r.detalle?.let { d -> "Ver más" to { preguntar(Dialogo("Qué trabaja en la consola", d, listOf("Cerrar" to {}))) } })))
+        }
+    }
 
     fun verCierre() {
         val t = Cierres.ultimo(sistema.contexto) ?: return avisar("Bisel no se ha cerrado solo")
@@ -1751,9 +1784,9 @@ class Estado(
 
     fun intercambiar() = cambiar { copy(intercambiar = !intercambiar) }
 
-    /** De carátulas a lista y al revés, solo en esta consola. */
-    fun cambiarVista(consola: String) = cambiar {
-        val nueva = if (enLista(consola)) VistaJuegos.CUADRICULA else VistaJuegos.LISTA
+    /** De carátulas a carátulas en horizontal, a lista, y vuelta a empezar, solo en esta consola. */
+    fun cambiarVista(consola: String, paso: Int = 1) = cambiar {
+        val nueva = VistaJuegos.entries.let { it[(vistaDe(consola).ordinal + paso).mod(it.size)] }
         copy(vistaConsola = if (nueva == vistaJuegos) vistaConsola - consola else vistaConsola + (consola to nueva))
     }
 
@@ -1897,6 +1930,7 @@ class Estado(
 
         override fun abierto(s: Sesion, p: Pedido) {
             mirarGuias(s.juego)
+            if (ajustes.menuEntero) recolocar()
             if (doble && ajustes.panelJuego) { raiz(VISTA_JUEGO); leerControles() }
             if (ajustes.encima != Encima.NO) sistema.encima(true)
             cambiar { copy(historial = historial + (s.juego.id to (historial[s.juego.id] ?: Registro(0, 0)).copy(ultima = s.inicio))) }
@@ -1911,6 +1945,7 @@ class Estado(
         /** Quita lo que solo tiene sentido con el juego abierto y vuelve a la ficha desde la que se abrió. */
         override fun dejado(s: Sesion) {
             sistema.encima(false)
+            if (ajustes.menuEntero) recolocar()
             if (pestana == Pestana.JUGANDO || vista == VISTA_JUEGO) { raiz(Vista.Inicio, -1); verFicha(s.juego) } else (vista as? Vista.Ficha)?.let { if (it.juego == s.juego.id) poner(Cursor()) }
         }
 
@@ -2479,7 +2514,7 @@ class Estado(
             runCatching {
                 val texto = withContext(Dispatchers.IO) { if (f.length() > 8_000_000) error("grande") else f.readText() }
                 when (tipo) {
-                    "estilo" -> (ArchivoBisel.leer(texto, ArchivoBisel.ESTILO) ?: ArchivoBisel.leer(texto, ArchivoBisel.AJUSTES)).let { x -> if (x != null) doble.let { dos -> cambiar { conAspecto(x.aspecto(dos)) } }; avisar(if (x != null) "Estilo cargado" else "Ese archivo no es un estilo de Bisel") }
+                    "estilo" -> (ArchivoBisel.leer(texto, ArchivoBisel.ESTILO) ?: ArchivoBisel.leer(texto, ArchivoBisel.AJUSTES)).let { x -> if (x != null) repartida.let { dos -> cambiar { conAspecto(x.aspecto(dos)) } }; avisar(if (x != null) "Estilo cargado" else "Ese archivo no es un estilo de Bisel") }
                     "ajustes" -> avisar(recuperarAjustes(texto))
                     else -> contarImportadas(importarApps(texto))
                 }
@@ -2634,11 +2669,11 @@ class Estado(
     private var primeraVez = true
 
     fun actualizarSistema() {
-        val modoAnterior = doble
+        val modoAnterior = repartida
         segunda = sistema.segundaPantalla()?.displayId
-        if (doble != modoAnterior && vista == Vista.Inicio) recolocar()
+        if (repartida != modoAnterior && vista == Vista.Inicio) recolocar()
         // Cada modo tiene su formato, y el nuevo puede enseñar logos o iconos que el otro no pedía.
-        if (doble != modoAnterior && !primeraVez) repositorio.valor.let { buscarLoQueSeEnsena(Cambio(it.visible(modoAnterior), it.visible(doble))) }
+        if (repartida != modoAnterior && !primeraVez) repositorio.valor.let { buscarLoQueSeEnsena(Cambio(it.visible(modoAnterior), it.visible(repartida))) }
         val antes = acceso
         acceso = sistema.accesoArchivos()
         veBluetooth = Senales.puedeVerBluetooth(sistema.contexto)
@@ -2722,20 +2757,25 @@ class Estado(
 
     /** Cambia los ajustes y despierta solo a quien depende de lo que ha cambiado. */
     fun cambiar(f: Ajustes.() -> Ajustes) {
-        val dos = doble
+        val dos = repartida
         guardarCambio { editarVista(dos, f) }
     }
 
+    /** El formato con dos pantallas. Toca un perfil u otro según cuál sea, y no el que se esté viendo. */
+    internal fun ponerFormato(f: FormatoDoble) = guardarCambio { conFormatoDoble(f) }
+
+    fun ponerMenuEntero(si: Boolean) = guardarCambio { conMenuEntero(si) }
+
     // Las copias completas restauran los dos perfiles; un cambio normal solo edita el visible.
     private fun guardarCambio(f: Ajustes.() -> Ajustes) {
-        val dos = doble
+        val dos = repartida
         val c = repositorio.cambiar(f) ?: return
         if (c.toca(Parte.FUENTES)) gustos()
         // Los renglones de una página de ajustes dependen de cualquiera de ellos; una lista de juegos, no de su color.
         if (c.mueveListas || vista is Vista.Lista || vista is Vista.Asistente) recolocar()
         if (c.toca(Parte.LENGUA)) ponerLengua()
         if (c.ahora.volumenInterfaz == 0 && c.antes.volumenInterfaz != 0) alCallar()
-        if (c.toca(Parte.IMAGENES, Parte.DISTRIBUCION, Parte.PANTALLAS)) buscarLoQueSeEnsena(Cambio(c.antes.visible(dos), c.ahora.visible(doble)))
+        if (c.toca(Parte.IMAGENES, Parte.DISTRIBUCION, Parte.PANTALLAS)) buscarLoQueSeEnsena(Cambio(c.antes.visible(dos), c.ahora.visible(repartida)))
         if (c.antes.dosPantallas != c.ahora.dosPantallas) revisarPantallas?.invoke()
     }
 
@@ -2743,7 +2783,7 @@ class Estado(
     private fun buscarLoQueSeEnsena(c: Cambio) {
         val (antes, ahora) = c.antes to c.ahora
         if (ahora.caratulasSolas && (Arte.entries.any { !antes.ensena(it) && ahora.ensena(it) && it in biblioteca.artes(ahora) } || !antes.conIconos && ahora.conIconos)) completarImagenes(Busqueda.FALTAN)
-        if (antes.imagenConsolas != ahora.imagenConsolas || (!antes.logos && ahora.logos)) biblioteca.completarConsolas(juegos, ahora)
+        if (antes.imagenConsolas != ahora.imagenConsolas || (!antes.conLogosDeConsola && ahora.conLogosDeConsola)) biblioteca.completarConsolas(juegos, ahora)
     }
 
     private fun quitarAviso() { avisoPendiente?.cancel(); aviso = null }

@@ -9,6 +9,7 @@ enum class Papel {
     /** El arte y los datos de lo elegido. */ ARTE,
     /** Cómo queda lo que se está ajustando en la otra. */ MUESTRA,
     /** Los pasos que se están dando en otra app. */ PASOS,
+    /** El arte y los datos, con el menú entero en la otra. */ COMPANIA,
     /** Nada: Bisel no se ve en ella. */ NINGUNO
 }
 
@@ -19,25 +20,30 @@ data class Reparto(
     /** Las listas, en la grande. */ val cambiadas: Boolean,
     /** Dónde se está jugando. */ val juego: Int? = null,
     /** Se está en Ajustes, que con dos pantallas se ven en la grande. */ val ajustes: Boolean = false,
-    /** Hay pasos que seguir en otra app. */ val pasos: Boolean = false
+    /** Hay pasos que seguir en otra app. */ val pasos: Boolean = false,
+    /** La grande lleva el menú entero, como si fuera la única, y la otra acompaña con el arte. */ val menuEntero: Boolean = false
 ) {
     val doble: Boolean get() = segunda != null && dos
 
+    /** Con un juego en marcha se vuelve al reparto de siempre: en la que queda libre va lo que se maneja. */
+    private val entero: Boolean get() = doble && menuEntero && juego == null
+
     /** Las listas están en la pantalla pequeña. Con las pantallas cambiadas hay casi el doble de ancho. */
-    val chica: Boolean get() = doble && if (juego != null) juego == PRINCIPAL else !cambiadas
+    val chica: Boolean get() = doble && !entero && if (juego != null) juego == PRINCIPAL else !cambiadas
 
     fun papel(pantalla: Int, principal: Boolean): Papel = when {
         // Con un juego en la otra pantalla, en esta va lo que se maneja.
         juego != null && doble && juego != pantalla -> Papel.LISTAS
         pasos && doble && pantalla != PRINCIPAL -> Papel.PASOS
         !doble -> if (principal) Papel.TODO else Papel.NINGUNO
+        entero -> if (principal) Papel.TODO else Papel.COMPANIA
         ajustes -> if (principal) Papel.TODO else Papel.MUESTRA
         principal != cambiadas -> Papel.ARTE
         else -> Papel.LISTAS
     }
 
     /** Avisos y preguntas salen donde se elige; si se está jugando, en la que queda libre. */
-    fun avisa(pantalla: Int, principal: Boolean): Boolean = if (!doble) principal else if (juego != null) juego != pantalla else if (ajustes) principal else principal == cambiadas
+    fun avisa(pantalla: Int, principal: Boolean): Boolean = if (!doble) principal else if (juego != null) juego != pantalla else if (ajustes || entero) principal else principal == cambiadas
 
     /** El menú rápido, siempre en la grande, estén donde estén las listas. */
     fun conMenu(pantalla: Int, principal: Boolean): Boolean = if (doble && juego == null) principal else avisa(pantalla, principal)
@@ -48,13 +54,15 @@ data class Reparto(
     /** La que no es donde se juega. Nulo si no hay otra. */
     val libre: Int? get() = if (juego == null) null else if (juego == PRINCIPAL) segunda else PRINCIPAL
 
-    enum class Cambio { UNA_SOLA, MUEVE_EL_JUEGO, JUEGO_FIJO, APAGADA, CAMBIA }
+    enum class Cambio { UNA_SOLA, MUEVE_EL_JUEGO, JUEGO_FIJO, APAGADA, MENU_ARRIBA, CAMBIA }
 
     /** Lo que pasa al pedir que cambien de sitio. */
     fun alCambiar(mueveJuegos: Boolean): Cambio = when {
         segunda == null -> Cambio.UNA_SOLA
         juego != null -> if (mueveJuegos) Cambio.MUEVE_EL_JUEGO else Cambio.JUEGO_FIJO
         !dos -> Cambio.APAGADA
+        // El menú va siempre arriba: no hay nada que cambiar de sitio.
+        entero -> Cambio.MENU_ARRIBA
         else -> Cambio.CAMBIA
     }
 

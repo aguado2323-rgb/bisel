@@ -25,7 +25,7 @@ object Botones {
         e.dialogo != null -> mapOf(Boton.A to Accion("Elegir") { e.responder(e.eleccion) }, Boton.B to Accion("Cancelar", orden = e::cerrarDialogo))
         e.rapido -> mapOf(
             Boton.A to Accion("Elegir") { e.tocarRapido(e.enRapido) }, Boton.B to Accion("Cerrar", orden = e::cerrarRapido), Boton.START to Accion("Cerrar", orden = e::cerrarRapido),
-            Boton.SELECT to if (e.doble) Accion("Cambiar pantallas", orden = e::cambiarConStick) else Accion("Cerrar", orden = e::cerrarRapido)
+            Boton.SELECT to if (e.repartida) Accion("Cambiar pantallas", orden = e::cambiarConStick) else Accion("Cerrar", orden = e::cerrarRapido)
         )
         else -> de(e)
     }
@@ -37,7 +37,7 @@ object Botones {
         fun volver(texto: String = "Volver") = pon(Boton.B, texto, orden = e::volver)
         if (v !is Vista.Asistente && !e.enAsistente) {
             pon(Boton.START, "Menú", orden = e::abrirRapido)
-            if (e.doble) pon(Boton.SELECT, "Cambiar pantallas", orden = e::cambiarPantallas) else pon(Boton.SELECT, "", orden = e::abrirRapido)
+            if (e.repartida) pon(Boton.SELECT, "Cambiar pantallas", orden = e::cambiarPantallas) else pon(Boton.SELECT, "", orden = e::abrirRapido)
             pon(Boton.L1, "") { e.pestana(-1) }
             pon(Boton.R1, "") { e.pestana(1) }
         }

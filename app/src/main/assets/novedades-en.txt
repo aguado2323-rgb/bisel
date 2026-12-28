@@ -1,5 +1,4 @@
-Bisel does less work, so the console heats up less.
-While you play, the game details on the other screen are read with far less effort, and not at all when they are out of sight.
-Animated backgrounds, blurred art and 3D consoles use less power and look the same.
-In lists, a name that does not fit scrolls by twice and then stays still.
-To check it: leave Bisel open for a couple of minutes without touching anything and listen to the fan. Then play with the details on the other screen.
+The power use check is better at finding what is to blame.
+If an Android process gets stuck, the result says which one it is and what to do.
+It no longer asks you to close other apps when the console is calm.
+To check it: open Settings, System, Check power use and wait without touching anything.

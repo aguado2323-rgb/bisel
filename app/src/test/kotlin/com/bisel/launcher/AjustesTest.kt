@@ -87,6 +87,72 @@ class AjustesTest {
         assertNull(heredado.editarVista(false) { copy(acento = Acento.AZUL) }.individual)
     }
 
+    /** Con dos pantallas se eligen todos en la misma lista: cada uno queda puesto, y los del otro lado no se tocan. */
+    @Test
+    fun formatosConDosPantallas() {
+        Tema.entries.forEach { t ->
+            val antes = Ajustes(tema = t, columnasJuegos = 7)
+            var a = antes
+            TODOS_DOBLE.forEach { f -> a = a.conFormatoDoble(f); assertEquals(f, a.formatoDoble, "$t") }
+            TODOS_DOBLE.filter { it.menuEntero }.forEach { f ->
+                val b = antes.conFormatoDoble(f)
+                assertEquals(antes.perfil(), b.perfil(), "$t, ${f.nombre}"); assertEquals(f, b.formatoDoble)
+                assertEquals(antes.perfil(), b.conFormatoDoble(TODOS_DOBLE.first { it.nombre == t.nombre && !it.menuEntero }).perfil())
+            }
+        }
+    }
+
+    /** Al cambiar el reparto siempre se nota: arriba no sale el mismo tema que ya había. */
+    @Test
+    fun elMenuEnteroNoRepiteElTema() {
+        Tema.entries.forEach { t ->
+            val a = Ajustes(tema = t).conMenuEntero(true)
+            assertEquals("Signature", a.formatoDoble.nombre, "$t"); assertEquals(t, a.conMenuEntero(false).formatoDoble.let { f -> Tema.entries.first { it.nombre == f.nombre } })
+        }
+        val suyo = Ajustes(tema = Tema.VITRINA).editarVista(false) { conFormatoUna("Cartel") }.conMenuEntero(true)
+        assertEquals("Cartel", suyo.formatoDoble.nombre)
+    }
+
+    /** En horizontal, para todas o para una; los temas que solo tienen listas siguen con ellas. */
+    @Test
+    fun juegosEnHorizontal() {
+        val a = Ajustes(vistaConsola = mapOf("ps2" to VistaJuegos.HORIZONTAL))
+        assertEquals(listOf(VistaJuegos.HORIZONTAL, VistaJuegos.CUADRICULA), listOf(a.vistaDe("ps2"), a.vistaDe("gba")))
+        assertEquals(VistaJuegos.LISTA, a.copy(tema = Tema.CARTEL).vistaDe("ps2")); assertEquals(false, a.enLista("ps2"))
+        assertEquals(VistaJuegos.HORIZONTAL, a.copy(vistaJuegos = VistaJuegos.HORIZONTAL).vistaDe("gba"))
+    }
+
+    /** La pantalla de abajo busca logos solo si acompaña al menú y los enseña. */
+    @Test
+    fun pantallaDeAbajo() {
+        val a = Ajustes(logos = false, imagenConsolas = ImagenConsola.ICONO, menuEntero = true)
+        assertEquals(listOf(true, true), listOf(a.logoEnFormato, a.conLogosDeConsola))
+        listOf(a.copy(menuEntero = false), a.copy(dosPantallas = false), a.copy(abajo = AbajoUna(titulo = TituloAbajo.NOMBRE))).forEach { assertEquals(listOf(false, false), listOf(it.logoEnFormato, it.conLogosDeConsola)) }
+        assertEquals(AbajoUna(logoTamano = 200, renglones = 8), AbajoUna(logoTamano = 999, renglones = 40).enOrden())
+        // Va en los estilos, pero cargar uno no cambia el reparto de las pantallas.
+        val estilo = a.copy(abajo = AbajoUna(ImagenAbajo.CARATULA, TituloAbajo.NADA, datos = setOf(DatoFicha.ANO)))
+        val leido = assertNotNull(ArchivoBisel.leer(ArchivoBisel(ArchivoBisel.ESTILO, "local", estilo.soloAspecto()).texto(), ArchivoBisel.ESTILO)).ajustes
+        val puesto = Ajustes().conAspecto(leido)
+        assertEquals(estilo.abajo, puesto.abajo); assertEquals(false, puesto.menuEntero)
+    }
+
+    /** Signature e Inmersivo llevan sus logos aparte, y solo se buscan si el formato que se ve los enseña. */
+    @Test
+    fun logosDeSignatureEInmersivo() {
+        val logo = com.bisel.nucleo.Arte.LOGO
+        val base = Ajustes(logos = false, imagenConsolas = ImagenConsola.DIBUJO, imagenJuegos = com.bisel.nucleo.Arte.PORTADA)
+        fun con(formato: String, f: LogosUna.() -> LogosUna = { this }) = base.editarVista(false) { conFormatoUna(formato).let { it.copy(opcionesUna = it.opcionesUna.conLogos(formato, f)) } }
+        // De serie: Signature enseña el logo de la consola, Inmersivo su nombre, y los dos el nombre del juego.
+        assertEquals(listOf(true, false), con("Signature").visible(false).let { listOf(it.conLogosDeConsola, it.ensena(logo)) })
+        assertEquals(listOf(false, false), con("Inmersivo").visible(false).let { listOf(it.conLogosDeConsola, it.ensena(logo)) })
+        val yo = con("Inmersivo") { copy(juego = true, consola = MarcaConsola.LOGO) }
+        assertEquals(listOf(true, true), yo.visible(false).let { listOf(it.conLogosDeConsola, it.ensena(logo)) })
+        assertEquals(LogosUna(), yo.opcionesUna.logosSignature)
+        assertEquals(false, yo.editarVista(false) { conFormatoUna("Carrusel") }.visible(false).ensena(logo))
+        assertEquals(LogosUna(juegoTamano = 200, consolaTamano = 50), OpcionesUna(logosInmersivo = LogosUna(juegoTamano = 900, consolaTamano = 0)).enOrden().logosInmersivo)
+        assertEquals(yo.opcionesUna, Ajustes.leer(yo.texto()).opcionesUna)
+    }
+
     /** Lo propio de cada formato: aguanta cualquier número, viaja en un estilo, no lo toca la Thor y se restablece aparte. */
     @Test
     fun opcionesDeCadaFormato() {
@@ -96,7 +162,8 @@ class AjustesTest {
         assertEquals(a.opcionesUna, Ajustes().conAspecto(Ajustes.leer(a.soloAspecto().texto())).opcionesUna)
         assertEquals(a.opcionesUna, a.editarVista(true) { conAspecto(Ajustes()) }.opcionesUna)
         assertEquals(OpcionesUna(boton = false, ficha = false), a.opcionesUna.deSerie("Carrusel"))
-        assertEquals(OpcionesUna(), FORMATOS_UNA.keys.fold(OpcionesUna(false, 90, 90, 90, 1, 90, 1, false, 5, false, false)) { o, f -> o.deSerie(f) })
+        val raros = LogosUna(true, 900, MarcaConsola.ICONO, 0)
+        assertEquals(OpcionesUna(), FORMATOS_UNA.keys.fold(OpcionesUna(false, 90, 90, 90, 1, 90, 1, false, 5, false, false, raros, raros)) { o, f -> o.deSerie(f) })
     }
 
     @Test

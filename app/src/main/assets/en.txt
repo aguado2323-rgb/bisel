@@ -921,7 +921,7 @@ Ahora: {0}.	Now: {0}.
 Además de Seguir jugando y Consolas. En el tema Escaparate.	Besides Continue playing and Consoles. In the Showcase theme.
 Filtros en cada consola	Filters in each console
 Todos, jugados, favoritos y sin empezar, con L2 y R2.	All, played, favorites and not started, with L2 and R2.
-La lista lleva el icono de cada juego. Para una sola consola, ponte encima y pulsa Y.	The list shows each game's icon. For a single console, go to it and press Y.
+Para una sola consola, ponte encima y pulsa Y.	For a single console, go to it and press Y.
 Columnas de juegos	Game columns
 Filas de juegos	Game rows
 El resto se alcanza desplazando.	Scroll to reach the rest.
@@ -2083,11 +2083,12 @@ El juego en grande y una fila para seguir jugando.	The game up large and a row t
 Personalizar formato	Customize format
 Lo que se ve y lo que mide cada parte de este formato.	What each part of this format shows and how big it is.
 Los demás no cambian.	The others stay as they are.
-Solo cambia este formato, con una pantalla.	Only changes this format, on a single screen.
+Solo cambia este formato.	Only changes this format.
 Logos en tarjetas	Logos on tiles
 Superpone el logo en la esquina inferior izquierda del arte de cada juego cuando esté disponible.	Places the logo over the bottom left corner of each game's art when there is one.
-En este formato, solo el de la consola: de cada juego se ve su nombre.	In this format, only the console's: each game shows its name.
-En la ficha y en las demás vistas, también el del juego.	On the game page and in other views, the game's too.
+En este formato, el de la consola elegida.	In this format, the selected console's.
+El de los juegos se pone en Personalizar formato.	The games' logos are set in Customize format.
+El de este formato se pone en Personalizar formato.	This format's logo is set in Customize format.
 Este formato enseña siempre el nombre.	This format always shows the name.
 Vale para la ficha y las demás vistas.	Applies to the game page and other views.
 Botón de acción	Action button
@@ -2096,7 +2097,16 @@ Sin él, A hace lo mismo.	Without it, A works the same.
 Alto de la fila	Row height
 Las carátulas de abajo.	The covers at the bottom.
 Lo que crecen se lo quitan al juego en grande.	As they grow, the large game gets less room.
-Logo de la consola	Console logo
+Logo al elegir una consola	Logo when picking a console
+Logo del juego	Game logo
+En lugar de su nombre.	Instead of its name.
+Si un juego no tiene logo, se ve el nombre.	If a game has no logo, its name is shown.
+Tamaño del logo del juego	Game logo size
+Consola del juego	Game's console
+Arriba a la derecha.	At the top right.
+Arriba, en el centro.	At the top, in the center.
+Si una consola no tiene logo, se ve su nombre.	If a console has no logo, its name is shown.
+De su logo o su icono.	Of its logo or icon.
 En grande, al ponerte sobre una consola.	Shown large when you highlight a console.
 Sin él, su nombre.	Without it, its name.
 Además de Seguir jugando y Consolas.	On top of Continue playing and Consoles.
@@ -2134,3 +2144,64 @@ Fila siguiente	Next row
 Biblioteca  ›	Library  ›
 Anterior	Previous
 Sin juegos	No games
+Comprobar el consumo	Check power use
+Qué trabaja en la consola cuando no la tocas, por si se calienta. Tarda un minuto.	What works on the console while you are not touching it, in case it heats up. It takes one minute.
+Comprobar	Check
+¿Comprobar el consumo?	Check power use?
+Bisel vuelve al inicio y mide durante un minuto. Cierra antes los juegos y no toques nada hasta que salga el resultado.	Bisel goes back to the home screen and measures for one minute. Close your games first and do not touch anything until the result appears.
+Midiendo durante un minuto. No toques nada	Measuring for one minute. Do not touch anything
+La medida no vale	The measurement is not valid
+Se ha tocado algo mientras se medía. Moverse por Bisel también gasta, y el resultado diría lo que no es.	Something was touched while measuring. Moving around Bisel uses power too, so the result would be misleading.
+Lo que más trabaja es otra app	Another app is working the most
+Trabaja lo que se mueve en Bisel	What moves in Bisel is working
+Bisel no para de dibujar	Bisel keeps drawing
+Bisel no para de trabajar	Bisel keeps working
+Bisel está quieto, pero otra app dibuja	Bisel is idle, but another app is drawing
+Bisel está casi parado	Bisel is almost idle
+Ciérrala del todo y repite la prueba.	Close it completely and repeat the test.
+Con el fondo liso y sin consolas en 3D gasta mucho menos.	With a plain background and no 3D consoles it uses much less.
+No debería pasar: hazle una foto a esto y con eso se arregla.	This should not happen: take a photo of this so it can be fixed.
+Cierra las apps recientes y repite la prueba.	Close your recent apps and repeat the test.
+El rendimiento no está en Normal, y eso calienta aunque no se haga nada.	Performance is not set to Normal, and that adds heat even when nothing is happening.
+Si la consola se calienta así, no es por Bisel.	If the console heats up like this, it is not because of Bisel.
+Bisel gasta el {0} % del procesador y dibuja {1} veces por segundo.	Bisel uses {0} % of the processor and draws {1} times per second.
+Toda la consola gasta el {0} % del procesador.	The whole console uses {0} % of the processor.
+La gráfica está ocupada al {0} %.	The graphics chip is {0} % busy.
+La consola compone {0} imágenes por segundo.	The console composes {0} frames per second.
+Los demás que más gastan: {0}.	Others using the most: {0}.
+Procesador a {0} grados, y {1} al empezar.	Processor at {0} degrees, and {1} at the start.
+Consumo de la batería: {0} W.	Battery draw: {0} W.
+Modo de rendimiento: {0}. Pantallas a {1}.	Performance mode: {0}. Screens at {1}.
+Pantallas a {0}.	Screens at {0}.
+Fondo: {0}. Formato: {1}.	Background: {0}. Format: {1}.
+Con el menú entero, va siempre en la pantalla de arriba	With the full menu, it always stays on the top screen
+Reparto de las pantallas	Screen layout
+Menú arriba, arte abajo	Menu on top, art below
+Arte arriba, listas abajo	Art on top, lists below
+Arriba, los formatos de una pantalla.	On top, the single-screen formats.
+Abajo, el arte y los datos de lo que elijas.	Below, the art and details of whatever you select.
+Cómo se reparten las dos pantallas.	How the two screens are shared.
+Con el menú arriba tienes los formatos de una pantalla, y abajo eliges qué se ve.	With the menu on top you get the single-screen formats, and you choose what shows below.
+Los diseños para dos pantallas.	The designs made for two screens.
+Si no hay logo, se ve el nombre.	If there is no logo, the name is shown.
+Pantalla de abajo	Bottom screen
+Lo que se ve de cada juego y de cada consola.	What it shows for each game and each console.
+Los cambios se ven en ella al momento.	Changes show up on it right away.
+La imagen, el logo o el nombre, la descripción y los datos que quieras.	The image, the logo or the name, the description and the details you want.
+La imagen ancha del juego, a toda la pantalla.	The game's wide image, filling the screen.
+Entera, con el título y los datos al lado.	In full, with the title and details next to it.
+Captura	Screenshot
+Una pantalla del juego.	A screenshot of the game.
+Si no hay, su hero.	If there is none, its hero image.
+En horizontal	Sideways
+En horizontal, las carátulas se pasan hacia los lados.	Sideways, you move through the covers left and right.
+Ver en horizontal	Show sideways
+Bisel está casi parado, la consola no	Bisel is almost idle, the console is not
+Lo que más trabaja es {0}, que no es de Bisel.	{0} is using the most, and it is not part of Bisel.
+Reinicia la consola y repite la prueba.	Restart the console and repeat the test.
+Algo de fuera de Bisel ocupa el procesador, y eso calienta. Pulsa Ver más.	Something outside Bisel is using the processor, and that adds heat. Press See more.
+No se ha podido ver qué más trabaja.	It was not possible to see what else is working.
+Ver más	See more
+Qué trabaja en la consola	What is working on the console
+Es la cuenta de Android, de los últimos minutos.	These are Android's own figures, from the last few minutes.
+Sin identificar: {0} %	Unidentified: {0} %
