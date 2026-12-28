@@ -1154,7 +1154,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
         v == Vista.Inicio && estado.inicioEspecial == "Signature" -> Column(Modifier.fillMaxSize()) {
             val accion = com.bisel.launcher.Botones.de(estado, v)[com.bisel.launcher.Boton.A]
             BoxWithConstraints(Modifier.weight(1.35f).fillMaxWidth(.59f).padding(start = 5.dp)) {
-                val compacta = maxHeight < 218.dp || estado.ajustes.letra > 125
+                val compacta = maxHeight < 218.dp || LocalEstilo.current.letra > 125
                 val margen = if (compacta) 5.dp else 11.dp
                 val plataforma = d.consola ?: d.juego?.let { Consolas.porId(it.consola) }
                 val nombre = if (d.esCategoria) d.sobre else plataforma?.nombre ?: d.sobre
