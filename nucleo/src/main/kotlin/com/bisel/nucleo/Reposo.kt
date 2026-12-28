@@ -86,7 +86,7 @@ data class Reposo(
         private const val MUCHO = 3.0
         private const val POCO = .3
         private const val SEGUIDO = 5.0
-        /** Más alto: con la segunda pantalla encendida, Android compone por su cuenta unas cinco veces por segundo aunque nadie dibuje. */
+        /** Más alto: Android compone a veces por su cuenta unas cinco veces por segundo, aunque ninguna app dibuje. */
         private const val AJENO = 12.0
 
         /** Lo que ha trabajado cada proceso y cómo se llama. Lo lee el servicio de la consola: Android no se lo enseña a las apps. */
