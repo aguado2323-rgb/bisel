@@ -249,7 +249,7 @@ class Estado(
     var sinBienvenida: () -> Boolean = { true }
 
     /** Por dónde sale el sonido, o qué lo impide. La pone la aplicación. */
-    var comoSuena: () -> String? = { null }
+    var comoSuena: (Int?) -> String? = { null }
 
     /** Corta lo que esté sonando. */
     var alCallar: () -> Unit = {}
@@ -267,7 +267,8 @@ class Estado(
                 if (t == Toque.TOPE) golpe = Golpe(Direccion.ABAJO)
                 delay(espera)
             }
-            if (ajustes.volumenInterfaz > 0) comoSuena()?.let(::avisar)
+            leerVolumenDeAbajo().join()
+            if (ajustes.volumenInterfaz > 0) comoSuena(volumenDeAbajo)?.let(::avisar)
         }
     }
 
@@ -1721,6 +1722,7 @@ class Estado(
     fun raiz(v: Vista, direccion: Int = 1, donde: Cursor? = null) { if (v is Vista.Asistente) recorrido.olvidar(v); cambiandoDeVista { empezar(v, donde, direccion) } }
 
     fun ir(v: Vista) {
+        if ((v as? Vista.Lista)?.id == "movimiento") leerVolumenDeAbajo()
         // Las listas de juegos recuerdan el último que se miró; las páginas empiezan por arriba.
         cambiandoDeVista { entrar(v, if (v is Vista.Carpeta) null else Cursor()) }
     }
@@ -2037,6 +2039,14 @@ class Estado(
     /** Valores que tiene ahora la consola, por clave. Vacío si no es de AYN. */
     var controles by mutableStateOf<Map<String, String>>(emptyMap())
         private set
+
+    /** Volumen de la pantalla de abajo, que la Thor aplica a todo lo que suena de Bisel mientras ocupa esa pantalla. Nulo si no hay. */
+    var volumenDeAbajo by mutableStateOf<Int?>(null)
+        private set
+
+    fun leerVolumenDeAbajo(): Job = ambito.launch { volumenDeAbajo = if (doble) withContext(Dispatchers.IO) { sistema.volumenDeAbajo() } else null }
+
+    fun ponerVolumenDeAbajo(v: Int) { ambito.launch { withContext(Dispatchers.IO) { sistema.ponerVolumenDeAbajo(v) }; leerVolumenDeAbajo() } }
 
     fun leerControles() { volumen = sistema.volumen; brillo = sistema.brillo.leer(); if (Consola.disponible) ambito.launch { controles = withContext(Dispatchers.IO) { Consola.estado() } } }
 

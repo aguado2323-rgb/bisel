@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.os.IBinder
 import android.os.Parcel
+import android.provider.Settings
 import java.io.File
 
 /**
@@ -41,6 +42,7 @@ object Consola {
 
     private const val BRILLO_ABAJO = "sub_screen_brightness"
     private const val VOLUMEN_ABAJO = "secondary_screen_volume_level"
+    private const val VOLUMEN_ABAJO_OIDO = "secondary_screen_volume_level_for_headphones"
 
     /** Valor de cada control que tiene esta consola, más el brillo y el volumen de la segunda pantalla. */
     fun estado(): Map<String, String> {
@@ -61,6 +63,21 @@ object Consola {
     fun ponerBrillo(tanto: Int, abajo: Boolean) { ejecutar("settings put system ${if (abajo) BRILLO_ABAJO else "screen_brightness"} ${(tanto.coerceIn(1, 100) * 255 + 50) / 100}") }
 
     fun volumenAbajo(estado: Map<String, String>): Int? = estado[VOLUMEN_ABAJO]?.toIntOrNull()?.let { (it * 100 + 7) / 15 }
+
+    /**
+     * El volumen de la pantalla de abajo, preguntado directamente. La Thor se lo aplica a todo lo que suena de una app que ocupe esa pantalla,
+     * también a lo que suena arriba. Con auriculares usa otro, si lo tiene. Nulo en lo que no lo tiene.
+     */
+    fun volumenAbajo(contexto: Context, auriculares: Boolean): Int? = claveVolumen(contexto, auriculares)?.let { (it.second * 100 + 7) / 15 }
+
+    fun ponerVolumenAbajo(contexto: Context, auriculares: Boolean, tanto: Int) {
+        claveVolumen(contexto, auriculares)?.let { ejecutar("settings put system ${it.first} ${(tanto.coerceIn(0, 100) * 15 + 50) / 100}") }
+    }
+
+    private fun claveVolumen(contexto: Context, auriculares: Boolean): Pair<String, Int>? = (if (auriculares) listOf(VOLUMEN_ABAJO_OIDO, VOLUMEN_ABAJO) else listOf(VOLUMEN_ABAJO)).firstNotNullOfOrNull { k ->
+        // Android puede negar a una app la lectura de una clave que no conoce: entonces lo pregunta el servicio.
+        (runCatching { Settings.System.getString(contexto.contentResolver, k) }.getOrNull() ?: ejecutar("settings get system $k"))?.trim()?.toIntOrNull()?.let { k to it }
+    }
 
     fun ponerVolumenAbajo(tanto: Int) { ejecutar("settings put system $VOLUMEN_ABAJO ${(tanto.coerceIn(0, 100) * 15 + 50) / 100}") }
 

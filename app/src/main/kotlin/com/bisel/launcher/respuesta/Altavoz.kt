@@ -95,16 +95,20 @@ class Altavoz(private val contexto: Context, private val aparte: Executor, priva
         if (voz != 0) { suenan += voz; if (suenan.size > VOCES) suenan.removeFirst() }
     }
 
-    /** Por dónde sale lo que se oye, o por qué no se oye nada. Bisel no puede saber si suena de verdad: esto lo aclara en la consola. */
-    fun comoSuena(): String {
+    /**
+     * Por dónde sale lo que se oye, o por qué no se oye nada. Bisel no puede saber si suena de verdad: esto lo aclara en la consola.
+     * [abajo]: el volumen de la segunda pantalla, si la consola lo lleva aparte.
+     */
+    fun comoSuena(abajo: Int?): String {
         val audio = contexto.getSystemService(AudioManager::class.java)
         val volumen = audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
         val por = runCatching { audio.getAudioDevicesForAttributes(salida).firstOrNull() }.getOrNull()
         return when {
             volumen == 0 || audio.isStreamMute(AudioManager.STREAM_MUSIC) -> "El volumen multimedia está a cero"
+            abajo == 0 -> "El volumen de la pantalla de abajo está a cero"
             ARCHIVOS.keys.all(::falta) -> "No se han podido cargar los sonidos"
             negada -> "Android no deja sonar a Bisel"
-            else -> "Los sonidos salen por ${when (por?.type) { null, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE -> "el altavoz"; AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET -> "los auriculares"; else -> por.productName }}, con el volumen multimedia al $volumen %"
+            else -> "Los sonidos salen por ${when (por?.type) { null, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE -> "el altavoz"; AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET -> "los auriculares"; else -> por.productName }}, con el volumen multimedia al $volumen %" + if (abajo == null) "" else "\nEl de la pantalla de abajo está al $abajo %"
         }
     }
 
