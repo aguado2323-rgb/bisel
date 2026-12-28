@@ -53,6 +53,41 @@ class FasesTest {
     }
 
     @Test
+    fun direccionesDeRommMalEscritas() {
+        listOf("Http://192.168.1.10:8080", "HTTP://192.168.1.10:8080/", "http:/192.168.1.10:8080", "http//192.168.1.10:8080", "http:// 192.168.1.10 :8080").forEach { assertEquals("http://192.168.1.10:8080", Romm.direccion(it), it) }
+        assertEquals("https://romm.midominio.es", Romm.direccion("Https://romm.midominio.es"))
+        assertEquals(listOf("http://192.168.1.10:8080/login", "http://192.168.1.10:8080", "https://192.168.1.10:8080/login", "https://192.168.1.10:8080"), Romm.candidatas("http://192.168.1.10:8080/login?next=/"))
+        assertEquals("Falta la dirección del servidor", runCatching { Romm.direccion("http://") }.exceptionOrNull()?.message)
+    }
+
+    /** Un RomM que solo contesta en [vivas]; lo demás falla con [fallo]. */
+    private fun buscando(texto: String, vararg vivas: String, fallo: Throwable = java.net.ConnectException()): Pair<Result<Romm.Companion.Servidor>, List<String>> {
+        val probadas = mutableListOf<String>()
+        return runCatching { Romm.buscar(texto) { u -> probadas += u; if (u in vivas) Romm.Companion.Servidor(u, "4.8.0") else throw fallo } } to probadas
+    }
+
+    @Test
+    fun rommSoloSinCifrarSePregunta() {
+        val (r, _) = buscando("romm.midominio.es:8080", "http://romm.midominio.es:8080")
+        assertEquals("http://romm.midominio.es:8080", (r.exceptionOrNull() as Romm.Companion.SinCifrar).servidor.url)
+        // También si el certificado no vale.
+        assertTrue(buscando("romm.midominio.es", "http://romm.midominio.es", fallo = javax.net.ssl.SSLHandshakeException("x").apply { initCause(java.security.cert.CertificateException()) }).first.exceptionOrNull() is Romm.Companion.SinCifrar)
+        // Con https escrito no se mira siquiera, y con http escrito ya se ha elegido.
+        buscando("https://romm.midominio.es", "http://romm.midominio.es").let { (x, probadas) -> assertTrue(x.exceptionOrNull() is java.net.ConnectException); assertEquals(listOf("https://romm.midominio.es"), probadas) }
+        assertEquals("http://romm.midominio.es", buscando("Http://romm.midominio.es", "http://romm.midominio.es").first.getOrThrow().url)
+        assertEquals("https://romm.midominio.es", buscando("romm.midominio.es", "https://romm.midominio.es", "http://romm.midominio.es").first.getOrThrow().url)
+    }
+
+    @Test
+    fun rommQueNoAparece() {
+        assertTrue(buscando("romm.midominio.es").first.exceptionOrNull()!!.message!!.startsWith("romm.midominio.es no responde, ni con https ni con http."))
+        val (r, probadas) = buscando("romm.midominio.es:8080", fallo = java.net.UnknownHostException())
+        assertTrue(r.exceptionOrNull()!!.message!!.startsWith("No encuentro romm.midominio.es:8080."))
+        assertEquals(1, probadas.size)
+        assertEquals("http://192.168.1.10:8080", buscando("http://192.168.1.10:8080/login", "http://192.168.1.10:8080").first.getOrThrow().url)
+    }
+
+    @Test
     fun elNombreDelServidorNoSaleDeLaCarpeta() {
         assertEquals("passwd", Romm.nombreSeguro("../../etc/passwd"))
         assertEquals("juego.iso", Romm.nombreSeguro("a\\b\\juego.iso"))
@@ -951,6 +986,9 @@ class FasesTest {
             va("Ajustes", "Settings"); va("12 juegos", "12 games"); va("1 juego", "1 game")
             va("Seguir con Ico", "Continue with Ico"); va("Jugado ayer, 2 h 5 min", "Played yesterday, 2 h 5 min"); va("Jugado el Monday, menos de 1 min", "Played on Monday, less than 1 min")
             va("Hay versión nueva de GameNative, Moonlight y 3 más", "New version of GameNative, Moonlight and 3 more")
+            va("Está en http://romm.casa.es:8080, sin https. Tu clave viajará a la vista, así que úsalo solo en tu red de casa.", "It is at http://romm.casa.es:8080, without https. Your key will travel in plain sight, so only use it on your home network.")
+            va("romm.casa.es no responde, ni con https ni con http. Revisa la dirección, el puerto y que la consola esté en la misma red.", "romm.casa.es is not responding, over https or http. Check the address, the port and that the console is on the same network.")
+            va("No encuentro romm.casa.es:8080. Revisa que esté bien escrito y que la consola tenga red. Si es un nombre de tu casa, prueba con la IP, por ejemplo 192.168.1.20:8080.", "I can't find romm.casa.es:8080. Check that it is spelled correctly and that the console has a network. If it is a name from your home network, try the IP, for example 192.168.1.20:8080.")
             va("Publicada: 1.2. No se puede seguir", "Published: 1.2. Cannot be followed")
             va("Fps, temperatura del procesador, memoria en uso", "Fps, processor temperature, memory in use")
             va("hace 5 días", "5 days ago"); va("hace 3 semanas", "3 weeks ago"); va("2004, Team Ico, Aventura", "2004, Team Ico, Adventure")

@@ -29,7 +29,7 @@ There is no Bisel server, no analytics, no ads and no crash reporting. The reaso
 - **File access.** Bisel asks for all files, to find ROMs and saves.
 - **Installing apps.** It downloads emulators from each project. It checks the package name, and Android checks that updates have the same signature. Bisel does not audit those apps.
 - **AYN service.** On AYN consoles Bisel uses the manufacturer's service, which runs commands with elevated privileges, for performance, fan, screenshots, pausing and, as an experimental option, saves inside `Android/data`.
-- **Plain http.** If your RomM server uses `http`, your login travels unencrypted. Bisel accepts it for home addresses or when you type `http://`, and it never switches from `https` to `http` on its own.
+- **Plain http.** If your RomM server uses `http`, your login travels unencrypted. Bisel accepts it for home addresses, when you type `http://`, or when you accept it after a warning, and it never switches from `https` to `http` on its own.
 - **Typing from your phone** opens a temporary `http` page on your local network. You can turn it off in Settings, Screens and controls.
 - **Sunshine and Apollo** certificates are remembered the first time. If one changes, Bisel asks.
 - **Built with AI.** Most of the code was written with Claude and Codex. It has had no independent audit.

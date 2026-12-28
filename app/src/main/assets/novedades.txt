@@ -1,4 +1,3 @@
-Bisel sale ahora firmado con una clave privada, así que es una app nueva y se instala al lado de la de pruebas.
-Para pasarte, sigue los pasos de docs/FIRMA.md en GitHub: guarda la copia de los ajustes en la de pruebas y recupérala en la nueva.
-Las cuentas hay que volver a conectarlas. Tus partidas no se tocan.
-RomM no pasa nunca de https a http por su cuenta, y se ha puesto al día la conexión con las carpetas de red.
+Conectar RomM es más fácil: si algo falla, Bisel dice qué pasa y puedes cambiar la dirección sin escribirla de nuevo.
+Si tu RomM solo funciona sin cifrar, Bisel te lo pregunta antes de mandar la clave.
+También entiende direcciones copiadas del navegador, como las que acaban en /login, o escritas con mayúsculas.
