@@ -1,5 +1,4 @@
 # Lo que gasta Bisel con las dos pantallas encendidas y sin que nadie toque nada: en cada formato, en el inicio y dentro de una consola.
-# Y la comprobación de consumo que hace la propia Bisel, que tiene que decir lo mismo.
 F=/data/data/$P/shared_prefs/bisel.xml
 for x in animator_duration_scale window_animation_scale transition_animation_scale; do adb shell settings put global $x 1; done
 adb shell svc wifi disable; adb shell svc data disable

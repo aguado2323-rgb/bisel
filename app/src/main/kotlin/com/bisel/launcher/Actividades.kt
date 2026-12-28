@@ -174,6 +174,7 @@ abstract class Base : ComponentActivity() {
         // da por hecho que cada fotograma la tapa entera y no la borra: lo anterior se queda pintado debajo.
         window.setFormat(PixelFormat.TRANSLUCENT)
         super.onCreate(savedInstanceState)
+        Consumo.ventanas += window
     }
 
     /** Con el fondo de Android, la ventana deja ver el que pinta el sistema detrás. */
