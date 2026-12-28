@@ -1,0 +1,24 @@
+name: Something fails · Algo falla
+description: Tell us what happened · Cuéntanos qué ha pasado
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        In English or Spanish. Never paste passwords or keys. For a security problem, read SECURITY.md first.
+        En inglés o en español. No pegues contraseñas ni claves. Si es un problema de seguridad, lee antes SECURITY.md.
+  - type: input
+    id: console
+    attributes: { label: Console · Consola, placeholder: AYN Thor }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Bisel version · Versión de Bisel, description: "Settings, System · Ajustes, Sistema" }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: What you did and what happened · Qué hiciste y qué pasó }
+    validations: { required: true }
+  - type: textarea
+    id: crash
+    attributes: { label: Last crash · Último cierre, description: "If Bisel closed: a photo of Settings, System, Last crash · Si Bisel se cerró: una foto de Ajustes, Sistema, Último cierre" }

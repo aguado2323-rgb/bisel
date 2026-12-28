@@ -1,0 +1,11 @@
+name: Idea
+description: Something you would like Bisel to do · Algo que te gustaría que hiciera Bisel
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes: { label: What you would like and what for · Qué te gustaría y para qué }
+    validations: { required: true }
+  - type: input
+    id: console
+    attributes: { label: Console · Consola }
