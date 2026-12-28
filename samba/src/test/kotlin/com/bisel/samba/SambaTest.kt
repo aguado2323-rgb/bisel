@@ -20,7 +20,7 @@ class SambaTest {
     @Test
     fun servidorDeVerdad() {
         val servidor = System.getenv("BISEL_SAMBA") ?: return
-        val s = Samba(servidor, "juegos", "aldo", "clave-1")
+        val s = Samba(servidor, "juegos", "jugador", "clave-1")
         println("Samba: " + s.listar("").joinToString { it.nombre + if (it.carpeta) "/" else " ${it.tamano}" })
         assertTrue(s.listar("").any { it.nombre == "gba" && it.carpeta })
         val d = File(Files.createTempDirectory("smb").toFile(), "Cometa.gba")
@@ -28,8 +28,8 @@ class SambaTest {
         assertTrue(runCatching { s.copiar("gba/Cometa.gba", d, { pasos++ < 2 }) { _, _ -> } }.isFailure)
         s.copiar("gba/Cometa.gba", d, { true }) { _, _ -> }
         assertEquals(System.getenv("BISEL_COMETA"), java.security.MessageDigest.getInstance("SHA-1").digest(d.readBytes()).joinToString("") { "%02x".format(it) })
-        assertEquals("Usuario o contraseña incorrectos", runCatching { Samba(servidor, "juegos", "aldo", "mala").listar("") }.exceptionOrNull()?.message)
-        assertEquals("No existe la carpeta compartida \"nada\"", runCatching { Samba(servidor, "nada", "aldo", "clave-1").listar("") }.exceptionOrNull()?.message)
+        assertEquals("Usuario o contraseña incorrectos", runCatching { Samba(servidor, "juegos", "jugador", "mala").listar("") }.exceptionOrNull()?.message)
+        assertEquals("No existe la carpeta compartida \"nada\"", runCatching { Samba(servidor, "nada", "jugador", "clave-1").listar("") }.exceptionOrNull()?.message)
         println("Samba BIEN")
     }
 
@@ -37,8 +37,8 @@ class SambaTest {
     @Test
     fun dosServidoresDeVerdad() {
         val (uno, otro) = (System.getenv("BISEL_SAMBAS") ?: return).split(',')
-        val a = Samba(uno, "juegos", "aldo", "clave-1")
-        val b = Samba(otro, "juegos", "aldo", "clave-1")
+        val a = Samba(uno, "juegos", "jugador", "clave-1")
+        val b = Samba(otro, "juegos", "jugador", "clave-1")
         val sinCuenta = Samba(uno, "juegos", "", "")
         val c = Files.createTempDirectory("smb").toFile()
         val ruta = "PSP/Juego.iso"

@@ -11,7 +11,7 @@ sudo nsenter -t "$(docker inspect -f '{{.State.Pid}}' sambaA)" -n tc qdisc add d
 sin_asistente
 # Tocar un renglón ya lo abre.
 abre_ajuste 2; foto i01-biblioteca 1; toca 'Copiar de una carpeta de red'
-escribir "$A1/juegos"; foto i02-direccion 1; tecla $START; escribir aldo; tecla $START; escribir clave-1; tecla $START; foto i03-raiz-a 3
+escribir "$A1/juegos"; foto i02-direccion 1; tecla $START; escribir jugador; tecla $START; escribir clave-1; tecla $START; foto i03-raiz-a 3
 toca PSP; foto i04-psp-a 3; toca 'Juego.iso'; foto i05-copiando-a 3
 toca 'Cambiar de carpeta de red'; veces 30 $X; escribir "$B1/juegos"; tecla $START; tecla $START; escribir clave-1; tecla $START; foto i06-raiz-b 3
 toca PSP; foto i07-psp-b 3; toca 'Juego.iso'; foto i08-pregunta 1; tecla $DER; tecla $A; foto i09-los-dos 2
