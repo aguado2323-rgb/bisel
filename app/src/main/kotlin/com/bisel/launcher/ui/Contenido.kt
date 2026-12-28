@@ -368,7 +368,7 @@ private fun ColumnScope.Tiras(estado: Estado, v: Vista, ajustes: com.bisel.launc
                             Rejilla(zonas.first { it.nombre == t.zona }, sel, 6.dp, Modifier.height(h).fillMaxWidth()) { i, m -> t.juegos.getOrNull(i)?.let { j -> Portada(j, i == sel, m) { estado.tocar(t.zona, i) } } }
                         }
                         else if (t.juegos != null) Cinta(estado, t.nombre, total, sel, estado.lugarEn(t.zona, v), esta, h, rotulo, { i, a -> (a - MARCO) * (t.juegos.getOrNull(i)?.let { Caratulas.proporcion(ajustes, it.consola) } ?: .7f) + MARCO }) { i, s, m ->
-                            t.juegos.getOrNull(i)?.let { j -> Portada(j, s, m, conTitulo = false) { estado.tocar(t.zona, i) } }
+                            t.juegos.getOrNull(i)?.let { j -> Portada(j, s, m, conTitulo = unica && ajustes.titulosVisibles) { estado.tocar(t.zona, i) } }
                         }
                         else Cinta(estado, t.nombre, total, sel, estado.lugarEn(t.zona, v), esta, h, rotulo, { _, a ->
                             // Al elegirla crece, pero nunca se estrecha: se veía como si la casilla se deformara.

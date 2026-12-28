@@ -1178,9 +1178,9 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
                         Texto(nombre.ifBlank { "Juegos" }, if (compacta) 16f else 19f, peso = 650, lineas = 1)
                     }
                     Spacer(Modifier.height(margen))
-                    Texto(d.titulo, tam, Modifier.weight(1f, false), peso = 750, alto = 1.06f, juntar = -.025f, lineas = if (compacta) 1 else 2)
+                    Titular(d.titulo, tam, Modifier.weight(1f, false), lineas = if (compacta) 1 else 2)
                     val datos = d.detalle.ifBlank { d.pie }
-                    if (datos.isNotBlank()) Texto(datos, if (compacta) 15f else 17f, Modifier.padding(top = margen), peso = 500, lineas = 1)
+                    if (estado.ajustes.logoDatos && datos.isNotBlank()) Texto(datos, if (compacta) 15f else 17f, Modifier.padding(top = margen), peso = 500, lineas = 1)
                     if (accion != null && accion.texto.isNotBlank()) {
                         Spacer(Modifier.height(margen * 1.65f))
                         Row(Modifier.redondo(28).background(c.ac).toque(accion.texto) {

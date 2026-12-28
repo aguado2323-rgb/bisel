@@ -9,6 +9,23 @@ import kotlin.test.assertTrue
 
 class AjustesTest {
     @Test
+    fun copiaCompletaConservaAmbosPerfilesYEstilos() {
+        for (tema in Tema.entries) {
+            val dual = Ajustes(tema = tema, columnasJuegos = 7, filasJuegos = 3, rejillaConsola = mapOf("pc" to listOf(5, 2)))
+            val una = dual.editarVista(false) { copy(tema = Tema.PANORAMICO, portadaUna = "", logosPanorama = false,
+                columnasJuegos = 3, filasJuegos = 2, porFormatoUna = mapOf("Cartel" to PerfilUna(tema = Tema.CARTEL))) }
+            val archivo = ArchivoBisel(ArchivoBisel.AJUSTES, "local", una).texto()
+            val copia = assertNotNull(ArchivoBisel.leer(archivo, ArchivoBisel.AJUSTES)).ajustes
+            assertEquals(dual.perfil(), copia.visible(true).perfil())
+            assertEquals(una.visible(false).perfil(), copia.visible(false).perfil())
+            assertEquals(una.porFormatoUna, copia.porFormatoUna)
+            val estilo = copia.visible(false).soloAspecto()
+            assertEquals(false, Ajustes().conAspecto(estilo).logosPanorama)
+            assertEquals(false, copia.editarVista(true) { conAspecto(Ajustes()) }.logosPanorama)
+        }
+    }
+
+    @Test
     fun idaYVueltaEnCadaFormatoDual() {
         for (tema in Tema.entries) {
             val a = Ajustes(tema = tema, columnasConsolas = 6, filasConsolas = 2,

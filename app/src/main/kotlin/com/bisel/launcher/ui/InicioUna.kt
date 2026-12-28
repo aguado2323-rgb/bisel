@@ -42,7 +42,7 @@ internal fun Estanteria(e: Estado, titulo: String, sobre: String) {
                     val elegido = e.seleccion(z.nombre, v)
                     Texto("$nombre   ·   ${juegos.size}", 15f, Modifier.height(26.dp), peso = 650, lineas = 1)
                     Fila(z, elegido, h) { i, m ->
-                        juegos.getOrNull(i)?.let { j -> Portada(j, elegido == i, m.width(h * Caratulas.proporcion(e.ajustes, j.consola)), false) { e.tocar(z.nombre, i) } }
+                        juegos.getOrNull(i)?.let { j -> Portada(j, elegido == i, m.width(h * Caratulas.proporcion(e.ajustes, j.consola)), e.ajustes.titulosVisibles) { e.tocar(z.nombre, i) } }
                     }
                 }
             }
@@ -143,31 +143,36 @@ internal fun GaleriaUna(e: Estado) {
                     }
                 }
             }
-            Texto(j.titulo, 27f, peso = 700, lineas = 1)
-            Texto(datos, 15f, color = c.mu)
+            Titular(j.titulo, 27f, lineas = 1)
+            if (e.ajustes.logoDatos) Texto(datos, 15f, color = c.mu)
         } else {
             val accion = Botones.de(e, v)[Boton.A]
             Column(Modifier.weight(2.35f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
                 val consola = Consolas.porId(j.consola)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    if (consola != null) DibujoConsola(consola, Arte.ICONO, Modifier.size(26.dp))
+                    if (j.consola == "pc") Signo(com.bisel.launcher.Icono.MONITOR, 26.dp)
+                    else if (consola != null) DibujoConsola(consola, Arte.ICONO, Modifier.size(26.dp)) {
+                        Signo(com.bisel.launcher.Icono.MANDO, 26.dp)
+                    }
                     Texto(consola?.nombre ?: j.consola, 18f, peso = 650, lineas = 1)
                 }
-                Texto(nombreVisible(j), if (j.titulo.length <= 15) 57f else if (j.titulo.length <= 40) 40f else 30f,
-                    Modifier.fillMaxWidth(.56f).padding(vertical = 5.dp), peso = 750, alto = 1.04f, lineas = 2)
-                Texto(jugado(e, j), 16f, Modifier.padding(bottom = 12.dp), peso = 550, lineas = 1)
+                Titular(nombreVisible(j), if (j.titulo.length <= 15) 57f else if (j.titulo.length <= 40) 40f else 30f,
+                    Modifier.fillMaxWidth(.56f).weight(1f, false).padding(vertical = 5.dp), lineas = 2)
+                if (e.ajustes.logoDatos) Texto(jugado(e, j), 16f, Modifier.padding(bottom = 12.dp), peso = 550, lineas = 1)
                 if (accion != null && accion.texto.isNotBlank()) {
                     Texto("A    " + accion.texto, 17f, Modifier.redondo(26).background(c.ac).toque(accion.texto) {
                         if (e.vista == v) e.pulsar(Boton.A)
                     }.padding(horizontal = 22.dp, vertical = 9.dp), c.on, peso = 700, lineas = 1)
                 }
             }
+            Texto("${plataforma.nombre}    ${indice + 1} de ${juegos.size}", 15f,
+                Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 5.dp), peso = 650, lineas = 1)
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val h = maxHeight
                 val zona = e.zonas(v).firstOrNull { it.nombre == Estado.Z_JUEGOS } ?: return@BoxWithConstraints
                 key(k) {
                     Fila(zona, seleccion, h) { i, m ->
-                        juegos.getOrNull(i)?.let { juego -> Portada(juego, i == seleccion, m.width(h * Caratulas.proporcion(e.ajustes, juego.consola)), false) { e.tocar(Estado.Z_JUEGOS, i) } }
+                        juegos.getOrNull(i)?.let { juego -> Portada(juego, i == seleccion, m.width(h * Caratulas.proporcion(e.ajustes, juego.consola)), e.ajustes.titulosVisibles) { e.tocar(Estado.Z_JUEGOS, i) } }
                     }
                 }
             }

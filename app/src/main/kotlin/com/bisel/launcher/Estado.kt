@@ -2667,7 +2667,7 @@ class Estado(
 
     // Copia de los ajustes
 
-    fun copiaAjustes(): String = ArchivoBisel(ArchivoBisel.AJUSTES, almacen.consola, ajustes).texto()
+    fun copiaAjustes(): String = ArchivoBisel(ArchivoBisel.AJUSTES, almacen.consola, repositorio.valor).texto()
 
     /** Sustituye los ajustes por los del archivo, después de guardar los de ahora. Devuelve lo que ha pasado. */
     fun recuperarAjustes(texto: String): String {
@@ -2677,7 +2677,7 @@ class Estado(
         val a = ajustes
         // Lo que no estuviera en la copia no es que se haya borrado: que no desaparezca de las demás consolas.
         sincronia.olvidarAcuerdo()
-        cambiar {
+        guardarCambio {
             // De otra consola no valen las rutas ni el punto en el que estaban sus partidas.
             if (f.consola == almacen.consola) f.ajustes else f.ajustes.deOtraConsola(f.consola.ifEmpty { "otra" }).copy(raices = a.raices, instaladas = a.instaladas, carpetaPartidas = a.carpetaPartidas, partidas = a.partidas)
         }
@@ -2716,13 +2716,18 @@ class Estado(
     /** Cambia los ajustes y despierta solo a quien depende de lo que ha cambiado. */
     fun cambiar(f: Ajustes.() -> Ajustes) {
         val dos = doble
-        val c = repositorio.cambiar { editarVista(dos, f) } ?: return
+        guardarCambio { editarVista(dos, f) }
+    }
+
+    // Las copias completas restauran los dos perfiles; un cambio normal solo edita el visible.
+    private fun guardarCambio(f: Ajustes.() -> Ajustes) {
+        val c = repositorio.cambiar(f) ?: return
         if (c.toca(Parte.FUENTES)) gustos()
         // Los renglones de una página de ajustes dependen de cualquiera de ellos; una lista de juegos, no de su color.
         if (c.mueveListas || vista is Vista.Lista || vista is Vista.Asistente) recolocar()
         if (c.toca(Parte.LENGUA)) ponerLengua()
         if (c.ahora.volumenInterfaz == 0 && c.antes.volumenInterfaz != 0) alCallar()
-        if (c.toca(Parte.IMAGENES, Parte.DISTRIBUCION)) buscarLoQueSeEnsena(c)
+        if (c.toca(Parte.IMAGENES, Parte.DISTRIBUCION)) buscarLoQueSeEnsena(Cambio(c.antes.visible(doble), c.ahora.visible(doble)))
         if (c.antes.dosPantallas != c.ahora.dosPantallas) revisarPantallas?.invoke()
     }
 

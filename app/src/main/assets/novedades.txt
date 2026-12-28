@@ -1,1 +1,1 @@
-Signature · Icono de plataforma, títulos grandes con hasta dos líneas, datos y acción del mando separados. Panorámico · Activa o desactiva Logos en tarjetas en Ajustes > Aspecto. Solo en una pantalla.
+Una pantalla · Los ajustes de titulares, datos y títulos de tarjetas se aplican en más vistas. Menos controles sin efecto en formatos de distribución fija. Las copias completas conservan ambos perfiles y los estilos recuerdan los logos de Panorámico.
