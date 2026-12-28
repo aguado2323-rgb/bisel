@@ -1,4 +1,4 @@
-La comprobación de consumo ya dice quién gasta.
-Si algo de fuera de Bisel ocupa el procesador, el resultado lo avisa en lugar de darlo por bueno.
-Con Ver más sale cada app o proceso con lo que gasta, también los de Android.
-Para comprobarlo: abre Ajustes, Sistema, Comprobar el consumo, espera sin tocar nada y pulsa Ver más.
+La comprobación de consumo acierta mejor con el culpable.
+Si un proceso de Android se queda atascado, el resultado dice cuál es y qué hacer.
+Ya no pide cerrar otras apps cuando la consola está tranquila.
+Para comprobarlo: abre Ajustes, Sistema, Comprobar el consumo y espera sin tocar nada.

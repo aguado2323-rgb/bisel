@@ -39,6 +39,12 @@ class ReposoTest {
         assertEquals(Reposo.Causa.SISTEMA, thor.causa)
         assertTrue("No se ha podido ver qué más trabaja." in thor.texto); assertEquals("Bisel: 0,9 %\nSin identificar: 15,1 %", thor.detalle)
         assertEquals(null, Reposo(.1, .1).detalle)
+        // La misma Thor, ya con nombres: un servicio atascado, y después de reiniciarla.
+        val atascada = quieto.copy(bisel = 0.0, dibuja = 0.0, compone = 13.2, procesador = 17, grafica = 1, otros = listOf(Reposo.Gasto("pasrmanager", 12.6, false), Reposo.Gasto("pservice", .7, false)))
+        assertEquals(Reposo.Causa.SISTEMA, atascada.causa); assertTrue(atascada.texto.startsWith("Lo que más trabaja es pasrmanager, que no es de Bisel."))
+        assertEquals(Reposo.Causa.SISTEMA, atascada.copy(compone = 60.0).causa)
+        assertEquals(Reposo.Causa.NADA, atascada.copy(procesador = 10, otros = listOf(Reposo.Gasto("pservice", 2.0, false))).causa)
+        assertEquals(Reposo.Causa.OTRA_DIBUJA, atascada.copy(compone = 60.0, otros = listOf(Reposo.Gasto("surfaceflinger", 7.0, false))).causa)
         assertEquals(Reposo.Causa.OTRA_DIBUJA, quieto.copy(compone = 60.0, rendimiento = 2).causa)
         assertEquals(Reposo.Causa.OTRA_APP, quieto.copy(otros = app(8.0), compone = 60.0).causa)
         assertEquals(Reposo.Causa.NADA, quieto.copy(otros = app(1.0)).causa)
@@ -53,7 +59,8 @@ class ReposoTest {
         val r = Reposo(.2, 30.0, false, 12, 40, 60.0, listOf(Reposo.Gasto("Dolphin", 1.0, true), Reposo.Gasto("surfaceflinger", .5, false)), false, 50, 55, 6.1, 1, "Alto", listOf(120, 60), "Animado", "Escaparate")
         assertTrue("Bisel gasta el 0,2 % del procesador y dibuja 30,0 veces por segundo." in r.texto)
         assertEquals(10, r.texto.lines().size)
-        val casos = listOf(r, r.copy(seMueve = true), r.copy(dibuja = 0.0), r.copy(dibuja = 0.0, compone = 0.0), r.copy(dibuja = 0.0, compone = 0.0, procesador = 5), r.copy(dibuja = 0.0, compone = 0.0, rendimiento = 0, procesador = 5), r.copy(dibuja = 0.0, bisel = 5.0), r.copy(otros = listOf(Reposo.Gasto("Dolphin", 9.0, true))))
+        val casos = listOf(r, r.copy(seMueve = true), r.copy(dibuja = 0.0), r.copy(dibuja = 0.0, compone = 0.0, procesador = 20), r.copy(dibuja = 0.0, compone = 0.0, procesador = 5), r.copy(dibuja = 0.0, compone = 0.0, rendimiento = 0, procesador = 5), r.copy(dibuja = 0.0, bisel = 5.0), r.copy(otros = listOf(Reposo.Gasto("Dolphin", 9.0, true))),
+            r.copy(dibuja = 0.0, otros = listOf(Reposo.Gasto("vendor.qti.memory.pasrmanager@1.0-service", 12.6, false))))
         assertEquals(8, casos.map { it.causa }.toSet().size)
         try {
             f.useLines { Textos.cargar(it) }

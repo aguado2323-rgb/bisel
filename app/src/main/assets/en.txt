@@ -2195,6 +2195,8 @@ En horizontal	Sideways
 En horizontal, las carátulas se pasan hacia los lados.	Sideways, you move through the covers left and right.
 Ver en horizontal	Show sideways
 Bisel está casi parado, la consola no	Bisel is almost idle, the console is not
+Lo que más trabaja es {0}, que no es de Bisel.	{0} is using the most, and it is not part of Bisel.
+Reinicia la consola y repite la prueba.	Restart the console and repeat the test.
 Algo de fuera de Bisel ocupa el procesador, y eso calienta. Pulsa Ver más.	Something outside Bisel is using the processor, and that adds heat. Press See more.
 No se ha podido ver qué más trabaja.	It was not possible to see what else is working.
 Ver más	See more
