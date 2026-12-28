@@ -13,6 +13,8 @@ Gratis y de código abierto, para consolas portátiles Android. Hecho pensando e
 
 Bisel junta en un solo sitio tus ROMs, los juegos de Android, el catálogo de [RomM](https://romm.app), los juegos de PC y el streaming, y todo se maneja con el mando. No tiene anuncios ni estadísticas de uso, y no hay que crear ninguna cuenta de Bisel. **No incluye juegos, BIOS ni emuladores.**
 
+También te puede servir para configurar una consola desde cero. En la configuración inicial marcas en una lista los emuladores y las apps que quieras, y Bisel baja cada uno de su propio proyecto y los instala uno detrás de otro. Android te pide confirmar cada instalación.
+
 Es un proyecto personal y todavía es una versión temprana. Si lo pruebas, me encantará [saber qué te parece](../../issues/new/choose), para bien o para mal.
 
 ## Instalar
@@ -84,7 +86,8 @@ La página de cada consola también cambia con el formato:
 
 ### Emuladores
 
-- Instala y actualiza los emuladores desde donde los publica cada proyecto: GitHub, GitLab, Codeberg, F-Droid, IzzyOnDroid, webs y APK directos.
+- En la configuración inicial, o después en Ajustes, Emuladores y apps, puedes marcar varios emuladores y apps e instalarlos de una vez.
+- Las instalaciones y las actualizaciones vienen de donde las publica cada proyecto: GitHub, GitLab, Codeberg, F-Droid, IzzyOnDroid, webs y APK directos.
 - Puedes fijar una versión, esperar unos días antes de actualizar y cargar o compartir listas de apps con el formato de Obtainium.
 
 ### A tu gusto
@@ -124,7 +127,7 @@ La línea de abajo dice siempre lo que hace cada botón en ese momento.
 
 ## Compatibilidad
 
-Bisel se prueba en la AYN Thor y en la Odin 3 Portal. Debería funcionar en otras portátiles con Android 13 o posterior, sin las funciones propias de AYN. Estas son las apps que sabe abrir:
+Uso Bisel en mi propia AYN Thor. Las vistas de una pantalla están pensadas para la Odin 3 Portal y comprobadas a su resolución, pero todavía no en la consola: la mía está en camino. Bisel debería funcionar en otras portátiles con Android 13 o posterior, sin las funciones propias de AYN. Estas son las apps que sabe abrir:
 
 <details><summary><b>Emuladores por sistema</b></summary>
 

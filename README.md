@@ -13,6 +13,8 @@ Free and open source, for Android handhelds. Made with the AYN Thor and the AYN 
 
 Bisel puts your ROMs, Android games, [RomM](https://romm.app) catalogue, PC games and streaming in one place, and you can use all of it with the gamepad. It has no ads or analytics, and there is no Bisel account. **It includes no games, BIOS files or emulators.**
 
+It can also help you set up a console from scratch. During the first setup you mark the emulators and apps you want in a list, and Bisel downloads each one from its own project and installs them one after another. Android asks you to confirm each install.
+
 This is a personal project and still an early version. If you try it, I'd be happy to [hear what you think](../../issues/new/choose), good or bad.
 
 ## Install
@@ -84,7 +86,8 @@ The console page changes with the format too:
 
 ### Emulators
 
-- Installs and updates emulators from where each project publishes them: GitHub, GitLab, Codeberg, F-Droid, IzzyOnDroid, websites and direct APKs.
+- During the first setup, or later from Settings, Emulators and apps, you can mark several emulators and apps and install them in one go.
+- Installs and updates come from where each project publishes them: GitHub, GitLab, Codeberg, F-Droid, IzzyOnDroid, websites and direct APKs.
 - You can hold a version, wait a few days before updating, and load or share app lists in Obtainium's format.
 
 ### Make it yours
@@ -124,7 +127,7 @@ The bottom line always shows what each button does at that moment.
 
 ## Compatibility
 
-Bisel is tested on the AYN Thor and the Odin 3 Portal. It should run on other Android 13+ handhelds, without the AYN-only features. These are the apps it knows how to open:
+I use Bisel on my own AYN Thor. The one-screen views are designed for the Odin 3 Portal and checked at its resolution, but not on the console itself yet: mine is still on its way. Bisel should run on other Android 13+ handhelds, without the AYN-only features. These are the apps it knows how to open:
 
 <details><summary><b>Emulators by system</b></summary>
 
