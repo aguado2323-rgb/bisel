@@ -80,7 +80,7 @@ enum class ImagenConsola(val nombre: String) { JUEGOS("Carátula de un juego"), 
 }
 
 /** Cómo se ven los juegos dentro de una consola. */
-enum class VistaJuegos(val nombre: String) { CUADRICULA("Carátulas"), LISTA("Lista") }
+enum class VistaJuegos(val nombre: String) { CUADRICULA("Carátulas"), HORIZONTAL("En horizontal"), LISTA("Lista") }
 
 /** Cómo se colocan las consolas en el inicio de Escaparate. */
 enum class Colocacion(val nombre: String) { AUTOMATICA("Automático"), FILA("En una fila"), CUADROS("En cuadrados") }
@@ -422,6 +422,10 @@ data class Ajustes(
     val filtros: Boolean = true,
     // Pantallas y controles
     val dosPantallas: Boolean = true,
+    /** Con dos pantallas, el menú de una sola en la grande, y en la otra el arte y los datos. */
+    val menuEntero: Boolean = false,
+    /** Lo que se ve en la otra con [menuEntero]. */
+    val abajo: AbajoUna = AbajoUna(),
     val intercambiar: Boolean = false,
     val botonesCambiados: Boolean = false,
     val escribirMovil: Boolean = true,
@@ -546,7 +550,9 @@ data class Ajustes(
     /** Los mismos ajustes con el fondo que toca en cada pantalla. */
     fun para(grande: Boolean): Ajustes = fondoPequena?.takeIf { !grande }?.let { copy(fondo = it.fondo, fondoAnimado = it.animado, fondoVelo = it.velo, fondoDesenfoque = it.desenfoque, lamina = it.lamina) } ?: this
 
-    fun enLista(consola: String?): Boolean = tema == Tema.CARTEL || tema == Tema.TIPOGRAFICO || (vistaConsola[consola] ?: vistaJuegos) == VistaJuegos.LISTA
+    fun vistaDe(consola: String?): VistaJuegos = if (tema == Tema.CARTEL || tema == Tema.TIPOGRAFICO) VistaJuegos.LISTA else vistaConsola[consola] ?: vistaJuegos
+
+    fun enLista(consola: String?): Boolean = vistaDe(consola) == VistaJuegos.LISTA
 
     /** En alguna parte hacen falta los iconos de los juegos. */
     /** Estos ajustes tal como los ve una sección con su propia imagen. */
@@ -560,7 +566,7 @@ data class Ajustes(
 
     /** El aspecto, sin nada personal, para guardarlo o pasárselo a alguien. */
     fun soloAspecto() = Ajustes(
-        portadaUna = portadaUna, logosPanorama = logosPanorama, opcionesUna = opcionesUna,
+        portadaUna = portadaUna, logosPanorama = logosPanorama, opcionesUna = opcionesUna, abajo = abajo,
         tema = tema, oscuro = oscuro, acento = acento, acentoPropio = acentoPropio, tono = tono, fondo = if (fondo == Fondo.IMAGEN) Fondo.LISO else fondo, esquinas = esquinas,
         seleccion = seleccion, seleccionPaleta = seleccionPaleta, seleccionPropia = seleccionPropia, marca = marca, grosor = grosor, aumento = aumento, atenuar = atenuar,
         lamina = lamina, letra = letra, interfaz = interfaz, interfazChica = interfazChica, titulares = titulares, tipografia = tipografia, trazo = trazo, transicion = transicion, cambioArte = cambioArte, ritmo = ritmo, profundidad = profundidad,
@@ -575,7 +581,7 @@ data class Ajustes(
     fun soloCambiaElAspecto(a: Ajustes): Boolean = conAspecto(a) == a
 
     fun conAspecto(a: Ajustes) = copy(
-        portadaUna = a.portadaUna, logosPanorama = a.logosPanorama, opcionesUna = a.opcionesUna.enOrden(),
+        portadaUna = a.portadaUna, logosPanorama = a.logosPanorama, opcionesUna = a.opcionesUna.enOrden(), abajo = a.abajo.enOrden(),
         tema = a.tema, oscuro = a.oscuro, acento = a.acento, acentoPropio = a.acentoPropio and 0xFFFFFF, tono = a.tono, fondo = a.fondo, esquinas = a.esquinas,
         seleccion = a.seleccion, seleccionPaleta = a.seleccionPaleta, seleccionPropia = a.seleccionPropia and 0xFFFFFF, marca = a.marca, grosor = a.grosor.coerceIn(GROSOR), aumento = a.aumento.coerceIn(AUMENTO), atenuar = a.atenuar.coerceIn(ATENUAR),
         lamina = a.lamina, letra = a.letra.coerceIn(LETRA), interfaz = a.interfaz.coerceIn(INTERFAZ), interfazChica = a.interfazChica.coerceIn(INTERFAZ), titulares = a.titulares.coerceIn(TITULARES), tipografia = a.tipografia, trazo = a.trazo, transicion = a.transicion, cambioArte = a.cambioArte, ritmo = a.ritmo, profundidad = a.profundidad.coerceIn(0, 100),
