@@ -122,7 +122,7 @@
     "fi.voima.thor": { "nombre": "Voimathor", "grupo": "utilidad", "que": "Panel, energía y ventilador de la AYN Thor", "url": "https://github.com/azijnwater/Voimathor", "soloAyn": true },
     "com.feralai.o2ptweaks": { "nombre": "O2P Tweaks", "grupo": "utilidad", "que": "Ajustes para la Odin 2 Portal", "url": "https://github.com/FeralAI/o2ptweaks.app", "soloAyn": true },
     "de.langerhans.odintools": { "nombre": "OdinTools", "grupo": "utilidad", "que": "Ajustes para las AYN Odin", "url": "https://github.com/langerhans/OdinTools", "soloAyn": true },
-    "com.bisel.launcher": { "url": "https://github.com/aguado2323-rgb/bisel" },
+    "com.bisel.launcher": { "url": "https://github.com/aguado2323-rgb/bisel", "apk": "^bisel-[0-9]" },
     "com.bisel.launcher.pruebas": { "url": "https://github.com/aguado2323-rgb/bisel", "preliminares": true, "apk": "pruebas" }
   }
 }

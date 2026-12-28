@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths-ignore:
       - "**.md"
+      - "docs/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/FUNDING.yml"
   workflow_dispatch:
 
 permissions:
@@ -28,11 +31,23 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Sin la clave privada no se publica nada: la de pruebas la tiene cualquiera. Cómo crearla: docs/FIRMA.md
+      - name: Preparar la clave
+        env:
+          CLAVE: ${{ secrets.BISEL_KEYSTORE_BASE64 }}
+          CONTRASENA: ${{ secrets.BISEL_KEYSTORE_PASSWORD }}
+        run: |
+          [ -n "$CLAVE" ] && [ -n "$CONTRASENA" ] || { echo "::error::Faltan los secretos BISEL_KEYSTORE_BASE64 y BISEL_KEYSTORE_PASSWORD. Los pasos están en docs/FIRMA.md"; exit 1; }
+          (umask 077; printf '%s' "$CLAVE" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/bisel.p12")
+
       - name: Probar y compilar
+        env:
+          BISEL_KEYSTORE_PATH: ${{ runner.temp }}/bisel.p12
+          BISEL_KEYSTORE_PASSWORD: ${{ secrets.BISEL_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
           set -o pipefail
-          ./gradlew --no-daemon :nucleo:test :samba:test :app:testPruebasUnitTest :app:assemblePruebas 2>&1 | tee build.log || {
+          ./gradlew --no-daemon :nucleo:test :samba:test :app:testPruebasUnitTest :app:assembleRelease 2>&1 | tee build.log || {
             { grep -E "^e: " build.log | head -40; grep -E "FAILED|AssertionError" build.log | head -10; grep -E -A6 "What went wrong" build.log | head -14; } | while IFS= read -r l; do echo "::error::$l"; done
             exit 1
           }
@@ -40,11 +55,20 @@ jobs:
       - name: Nombrar el APK
         run: |
           mkdir -p salida
-          cp app/build/outputs/apk/pruebas/*.apk "salida/bisel-pruebas-0.3.$GITHUB_RUN_NUMBER.apk"
+          cp app/build/outputs/apk/release/app-release.apk "salida/bisel-0.3.$GITHUB_RUN_NUMBER.apk"
+
+      - name: Comprobar la firma
+        run: |
+          rm -f "$RUNNER_TEMP/bisel.p12"
+          firmas=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs salida/*.apk)
+          echo "$firmas"
+          grep -q 'certificate SHA-256 digest' <<< "$firmas"
+          # La huella de app/pruebas.jks, que es pública.
+          ! grep -qi 1d46b061a2b6008a7a221f8b8f525e1d78281df8e284eca6e90b492662e3f324 <<< "$firmas" || { echo "::error::El APK va firmado con la clave pública de pruebas"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:
-          name: bisel-pruebas
+          name: bisel
           path: salida/*.apk
           if-no-files-found: error
 

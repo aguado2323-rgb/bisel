@@ -15,7 +15,7 @@ kotlin {
 
 dependencies {
     implementation(project(":nucleo"))
-    implementation("com.hierynomus:smbj:0.13.0")
+    implementation("com.hierynomus:smbj:0.15.0")
     testImplementation(kotlin("test"))
 }
 

@@ -27,7 +27,7 @@ android {
     }
 
     signingConfigs {
-        // Clave pública de pruebas: solo firma la edición de pruebas, que se instala con otro nombre de paquete.
+        // Clave pública: cualquiera puede firmar con ella. Solo para compilar en local y para Capturas; nunca se publica.
         create("pruebas") {
             storeFile = file("pruebas.jks")
             storePassword = "biselpruebas"
@@ -37,9 +37,10 @@ android {
         create("definitiva") {
             System.getenv("BISEL_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }?.let {
                 storeFile = file(it)
+                storeType = "pkcs12"
                 storePassword = System.getenv("BISEL_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("BISEL_KEY_ALIAS")
-                keyPassword = System.getenv("BISEL_KEY_PASSWORD")
+                keyAlias = "bisel"
+                keyPassword = System.getenv("BISEL_KEYSTORE_PASSWORD")
             }
         }
     }

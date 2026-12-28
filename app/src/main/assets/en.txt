@@ -1678,6 +1678,8 @@ La respuesta es demasiado grande	The answer is too large
 Tu versión de RomM no guarda ajustes de aplicaciones	Your version of RomM does not store app settings
 Falta la dirección del servidor	The server address is missing
 En {0} contesta una página web, no RomM. Si tienes una pantalla de acceso delante (Cloudflare, Authelia), usa la dirección de casa, con su puerto.	A web page answers at {0}, not RomM. If you have a login screen in front (Cloudflare, Authelia), use your home address, with its port.
+{0} no responde. Si tu servidor solo usa http, escribe la dirección empezando por http://, pero tu clave viajará sin cifrar.	{0} is not responding. If your server only uses http, type the address starting with http://, but your key will travel unencrypted.
+{0} lleva a una dirección sin cifrar y tu clave viajaría a la vista. Si es lo que quieres, escríbela empezando por http://	{0} leads to an unencrypted address and your key would travel in plain sight. If that is what you want, type it starting with http://
 {0} al buscar RomM en {1}	{0} when looking for RomM at {1}
 En {0} responde algo, pero no es RomM	Something answers at {0}, but it is not RomM
 Ha contestado una página web en vez de RomM. Puede haber una pantalla de acceso delante del servidor.	A web page answered instead of RomM. There may be a login screen in front of the server.
@@ -2203,6 +2205,17 @@ Ver más	See more
 Qué trabaja en la consola	What is working on the console
 Es la cuenta de Android, de los últimos minutos.	These are Android's own figures, from the last few minutes.
 Sin identificar: {0} %	Unidentified: {0} %
+Apoyar Bisel	Support Bisel
+Bisel es gratis y lo seguirá siendo. No cambia nada si no aportas.	Bisel is free and will stay free. Nothing changes if you don't chip in.
+Si te gusta y quieres aportar algo.	If you like it and want to chip in.
+Invitar a un café	Buy me a coffee
+Se abre en el navegador. También puedes escribir la dirección en el móvil.	It opens in the browser. You can also type the address on your phone.
+No se ha podido abrir el navegador	The browser could not be opened
+Todos  {0#}	All  {0#}
+Jugados  {0#}	Played  {0#}
+Favoritos  {0#}	Favorites  {0#}
+Sin empezar  {0#}	Not started  {0#}
+En la consola  {0#}	On the console  {0#}
 Instalar apps	Install apps
 Marca los emuladores y las apps que quieras tener.	Mark the emulators and apps you want.
 Bisel los baja de donde los publica cada proyecto.	Bisel downloads them from where each project publishes them.

@@ -301,15 +301,14 @@ class Romm(val cuenta: CuentaRomm) {
         /** Direcciones que probar para lo que se ha escrito, de más a menos probable. */
         fun candidatas(texto: String): List<String> {
             val primera = direccion(texto)
-            val escrita = texto.trim().let { it.startsWith("http://") || it.startsWith("https://") }
-            val otra = if (primera.startsWith("http://")) "https://" + primera.removePrefix("http://") else "http://" + primera.removePrefix("https://")
+            val otra = "https://" + primera.removePrefix("http://")
             // Con una dirección de casa sin puerto, RomM suele estar en el 8080.
             val sinPuerto = Regex("""^http://(localhost|\d+\.\d+\.\d+\.\d+)$""").matches(primera)
             return buildList {
                 add(primera)
                 if (sinPuerto) add("$primera:8080")
-                // De https a http nunca se baja si se ha pedido https: la clave viajaría a la vista.
-                if (!escrita || primera.startsWith("http://")) add(otra)
+                // De https a http no se baja nunca por cuenta propia: la clave viajaría a la vista. Quien quiera http lo escribe.
+                if (primera.startsWith("http://")) add(otra)
             }
         }
 
@@ -321,7 +320,14 @@ class Romm(val cuenta: CuentaRomm) {
             candidatas(texto).forEach { u ->
                 runCatching { responde(u) }.onSuccess { return it }.onFailure { f -> if (primero == null || (primero !is FalloRed && f is FalloRed)) primero = f }
             }
-            throw primero!!
+            val f = primero!!
+            // Se ha probado solo por https sin que nadie lo pidiera: se dice cómo pedir lo otro. Un certificado que no vale ya tiene su aviso.
+            val porHttps = candidatas(texto).singleOrNull()?.takeIf { it.startsWith("https://") && !texto.trim().startsWith("https://") }
+            val deCertificado = generateSequence(f) { it.cause }.any { it is java.security.cert.CertificateException || it is java.security.cert.CertPathValidatorException }
+            if (porHttps != null && !deCertificado && (f is java.net.ConnectException || f is java.net.SocketTimeoutException || f is javax.net.ssl.SSLException)) {
+                throw FalloRed("$porHttps no responde. Si tu servidor solo usa http, escribe la dirección empezando por http://, pero tu clave viajará sin cifrar.")
+            }
+            throw f
         }
 
         private fun responde(url: String): Servidor {
@@ -329,7 +335,10 @@ class Romm(val cuenta: CuentaRomm) {
             if (r.esPagina) throw FalloRed("En $url contesta una página web, no RomM. Si tienes una pantalla de acceso delante (Cloudflare, Authelia), usa la dirección de casa, con su puerto.", r.codigo)
             if (!r.correcta) throw FalloRed("${Red.explicar(r.codigo)} al buscar RomM en $url", r.codigo)
             val version = r.json.en("SYSTEM").texto("VERSION") ?: r.json.texto("VERSION") ?: throw FalloRed("En $url responde algo, pero no es RomM")
-            return Servidor(r.url.removeSuffix("/api/heartbeat").ifEmpty { url }, version)
+            val final = r.url.removeSuffix("/api/heartbeat").ifEmpty { url }
+            // Tampoco si es el servidor quien manda de https a http.
+            if (url.startsWith("https://") && !final.startsWith("https://")) throw FalloRed("$url lleva a una dirección sin cifrar y tu clave viajaría a la vista. Si es lo que quieres, escríbela empezando por http://", r.codigo)
+            return Servidor(final, version)
         }
 
         /** Versión del servidor. */
