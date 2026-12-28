@@ -12,7 +12,7 @@ A launcher for Android handheld consoles, made for the AYN Thor (two screens) an
 2. Open it and follow the setup: file access, ROMs folder, RomM, emulators, style and accounts. You can skip any step and change it later.
 3. Set it as Home in the second-to-last step. On the Thor this is what makes both screens start together.
 
-For now only the test build is published. It is signed with a public key (`app/pruebas.jks`) and uses its own package name, `com.bisel.launcher.pruebas`.
+Published versions are named `com.bisel.launcher` and signed with a private key. Earlier ones were the test build, `com.bisel.launcher.pruebas`, signed with a public key. If you have it, save a copy of your settings, install the new one beside it, restore the copy, and then uninstall the test build.
 
 ## Buttons
 

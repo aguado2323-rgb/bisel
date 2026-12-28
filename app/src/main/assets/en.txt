@@ -1678,6 +1678,8 @@ La respuesta es demasiado grande	The answer is too large
 Tu versión de RomM no guarda ajustes de aplicaciones	Your version of RomM does not store app settings
 Falta la dirección del servidor	The server address is missing
 En {0} contesta una página web, no RomM. Si tienes una pantalla de acceso delante (Cloudflare, Authelia), usa la dirección de casa, con su puerto.	A web page answers at {0}, not RomM. If you have a login screen in front (Cloudflare, Authelia), use your home address, with its port.
+{0} no responde. Si tu servidor solo usa http, escribe la dirección empezando por http://, pero tu clave viajará sin cifrar.	{0} is not responding. If your server only uses http, type the address starting with http://, but your key will travel unencrypted.
+{0} lleva a una dirección sin cifrar y tu clave viajaría a la vista. Si es lo que quieres, escríbela empezando por http://	{0} leads to an unencrypted address and your key would travel in plain sight. If that is what you want, type it starting with http://
 {0} al buscar RomM en {1}	{0} when looking for RomM at {1}
 En {0} responde algo, pero no es RomM	Something answers at {0}, but it is not RomM
 Ha contestado una página web en vez de RomM. Puede haber una pantalla de acceso delante del servidor.	A web page answered instead of RomM. There may be a login screen in front of the server.

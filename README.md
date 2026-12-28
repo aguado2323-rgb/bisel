@@ -12,7 +12,7 @@ Launcher para consolas portátiles Android, pensado para la AYN Thor (dos pantal
 2. Ábrelo y sigue la configuración inicial: permiso de archivos, carpeta de ROMs, RomM, emuladores, estilo y cuentas. Todo se puede saltar y cambiar después.
 3. En el penúltimo paso, ponlo como inicio. En la Thor hace falta para que las dos pantallas arranquen a la vez.
 
-De momento se publica la edición de pruebas. Va firmada con una clave pública (`app/pruebas.jks`) y con su propio nombre de paquete, `com.bisel.launcher.pruebas`, así que no se mezclará con la definitiva.
+Las versiones publicadas se llaman `com.bisel.launcher` y van firmadas con una clave privada. Las anteriores eran la edición de pruebas, `com.bisel.launcher.pruebas`, firmada con una clave pública: si la tienes, [pásate a la nueva](docs/FIRMA.md#pasar-de-la-edición-de-pruebas).
 
 ## Botones
 
