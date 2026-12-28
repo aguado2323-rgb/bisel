@@ -35,7 +35,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -62,6 +61,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import coil.compose.AsyncImage
 import com.bisel.launcher.Boton
 import com.bisel.launcher.Botones
@@ -683,6 +683,9 @@ private fun Ancha(titulo: String, detalle: String, juegos: List<Juego>, elegida:
     }
 }
 
+/** Las veces que pasa entero el nombre elegido que no cabe. Sin fin, la pantalla se redibujaría entera mientras nadie la toca. */
+private const val VUELTAS = 2
+
 @Composable
 private fun Linea(titulo: String, detalle: String, juegos: List<Juego>?, elegido: Boolean, conDetalle: Boolean, modifier: Modifier, tam: Float, apagado: Boolean, categoria: Categoria?, alTocar: () -> Unit, /** Con el icono del juego y no con su carátula. */ conIcono: Boolean = LocalAjustes.current.imagenJuegos == Arte.ICONO) {
     val c = LocalColores.current
@@ -700,7 +703,7 @@ private fun Linea(titulo: String, detalle: String, juegos: List<Juego>?, elegido
         else if (juegos != null) ImagenJuego(juegos.first(), if (conIcono) Arte.ICONO else Arte.PORTADA, Modifier.fillMaxHeight().aspectRatio(if (conIcono) 1f else .75f, matchHeightConstraintsFirst = true).redondo(5), juegos) { if (juegos.first().consola == Consolas.ANDROID) PortadaEscrita(juegos.first(), "") else Box(Modifier.fillMaxSize().background(c.s2)) }
         // Con dos columnas el nombre va en dos líneas; con una, el elegido que no cabe se desliza.
         val junto = !conDetalle
-        Texto(titulo, if (junto) minOf(tam, 15f) else tam, Modifier.weight(1f).let { if (elegido && !junto) it.basicMarquee(Int.MAX_VALUE, initialDelayMillis = 900) else it }, color, peso = 650, alto = 1.12f, juntar = -.01f, lineas = if (junto) 2 else 1)
+        Texto(titulo, if (junto) minOf(tam, 15f) else tam, Modifier.weight(1f).let { if (elegido && !junto) it.basicMarquee(VUELTAS, initialDelayMillis = 900) else it }, color, peso = 650, alto = 1.12f, juntar = -.01f, lineas = if (junto) 2 else 1)
         if (conDetalle) Texto(detalle, 14f, color = color.copy(alpha = .75f), lineas = 1)
     }
 }
@@ -877,7 +880,8 @@ private fun ColumnScope.Imagenes(estado: Estado, v: Vista.Imagenes) {
 private fun PanelJuego(estado: Estado) {
     val c = LocalColores.current
     val s = estado.sesion ?: return
-    DisposableEffect(s.paquete) { estado.medidor.mirar("panel", s.paquete); onDispose { estado.medidor.dejar("panel") } }
+    // Con la consola dormida u otra app encima no hay a quién enseñarle los datos.
+    LifecycleStartEffect(s.paquete) { estado.medidor.mirar("panel", s.paquete); onStopOrDispose { estado.medidor.dejar("panel") } }
     val m = estado.medidor
     // Se lee aquí para que la cabecera se redibuje con cada medida.
     val medidas = m.medidas

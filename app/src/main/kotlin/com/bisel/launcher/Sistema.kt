@@ -192,6 +192,13 @@ class Sistema(val contexto: Context) {
         get() = audio.let { it.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) * 100 / it.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
         set(v) { audio.let { runCatching { it.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, (v.coerceIn(0, 100) * it.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC) + 50) / 100, 0) } } }
 
+    /** El de la pantalla de abajo en las consolas que lo llevan aparte. No llamar desde el hilo que dibuja. */
+    fun volumenDeAbajo(): Int? = Consola.volumenAbajo(contexto, conAuriculares)
+
+    fun ponerVolumenDeAbajo(v: Int) = Consola.ponerVolumenAbajo(contexto, conAuriculares, v)
+
+    private val conAuriculares: Boolean get() = audio.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS).any { it.type in DE_OIR }
+
     fun informacion(paquete: String): Result<Unit> = runCatching { contexto.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", paquete, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 
     fun desinstalar(paquete: String): Result<Unit> = runCatching { contexto.startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", paquete, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -215,6 +222,9 @@ class Sistema(val contexto: Context) {
     private fun en(pantalla: Int) = ActivityOptions.makeBasic().setLaunchDisplayId(pantalla).toBundle()
 
     companion object {
+        /** Auriculares y altavoces de fuera. */
+        private val DE_OIR = setOf(android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES, android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET, android.media.AudioDeviceInfo.TYPE_USB_HEADSET, android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, android.media.AudioDeviceInfo.TYPE_BLE_HEADSET)
+
         /** Apps de PC y de streaming que van a su propia pestaña. */
         val locales = listOf("com.droiddeck.*", "app.gamenative*", "com.xiaoji.egggame*", "gamehub.lite*", "com.winlator*", "com.micewine*", "com.mobox*")
         val streaming = listOf("com.butterpollo*", "com.limelight*", "com.moonlight*", "com.valvesoftware.*", "com.microsoft.xcloud*", "com.gamepass*", "com.nvidia.geforcenow*")

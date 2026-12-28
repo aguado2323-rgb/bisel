@@ -25,23 +25,78 @@ class AjustesTest {
         }
     }
 
+    /** Los nueve, elegidos como en Aspecto: cada uno se reconoce, vuelve como se dejó y no toca lo de dos pantallas. */
     @Test
     fun idaYVueltaEnCadaFormatoDual() {
         for (tema in Tema.entries) {
-            val a = Ajustes(tema = tema, columnasConsolas = 6, filasConsolas = 2,
-                rejillaConsola = mapOf("ps2" to listOf(4, 3)))
-            for (nombre in listOf("Signature", "Índice", "Estantería", "Carrusel", "Inmersivo", "")) {
-                val una = a.editarVista(false) { copy(tema = Tema.VITRINA, portadaUna = nombre,
-                    filasConsolas = 1, columnasConsolas = 3, rejillaConsola = emptyMap()) }
-                val disco = Ajustes.leer(Ajustes.json.encodeToString(Ajustes.serializer(), una))
-                assertEquals(a.perfil(), disco.visible(true).perfil())
-                assertEquals(3, disco.visible(false).columnasConsolas)
-                assertEquals(nombre, disco.visible(false).portadaUna)
-                val guardado = disco.editarVista(true) { conAspecto(Ajustes()) }
-                assertEquals(disco.visible(false).perfil(), guardado.visible(false).perfil())
-                assertEquals(nombre, guardado.visible(false).portadaUna)
+            val dual = Ajustes(tema = tema, columnasConsolas = 6, filasConsolas = 2, rejillaConsola = mapOf("ps2" to listOf(4, 3)))
+            var a = dual
+            assertEquals(9, TODOS_UNA.size)
+            TODOS_UNA.forEachIndexed { n, f ->
+                a = a.editarVista(false) { conFormatoUna(f) }.editarVista(false) { copy(columnasConsolas = n + 1, rejillaConsola = mapOf("ps2" to listOf(n + 1, 2))) }
+                a = Ajustes.leer(a.texto())
+                assertEquals(f, a.visible(false).run { formatoEspecial(false).ifEmpty { this.tema.nombre } })
+                assertEquals("", a.visible(true).formatoEspecial(true))
+                assertEquals(dual.perfil(), a.visible(true).perfil())
+                val guardado = a.editarVista(true) { conAspecto(Ajustes()) }
+                assertEquals(a.visible(false).perfil(), guardado.visible(false).perfil())
+            }
+            TODOS_UNA.forEachIndexed { n, f ->
+                a = a.editarVista(false) { conFormatoUna(f) }
+                assertEquals(n + 1, a.visible(false).columnasConsolas, f)
+                assertEquals(mapOf("ps2" to listOf(n + 1, 2)), a.visible(false).rejillaConsola, f)
             }
         }
+    }
+
+    /** Un nombre de otra versión, o sobre un tema que no es el suyo, no deja la pantalla a medias. */
+    @Test
+    fun formatosQueNoValen() {
+        assertEquals("", Ajustes(portadaUna = "Otro").formatoEspecial(false))
+        assertEquals("", Ajustes(tema = Tema.CARTEL, portadaUna = "Inmersivo").formatoEspecial(false))
+        assertEquals("", Ajustes(tema = Tema.VITRINA, portadaUna = "Signature").formatoEspecial(false))
+        assertEquals(Tema.ESCAPARATE, Ajustes(tema = Tema.TIPOGRAFICO).visible(false).tema)
+    }
+
+    /** Una copia completa lleva dos distribuciones. Cargada como estilo da la de la pantalla en la que se está. */
+    @Test
+    fun unaCopiaCompletaComoEstilo() {
+        val a = Ajustes(tema = Tema.CARTEL, columnasJuegos = 7, favoritos = setOf("suyo"), raices = listOf("/suya")).editarVista(false) { conFormatoUna("Inmersivo") }.editarVista(false) { copy(columnasJuegos = 3) }
+        val copia = assertNotNull(ArchivoBisel.leer(ArchivoBisel(ArchivoBisel.AJUSTES, "x", a).texto(), ArchivoBisel.AJUSTES))
+        val yo = Ajustes(tema = Tema.PANORAMICO, columnasJuegos = 5, favoritos = setOf("mio"))
+        val una = yo.editarVista(false) { conAspecto(copia.aspecto(false)) }
+        assertEquals("Inmersivo", una.visible(false).formatoEspecial(false)); assertEquals(3, una.visible(false).columnasJuegos); assertEquals(yo.perfil(), una.perfil())
+        val dos = yo.editarVista(true) { conAspecto(copia.aspecto(true)) }
+        assertEquals(Tema.CARTEL, dos.tema); assertEquals(7, dos.columnasJuegos); assertEquals(yo.visible(false).perfil(), dos.visible(false).perfil())
+        listOf(una, dos).forEach { assertEquals(listOf(setOf("mio"), emptyList<String>()), listOf(it.favoritos, it.raices)) }
+        // Un estilo lleva una sola: se toma tal cual.
+        val estilo = ArchivoBisel(ArchivoBisel.ESTILO, ajustes = a.visible(false).soloAspecto())
+        assertEquals("Inmersivo", yo.editarVista(false) { conAspecto(estilo.aspecto(false)) }.visible(false).formatoEspecial(false))
+    }
+
+    /** Panorámico pide los logos de sus tarjetas también cuando solo se hereda de las dos pantallas, y nunca por lo que no se ve. */
+    @Test
+    fun logosDePanoramico() {
+        val logo = com.bisel.nucleo.Arte.LOGO
+        val heredado = Ajustes(tema = Tema.PANORAMICO, logos = false)
+        assertTrue(heredado.visible(false).ensena(logo)); assertEquals(false, heredado.visible(true).ensena(logo))
+        assertEquals(false, heredado.copy(logosPanorama = false).visible(false).ensena(logo))
+        val propio = Ajustes(logos = false).editarVista(false) { conFormatoUna("Panorámico") }
+        assertTrue(propio.visible(false).ensena(logo)); assertEquals(false, propio.editarVista(false) { conFormatoUna("Cartel") }.visible(false).ensena(logo))
+        // Mirar no cambia nada: lo heredado sigue heredándose hasta que se toca.
+        assertNull(heredado.editarVista(false) { copy(acento = Acento.AZUL) }.individual)
+    }
+
+    /** Lo propio de cada formato: aguanta cualquier número, viaja en un estilo, no lo toca la Thor y se restablece aparte. */
+    @Test
+    fun opcionesDeCadaFormato() {
+        val raras = Ajustes().conAspecto(Ajustes(opcionesUna = OpcionesUna(fila = 900, tira = -1, sombra = 0, lados = 50, ladosTamano = 0, estantes = 99, renglones = 0))).opcionesUna
+        assertEquals(OpcionesUna(fila = 130, tira = 70, sombra = 50, lados = 4, ladosTamano = 50, estantes = 4, renglones = 5), raras)
+        val a = Ajustes().editarVista(false) { copy(opcionesUna = OpcionesUna(boton = false, lados = 2, ficha = false)) }
+        assertEquals(a.opcionesUna, Ajustes().conAspecto(Ajustes.leer(a.soloAspecto().texto())).opcionesUna)
+        assertEquals(a.opcionesUna, a.editarVista(true) { conAspecto(Ajustes()) }.opcionesUna)
+        assertEquals(OpcionesUna(boton = false, ficha = false), a.opcionesUna.deSerie("Carrusel"))
+        assertEquals(OpcionesUna(), FORMATOS_UNA.keys.fold(OpcionesUna(false, 90, 90, 90, 1, 90, 1, false, 5, false, false)) { o, f -> o.deSerie(f) })
     }
 
     @Test

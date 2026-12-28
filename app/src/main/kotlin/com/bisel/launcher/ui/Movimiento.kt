@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -54,7 +55,9 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.rememberUpdatedState
@@ -268,6 +271,31 @@ fun Modifier.llega(orden: Int, de: Int, sube: Dp): Modifier {
         alpha = p
         if (l.lado == 0) translationY = sube.toPx() * (1f - p) else translationX = l.lado * sube.toPx() * 2 * (1f - p)
     }
+}
+
+/**
+ * Para lo que se mueve sin parar: llama a [paso] como mucho [porSegundo] veces por segundo, siempre con un fotograma. Entre una y otra
+ * no pide ninguno: en una pantalla de 120 Hz, esperar al siguiente sin dibujar despertaría a la consola el doble o el cuádruple de veces.
+ */
+internal suspend fun cadencia(porSegundo: Int, paso: (Long) -> Unit) {
+    val tramo = 1_000_000_000L / porSegundo
+    var antes = 0L
+    while (true) {
+        // Un fotograma puede llegar un poco antes de lo justo.
+        withFrameNanos { t -> if (t - antes >= tramo - 3_000_000L) { antes = t; paso(t) } }
+        delay(tramo * 55 / 100 / 1_000_000)
+    }
+}
+
+/**
+ * Lo que va tan borroso que no se nota: se dibuja [veces] más pequeño y se agranda. Difuminar cuesta según lo que mida, así que a un
+ * cuarto de tamaño es dieciséis veces menos.
+ */
+internal fun Modifier.enPequeno(veces: Int): Modifier = layout { m, c ->
+    val w = c.maxWidth
+    val h = c.maxHeight
+    val p = m.measure(Constraints.fixed((w + veces - 1) / veces, (h + veces - 1) / veces))
+    layout(w, h) { p.placeWithLayer(0, 0) { transformOrigin = TransformOrigin(0f, 0f); scaleX = veces.toFloat(); scaleY = veces.toFloat() } }
 }
 
 private val LocalPieza = staticCompositionLocalOf<Llegada.Pieza?> { null }

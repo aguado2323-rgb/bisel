@@ -365,7 +365,7 @@ private fun Esquina(s: Senales, conRed: Boolean, modifier: Modifier, reloj: Bool
 private fun Velo(d: Destacado) {
     val e = LocalEstilo.current
     if (!e.fondo.velado || d.juego == null) return
-    ArteVivo(d.cuadro, Modifier.fillMaxSize().alpha((if (e.oscuro) .65f else .34f) * (1f - e.fondo.velo)).blur(70.dp), velo = true)
+    ArteVivo(d.cuadro, Modifier.fillMaxSize().enPequeno(4).alpha((if (e.oscuro) .65f else .34f) * (1f - e.fondo.velo)).blur(17.5.dp), velo = true)
 }
 
 @Composable
@@ -1168,7 +1168,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
                 }
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
                     if (d.esCategoria) {
-                        val consola = d.consola
+                        val consola = d.consola.takeIf { estado.ajustes.logos }
                         if (consola != null) {
                             val escala = estado.ajustes.consolaLogo.coerceIn(50, 200) / 100f
                             val altoLogo = minOf(limiteLogo, (if (compacta) 72.dp else 108.dp) * escala)
@@ -1177,7 +1177,8 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
                                 Modifier.weight(1f, false).width(340.dp * escala).height(altoLogo),
                                 contentScale = androidx.compose.ui.layout.ContentScale.Inside
                             ) {
-                                Titular(d.titulo, tam, Modifier.align(Alignment.BottomStart), lineas = 2)
+                                // El nombre ocupa el sitio del logo, que es más estrecho que el del título.
+                                Titular(d.titulo, (if (largo > 9) minOf(tam, 42f * minOf(1f, 100f / LocalEstilo.current.titulares)) else tam) * minOf(1f, escala), Modifier.align(Alignment.BottomStart), lineas = 2)
                             }
                         } else Titular(d.titulo, tam, Modifier.weight(1f, false), lineas = 2)
                     } else {
@@ -1197,7 +1198,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
                     }
                     val datos = d.detalle.ifBlank { d.pie }
                     if (estado.ajustes.logoDatos && datos.isNotBlank()) Texto(datos, if (compacta) 15f else 17f, Modifier.padding(top = margen), peso = 500, lineas = 1)
-                    if (accion != null && accion.texto.isNotBlank()) {
+                    if (estado.ajustes.opcionesUna.boton && accion != null && accion.texto.isNotBlank()) {
                         Spacer(Modifier.height(margen * 1.65f))
                         Row(Modifier.redondo(28).background(c.ac).toque(accion.texto) {
                             if (estado.vista == v) estado.pulsar(com.bisel.launcher.Boton.A)
@@ -1211,7 +1212,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
                     }
                 }
             }
-            Contenido(estado, sistema, Modifier.weight(1f).fillMaxWidth(), v)
+            Contenido(estado, sistema, Modifier.weight(estado.ajustes.opcionesUna.fila / 100f).fillMaxWidth(), v)
         }
         tema == Tema.ESCAPARATE -> Column(Modifier.fillMaxSize()) {
             // El rótulo tiene un sitio fijo: al pasar de un juego a otro no sube ni baja nada.

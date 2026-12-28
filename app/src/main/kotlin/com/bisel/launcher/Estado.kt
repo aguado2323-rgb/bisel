@@ -249,7 +249,7 @@ class Estado(
     var sinBienvenida: () -> Boolean = { true }
 
     /** Por dónde sale el sonido, o qué lo impide. La pone la aplicación. */
-    var comoSuena: () -> String? = { null }
+    var comoSuena: (Int?) -> String? = { null }
 
     /** Corta lo que esté sonando. */
     var alCallar: () -> Unit = {}
@@ -267,7 +267,8 @@ class Estado(
                 if (t == Toque.TOPE) golpe = Golpe(Direccion.ABAJO)
                 delay(espera)
             }
-            if (ajustes.volumenInterfaz > 0) comoSuena()?.let(::avisar)
+            leerVolumenDeAbajo().join()
+            if (ajustes.volumenInterfaz > 0) comoSuena(volumenDeAbajo)?.let(::avisar)
         }
     }
 
@@ -584,12 +585,12 @@ class Estado(
         Vista.Inicio -> when {
             carpetas.isEmpty() && filaReciente.isEmpty() && !favoritosArriba -> emptyList()
             inicioEspecial == "Estantería" -> buildList {
-                if (filaReciente.isNotEmpty()) add(fila(Z_RECIENTES, filaReciente.size))
+                if (filaReciente.isNotEmpty() && ajustes.opcionesUna.estanteReciente) add(fila(Z_RECIENTES, filaReciente.size))
                 if (filaFavoritos.isNotEmpty() && carpetas.none { it.id == FAVORITOS }) add(fila(Z_FAVORITOS, filaFavoritos.size))
                 for (k in carpetas) if (k.juegos.isNotEmpty()) add(fila("fila:" + k.id, k.juegos.size))
             }
             inicioEspecial == "Carrusel" || inicioEspecial == "Inmersivo" -> listOf(fila(Z_FICHAS, carpetas.size), fila(Z_JUEGOS, listaJuegos(v).size))
-            inicioEspecial == "Índice" -> listOf(Zona(Z_FICHAS, carpetas.size, 1, 8), Zona(Z_JUEGOS, listaJuegos(v).size, 1, 8))
+            inicioEspecial == "Índice" -> minOf(ajustes.opcionesUna.renglones, renglonesEn(12f)).let { n -> listOf(Zona(Z_FICHAS, carpetas.size, 1, n), Zona(Z_JUEGOS, listaJuegos(v).size, 1, n)) }
             ajustes.tema == Tema.ESCAPARATE -> listOf(fila(Z_RECIENTES, filaReciente.size)) + (if (favoritosArriba) listOf(fila(Z_FAVORITOS, filaFavoritos.size)) else emptyList()) + rejillaConsolas() + if (enCintas) listOf(fila(Z_FAVORITOS, filaFavoritos.size), fila(Z_EMPEZAR, filaEmpezar.size), fila(Z_MAS_JUGADOS, filaMas.size)) else emptyList()
             ajustes.tema == Tema.VITRINA -> listOf(fila(Z_FICHAS, carpetas.size), rejillaJuegos(listaJuegos(v).size, carpetas.getOrNull(ficha)?.id))
             else -> listOf(rejillaConsolas())
@@ -636,12 +637,7 @@ class Estado(
     private fun rejillaApps(total: Int, filas: Int) = Zona(Z_APPS, total, if (chica) 5 else 8, filas, ajustes.desplazamiento)
 
     /** El inicio de Escaparate son dos filas que se deslizan, salvo que se hayan fijado filas o columnas. */
-    val inicioEspecial: String get() = when {
-        doble -> ""
-        ajustes.portadaUna in setOf("Índice", "Carrusel", "Inmersivo") -> if (ajustes.tema == Tema.VITRINA) ajustes.portadaUna else ""
-        ajustes.tema == Tema.ESCAPARATE -> ajustes.portadaUna
-        else -> ""
-    }
+    val inicioEspecial: String get() = ajustes.formatoEspecial(doble)
 
     fun juegosEstante(zona: String): List<Juego> = if (zona == Z_RECIENTES) filaReciente else if (zona == Z_FAVORITOS) filaFavoritos else
         carpetas.firstOrNull { "fila:" + it.id == zona }?.juegos.orEmpty()
@@ -800,7 +796,7 @@ class Estado(
             Z_PC -> cerca(juegosDe(v), i)
             // Desde una consola se entra en ella: el juego que se verá primero.
             Z_CONSOLAS -> listOfNotNull(carpetas.getOrNull(i)?.let { juegoDestacado(Vista.Carpeta(it.id)) })
-            else -> emptyList()
+            else -> cerca(juegosEstante(zona), i)
         }
     }
 
@@ -1572,7 +1568,7 @@ class Estado(
     fun vecinos(): List<Juego> {
         if (vista !is Vista.Ficha) return emptyList()
         val v = recorrido.anterior ?: return emptyList()
-        return when (recorrido.zonaRecordada(v)) { Z_RECIENTES -> filaReciente; Z_FAVORITOS -> filaFavoritos; Z_EMPEZAR -> filaEmpezar; Z_MAS_JUGADOS -> filaMas; Z_JUEGOS -> listaJuegos(v); Z_PC -> juegosDe(v); Z_ENCONTRADOS -> encontrados; else -> emptyList() }
+        return when (val zona = recorrido.zonaRecordada(v)) { Z_RECIENTES -> filaReciente; Z_FAVORITOS -> filaFavoritos; Z_EMPEZAR -> filaEmpezar; Z_MAS_JUGADOS -> filaMas; Z_JUEGOS -> listaJuegos(v); Z_PC -> juegosDe(v); Z_ENCONTRADOS -> encontrados; null -> emptyList(); else -> juegosEstante(zona) }
     }
 
     /** L1 y R1 en una ficha: el juego de al lado, sin volver a la lista. */
@@ -1721,6 +1717,7 @@ class Estado(
     fun raiz(v: Vista, direccion: Int = 1, donde: Cursor? = null) { if (v is Vista.Asistente) recorrido.olvidar(v); cambiandoDeVista { empezar(v, donde, direccion) } }
 
     fun ir(v: Vista) {
+        if ((v as? Vista.Lista)?.id == "movimiento") leerVolumenDeAbajo()
         // Las listas de juegos recuerdan el último que se miró; las páginas empiezan por arriba.
         cambiandoDeVista { entrar(v, if (v is Vista.Carpeta) null else Cursor()) }
     }
@@ -2037,6 +2034,14 @@ class Estado(
     /** Valores que tiene ahora la consola, por clave. Vacío si no es de AYN. */
     var controles by mutableStateOf<Map<String, String>>(emptyMap())
         private set
+
+    /** Volumen de la pantalla de abajo, que la Thor aplica a todo lo que suena de Bisel mientras ocupa esa pantalla. Nulo si no hay. */
+    var volumenDeAbajo by mutableStateOf<Int?>(null)
+        private set
+
+    fun leerVolumenDeAbajo(): Job = ambito.launch { volumenDeAbajo = if (doble) withContext(Dispatchers.IO) { sistema.volumenDeAbajo() } else null }
+
+    fun ponerVolumenDeAbajo(v: Int) { ambito.launch { withContext(Dispatchers.IO) { sistema.ponerVolumenDeAbajo(v) }; leerVolumenDeAbajo() } }
 
     fun leerControles() { volumen = sistema.volumen; brillo = sistema.brillo.leer(); if (Consola.disponible) ambito.launch { controles = withContext(Dispatchers.IO) { Consola.estado() } } }
 
@@ -2474,7 +2479,7 @@ class Estado(
             runCatching {
                 val texto = withContext(Dispatchers.IO) { if (f.length() > 8_000_000) error("grande") else f.readText() }
                 when (tipo) {
-                    "estilo" -> (ArchivoBisel.leer(texto, ArchivoBisel.ESTILO) ?: ArchivoBisel.leer(texto, ArchivoBisel.AJUSTES)).let { x -> if (x != null) cambiar { conAspecto(x.ajustes) }; avisar(if (x != null) "Estilo cargado" else "Ese archivo no es un estilo de Bisel") }
+                    "estilo" -> (ArchivoBisel.leer(texto, ArchivoBisel.ESTILO) ?: ArchivoBisel.leer(texto, ArchivoBisel.AJUSTES)).let { x -> if (x != null) doble.let { dos -> cambiar { conAspecto(x.aspecto(dos)) } }; avisar(if (x != null) "Estilo cargado" else "Ese archivo no es un estilo de Bisel") }
                     "ajustes" -> avisar(recuperarAjustes(texto))
                     else -> contarImportadas(importarApps(texto))
                 }
@@ -2632,6 +2637,8 @@ class Estado(
         val modoAnterior = doble
         segunda = sistema.segundaPantalla()?.displayId
         if (doble != modoAnterior && vista == Vista.Inicio) recolocar()
+        // Cada modo tiene su formato, y el nuevo puede enseñar logos o iconos que el otro no pedía.
+        if (doble != modoAnterior && !primeraVez) repositorio.valor.let { buscarLoQueSeEnsena(Cambio(it.visible(modoAnterior), it.visible(doble))) }
         val antes = acceso
         acceso = sistema.accesoArchivos()
         veBluetooth = Senales.puedeVerBluetooth(sistema.contexto)
@@ -2721,13 +2728,14 @@ class Estado(
 
     // Las copias completas restauran los dos perfiles; un cambio normal solo edita el visible.
     private fun guardarCambio(f: Ajustes.() -> Ajustes) {
+        val dos = doble
         val c = repositorio.cambiar(f) ?: return
         if (c.toca(Parte.FUENTES)) gustos()
         // Los renglones de una página de ajustes dependen de cualquiera de ellos; una lista de juegos, no de su color.
         if (c.mueveListas || vista is Vista.Lista || vista is Vista.Asistente) recolocar()
         if (c.toca(Parte.LENGUA)) ponerLengua()
         if (c.ahora.volumenInterfaz == 0 && c.antes.volumenInterfaz != 0) alCallar()
-        if (c.toca(Parte.IMAGENES, Parte.DISTRIBUCION)) buscarLoQueSeEnsena(Cambio(c.antes.visible(doble), c.ahora.visible(doble)))
+        if (c.toca(Parte.IMAGENES, Parte.DISTRIBUCION, Parte.PANTALLAS)) buscarLoQueSeEnsena(Cambio(c.antes.visible(dos), c.ahora.visible(doble)))
         if (c.antes.dosPantallas != c.ahora.dosPantallas) revisarPantallas?.invoke()
     }
 

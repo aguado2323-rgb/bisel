@@ -79,27 +79,51 @@ object Telemetria {
     /**
      * $1 es el paquete del juego. Los fotogramas salen de su propia capa, no de la pantalla: así no cuentan
      * los de Bisel ni los de la otra pantalla.
+     *
+     * Se repite cada segundo mientras se juega, así que casi todo lo hace el propio intérprete: cada cat, grep o
+     * cut es un programa más que arrancar, y con las noventa zonas de temperatura de un Snapdragon eran más de cien.
      */
     val guion = """
-        l() { [ -r "${'$'}2" ] && echo "${'$'}1 ${'$'}(cat "${'$'}2" 2>/dev/null | head -n1)"; }
+        l() { v=; read -r v < "${'$'}2"; [ -n "${'$'}v" ] && echo "${'$'}1 ${'$'}v"; }
+        exec 2>/dev/null
         for z in /sys/class/thermal/thermal_zone*; do
-          t=${'$'}(cat ${'$'}z/type 2>/dev/null)
-          case "${'$'}t" in cpu*|soc*|gpuss*|mtktscpu*) echo "zona ${'$'}t ${'$'}(cat ${'$'}z/temp 2>/dev/null)";; esac
+          t=; read -r t < ${'$'}z/type
+          case "${'$'}t" in cpu*|soc*|gpuss*|mtktscpu*) l "zona ${'$'}t" ${'$'}z/temp;; esac
         done
-        m=0; for c in /sys/devices/system/cpu/cpu[0-9]*; do n=${'$'}(cat ${'$'}c/cpufreq/cpuinfo_max_freq 2>/dev/null || echo 0); [ "${'$'}n" -ge "${'$'}m" ] && { m=${'$'}n; g=${'$'}c; }; done
+        m=0; for c in /sys/devices/system/cpu/cpu[0-9]*; do n=; read -r n < ${'$'}c/cpufreq/cpuinfo_max_freq; [ "${'$'}{n:-0}" -ge "${'$'}m" ] && { m=${'$'}{n:-0}; g=${'$'}c; }; done
         echo "cpumax ${'$'}m"; l cpu ${'$'}g/cpufreq/scaling_cur_freq
         k=/sys/class/kgsl/kgsl-3d0; l gpu ${'$'}k/devfreq/cur_freq; l gpumax ${'$'}k/devfreq/max_freq; l gpuuso ${'$'}k/gpu_busy_percentage
-        echo "procesador ${'$'}(head -n1 /proc/stat | cut -c5-)"
+        read -r t v < /proc/stat; echo "procesador ${'$'}v"
         b=/sys/class/power_supply/battery; l corriente ${'$'}b/current_now; l tension ${'$'}b/voltage_now
         l ventilador /sys/class/gpio5_pwm2/speed
-        echo "cuadros ${'$'}(service call SurfaceFlinger 1013 2>/dev/null | grep -oE '[0-9a-f]{8}' | head -n1)"
+        v=${'$'}(service call SurfaceFlinger 1013); v=${'$'}{v#*Parcel\(}; echo "cuadros ${'$'}{v%%[!0-9a-f]*}"
         if [ -n "${'$'}1" ]; then
-          p=${'$'}(pidof "${'$'}1" 2>/dev/null | cut -d' ' -f1); [ -n "${'$'}p" ] && echo "ocupa ${'$'}(grep VmRSS /proc/${'$'}p/status 2>/dev/null)"
-          n=${'$'}(dumpsys SurfaceFlinger --list 2>/dev/null | grep -F "${'$'}1" | sed -E 's/^ *(RequestedLayerState[{])?//; s/ parentId=.*//; s/[}]${'$'}//' | grep -vE 'Background|ActivityRecord|Bounds|Splash')
+          p=${'$'}(pidof "${'$'}1"); p=${'$'}{p%% *}
+          [ -n "${'$'}p" ] && while read -r t v; do [ "${'$'}t" = VmRSS: ] && { echo "ocupa ${'$'}v"; break; }; done < /proc/${'$'}p/status
+          set -f; s1=; s2=; s3=; s4=; o1=; o2=
           IFS=${'$'}(printf '\nx'); IFS=${'$'}{IFS%x}
-          for c in ${'$'}(echo "${'$'}n" | grep -F SurfaceView | tail -n 4) ${'$'}(echo "${'$'}n" | grep -v SurfaceView | grep -F / | tail -n 2); do
-            t=${'$'}(dumpsys SurfaceFlinger --latency "${'$'}c" 2>/dev/null | cut -f2 | tail -n 100 | grep -E '^[0-9]{10,18}${'$'}')
-            [ -n "${'$'}t" ] && { echo fotogramas; echo "${'$'}t"; break; }
+          for c in ${'$'}(dumpsys SurfaceFlinger --list); do
+            case "${'$'}c" in *"${'$'}1"*) ;; *) continue;; esac
+            while [ "${'$'}c" != "${'$'}{c# }" ]; do c=${'$'}{c# }; done
+            c=${'$'}{c#RequestedLayerState?}; c=${'$'}{c%% parentId=*}; c=${'$'}{c%\}}
+            case "${'$'}c" in
+              *Background*|*ActivityRecord*|*Bounds*|*Splash*) ;;
+              *SurfaceView*) s1=${'$'}s2; s2=${'$'}s3; s3=${'$'}s4; s4=${'$'}c;;
+              */*) o1=${'$'}o2; o2=${'$'}c;;
+            esac
+          done
+          IFS=${'$'}(printf ' \t\nx'); IFS=${'$'}{IFS%x}
+          for c in "${'$'}s1" "${'$'}s2" "${'$'}s3" "${'$'}s4" "${'$'}o1" "${'$'}o2"; do
+            [ -n "${'$'}c" ] || continue
+            # Un renglón con lo que dura un fotograma y después tres tiempos por cada uno: vale el segundo.
+            set -- ${'$'}(dumpsys SurfaceFlinger --latency "${'$'}c"); [ ${'$'}# -gt 3 ] || continue
+            shift; while [ ${'$'}# -gt 300 ]; do shift 3; done
+            n=
+            while [ ${'$'}# -ge 3 ]; do
+              case "${'$'}2" in *[!0-9]*|???????????????????*) ;; ??????????*) [ -n "${'$'}n" ] || echo fotogramas; n=1; echo "${'$'}2";; esac
+              shift 3
+            done
+            [ -z "${'$'}n" ] || break
           done
         fi
     """.trimIndent()

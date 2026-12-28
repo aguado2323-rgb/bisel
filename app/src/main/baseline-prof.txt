@@ -1,0 +1,6 @@
+# Lo que Android deja compilado de antemano. Sin esto, tras cada actualización la interfaz se ejecuta traduciéndose sobre la marcha,
+# y eso gasta procesador justo mientras se usa. Compose trae el suyo; aquí va lo de Bisel.
+Lcom/bisel/launcher/**;
+Lcom/bisel/nucleo/**;
+HSPLcom/bisel/launcher/**->**(**)**
+HSPLcom/bisel/nucleo/**->**(**)**
