@@ -1,7 +1,5 @@
-Tus vistas de una sola pantalla, a tu gusto. En Aspecto, «Personalizar formato» cambia Signature, Inmersivo, Carrusel, Estantería e Índice por separado: tamaños, filas, sombra, botón y datos.
-Inmersivo respeta el encuadre del hero y lo que elegiste para los juegos sin él.
-Desde Estantería, L1 y R1 pasan al juego de al lado dentro de la ficha.
-El Carrusel queda centrado, y con la letra grande ya no se cortan textos.
-RomM solo dice que ha sincronizado cuando lo ha guardado de verdad.
-Con dos pantallas no cambia nada.
-Para comprobarlo: elige un formato en Aspecto y abre «Personalizar formato».
+Bisel trabaja menos, para que la consola se caliente menos.
+Mientras juegas, los datos del juego en la otra pantalla se leen con mucho menos esfuerzo, y no se miden si no se ven.
+Los fondos animados, el arte difuminado y las consolas en 3D gastan menos y se ven igual.
+En las listas, un nombre que no cabe pasa dos veces y se queda quieto.
+Para comprobarlo: deja Bisel abierto un par de minutos sin tocar nada y escucha el ventilador. Después juega con los datos en la otra pantalla.

@@ -1,7 +1,5 @@
-Your single-screen views, your way. In Appearance, “Customize format” adjusts Signature, Immersive, Carousel, Shelves and Index separately: sizes, rows, shade, button and details.
-Immersive respects the hero framing and your choice for games without one.
-From Shelves, L1 and R1 move to the next game inside its page.
-Carousel is centered, and large text no longer gets cut off.
-RomM only says it has synced once the result is really saved.
-Nothing changes with two screens.
-To check it: pick a format in Appearance and open “Customize format”.
+Bisel does less work, so the console heats up less.
+While you play, the game details on the other screen are read with far less effort, and not at all when they are out of sight.
+Animated backgrounds, blurred art and 3D consoles use less power and look the same.
+In lists, a name that does not fit scrolls by twice and then stays still.
+To check it: leave Bisel open for a couple of minutes without touching anything and listen to the fan. Then play with the details on the other screen.
