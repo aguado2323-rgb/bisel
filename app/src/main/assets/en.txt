@@ -2065,3 +2065,66 @@ Android no deja sonar a Bisel	Android is not letting Bisel play sound
 Los sonidos salen por {0}, con el volumen multimedia al {1} %	Sounds play through {0}, with the media volume at {1}%
 @el altavoz	the speaker
 @los auriculares	the headphones
+Carrusel	Carousel
+Inmersivo	Immersive
+Estantería	Shelves
+Índice	Index
+Carátulas alrededor de la selección.	Covers arranged around the selection.
+Fondo a pantalla completa y una tira de juegos.	Full-screen background and a strip of games.
+Una fila por plataforma.	One row per platform.
+Consolas, títulos y ficha en tres columnas.	Consoles, titles and details in three columns.
+El juego en grande y una fila para seguir jugando.	The game up large and a row to continue playing.
+Personalizar formato	Customize format
+Lo que se ve y lo que mide cada parte de este formato.	What each part of this format shows and how big it is.
+Los demás no cambian.	The others stay as they are.
+Solo cambia este formato, con una pantalla.	Only changes this format, on a single screen.
+Logos en tarjetas	Logos on tiles
+Superpone el logo en la esquina inferior izquierda del arte de cada juego cuando esté disponible.	Places the logo over the bottom left corner of each game's art when there is one.
+En este formato, solo el de la consola: de cada juego se ve su nombre.	In this format, only the console's: each game shows its name.
+En la ficha y en las demás vistas, también el del juego.	On the game page and in other views, the game's too.
+Este formato enseña siempre el nombre.	This format always shows the name.
+Vale para la ficha y las demás vistas.	Applies to the game page and other views.
+Botón de acción	Action button
+El que dice lo que hace A.	The one that says what A does.
+Sin él, A hace lo mismo.	Without it, A works the same.
+Alto de la fila	Row height
+Las carátulas de abajo.	The covers at the bottom.
+Lo que crecen se lo quitan al juego en grande.	As they grow, the large game gets less room.
+Logo de la consola	Console logo
+En grande, al ponerte sobre una consola.	Shown large when you highlight a console.
+Sin él, su nombre.	Without it, its name.
+Además de Seguir jugando y Consolas.	On top of Continue playing and Consoles.
+Alto de la tira	Strip height
+Los juegos de abajo.	The games at the bottom.
+Sombra del fondo	Background shade
+Cuanta menos, más se ve la imagen.	The less there is, the more of the image you see.
+Detrás del texto siempre queda algo.	There is always some behind the text.
+Carátulas a la vista	Covers in view
+Cuantas menos, más grandes.	Fewer means larger.
+Tamaño de las de los lados	Size of the side covers
+La del centro no cambia.	The middle one stays the same.
+Filas a la vista	Rows in view
+Cuantas menos, más grandes las carátulas.	Fewer rows, larger covers.
+Fila de seguir jugando	Continue playing row
+La primera, con lo último que has abierto.	The first one, with what you opened last.
+Renglones a la vista	Lines in view
+En las dos listas.	In both lists.
+El resto se alcanza desplazando.	Scroll to reach the rest.
+Carátula en cada renglón	Cover on each line
+En pequeño, junto al nombre del juego.	Small, next to the game's name.
+Ficha a la derecha	Details on the right
+La carátula en grande y los datos del juego.	The large cover and the game's details.
+Sin ella, las listas son más anchas.	Without it, the lists are wider.
+Consolas que se ven	Consoles shown
+Cuáles y en qué orden, en todos los formatos.	Which ones and in what order, in every format.
+Volver a los valores de serie	Restore defaults
+Solo los de este formato.	Only for this format.
+Los ajustes que comparte con los demás se quedan.	Settings shared with the others are kept.
+Valores de serie	Defaults restored
+Favoritos y tiempos sin terminar de sincronizar: no se han podido guardar en esta consola.	Favorites and play time not fully synced: they could not be saved on this console.
+Se intentará en la próxima sincronización.	Bisel will try again at the next sync.
+Fila anterior	Previous row
+Fila siguiente	Next row
+Biblioteca  ›	Library  ›
+Anterior	Previous
+Sin juegos	No games

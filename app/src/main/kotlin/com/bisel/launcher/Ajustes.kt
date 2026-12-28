@@ -304,6 +304,9 @@ data class Compartidos(
 data class ArchivoBisel(val bisel: String, val consola: String = "", val ajustes: Ajustes) {
     fun texto(): String = Ajustes.json.encodeToString(this)
 
+    /** El aspecto que lleva dentro para ese modo de pantalla. Una copia completa guarda el de los dos; un estilo, uno solo. */
+    internal fun aspecto(dos: Boolean): Ajustes = if (bisel == AJUSTES) ajustes.visible(dos) else ajustes
+
     companion object {
         const val AJUSTES = "ajustes"
         const val ESTILO = "estilo"
@@ -317,6 +320,7 @@ data class ArchivoBisel(val bisel: String, val consola: String = "", val ajustes
 data class Ajustes(
     val porFormatoUna: Map<String, PerfilUna> = emptyMap(),
     val logosPanorama: Boolean = true,
+    val opcionesUna: OpcionesUna = OpcionesUna(),
     val portadaUna: String = "Signature",
     val individual: PerfilUna? = null,
     // Aspecto
@@ -556,7 +560,7 @@ data class Ajustes(
 
     /** El aspecto, sin nada personal, para guardarlo o pasárselo a alguien. */
     fun soloAspecto() = Ajustes(
-        portadaUna = portadaUna, logosPanorama = logosPanorama,
+        portadaUna = portadaUna, logosPanorama = logosPanorama, opcionesUna = opcionesUna,
         tema = tema, oscuro = oscuro, acento = acento, acentoPropio = acentoPropio, tono = tono, fondo = if (fondo == Fondo.IMAGEN) Fondo.LISO else fondo, esquinas = esquinas,
         seleccion = seleccion, seleccionPaleta = seleccionPaleta, seleccionPropia = seleccionPropia, marca = marca, grosor = grosor, aumento = aumento, atenuar = atenuar,
         lamina = lamina, letra = letra, interfaz = interfaz, interfazChica = interfazChica, titulares = titulares, tipografia = tipografia, trazo = trazo, transicion = transicion, cambioArte = cambioArte, ritmo = ritmo, profundidad = profundidad,
@@ -571,7 +575,7 @@ data class Ajustes(
     fun soloCambiaElAspecto(a: Ajustes): Boolean = conAspecto(a) == a
 
     fun conAspecto(a: Ajustes) = copy(
-        portadaUna = a.portadaUna, logosPanorama = a.logosPanorama,
+        portadaUna = a.portadaUna, logosPanorama = a.logosPanorama, opcionesUna = a.opcionesUna.enOrden(),
         tema = a.tema, oscuro = a.oscuro, acento = a.acento, acentoPropio = a.acentoPropio and 0xFFFFFF, tono = a.tono, fondo = a.fondo, esquinas = a.esquinas,
         seleccion = a.seleccion, seleccionPaleta = a.seleccionPaleta, seleccionPropia = a.seleccionPropia and 0xFFFFFF, marca = a.marca, grosor = a.grosor.coerceIn(GROSOR), aumento = a.aumento.coerceIn(AUMENTO), atenuar = a.atenuar.coerceIn(ATENUAR),
         lamina = a.lamina, letra = a.letra.coerceIn(LETRA), interfaz = a.interfaz.coerceIn(INTERFAZ), interfazChica = a.interfazChica.coerceIn(INTERFAZ), titulares = a.titulares.coerceIn(TITULARES), tipografia = a.tipografia, trazo = a.trazo, transicion = a.transicion, cambioArte = a.cambioArte, ritmo = a.ritmo, profundidad = a.profundidad.coerceIn(0, 100),

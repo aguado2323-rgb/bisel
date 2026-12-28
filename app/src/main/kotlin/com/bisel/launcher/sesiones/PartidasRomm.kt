@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -115,15 +116,26 @@ class PartidasRomm(
 
     private var esperando: Job? = null
     private val turnoCompartir = Mutex()
+    /** El usuario lo ha pedido y aún no ha empezado: aunque otro cambio ocupe su lugar, espera una respuesta. */
+    private var pedido = false
+
+    private fun puedeCompartir() = ajustes().compartir && conectado()
 
     /** [ya]: lo ha pedido el usuario, y se le dice cómo ha ido. */
     fun compartir(ya: Boolean) {
-        if (!ajustes().compartir || !conectado()) return
+        if (!puedeCompartir()) return
         esperando?.cancel()
+        if (ya) pedido = true
         esperando = ambito.launch {
-            if (!ya) delay(4_000)
-            // Lo que ya ha empezado se termina: cortarlo a medias dejaría sin aplicar lo de la otra consola.
-            ambito.launch { turnoCompartir.withLock { mezclar(ya) } }
+            if (!pedido) delay(4_000)
+            turnoCompartir.withLock {
+                val decirlo = pedido
+                pedido = false
+                // Mientras esperaba se ha podido quitar el ajuste o desconectar RomM.
+                if (!puedeCompartir()) return@withLock
+                // Lo que ya ha empezado se termina: cortarlo a medias dejaría sin aplicar lo de la otra consola.
+                withContext(NonCancellable) { mezclar(decirlo) }
+            }
         }
     }
 
@@ -136,8 +148,8 @@ class PartidasRomm(
             val junto = if (ahora == enviado) nuevo else Compartidos.mezclar(enviado, ahora, nuevo)
             if (junto != ahora) cambiar { conCompartidos(junto, yo) }
             // Un acuerdo apuntado sin que lo de aquí esté en el disco haría pasar por borrado lo que falte tras un cierre, y se borraría en todas.
-            if (confirmar()) withContext(disco) { sincronia.acordado(nuevo) }
-            if (decirlo) avisar("Favoritos y tiempos al día", false)
+            val guardado = confirmar() && withContext(disco) { sincronia.acordado(nuevo) }
+            if (decirlo) if (guardado) avisar("Favoritos y tiempos al día", false) else avisar("Favoritos y tiempos sin terminar de sincronizar: no se han podido guardar en esta consola. Se intentará en la próxima sincronización.", true)
         }.onFailure { if (decirlo) avisar(explicar(it), true) }
     }
 }

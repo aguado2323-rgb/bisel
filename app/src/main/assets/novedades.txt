@@ -1,1 +1,7 @@
-Signature · Al elegir una consola en una pantalla, la cabecera muestra el mismo logo que la tarjeta, sin repetir el icono ni el nombre. Si falta el logo, muestra solo el nombre.
+Tus vistas de una sola pantalla, a tu gusto. En Aspecto, «Personalizar formato» cambia Signature, Inmersivo, Carrusel, Estantería e Índice por separado: tamaños, filas, sombra, botón y datos.
+Inmersivo respeta el encuadre del hero y lo que elegiste para los juegos sin él.
+Desde Estantería, L1 y R1 pasan al juego de al lado dentro de la ficha.
+El Carrusel queda centrado, y con la letra grande ya no se cortan textos.
+RomM solo dice que ha sincronizado cuando lo ha guardado de verdad.
+Con dos pantallas no cambia nada.
+Para comprobarlo: elige un formato en Aspecto y abre «Personalizar formato».

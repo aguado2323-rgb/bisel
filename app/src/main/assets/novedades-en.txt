@@ -1,5 +1,7 @@
-Motion 3/3: your profiles. In Appearance, “Motion and sound” gathers everything, vibration included.
-Choose from four profiles: Minimal, Natural, Expressive and Instant. Updating changes nothing you had.
-New settings: depth, reduced motion, vibration strength and vibrate when navigating. With Try it you hear and feel them right away. Sounds now follow the media volume, and Try it says where they play or what stops them.
-No profile turns on sounds or vibration if you have them off.
-To check it: go through the four profiles, press Try it in each one and return to yours.
+Your single-screen views, your way. In Appearance, “Customize format” adjusts Signature, Immersive, Carousel, Shelves and Index separately: sizes, rows, shade, button and details.
+Immersive respects the hero framing and your choice for games without one.
+From Shelves, L1 and R1 move to the next game inside its page.
+Carousel is centered, and large text no longer gets cut off.
+RomM only says it has synced once the result is really saved.
+Nothing changes with two screens.
+To check it: pick a format in Appearance and open “Customize format”.
