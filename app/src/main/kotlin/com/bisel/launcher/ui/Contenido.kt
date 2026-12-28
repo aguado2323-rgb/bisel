@@ -684,7 +684,7 @@ private fun Ancha(titulo: String, detalle: String, juegos: List<Juego>, elegida:
 }
 
 /** Las veces que pasa entero el nombre elegido que no cabe. Sin fin, la pantalla se redibujaría entera mientras nadie la toca. */
-private const val VUELTAS = 4
+private const val VUELTAS = 2
 
 @Composable
 private fun Linea(titulo: String, detalle: String, juegos: List<Juego>?, elegido: Boolean, conDetalle: Boolean, modifier: Modifier, tam: Float, apagado: Boolean, categoria: Categoria?, alTocar: () -> Unit, /** Con el icono del juego y no con su carátula. */ conIcono: Boolean = LocalAjustes.current.imagenJuegos == Arte.ICONO) {

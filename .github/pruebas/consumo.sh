@@ -28,7 +28,11 @@ mide() { # versión
   adb shell rm -rf /sdcard/Bisel/media/consolas; sin_asistente; sleep 15
   pon '{"fondo":"LISO"}'; sleep 12; rato "$1" liso
   for a in ONDAS AURORA NIEBLA; do pon "{\"fondo\":\"ANIMADO\",\"fondoAnimado\":\"$a\"}"; sleep 8; rato "$1" "$a"; done
-  pon '{"fondo":"VELADO","tema":"VITRINA"}'; sleep 8; rato "$1" velado
+  # Sobre un juego: el arte difuminado sale de él, no de su consola.
+  pon '{"fondo":"VELADO","tema":"CARTEL"}'; tecla $DER $DER; tecla $ABAJO $ABAJO; tecla $A; sleep 2; tecla $ABAJO $ABAJO; sleep 6; rato "$1" velado
+  adb shell settings put global overlay_display_devices "1240x1080/320"; sleep 4; pon '{"fondo":"VELADO","tema":"ESCAPARATE"}'; tecla $DER $DER; tecla $A; sleep 2; tecla $DER; sleep 6; foto "c-$1-doble-velado" 1
+  pon '{"fondo":"ANIMADO","fondoAnimado":"AURORA"}'; tecla $DER $DER; tecla $A; sleep 6; foto "c-$1-doble-aurora" 1
+  adb shell settings put global overlay_display_devices none; sleep 4
   pon '{"fondo":"LISO","tema":"CARTEL"}'; tecla $DER $DER; tecla $ABAJO $ABAJO; tecla $A; sleep 2; veces 12 $ABAJO; sleep 45; rato "$1" nombre-largo
   adb shell mkdir -p /sdcard/Bisel/media/consolas/ps2/3d; adb push /tmp/m.glb /sdcard/Bisel/media/consolas/ps2/3d/modelo.glb >/dev/null
   pon '{"fondo":"LISO","tema":"ESCAPARATE"}'; tecla $DER $DER; sleep 12; rato "$1" consola-3d
