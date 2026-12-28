@@ -1,1 +1,1 @@
-Una pantalla · Los ajustes de titulares, datos y títulos de tarjetas se aplican en más vistas. Menos controles sin efecto en formatos de distribución fija. Las copias completas conservan ambos perfiles y los estilos recuerdan los logos de Panorámico.
+Signature · Al elegir una consola en una pantalla, la cabecera muestra el mismo logo que la tarjeta, sin repetir el icono ni el nombre. Si falta el logo, muestra solo el nombre.
