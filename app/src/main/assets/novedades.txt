@@ -1,1 +1,4 @@
-Signature · Al elegir una consola en una pantalla, la cabecera muestra el mismo logo que la tarjeta, sin repetir el icono ni el nombre. Si falta el logo, muestra solo el nombre.
+El sonido en la Thor. La consola guarda un volumen aparte para la pantalla de abajo y se lo pone a Bisel entero: si está a cero, no se oye nada.
+En Aspecto, «Movimiento y sonido» enseña ese volumen y deja subirlo sin salir de Bisel.
+«Probar» dice también a cuánto está, o si es lo que impide que se oiga.
+Para comprobarlo: sube «Volumen de la pantalla de abajo», pulsa «Probar» y muévete por el inicio.
