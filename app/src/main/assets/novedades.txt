@@ -1,5 +1,6 @@
 Las vistas de una pantalla llegan a las consolas de dos.
 Arriba puedes tener el menú de Signature, Inmersivo, Carrusel y los demás. Abajo, el arte del juego o de la consola que elijas.
-La pantalla de abajo es tuya: hero, carátula o captura, con logo o nombre, y la descripción, el tiempo jugado, el año, la editora y los datos que quieras.
-Viene apagado. Los diseños de dos pantallas de siempre siguen igual.
+Tú eliges qué sale abajo: hero, carátula o captura, logo o nombre, descripción, tiempo jugado, año, editora y más.
+Viene apagado, y los diseños de siempre siguen igual.
+Además, los juegos de una consola se pueden pasar en horizontal: ponte encima de ella, pulsa Y y cambia Sus juegos se ven en.
 Para comprobarlo: abre Ajustes, Aspecto, y en Reparto de las pantallas elige Menú arriba, arte abajo.

@@ -80,7 +80,7 @@ enum class ImagenConsola(val nombre: String) { JUEGOS("Carátula de un juego"), 
 }
 
 /** Cómo se ven los juegos dentro de una consola. */
-enum class VistaJuegos(val nombre: String) { CUADRICULA("Carátulas"), LISTA("Lista") }
+enum class VistaJuegos(val nombre: String) { CUADRICULA("Carátulas"), HORIZONTAL("En horizontal"), LISTA("Lista") }
 
 /** Cómo se colocan las consolas en el inicio de Escaparate. */
 enum class Colocacion(val nombre: String) { AUTOMATICA("Automático"), FILA("En una fila"), CUADROS("En cuadrados") }
@@ -550,7 +550,9 @@ data class Ajustes(
     /** Los mismos ajustes con el fondo que toca en cada pantalla. */
     fun para(grande: Boolean): Ajustes = fondoPequena?.takeIf { !grande }?.let { copy(fondo = it.fondo, fondoAnimado = it.animado, fondoVelo = it.velo, fondoDesenfoque = it.desenfoque, lamina = it.lamina) } ?: this
 
-    fun enLista(consola: String?): Boolean = tema == Tema.CARTEL || tema == Tema.TIPOGRAFICO || (vistaConsola[consola] ?: vistaJuegos) == VistaJuegos.LISTA
+    fun vistaDe(consola: String?): VistaJuegos = if (tema == Tema.CARTEL || tema == Tema.TIPOGRAFICO) VistaJuegos.LISTA else vistaConsola[consola] ?: vistaJuegos
+
+    fun enLista(consola: String?): Boolean = vistaDe(consola) == VistaJuegos.LISTA
 
     /** En alguna parte hacen falta los iconos de los juegos. */
     /** Estos ajustes tal como los ve una sección con su propia imagen. */

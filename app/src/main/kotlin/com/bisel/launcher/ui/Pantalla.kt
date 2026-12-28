@@ -80,6 +80,7 @@ import com.bisel.launcher.Sistema
 import com.bisel.launcher.Sitio
 import com.bisel.launcher.Tema
 import com.bisel.launcher.Vista
+import com.bisel.launcher.VistaJuegos
 import com.bisel.launcher.deAparatos
 import com.bisel.launcher.navegacion.Papel
 import com.bisel.nucleo.Arte
@@ -411,8 +412,8 @@ private fun CabeceraVuelta(estado: Estado, v: Vista) {
             if (vecinos) Lateral("R1") { lado(1) }
         }
         if (v is Vista.Carpeta) {
-            if (LocalEstilo.current.tema != Tema.CARTEL && LocalEstilo.current.tema != Tema.TIPOGRAFICO) Box(Modifier.size(width = 40.dp, height = 56.dp).desborda(8.dp).toque(if (estado.ajustes.enLista(v.categoria)) "Ver carátulas" else "Ver en lista") { estado.cambiarVista(v.categoria) }, Alignment.Center) {
-                Box(Modifier.size(36.dp).background(c.s2, RoundedCornerShape(18.dp)), Alignment.Center) { Signo(if (estado.ajustes.enLista(v.categoria)) com.bisel.launcher.Icono.REJILLA else com.bisel.launcher.Icono.LISTA, 18.dp) }
+            if (LocalEstilo.current.tema != Tema.CARTEL && LocalEstilo.current.tema != Tema.TIPOGRAFICO) Box(Modifier.size(width = 40.dp, height = 56.dp).desborda(8.dp).toque(when (estado.ajustes.vistaDe(v.categoria)) { VistaJuegos.CUADRICULA -> "Ver en horizontal"; VistaJuegos.HORIZONTAL -> "Ver en lista"; else -> "Ver carátulas" }) { estado.cambiarVista(v.categoria) }, Alignment.Center) {
+                Box(Modifier.size(36.dp).background(c.s2, RoundedCornerShape(18.dp)), Alignment.Center) { Signo(when (estado.ajustes.vistaDe(v.categoria)) { VistaJuegos.CUADRICULA -> com.bisel.launcher.Icono.COLUMNAS; VistaJuegos.HORIZONTAL -> com.bisel.launcher.Icono.LISTA; else -> com.bisel.launcher.Icono.REJILLA }, 18.dp) }
             }
             val filtros = estado.filtros(v)
             if (filtros.isEmpty()) Texto(estado.listaJuegos(v).size.toString(), 16f, color = c.mu, peso = 600, lineas = 1)

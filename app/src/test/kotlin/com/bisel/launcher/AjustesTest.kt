@@ -87,6 +87,15 @@ class AjustesTest {
         assertNull(heredado.editarVista(false) { copy(acento = Acento.AZUL) }.individual)
     }
 
+    /** En horizontal, para todas o para una; los temas que solo tienen listas siguen con ellas. */
+    @Test
+    fun juegosEnHorizontal() {
+        val a = Ajustes(vistaConsola = mapOf("ps2" to VistaJuegos.HORIZONTAL))
+        assertEquals(listOf(VistaJuegos.HORIZONTAL, VistaJuegos.CUADRICULA), listOf(a.vistaDe("ps2"), a.vistaDe("gba")))
+        assertEquals(VistaJuegos.LISTA, a.copy(tema = Tema.CARTEL).vistaDe("ps2")); assertEquals(false, a.enLista("ps2"))
+        assertEquals(VistaJuegos.HORIZONTAL, a.copy(vistaJuegos = VistaJuegos.HORIZONTAL).vistaDe("gba"))
+    }
+
     /** La pantalla de abajo busca logos solo si acompaña al menú y los enseña. */
     @Test
     fun pantallaDeAbajo() {

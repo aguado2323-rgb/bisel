@@ -921,7 +921,7 @@ Ahora: {0}.	Now: {0}.
 Además de Seguir jugando y Consolas. En el tema Escaparate.	Besides Continue playing and Consoles. In the Showcase theme.
 Filtros en cada consola	Filters in each console
 Todos, jugados, favoritos y sin empezar, con L2 y R2.	All, played, favorites and not started, with L2 and R2.
-La lista lleva el icono de cada juego. Para una sola consola, ponte encima y pulsa Y.	The list shows each game's icon. For a single console, go to it and press Y.
+Para una sola consola, ponte encima y pulsa Y.	For a single console, go to it and press Y.
 Columnas de juegos	Game columns
 Filas de juegos	Game rows
 El resto se alcanza desplazando.	Scroll to reach the rest.
@@ -2159,3 +2159,6 @@ Entera, con el título y los datos al lado.	In full, with the title and details 
 Captura	Screenshot
 Una pantalla del juego.	A screenshot of the game.
 Si no hay, su hero.	If there is none, its hero image.
+En horizontal	Sideways
+En horizontal, las carátulas se pasan hacia los lados.	Sideways, you move through the covers left and right.
+Ver en horizontal	Show sideways

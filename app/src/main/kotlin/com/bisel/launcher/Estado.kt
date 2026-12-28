@@ -674,11 +674,14 @@ class Estado(
     /** Las columnas y filas automáticas, contando con lo que mide la interfaz. Las listas siguen teniendo una columna. */
     private fun Pair<Int, Int>.alTamano(): Pair<Int, Int> = (if (first == 1) 1 else (first * holgura).roundToInt().coerceIn(2, 14)) to (second * holgura).roundToInt().coerceAtLeast(1)
 
+    /** Lo que ocupan las listas, sin contar el tamaño de la interfaz. */
+    private val medidasLista: Pair<Int, Int> get() = if (chica) 532 to 400 else if (repartida) 880 to 420 else when (ajustes.tema) { Tema.CARTEL -> 372 to 400; Tema.VITRINA -> 572 to 350; Tema.PANORAMICO -> 880 to 262; else -> 880 to 270 }
+
     /** Las filas que dejan cada casilla con su forma cuando solo se han elegido las columnas. */
     private fun filasPara(columnas: Int, forma: Float): Int {
         // En las listas, hasta dos columnas siguen siendo renglones. A partir de ahí el nombre no cabe y se pasa a casillas.
         if (ajustes.tema == Tema.TIPOGRAFICO || ajustes.tema == Tema.CARTEL && columnas <= 2) return renglonesEn(7f)
-        val (ancho, alto) = if (chica) 532 to 400 else if (repartida) 880 to 420 else when (ajustes.tema) { Tema.CARTEL -> 372 to 400; Tema.VITRINA -> 572 to 350; Tema.PANORAMICO -> 880 to 262; else -> 880 to 270 }
+        val (ancho, alto) = medidasLista
         val casilla = (ancho * holgura / columnas - 12) / forma + if (ajustes.titulosVisibles || ajustes.tema == Tema.PANORAMICO) 30 else 8
         return (alto * holgura / casilla).roundToInt().coerceIn(1, 10)
     }
@@ -742,6 +745,13 @@ class Estado(
         val propia = ajustes.rejillaConsola[categoria]
         val pedidas = propia?.getOrNull(0) ?: ajustes.columnasJuegos
         val lineas = propia?.getOrNull(1) ?: ajustes.filasJuegos
+        if (ajustes.vistaDe(categoria) == VistaJuegos.HORIZONTAL) {
+            // Una fila que corre hacia los lados, con tantas columnas a la vista como carátulas llenan su alto.
+            val (ancho, alto) = medidasLista
+            val filas = lineas.siNo(1)
+            val hueco = alto * holgura / filas - if (ajustes.titulosVisibles || ajustes.tema == Tema.PANORAMICO) 34 else 8
+            return Zona(Z_JUEGOS, total, pedidas.siNo((ancho * holgura / (hueco.coerceAtLeast(40f) * if (ajustes.tema == Tema.PANORAMICO) 1.9f else forma)).roundToInt().coerceIn(2, 10)), filas, Desplazamiento.HORIZONTAL)
+        }
         zonaUna(Z_JUEGOS, total, pedidas, lineas)?.let { return it }
         if (!repartida && ajustes.tema == Tema.VITRINA) {
             val maximo = ((if (ancha) 3 else 5) * holgura).roundToInt().coerceIn(2, 6)
@@ -1756,9 +1766,9 @@ class Estado(
 
     fun intercambiar() = cambiar { copy(intercambiar = !intercambiar) }
 
-    /** De carátulas a lista y al revés, solo en esta consola. */
-    fun cambiarVista(consola: String) = cambiar {
-        val nueva = if (enLista(consola)) VistaJuegos.CUADRICULA else VistaJuegos.LISTA
+    /** De carátulas a carátulas en horizontal, a lista, y vuelta a empezar, solo en esta consola. */
+    fun cambiarVista(consola: String, paso: Int = 1) = cambiar {
+        val nueva = VistaJuegos.entries.let { it[(vistaDe(consola).ordinal + paso).mod(it.size)] }
         copy(vistaConsola = if (nueva == vistaJuegos) vistaConsola - consola else vistaConsola + (consola to nueva))
     }
 
