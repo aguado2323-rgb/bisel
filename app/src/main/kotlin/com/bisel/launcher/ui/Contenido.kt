@@ -233,13 +233,13 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
     if (v == Vista.Inicio && estado.enCintas) return Cintas(estado, v)
 
     zonas.de(Estado.Z_RECIENTES)?.let { z ->
-        if (estado.doble) Texto("Seguir jugando", 16f, Modifier.padding(bottom = 4.dp), c.mu, peso = 600)
+        if (estado.repartida) Texto("Seguir jugando", 16f, Modifier.padding(bottom = 4.dp), c.mu, peso = 600)
         val sel = estado.seleccion(Estado.Z_RECIENTES, v)
         Fila(z, sel, if (estado.enCuadros) 88.dp else if (!LocalGrande.current) 126.dp else 122.dp) { i, m -> estado.filaReciente.getOrNull(i)?.let { Portada(it, i == sel, m, conTitulo = false) { estado.tocar(Estado.Z_RECIENTES, i) } } }
         Spacer(Modifier.height(10.dp))
     }
     zonas.de(Estado.Z_FAVORITOS)?.let { z ->
-        if (estado.doble) Texto("Favoritos", 16f, Modifier.padding(bottom = 4.dp), c.mu, peso = 600)
+        if (estado.repartida) Texto("Favoritos", 16f, Modifier.padding(bottom = 4.dp), c.mu, peso = 600)
         val sel = estado.seleccion(Estado.Z_FAVORITOS, v)
         Fila(z, sel, if (estado.enCuadros) 88.dp else if (!LocalGrande.current) 126.dp else 122.dp) { i, m -> estado.filaFavoritos.getOrNull(i)?.let { Portada(it, i == sel, m, conTitulo = false) { estado.tocar(Estado.Z_FAVORITOS, i) } } }
         Spacer(Modifier.height(10.dp))
@@ -261,7 +261,7 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
         Spacer(Modifier.height(10.dp))
     }
     zonas.de(Estado.Z_CONSOLAS)?.let { z ->
-        if (tema == Tema.ESCAPARATE && estado.doble) Texto("Consolas", 16f, Modifier.padding(bottom = 4.dp), c.mu, peso = 600)
+        if (tema == Tema.ESCAPARATE && estado.repartida) Texto("Consolas", 16f, Modifier.padding(bottom = 4.dp), c.mu, peso = 600)
         val sel = estado.seleccion(Estado.Z_CONSOLAS, v)
         Rejilla(z, sel, if (tema == Tema.CARTEL) 3.dp else 5.dp, Modifier.weight(1f).fillMaxWidth(), cuadrada = estado.enCuadros) { i, m ->
             estado.carpetas.getOrNull(i)?.let { k ->
@@ -299,7 +299,7 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
                 when (tema) {
                     Tema.CARTEL -> if (z.columnas > 2) Portada(j, i == sel, m, alTocar = toque) else Linea(j.titulo, detalle, listOf(j), i == sel, z.columnas == 1, m, 18f, j.remoto != null, null, toque)
                     Tema.TIPOGRAFICO -> Linea(j.titulo, detalle, null, i == sel, z.columnas == 1, m, if (z.columnas == 1) 25f else 18f, j.remoto != null, null, toque)
-                    Tema.PANORAMICO -> if (enLista) Linea(j.titulo, detalle, listOf(j), i == sel, true, m, 18f, j.remoto != null, null, toque, conIcono = true) else Ancha(j.titulo, detalle, listOf(j), i == sel, m, null, toque, !estado.doble && estado.ajustes.logosPanorama)
+                    Tema.PANORAMICO -> if (enLista) Linea(j.titulo, detalle, listOf(j), i == sel, true, m, 18f, j.remoto != null, null, toque, conIcono = true) else Ancha(j.titulo, detalle, listOf(j), i == sel, m, null, toque, !estado.repartida && estado.ajustes.logosPanorama)
                     else -> if (enLista) Linea(j.titulo, detalle, listOf(j), i == sel, true, m, 18f, j.remoto != null, null, toque, conIcono = true) else Portada(j, i == sel, m, alTocar = toque)
                 }
             }
@@ -744,7 +744,7 @@ private fun Apps(estado: Estado, sistema: Sistema, lista: List<com.bisel.launche
 private fun ColumnScope.Renglones(estado: Estado, v: Vista) {
     val sel = estado.seleccion(Estado.Z_RENGLONES, v)
     val lista = estado.renglones(v)
-    if (estado.doble && v is Vista.Lista && v != Estado.AJUSTES && (estado.enHoja(v) || Paginas.seccionDe(v) != null)) {
+    if (estado.repartida && v is Vista.Lista && v != Estado.AJUSTES && (estado.enHoja(v) || Paginas.seccionDe(v) != null)) {
         Column(Modifier.padding(start = 4.dp, bottom = 8.dp), Arrangement.spacedBy(1.dp)) {
             Migas(estado.camino(v))
             Texto(if (estado.enHoja(v)) Paginas.nombreEnHoja(v) ?: Paginas.rotulo(estado, v).first else Paginas.rotulo(estado, v).first, 22f, peso = 700, alto = 1.2f, lineas = 1)
@@ -755,7 +755,7 @@ private fun ColumnScope.Renglones(estado: Estado, v: Vista) {
     if (v == Estado.VISTA_JUEGO) PanelJuego(estado)
     if (lista.isNotEmpty()) Lista(lista, sel, Modifier.weight(1f).fillMaxWidth(), alCambiar = estado::tocarValor) { i -> estado.tocar(Estado.Z_RENGLONES, i) }
     // Arriba sigue el juego del que se trata, así que lo que hace cada opción se explica aquí.
-    if (estado.doble && estado.enHoja(v)) Explica(lista.getOrNull(sel)?.explicacion.orEmpty(), Modifier.fillMaxWidth().height(48.dp).padding(start = 4.dp))
+    if (estado.repartida && estado.enHoja(v)) Explica(lista.getOrNull(sel)?.explicacion.orEmpty(), Modifier.fillMaxWidth().height(48.dp).padding(start = 4.dp))
 }
 
 // Escribir y buscar

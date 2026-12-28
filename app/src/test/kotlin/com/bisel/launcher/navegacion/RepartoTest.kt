@@ -62,6 +62,25 @@ class RepartoTest {
         if (r.juego == GRANDE) assertNull(r.libre)
     }
 
+    /** Con el menú entero, la grande es como si fuera la única y la otra acompaña, estén como estén cambiadas. */
+    @Test
+    fun conElMenuEnteroLaOtraAcompana() = todos.filter { it.doble && it.juego == null }.map { it.copy(menuEntero = true) }.forEach { r ->
+        assertEquals(Papel.TODO, r.papel(GRANDE, true), "$r")
+        assertEquals(if (r.pasos) Papel.PASOS else Papel.COMPANIA, r.papel(PEQUENA, false), "$r")
+        assertEquals(listOf(true, false), listOf(r.avisa(GRANDE, true), r.avisa(PEQUENA, false)), "$r")
+        assertEquals(listOf(true, false), listOf(r.conMenu(GRANDE, true), r.conMenu(PEQUENA, false)), "$r")
+        assertFalse(r.chica)
+        assertEquals(Reparto.Cambio.MENU_ARRIBA, r.alCambiar(true))
+    }
+
+    /** Jugando, o sin la segunda, el menú entero no cambia nada. */
+    @Test
+    fun jugandoElMenuEnteroNoCambiaNada() = todos.filter { !it.doble || it.juego != null }.forEach { r ->
+        val con = r.copy(menuEntero = true)
+        fun Reparto.todo() = listOf(GRANDE, PEQUENA).map { p -> Triple(papel(p, p == GRANDE), avisa(p, p == GRANDE), conMenu(p, p == GRANDE)) } + listOf(chica, libre, alCambiar(true), alCambiar(false))
+        assertEquals(r.todo(), con.todo(), "$r")
+    }
+
     @Test
     fun cambiarDeSitio() {
         assertEquals(Reparto.Cambio.UNA_SOLA, Reparto(null, true, false).alCambiar(true))
