@@ -31,9 +31,15 @@ Las versiones publicadas se llaman `com.bisel.launcher` y van firmadas con una c
 
 **Una pantalla.** Nueve formatos, desde el juego a pantalla completa hasta tres columnas sencillas. La mayoría tiene sus propias opciones.
 
-<p align="center"><img src="docs/img/one-screen.gif" width="720" alt="Bisel en una pantalla: juegos recientes, consolas, la ficha de un juego y el menú rápido"></p>
+<p align="center"><img src="docs/img/one-screen.gif" width="720" alt="Los nueve formatos de una pantalla en marcha sobre un dibujo de la AYN Odin 3 Portal: Signature, Inmersivo, Escaparate, Estantería, Carrusel, Cartel, Panorámico, Vitrina e Índice"></p>
 
 ![Los nueve formatos de una pantalla](docs/img/formats-one-screen.webp)
+
+La página de cada consola también cambia con el formato:
+
+![Las cuatro páginas de consola: ilustración, carátulas, lista y panorámica](docs/img/console-one-screen.webp)
+
+<p align="center"><sub>Dibujo basado en la AYN Odin 3 Portal, con sus medidas y su pantalla publicadas. Bisel no tiene relación con AYN.</sub></p>
 
 ## Qué hace
 

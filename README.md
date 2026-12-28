@@ -31,9 +31,15 @@ Releases are called `com.bisel.launcher` and are signed with a private key. Earl
 
 **One screen.** Nine formats, from a full-screen hero to three plain columns. Most have their own options.
 
-<p align="center"><img src="docs/img/one-screen.gif" width="720" alt="Bisel on one screen: recent games, consoles, a game page and the quick menu"></p>
+<p align="center"><img src="docs/img/one-screen.gif" width="720" alt="The nine one-screen formats in motion on a drawing of the AYN Odin 3 Portal: Signature, Immersive, Showcase, Shelves, Carousel, Poster, Panoramic, Display case and Index"></p>
 
 ![The nine one-screen formats](docs/img/formats-one-screen.webp)
+
+The console page changes with the format too:
+
+![The four console pages: artwork, covers, list and wide](docs/img/console-one-screen.webp)
+
+<p align="center"><sub>Drawn after the AYN Odin 3 Portal, to its published size and screen. Bisel is not affiliated with AYN.</sub></p>
 
 ## Features
 
