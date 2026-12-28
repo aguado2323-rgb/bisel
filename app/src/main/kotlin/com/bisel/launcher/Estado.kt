@@ -2761,6 +2761,11 @@ class Estado(
         guardarCambio { editarVista(dos, f) }
     }
 
+    /** El formato con dos pantallas. Toca un perfil u otro según cuál sea, y no el que se esté viendo. */
+    internal fun ponerFormato(f: FormatoDoble) = guardarCambio { conFormatoDoble(f) }
+
+    fun ponerMenuEntero(si: Boolean) = guardarCambio { conMenuEntero(si) }
+
     // Las copias completas restauran los dos perfiles; un cambio normal solo edita el visible.
     private fun guardarCambio(f: Ajustes.() -> Ajustes) {
         val dos = repartida

@@ -87,6 +87,32 @@ class AjustesTest {
         assertNull(heredado.editarVista(false) { copy(acento = Acento.AZUL) }.individual)
     }
 
+    /** Con dos pantallas se eligen todos en la misma lista: cada uno queda puesto, y los del otro lado no se tocan. */
+    @Test
+    fun formatosConDosPantallas() {
+        Tema.entries.forEach { t ->
+            val antes = Ajustes(tema = t, columnasJuegos = 7)
+            var a = antes
+            TODOS_DOBLE.forEach { f -> a = a.conFormatoDoble(f); assertEquals(f, a.formatoDoble, "$t") }
+            TODOS_DOBLE.filter { it.menuEntero }.forEach { f ->
+                val b = antes.conFormatoDoble(f)
+                assertEquals(antes.perfil(), b.perfil(), "$t, ${f.nombre}"); assertEquals(f, b.formatoDoble)
+                assertEquals(antes.perfil(), b.conFormatoDoble(TODOS_DOBLE.first { it.nombre == t.nombre && !it.menuEntero }).perfil())
+            }
+        }
+    }
+
+    /** Al cambiar el reparto siempre se nota: arriba no sale el mismo tema que ya había. */
+    @Test
+    fun elMenuEnteroNoRepiteElTema() {
+        Tema.entries.forEach { t ->
+            val a = Ajustes(tema = t).conMenuEntero(true)
+            assertEquals("Signature", a.formatoDoble.nombre, "$t"); assertEquals(t, a.conMenuEntero(false).formatoDoble.let { f -> Tema.entries.first { it.nombre == f.nombre } })
+        }
+        val suyo = Ajustes(tema = Tema.VITRINA).editarVista(false) { conFormatoUna("Cartel") }.conMenuEntero(true)
+        assertEquals("Cartel", suyo.formatoDoble.nombre)
+    }
+
     /** En horizontal, para todas o para una; los temas que solo tienen listas siguen con ellas. */
     @Test
     fun juegosEnHorizontal() {
