@@ -1,5 +1,5 @@
-Bisel does less work, so the console heats up less.
-While you play, the game details on the other screen are read with far less effort, and not at all when they are out of sight.
-Animated backgrounds, blurred art and 3D consoles use less power and look the same.
-In lists, a name that does not fit scrolls by twice and then stays still.
-To check it: leave Bisel open for a couple of minutes without touching anything and listen to the fan. Then play with the details on the other screen.
+Logos come to Signature and Immersive, the single-screen views.
+You can now see a game's logo instead of its name, at the size you want.
+In Signature, the console moves to the top right corner, with its logo.
+In Immersive it is no longer repeated above the title: it sits at the top, in the center, as a name, logo or icon.
+To check it: in one of those views, open Settings, Appearance, Customize format, and turn on Game logo.

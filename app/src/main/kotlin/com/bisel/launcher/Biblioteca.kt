@@ -816,7 +816,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
 
     /** Fotos y logos de las consolas que hay en la biblioteca, si el aspecto los usa. Una vez descargados no se vuelven a pedir. */
     private suspend fun completarConsolas(ids: List<String>, a: Ajustes) {
-        val clases = buildList { if (a.imagenConsolas.conFoto) add(Arte.PORTADA); if (a.imagenConsolas.conLogo || a.logos) add(Arte.LOGO) }
+        val clases = buildList { if (a.imagenConsolas.conFoto) add(Arte.PORTADA); if (a.conLogosDeConsola) add(Arte.LOGO) }
         // Las que se bajaron antes de saber quitarles el blanco.
         if (withContext(Dispatchers.IO) { ids.count { id -> runCatching { sinBlanco(File(Caratulas.carpetaConsola(id), Arte.PORTADA.carpeta)) }.getOrDefault(false) } } > 0) leerConsolas()
         val faltan = clases.flatMap { arte -> ids.mapNotNull { Consolas.porId(it) }.filter { Caratulas.autoConsola(it.id, arte) == null && Caratulas.elegidaConsola(it.id, arte) == null }.map { it to arte } }

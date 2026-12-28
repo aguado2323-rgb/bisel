@@ -87,6 +87,23 @@ class AjustesTest {
         assertNull(heredado.editarVista(false) { copy(acento = Acento.AZUL) }.individual)
     }
 
+    /** Signature e Inmersivo llevan sus logos aparte, y solo se buscan si el formato que se ve los enseña. */
+    @Test
+    fun logosDeSignatureEInmersivo() {
+        val logo = com.bisel.nucleo.Arte.LOGO
+        val base = Ajustes(logos = false, imagenConsolas = ImagenConsola.DIBUJO, imagenJuegos = com.bisel.nucleo.Arte.PORTADA)
+        fun con(formato: String, f: LogosUna.() -> LogosUna = { this }) = base.editarVista(false) { conFormatoUna(formato).let { it.copy(opcionesUna = it.opcionesUna.conLogos(formato, f)) } }
+        // De serie: Signature enseña el logo de la consola, Inmersivo su nombre, y los dos el nombre del juego.
+        assertEquals(listOf(true, false), con("Signature").visible(false).let { listOf(it.conLogosDeConsola, it.ensena(logo)) })
+        assertEquals(listOf(false, false), con("Inmersivo").visible(false).let { listOf(it.conLogosDeConsola, it.ensena(logo)) })
+        val yo = con("Inmersivo") { copy(juego = true, consola = MarcaConsola.LOGO) }
+        assertEquals(listOf(true, true), yo.visible(false).let { listOf(it.conLogosDeConsola, it.ensena(logo)) })
+        assertEquals(LogosUna(), yo.opcionesUna.logosSignature)
+        assertEquals(false, yo.editarVista(false) { conFormatoUna("Carrusel") }.visible(false).ensena(logo))
+        assertEquals(LogosUna(juegoTamano = 200, consolaTamano = 50), OpcionesUna(logosInmersivo = LogosUna(juegoTamano = 900, consolaTamano = 0)).enOrden().logosInmersivo)
+        assertEquals(yo.opcionesUna, Ajustes.leer(yo.texto()).opcionesUna)
+    }
+
     /** Lo propio de cada formato: aguanta cualquier número, viaja en un estilo, no lo toca la Thor y se restablece aparte. */
     @Test
     fun opcionesDeCadaFormato() {
@@ -96,7 +113,8 @@ class AjustesTest {
         assertEquals(a.opcionesUna, Ajustes().conAspecto(Ajustes.leer(a.soloAspecto().texto())).opcionesUna)
         assertEquals(a.opcionesUna, a.editarVista(true) { conAspecto(Ajustes()) }.opcionesUna)
         assertEquals(OpcionesUna(boton = false, ficha = false), a.opcionesUna.deSerie("Carrusel"))
-        assertEquals(OpcionesUna(), FORMATOS_UNA.keys.fold(OpcionesUna(false, 90, 90, 90, 1, 90, 1, false, 5, false, false)) { o, f -> o.deSerie(f) })
+        val raros = LogosUna(true, 900, MarcaConsola.ICONO, 0)
+        assertEquals(OpcionesUna(), FORMATOS_UNA.keys.fold(OpcionesUna(false, 90, 90, 90, 1, 90, 1, false, 5, false, false, raros, raros)) { o, f -> o.deSerie(f) })
     }
 
     @Test

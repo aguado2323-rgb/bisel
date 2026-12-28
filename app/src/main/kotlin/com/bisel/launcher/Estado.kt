@@ -2743,7 +2743,7 @@ class Estado(
     private fun buscarLoQueSeEnsena(c: Cambio) {
         val (antes, ahora) = c.antes to c.ahora
         if (ahora.caratulasSolas && (Arte.entries.any { !antes.ensena(it) && ahora.ensena(it) && it in biblioteca.artes(ahora) } || !antes.conIconos && ahora.conIconos)) completarImagenes(Busqueda.FALTAN)
-        if (antes.imagenConsolas != ahora.imagenConsolas || (!antes.logos && ahora.logos)) biblioteca.completarConsolas(juegos, ahora)
+        if (antes.imagenConsolas != ahora.imagenConsolas || (!antes.conLogosDeConsola && ahora.conLogosDeConsola)) biblioteca.completarConsolas(juegos, ahora)
     }
 
     private fun quitarAviso() { avisoPendiente?.cancel(); aviso = null }

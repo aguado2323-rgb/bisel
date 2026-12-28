@@ -271,7 +271,7 @@ object Paginas {
             "fondos" -> fondos(e)
             "imagenes" -> imagenes(e)
             "titulo" -> listOfNotNull(
-                Renglon("Logo en lugar del título", siNo(a.logos), when (e.inicioEspecial) { "" -> "Cuando el juego o la consola lo tienen."; "Signature" -> "En este formato, solo el de la consola: de cada juego se ve su nombre. En la ficha y en las demás vistas, también el del juego."; else -> "Este formato enseña siempre el nombre. Vale para la ficha y las demás vistas." }, cambiar = { e.cambiar { copy(logos = !logos) } }),
+                Renglon("Logo en lugar del título", siNo(a.logos), when (e.inicioEspecial) { "" -> "Cuando el juego o la consola lo tienen."; "Signature" -> "En este formato, el de la consola elegida. El de los juegos se pone en Personalizar formato."; "Inmersivo" -> "Vale para la ficha y las demás vistas. El de este formato se pone en Personalizar formato."; else -> "Este formato enseña siempre el nombre. Vale para la ficha y las demás vistas." }, cambiar = { e.cambiar { copy(logos = !logos) } }),
                 Renglon("Dónde", a.logoSitio.nombre, if (!e.doble && a.tema != Tema.CARTEL && a.tema != Tema.PANORAMICO) "Con una sola pantalla, en este tema va siempre arriba: debajo están las listas." else if (a.tema == Tema.VITRINA || a.tema == Tema.TIPOGRAFICO) "Este tema no pone el arte detrás, así que tiene su propio sitio." else "Sobre el arte del juego o de la consola.", cambiar = { p -> e.cambiar { copy(logoSitio = logoSitio.gira(p, Sitio.entries)) } }),
                 Renglon("Tamaño del logo", "${a.logoTamano} %", repite = true, cambiar = { p -> e.cambiar { copy(logoTamano = (logoTamano + p * 10).coerceIn(Ajustes.LOGO)) } }),
                 Renglon("Tamaño de la carátula", "${a.caratulaTamano} %", "Al 100 % ocupa todo el alto de la pantalla.", id = "caratula", repite = true, cambiar = { p -> e.cambiar { copy(caratulaTamano = (caratulaTamano + p * 5).coerceIn(Ajustes.CARATULA)) } }).takeIf { a.tema == Tema.VITRINA },
@@ -567,13 +567,23 @@ object Paginas {
         val boton = Renglon("Botón de acción", siNo(o.boton), "El que dice lo que hace A. Sin él, A hace lo mismo.", cambiar = { poner { copy(boton = !boton) } })
         val datos = Renglon("Datos debajo", siNo(a.logoDatos), "Cuánto has jugado o cuántos juegos hay.", cambiar = { e.cambiar { copy(logoDatos = !logoDatos) } })
         val titulos = Renglon("Título bajo la carátula", siNo(a.titulosVisibles), cambiar = { e.cambiar { copy(titulosVisibles = !titulosVisibles) } })
+        val deLogos = o.logos(e.inicioEspecial)?.let { l ->
+            fun ponerLogos(f: LogosUna.() -> LogosUna) = poner { conLogos(e.inicioEspecial, f) }
+            val consola = o.consola(e.inicioEspecial) ?: MarcaConsola.NOMBRE
+            listOfNotNull(
+                Renglon("Logo del juego", siNo(l.juego), "En lugar de su nombre. Si un juego no tiene logo, se ve el nombre.", cambiar = { ponerLogos { copy(juego = !juego) } }),
+                Renglon("Tamaño del logo del juego", "${l.juegoTamano} %", repite = true, cambiar = { p -> ponerLogos { copy(juegoTamano = juegoTamano + p * 10) } }).takeIf { l.juego },
+                Renglon("Consola del juego", consola.nombre, if (e.inicioEspecial == "Signature") "Arriba a la derecha. Si una consola no tiene logo, se ve su nombre." else "Arriba, en el centro. Si una consola no tiene logo, se ve su nombre.", cambiar = { p -> ponerLogos { copy(consola = consola.gira(p, MarcaConsola.entries)) } }),
+                Renglon("Tamaño de la consola", "${l.consolaTamano} %", "De su logo o su icono.", id = "tamanoMarca", repite = true, cambiar = { p -> ponerLogos { copy(consolaTamano = consolaTamano + p * 10) } }).takeIf { consola != MarcaConsola.NOMBRE }
+            )
+        }.orEmpty()
         when (e.inicioEspecial) {
-            "Signature" -> listOf(
+            "Signature" -> deLogos + listOf(
                 boton, medida("Alto de la fila", o.fila, "Las carátulas de abajo. Lo que crecen se lo quitan al juego en grande.") { copy(fila = fila + it) }, datos, titulos,
-                Renglon("Logo de la consola", siNo(a.logos), "En grande, al ponerte sobre una consola. Sin él, su nombre.", cambiar = { e.cambiar { copy(logos = !logos) } }),
+                Renglon("Logo al elegir una consola", siNo(a.logos), "En grande, al ponerte sobre una consola. Sin él, su nombre.", cambiar = { e.cambiar { copy(logos = !logos) } }),
                 Renglon("Filas del inicio", "${a.filasInicio.size + 2}", "Además de Seguir jugando y Consolas.", abrir = ir(e, "filasInicio"))
             )
-            "Inmersivo" -> listOf(
+            "Inmersivo" -> deLogos + listOf(
                 boton, medida("Alto de la tira", o.tira, "Los juegos de abajo.") { copy(tira = tira + it) },
                 medida("Sombra del fondo", o.sombra, "Cuanta menos, más se ve la imagen. Detrás del texto siempre queda algo.") { copy(sombra = sombra + it) }, datos, titulos,
                 Renglon("Encuadre del hero", a.encuadre.nombre, a.encuadre.lema + " Para uno solo, ponte encima y pulsa Y.", cambiar = { p -> e.cambiar { copy(encuadre = encuadre.gira(p, Encuadre.entries)) } }),

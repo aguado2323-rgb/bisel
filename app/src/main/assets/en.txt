@@ -2084,8 +2084,9 @@ Los demás no cambian.	The others stay as they are.
 Solo cambia este formato, con una pantalla.	Only changes this format, on a single screen.
 Logos en tarjetas	Logos on tiles
 Superpone el logo en la esquina inferior izquierda del arte de cada juego cuando esté disponible.	Places the logo over the bottom left corner of each game's art when there is one.
-En este formato, solo el de la consola: de cada juego se ve su nombre.	In this format, only the console's: each game shows its name.
-En la ficha y en las demás vistas, también el del juego.	On the game page and in other views, the game's too.
+En este formato, el de la consola elegida.	In this format, the selected console's.
+El de los juegos se pone en Personalizar formato.	The games' logos are set in Customize format.
+El de este formato se pone en Personalizar formato.	This format's logo is set in Customize format.
 Este formato enseña siempre el nombre.	This format always shows the name.
 Vale para la ficha y las demás vistas.	Applies to the game page and other views.
 Botón de acción	Action button
@@ -2094,7 +2095,16 @@ Sin él, A hace lo mismo.	Without it, A works the same.
 Alto de la fila	Row height
 Las carátulas de abajo.	The covers at the bottom.
 Lo que crecen se lo quitan al juego en grande.	As they grow, the large game gets less room.
-Logo de la consola	Console logo
+Logo al elegir una consola	Logo when picking a console
+Logo del juego	Game logo
+En lugar de su nombre.	Instead of its name.
+Si un juego no tiene logo, se ve el nombre.	If a game has no logo, its name is shown.
+Tamaño del logo del juego	Game logo size
+Consola del juego	Game's console
+Arriba a la derecha.	At the top right.
+Arriba, en el centro.	At the top, in the center.
+Si una consola no tiene logo, se ve su nombre.	If a console has no logo, its name is shown.
+De su logo o su icono.	Of its logo or icon.
 En grande, al ponerte sobre una consola.	Shown large when you highlight a console.
 Sin él, su nombre.	Without it, its name.
 Además de Seguir jugando y Consolas.	On top of Continue playing and Consoles.
