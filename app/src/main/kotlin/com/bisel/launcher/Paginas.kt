@@ -21,6 +21,7 @@ import com.bisel.nucleo.Steam
 import com.bisel.nucleo.SteamGridDb
 import com.bisel.nucleo.Consulta
 import com.bisel.nucleo.RetroLogros
+import com.bisel.nucleo.Textos
 import com.bisel.samba.Samba
 import java.io.File
 
