@@ -1,7 +1,7 @@
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/logo-oscuro.svg"><img src="docs/logo.svg" alt="Bisel" height="72"></picture></p>
 
-<p align="center"><b>Toda tu biblioteca de juegos, en una pantalla o en dos.</b><br>
-Un launcher gratuito y de código abierto para consolas portátiles Android, pensado para la AYN Thor y la AYN Odin 3 Portal.</p>
+<p align="center"><b>Un launcher para tus juegos, en una pantalla o en dos.</b><br>
+Gratis y de código abierto, para consolas portátiles Android. Hecho pensando en la AYN Thor y la AYN Odin 3 Portal.</p>
 
 <p align="center"><a href="README.md">English</a> · <b>Español</b></p>
 
@@ -9,9 +9,11 @@ Un launcher gratuito y de código abierto para consolas portátiles Android, pen
 
 <p align="center"><img src="docs/img/two-screens.gif" width="560" alt="Bisel en dos pantallas: juegos recientes, una consola, la ficha de un juego y el intercambio de pantallas con Select"></p>
 
-<p align="center"><sub>Pantallas reales de Bisel, dibujadas con el propio código de la app. La consola es un dibujo y todos los juegos son inventados.</sub></p>
+<p align="center"><sub>Pantallas reales de Bisel, dibujadas con el propio código de la app. Las consolas son dibujos y todos los juegos son inventados.</sub></p>
 
-Bisel reúne tus ROMs, los juegos de Android, el catálogo de [RomM](https://romm.app), los juegos de PC y el streaming en un solo sitio. Todo se puede hacer con el mando. No tiene anuncios, ni estadísticas de uso, ni cuenta de Bisel, y **no incluye juegos, BIOS ni emuladores**.
+Bisel junta en un solo sitio tus ROMs, los juegos de Android, el catálogo de [RomM](https://romm.app), los juegos de PC y el streaming, y todo se maneja con el mando. No tiene anuncios ni estadísticas de uso, y no hay que crear ninguna cuenta de Bisel. **No incluye juegos, BIOS ni emuladores.**
+
+Es un proyecto personal y todavía es una versión temprana. Si lo pruebas, me encantará [saber qué te parece](../../issues/new/choose), para bien o para mal.
 
 ## Instalar
 
@@ -25,11 +27,11 @@ Las versiones publicadas se llaman `com.bisel.launcher` y van firmadas con una c
 
 ## Una pantalla o dos
 
-**Dos pantallas.** El arte arriba y las listas abajo, o el menú entero arriba y abajo el arte y los datos que elijas. Select las cambia de sitio, y cada juego puede abrirse en la que quieras.
+Con dos pantallas puedes tener el arte arriba y las listas abajo, o el menú entero arriba y abajo el arte y los datos que elijas. Select las cambia de sitio, y cada juego puede abrirse en la que quieras.
 
 ![Ocho de los formatos de dos pantallas](docs/img/formats-two-screens.webp)
 
-**Una pantalla.** Nueve formatos, desde el juego a pantalla completa hasta tres columnas sencillas. La mayoría tiene sus propias opciones.
+Con una pantalla hay nueve formatos. Unos la llenan con el arte del juego y otros son listas sencillas. La mayoría tiene sus propias opciones.
 
 <p align="center"><img src="docs/img/one-screen.gif" width="720" alt="Los nueve formatos de una pantalla en marcha sobre un dibujo de la AYN Odin 3 Portal: Signature, Inmersivo, Escaparate, Estantería, Carrusel, Cartel, Panorámico, Vitrina e Índice"></p>
 
@@ -39,46 +41,46 @@ La página de cada consola también cambia con el formato:
 
 ![Las cuatro páginas de consola: ilustración, carátulas, lista y panorámica](docs/img/console-one-screen.webp)
 
-<p align="center"><sub>Dibujo basado en la AYN Odin 3 Portal, con sus medidas y su pantalla publicadas. Bisel no tiene relación con AYN.</sub></p>
+<p align="center"><sub>Dibujo basado en la AYN Odin 3 Portal, con cada pantalla tal como la enseña Bisel. Bisel no tiene relación con AYN.</sub></p>
 
 ## Qué hace
 
 ### Biblioteca
 
-- **Una categoría por consola**, a partir del nombre de cada carpeta (`ps2`, `switch`, `3ds`…). Agrupa los discos y descarta actualizaciones y DLC sueltos.
-- **Un inicio a tu medida:** seguir jugando, consolas, favoritos, por empezar y más jugados. Eliges qué filas se ven.
-- **Búsqueda** por título o iniciales, salto por letra y filtro por jugados, favoritos o sin empezar.
-- **Android como una consola más**, con carátula, favoritos y tiempo jugado. Lo que no es un juego va a Apps.
-- **Copia ROMs desde una carpeta de red** (Samba).
-- **Sugerir juego:** di cuánto rato tienes y si te apetece empezar, seguir o retomar algo, y Bisel elige.
-- **Tu tiempo:** a qué has jugado cada día y cuánto.
+- Cada consola tiene su categoría, a partir del nombre de la carpeta (`ps2`, `switch`, `3ds`…). Agrupa los discos y descarta actualizaciones y DLC sueltos.
+- Tú eliges qué filas se ven en el inicio: seguir jugando, consolas, favoritos, por empezar y más jugados.
+- Puedes buscar por título o iniciales, saltar por letra y filtrar por jugados, favoritos o sin empezar.
+- Los juegos de Android van en su propia consola, con carátula, favoritos y tiempo jugado. Lo que no es un juego va a Apps.
+- Puedes copiar ROMs desde una carpeta de red (Samba).
+- Si no te decides, di cuánto rato tienes y si te apetece empezar, seguir o retomar algo, y Bisel elige un juego.
+- Lleva la cuenta de a qué has jugado cada día y cuánto.
 
 ### RomM y partidas
 
-- Verás los juegos de tu servidor RomM junto a los de la consola, y los descargas cuando quieras.
-- Se conecta aprobándolo desde el móvil con un QR, con una clave o un código, o con usuario y contraseña.
-- **Partidas:** al terminar puede subir la partida de ese juego y traerla en otra consola. Si en el servidor hay una más nueva, pregunta. Antes de sustituir una, guarda copia de la tuya.
+- Los juegos de tu servidor RomM salen junto a los de la consola, y los descargas cuando quieras.
+- Para conectarlo puedes aprobarlo desde el móvil con un QR, usar una clave o un código, o escribir usuario y contraseña.
+- Al terminar, Bisel puede subir la partida de ese juego y traerla en otra consola. Si en el servidor hay una más nueva, pregunta. Antes de sustituir una, guarda copia de la tuya.
 
 ### Imágenes y datos
 
-- Descripción, estudio, género, jugadores, fecha, valoración, edad, saga y duración. Sin ninguna cuenta salen de Wikipedia, Wikidata y Libretro.
-- Carátulas, fondos, logos e iconos de juegos, consolas y apps, de RomM, SteamGridDB, ScreenScraper, IGDB, Libretro, Steam, RetroAchievements, Wikimedia Commons o tus archivos. También usa lo que ya tengas de ES-DE.
-- **Consolas en 3D:** pon tu modelo `.glb` o busca uno en Sketchfab. Se enseñan su autor y su licencia.
+- Cada juego enseña su descripción, estudio, género, jugadores, fecha, valoración, edad, saga y duración. Sin ninguna cuenta, eso sale de Wikipedia, Wikidata y Libretro.
+- Las carátulas, los fondos, los logos y los iconos de juegos, consolas y apps pueden venir de RomM, SteamGridDB, ScreenScraper, IGDB, Libretro, Steam, RetroAchievements, Wikimedia Commons o tus archivos. También usa lo que ya tengas de ES-DE.
+- Las consolas pueden verse en 3D: pon tu modelo `.glb` o busca uno en Sketchfab. Se enseñan su autor y su licencia.
 - Lee temas de Cocoon y paquetes de iiSU.
 
 ### Mientras juegas
 
-- **Datos sobre el juego**, los que elijas: imágenes por segundo, mínimo del 1 %, tiempos de fotograma, uso y temperatura de procesador y gráfica, memoria, batería, consumo, ventilador y red.
-- **Panel en la otra pantalla:** esos datos, el volumen, los controles de la consola, los logros, el manual y tus notas.
-- **Manuales y guías** en PDF o texto. Bisel recuerda por qué página ibas.
-- **RetroAchievements:** tu progreso y lo que te queda por desbloquear.
-- **Rendimiento y ventilador** por juego, pausa y captura de las dos pantallas, en consolas AYN.
+- Puedes ver sobre el juego los datos que elijas: imágenes por segundo, mínimo del 1 %, tiempos de fotograma, uso y temperatura de procesador y gráfica, memoria, batería, consumo, ventilador y red.
+- En la otra pantalla hay un panel con esos datos, el volumen, los controles de la consola, los logros, el manual y tus notas.
+- Abre manuales y guías en PDF o texto, y recuerda por qué página ibas.
+- Enseña tu progreso en RetroAchievements y lo que te queda por desbloquear.
+- En consolas AYN, rendimiento y ventilador por juego, pausa y captura de las dos pantallas.
 
 ### PC, streaming y PS5
 
-- **Juegos de PC en la consola** con GameNative, DroidDeck o GameHub. Bisel busca el juego en Steam por su nombre y nunca te pide tu cuenta de Steam.
-- **Streaming desde tu PC** con Nightjar, Artemis o Moonlight. Bisel dice si el PC está encendido y puede despertarlo.
-- **PS5** a distancia con PXPlay.
+- Juega a tus juegos de PC en la consola con GameNative, DroidDeck o GameHub. Bisel busca el juego en Steam por su nombre y nunca te pide tu cuenta de Steam.
+- Juega en streaming desde tu PC con Nightjar, Artemis o Moonlight. Bisel dice si el PC está encendido y puede despertarlo.
+- Juega a distancia a tu PS5 con PXPlay.
 
 ### Emuladores
 
@@ -100,9 +102,9 @@ La página de cada consola también cambia con el formato:
 
 ### Cuidar la consola
 
-- **Comprobar el consumo:** deja la consola quieta un minuto y Bisel te dice qué la tiene trabajando.
-- **Actividad:** descargas, imágenes, instalaciones y versiones nuevas en una sola lista, que sigue mientras juegas.
-- **Volumen de la pantalla de abajo** en la Thor, que Android guarda aparte.
+- Deja la consola quieta un minuto y Comprobar el consumo te dice qué la tiene trabajando.
+- Las descargas, las imágenes, las instalaciones y las versiones nuevas están en una sola lista, Actividad, y siguen mientras juegas.
+- En la Thor puedes cambiar el volumen de la pantalla de abajo, que Android guarda aparte.
 - Si Bisel se cierra tres veces seguidas al abrirse, arranca sin fondo de pantalla ni 3D para que puedas quitar la causa.
 
 ## Botones
@@ -151,24 +153,24 @@ La lista está en [`emuladores.json`](app/src/main/assets/emuladores.json).
 
 ### Límites conocidos
 
-- **Solo en consolas AYN.** Imágenes por segundo, uso de la gráfica, ventilador, rendimiento, captura de las dos pantallas y pausa usan un servicio que solo traen esas consolas.
-- **Android/data.** Eden, Peanuts, ARMSX3 y otros guardan sus partidas en una carpeta que Android no deja leer a otras apps. En consolas AYN hay una opción en pruebas que lo resuelve.
-- **DS y RetroArch** pueden guardar en varios sitios. Juega una vez desde Bisel y guarda dentro del juego para que sepa cuál es.
-- **Tarjetas de memoria comunes.** ARMSX1 y ARMSX2 guardan todos los juegos en la misma tarjeta, así que Bisel no la sincroniza.
-- **WatermelonDS y melonDS** solo abren ROMs de carpetas que hayas añadido en ellos.
-- **ScreenScraper** exige una clave de desarrollador además de tu cuenta.
-- **Las carátulas de Switch** necesitan RomM o una clave gratuita de SteamGridDB.
-- **PXPlay** no puede abrir un juego concreto de la PS5.
+- Las imágenes por segundo, el uso de la gráfica, el ventilador, el rendimiento, la captura de las dos pantallas y la pausa usan un servicio que solo traen esas consolas.
+- Eden, Peanuts, ARMSX3 y otros guardan sus partidas en `Android/data`, una carpeta que Android no deja leer a otras apps. En consolas AYN hay una opción en pruebas que lo resuelve.
+- Los emuladores de DS y RetroArch pueden guardar en varios sitios. Juega una vez desde Bisel y guarda dentro del juego para que sepa cuál es.
+- ARMSX1 y ARMSX2 guardan todos los juegos en la misma tarjeta, así que Bisel no la sincroniza.
+- WatermelonDS y melonDS solo abren ROMs de carpetas que hayas añadido en ellos.
+- ScreenScraper exige una clave de desarrollador además de tu cuenta.
+- Las carátulas de Switch necesitan RomM o una clave gratuita de SteamGridDB.
+- PXPlay no puede abrir un juego concreto de la PS5.
 
 ## Seguridad y privacidad
 
-- **Las cuentas son opcionales.** Las contraseñas y las claves se cifran con AES-GCM, con una clave guardada en el Android Keystore. No entran en las copias de Android ni en la copia de los ajustes de Bisel.
-- **Cada clave va solo a su servicio.** No hay ningún servidor de Bisel.
-- **Qué sale de la consola:** los títulos de los juegos, y a veces el nombre y el tamaño de los archivos, para buscar imágenes y datos. La búsqueda automática se puede quitar. Bisel también comprueba si hay versiones nuevas.
-- **Permisos:** todos los archivos, para encontrar ROMs y partidas; instalar apps, para actualizar emuladores; mostrarse sobre otras apps, para los datos sobre el juego. Si dices que no, solo pierdes esa función.
-- **En consolas AYN** Bisel usa el servicio del fabricante, que ejecuta órdenes con permisos elevados.
-- **En la red de casa,** RomM por `http` y escribir desde el móvil van sin cifrar. No los uses en una wifi pública.
-- **Sin auditoría independiente.** Haz copia de tus partidas antes de activar la sincronización.
+- **No ha pasado ninguna auditoría independiente.** Haz copia de tus partidas antes de activar la sincronización.
+- Todas las cuentas son opcionales. Las contraseñas y las claves se cifran con AES-GCM, con una clave guardada en el Android Keystore. No entran en las copias de Android ni en la copia de los ajustes de Bisel.
+- Cada clave va solo a su servicio. No hay ningún servidor de Bisel.
+- Para buscar imágenes y datos, Bisel envía los títulos de los juegos, y a veces el nombre y el tamaño de los archivos. La búsqueda automática se puede quitar. También comprueba si hay versiones nuevas.
+- Pide acceso a todos los archivos, para encontrar ROMs y partidas; permiso para instalar apps, para actualizar emuladores; y para mostrarse sobre otras apps, para los datos sobre el juego. Si dices que no, solo pierdes esa función.
+- En consolas AYN usa el servicio del fabricante, que ejecuta órdenes con permisos elevados.
+- RomM por `http` y escribir desde el móvil van sin cifrar por la red de casa. No los uses en una wifi pública.
 
 [SECURITY.md](SECURITY.md#en-español) tiene la lista completa, lo que se comprueba y cómo avisar de un problema.
 
@@ -192,7 +194,7 @@ Hacen falta JDK 17 y el SDK 35 de Android. GitHub compila y publica una versión
 
 ## Créditos
 
-**Hecho por** [aguado2323-rgb](https://github.com/aguado2323-rgb) con dos asistentes de IA: **Claude**, de Anthropic, y **Codex**, de OpenAI. Han escrito la mayor parte del código. Tenlo en cuenta antes de confiarle una cuenta.
+**Hecho por** [aguado2323-rgb](https://github.com/aguado2323-rgb) con dos asistentes de IA: **Claude**, de Anthropic, y **Codex**, de OpenAI. Han escrito la mayor parte del código, así que tenlo en cuenta antes de confiarle una cuenta.
 
 **Lenguajes:** Kotlin para la app, y Python y shell para las pruebas y las herramientas.
 
@@ -216,7 +218,7 @@ Bisel es un proyecto independiente, sin relación con AYN, Nintendo, Sony, Valve
 
 ## Apoyar Bisel
 
-Bisel es gratis y lo seguirá siendo. Si te gusta y quieres aportar algo, puedes [invitarme a un café en Ko-fi](https://ko-fi.com/aguado23). Nada de la app depende de ello.
+Bisel es gratis y lo seguirá siendo. Si lo disfrutas y te apetece aportar algo, puedes [invitarme a un café en Ko-fi](https://ko-fi.com/aguado23). Nada de la app depende de ello.
 
 ## Licencia
 
