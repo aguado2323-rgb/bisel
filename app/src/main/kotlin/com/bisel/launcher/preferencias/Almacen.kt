@@ -75,6 +75,10 @@ class Marcas(private val prefs: SharedPreferences, private val aparte: SharedPre
     var ofrecida: String
         get() = prefs.getString("ofrecida", "") ?: ""
         set(v) = prefs.edit().putString("ofrecida", v).apply()
+    /** Las apps marcadas para instalar. Al dar permiso para instalar, Android puede cerrar Bisel: siguen marcadas. */
+    var porInstalar: Set<String>
+        get() = aparte.getStringSet("porInstalar", null)?.toSet() ?: emptySet()
+        set(v) = aparte.edit().putStringSet("porInstalar", v).apply()
     var version: String
         get() = aparte.getString("version", "") ?: ""
         set(v) = aparte.edit().putString("version", v).apply()

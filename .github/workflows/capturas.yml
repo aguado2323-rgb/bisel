@@ -78,7 +78,7 @@ jobs:
       - name: RomM de prueba
         run: pip install -q --break-system-packages opencv-python-headless; bash .github/pruebas/romm.sh 2>&1 | tee capturas/romm.txt; test ${PIPESTATUS[0]} = 0
       - name: Pruebas contra servicios de verdad
-        if: matrix.parte == 'uso' || matrix.parte == 'artes'
+        if: matrix.parte == 'uso' || matrix.parte == 'artes' || matrix.parte == 'instalar'
         run: |
           export GITHUB_TOKEN=${{ github.token }} BISEL_SAMBA=localhost BISEL_SAMBAS=$(cat /tmp/smbA.ip),$(cat /tmp/smbB.ip) BISEL_HUELLAS=$(cat /tmp/smbA.sha1),$(cat /tmp/smbB.sha1) BISEL_ROMM=http://localhost:8080 BISEL_RED=1 BISEL_COMETA=$(sha1sum /tmp/romm/library/roms/gba/Cometa.gba | cut -d' ' -f1)
           ./gradlew --no-daemon --continue :samba:test --rerun :nucleo:test --rerun -i 2>&1 | grep -E "BIEN|MAL|RomM|psp/|Datos de|Samba|FAILED|AssertionError|Exception:" | cut -c1-1600 | tee capturas/integracion.txt || true

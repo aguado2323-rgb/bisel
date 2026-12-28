@@ -33,7 +33,7 @@ For now only the test build is published. It is signed with a public key (`app/p
 - **RomM.** Shows the games on your server, downloads them, and syncs saves.
 - **Artwork and data.** Covers, heroes, logos and icons for games and consoles from RomM, SteamGridDB, ScreenScraper, IGDB, Libretro, Steam and Wikimedia Commons, or your own files. It also reads ES-DE media, Cocoon themes and iiSU packs.
 - **PC, Streaming and PS5.** Opens games in GameNative, DroidDeck or GameHub, streams from your PC with Nightjar, Artemis or Moonlight, and from your PS5 with PXPlay.
-- **Emulators.** Installs and updates them from each project's own releases. Your own app list loads from an Obtainium-style JSON file.
+- **Emulators.** On first run, mark the emulators and apps you want and Bisel installs them one after another, from each project's own releases. It keeps them up to date too. Your own app list loads from an Obtainium-style JSON file.
 - **While playing.** A performance overlay you can move, adjust and hide in the game, and a companion panel on the second screen with manuals, notes and achievements.
 - **RetroAchievements**, play time, and game suggestions.
 - **Looks.** Fourteen themes inspired by games and consoles, each with a wallpaper per screen, five layouts, interface size per screen, OLED black or light, accent colors, transitions, still or animated wallpapers (a different one on each screen), covers or list, rows and columns.
@@ -44,4 +44,4 @@ GitHub Actions compiles every change. The full documentation is in the [Spanish 
 
 ## License
 
-GPL-3.0.
+GPL-3.0. Emulator launch data was checked against [Argosy](https://github.com/rommapp/argosy-launcher) (GPL-3.0). Download addresses and filters come from the [Obtainium Emulation Pack](https://github.com/RJNY/Obtainium-Emulation-Pack) by RJNY and contributors (public domain, Unlicense).

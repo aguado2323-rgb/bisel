@@ -61,7 +61,7 @@ Carátula, fondo, logo e icono de cada juego, y foto, dibujo, logo o fondo de ca
 
 **PC, Streaming y PS5.** Una sección para cada uno. Los juegos de PC los ejecuta GameNative, DroidDeck o GameHub. Bisel los busca en Steam por su nombre, guarda su número en `ROMs/steam` y se lo pasa a esa app al pulsar Jugar. Para el streaming, comprueba si el PC o la PS5 están encendidos, despierta el PC por red y abre el juego en Nightjar, Artemis, Moonlight o PXPlay.
 
-**Emuladores al día.** Instala y actualiza los emuladores desde donde los publica cada proyecto. Se puede fijar una versión y esperar unos días antes de actualizar. Las apps que quieras seguir se cargan de una lista en JSON, desde un archivo o una dirección; el formato es el de Obtainium. Lee GitHub, GitLab, Codeberg, F-Droid, IzzyOnDroid, webs y APK directos.
+**Emuladores al día.** Al empezar, marca en una lista los emuladores y las apps que quieras y Bisel los instala uno detrás de otro; después, en Ajustes, Emuladores y apps. Los baja de donde los publica cada proyecto y los mantiene al día. Se puede fijar una versión y esperar unos días antes de actualizar. Las apps que quieras seguir se cargan de una lista en JSON, desde un archivo o una dirección; el formato es el de Obtainium. Lee GitHub, GitLab, Codeberg, F-Droid, IzzyOnDroid, webs y APK directos.
 
 **La mosca.** Un aviso pequeño en una esquina con lo que Bisel tiene en marcha y su barra: imágenes y datos, descargas de RomM, instalaciones y versiones nuevas. Pulsa Start, Actividad, para verlo todo.
 
@@ -105,6 +105,8 @@ Si Bisel se cierra tres veces seguidas nada más abrirse, arranca sin fondo de p
 
 La lista está en [`emuladores.json`](app/src/main/assets/emuladores.json) y se puede ampliar sin tocar el código: Eden, Peanuts Native, Citron, ARMSX1, ARMSX2, ARMSX3, DuckStation, PPSSPP, Azahar, WatermelonDS, melonDS, Dolphin, Cemu, Flycast, M64Plus FZ, GameNative, DroidDeck, GameHub, Nightjar y RetroArch.
 
+En «apps» están las demás que Bisel instala y actualiza, aunque no abra sus juegos: otros emuladores, streaming y utilidades.
+
 Bisel no incluye juegos, BIOS ni emuladores.
 
 ## Compilar
@@ -117,7 +119,7 @@ El flujo [Capturas](.github/workflows/capturas.yml) prueba la app en un Android 
 
 Los dibujos de los menús son de [Lucide](https://lucide.dev), con licencia [ISC](licencias/Lucide-ISC.txt).
 
-[GPL-3.0](LICENSE). Los datos de lanzamiento de los emuladores se han contrastado con [Argosy](https://github.com/rommapp/argosy-launcher), también GPL-3.0. La fuente Archivo tiene licencia [OFL](licencias/Archivo-OFL.txt).
+[GPL-3.0](LICENSE). Los datos de lanzamiento de los emuladores se han contrastado con [Argosy](https://github.com/rommapp/argosy-launcher), también GPL-3.0. Las direcciones de donde se bajan los emuladores y las apps, y sus filtros, salen de [Obtainium Emulation Pack](https://github.com/RJNY/Obtainium-Emulation-Pack), de RJNY y sus colaboradores, que lo dejan en el dominio público ([Unlicense](https://unlicense.org)). El formato de las listas es el de [Obtainium](https://github.com/ImranR98/Obtainium). La fuente Archivo tiene licencia [OFL](licencias/Archivo-OFL.txt).
 
 Las descripciones de Wikipedia son CC BY-SA 4.0 y se enseñan con su fuente. Los géneros, estudios y años de Libretro salen de [libretro-database](https://github.com/libretro/libretro-database).
 

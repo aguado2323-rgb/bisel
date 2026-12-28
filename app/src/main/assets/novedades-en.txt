@@ -1,3 +1,4 @@
-The date you last played is now the same on both screens.
-Before, a game from last night could say “yesterday” on top and “today” below. Calendar days now count everywhere.
-To check it: with the menu on top and the art below, select a game you played yesterday and compare both screens.
+Choose which emulators and apps to install the first time you open Bisel.
+Mark the ones you want in a list and Bisel downloads and installs them one after another.
+The list now has about 75 apps, including RetroArch, Flycast and Vita3K.
+To see it without starting over: open Settings, Emulators and apps, Install emulators and apps.

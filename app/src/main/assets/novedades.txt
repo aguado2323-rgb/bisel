@@ -1,3 +1,4 @@
-La fecha de la última partida ya es la misma en las dos pantallas.
-Antes, lo que jugaste anoche podía salir como «ayer» arriba y «hoy» abajo. Ahora cuentan los días del calendario en todas partes.
-Para comprobarlo: con el menú arriba y el arte abajo, ponte sobre un juego que jugaste ayer y compara las dos pantallas.
+Elige qué emuladores y apps instalar la primera vez que abres Bisel.
+Marcas los que quieras en una lista y Bisel los baja e instala uno detrás de otro.
+La lista tiene ahora unas 75 apps, también RetroArch, Flycast y Vita3K.
+Para verlo sin empezar de nuevo: abre Ajustes, Emuladores y apps, Instalar emuladores y apps.

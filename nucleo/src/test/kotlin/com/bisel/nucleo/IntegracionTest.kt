@@ -123,7 +123,58 @@ class IntegracionTest {
         probar("Logo de Libretro") { Libretro().datos(Consulta("Gran Turismo 4", ps2, "x", artes = setOf(Arte.LOGO)))!!.logo!!.also { assertTrue(Red.pedir(it).correcta) } }
         val catalogo = File("../app/src/main/assets/emuladores.json").readText()
         (Emuladores.leer(catalogo).flatMap { it.origenes.entries.map { o -> o.key to o.value } } + Emuladores.leerApps(catalogo).toList()).filter { "bisel" !in it.first }
-            .forEach { (p, o) -> probar(p) { Actualizar.ultima(o)?.let { "${it.etiqueta} ${it.paquete.nombre} ${it.paquete.tamano}" } ?: error("sin APK") } }
+            .forEach { (p, o) -> probar(p) { Actualizar.ultima(o)?.let { assertEquals(p, paqueteDe(it.paquete.url), it.paquete.nombre); "${it.etiqueta} ${it.paquete.nombre} ${it.paquete.tamano}" } ?: error("sin APK") } }
         assertNull(fallos.joinToString().ifEmpty { null })
+    }
+
+    /** De qué app es el APK de esa dirección, sin bajarlo entero: el índice del zip y, con él, el manifiesto. */
+    private fun paqueteDe(url: String): String? {
+        fun trozo(desde: Long, hasta: Long) = (java.net.URI(url).toURL().openConnection() as java.net.HttpURLConnection).run {
+            setRequestProperty("Range", "bytes=$desde-$hasta"); setRequestProperty("User-Agent", Red.agente); connectTimeout = 20_000; readTimeout = 30_000
+            check(responseCode == 206) { "no deja leer por trozos ($responseCode)" }
+            inputStream.use { it.readBytes() } to getHeaderField("Content-Range").substringAfter('/').toLong()
+        }
+        fun leer(b: ByteArray) = java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val total = trozo(0, 0).second
+        val cola = trozo(maxOf(0, total - 65_557), total - 1).first
+        val fin = (cola.size - 22 downTo 0).first { leer(cola).getInt(it) == 0x06054b50 }
+        val indice = leer(cola).let { val desde = it.getInt(fin + 16).toLong() and 0xffffffffL; trozo(desde, desde + it.getInt(fin + 12) - 1).first }
+        val i = leer(indice)
+        var en = 0
+        while (en < indice.size) {
+            val largo = i.getShort(en + 28).toInt() and 0xffff
+            if (String(indice, en + 46, largo) == "AndroidManifest.xml") {
+                val desde = i.getInt(en + 42).toLong() and 0xffffffffL
+                val mide = i.getInt(en + 20)
+                val b = trozo(desde, minOf(total - 1, desde + 30 + 65_535 + mide)).first
+                val datos = 30 + (leer(b).getShort(26).toInt() and 0xffff) + (leer(b).getShort(28).toInt() and 0xffff)
+                return paqueteDelManifiesto(if (i.getShort(en + 10).toInt() == 0) b.copyOfRange(datos, datos + mide) else java.util.zip.InflaterInputStream(b.inputStream(datos, mide), java.util.zip.Inflater(true)).readBytes())
+            }
+            en += 46 + largo + (i.getShort(en + 30).toInt() and 0xffff) + (i.getShort(en + 32).toInt() and 0xffff)
+        }
+        return null
+    }
+
+    /** El manifiesto va compilado: primero la tabla de textos y después las etiquetas, que los nombran por su número. */
+    private fun paqueteDelManifiesto(xml: ByteArray): String? {
+        val b = java.nio.ByteBuffer.wrap(xml).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val tabla = 8
+        val en8 = b.getInt(tabla + 16) and 0x100 != 0
+        fun texto(n: Int): String {
+            var p = tabla + b.getInt(tabla + 20) + b.getInt(tabla + 28 + 4 * n)
+            if (!en8) return (b.getShort(p).toInt() and 0xffff).let { String(xml, p + 2, it * 2, Charsets.UTF_16LE) }
+            repeat(2) { p += if (xml[p] < 0) 2 else 1 }
+            return String(xml, p, (p until xml.size).first { xml[it].toInt() == 0 } - p)
+        }
+        var p = tabla + b.getInt(tabla + 4)
+        while (p < xml.size) {
+            // La primera etiqueta es <manifest>.
+            if (b.getShort(p).toInt() == 0x0102) {
+                val atributos = p + 16 + b.getShort(p + 24)
+                return (0 until b.getShort(p + 28)).map { atributos + it * 20 }.firstOrNull { texto(b.getInt(it + 4)) == "package" }?.let { texto(b.getInt(it + 8)) }
+            }
+            p += b.getInt(p + 4)
+        }
+        return null
     }
 }
