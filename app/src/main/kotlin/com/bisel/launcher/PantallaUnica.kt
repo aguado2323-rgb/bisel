@@ -156,6 +156,29 @@ internal fun Ajustes.conFormatoUna(nuevo: String): Ajustes {
     return conPerfil(destino.copy(tema = base)).copy(porFormatoUna = guardados, portadaUna = if (nuevo in FORMATOS_UNA) nuevo else "")
 }
 
+/** Un formato de los que se eligen con dos pantallas: de los que reparten arte y listas, o de los de una, con el menú entero arriba. */
+internal data class FormatoDoble(val nombre: String, val lema: String, val menuEntero: Boolean)
+
+internal val TODOS_DOBLE = Tema.entries.map { FormatoDoble(it.nombre, it.lema, false) } +
+    (listOf("Signature") + (TODOS_UNA - "Signature")).map { n -> FormatoDoble(n, FORMATOS_UNA[n] ?: Tema.entries.first { it.nombre == n }.lema, true) }
+
+/** El que está puesto con dos pantallas. */
+internal val Ajustes.formatoDoble: FormatoDoble get() {
+    val nombre = if (menuEntero) visible(false).let { u -> u.formatoEspecial(false).ifEmpty { u.tema.nombre } } else tema.nombre
+    return TODOS_DOBLE.first { it.nombre == nombre && it.menuEntero == menuEntero }
+}
+
+/** Pone uno de [TODOS_DOBLE]. Parte de los ajustes guardados y solo toca los de su lado: los del otro se quedan como estaban. */
+internal fun Ajustes.conFormatoDoble(f: FormatoDoble): Ajustes =
+    (if (f.menuEntero) editarVista(false) { conFormatoUna(f.nombre) } else editarVista(true) { copy(tema = Tema.entries.first { it.nombre == f.nombre }) }).copy(menuEntero = f.menuEntero)
+
+/** Cambia el reparto. Si arriba fuera a verse el mismo tema que ya hay, parecería que solo se cambian las pantallas de sitio: se pone uno de los de una. */
+internal fun Ajustes.conMenuEntero(si: Boolean): Ajustes {
+    val una = visible(false)
+    if (!si || una.formatoEspecial(false).isNotEmpty() || una.tema != tema) return copy(menuEntero = si)
+    return conFormatoDoble(TODOS_DOBLE.first { it.menuEntero })
+}
+
 /** Los ajustes tal como los ve ese modo de pantalla. Con una, [Ajustes.individual] lleva siempre lo que se está viendo, aunque aún se herede de la otra. */
 internal fun Ajustes.visible(dos: Boolean): Ajustes {
     if (dos) return this

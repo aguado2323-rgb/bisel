@@ -3,7 +3,10 @@ eval "$(sed -n '/^F=/p; /^vale()/,/^print/p; /^pon()/,/^}/p; /^lado()/p; /^doble
 hay() { adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -qE "(text|content-desc)=\"($1)[^\"]*\""; }
 sin_asistente; sleep 12; doble
 pon '{"ritmo":"NINGUNO"}'; foto e01-de-siempre 1
-pon '{"menuEntero":true}'; foto e02-escaparate 1; tecla $ABAJO; foto e03-consolas 1; tecla $DER; foto e04-otra 1
+# Como quien ya usa dos pantallas: desde un tema de los de siempre, en Aspecto, Formato, el sexto es Signature con el menú arriba.
+pon '{"tema":"VITRINA"}'; foto e01b-vitrina 1; abre_ajuste 0; tecla $A; sleep 1; foto e01c-formatos 1; tecla $ABAJO $ABAJO $ABAJO $ABAJO $ABAJO; tecla $A; sleep 2; foto e01d-elegido 1
+[ "$(vale "a.get('menuEntero', False), a.get('tema')")" = 'True VITRINA' ] && anota 'Signature se elige con dos pantallas y Vitrina se conserva: BIEN' || anota "Signature se elige con dos pantallas: MAL ($(vale "a.get('menuEntero', False), a.get('tema')"))"
+inicio; foto e02-escaparate 1; tecla $ABAJO; foto e03-consolas 1; tecla $DER; foto e04-otra 1
 l=$(lado); tecla $R3; sleep 1; foto e05-r3 1; [ "$l" = "$(lado)" ] && anota 'Con el menú entero, R3 no cambia las pantallas: BIEN' || anota 'Con el menú entero, R3 no cambia las pantallas: MAL'
 tecla $A; sleep 2; foto e06-lista 1; tecla $DER; tecla $A; sleep 2; foto e07-ficha 1
 abre_ajuste 0; foto e08-ajustes 2; inicio

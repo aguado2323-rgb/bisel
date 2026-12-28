@@ -2178,6 +2178,8 @@ Menú arriba, arte abajo	Menu on top, art below
 Arte arriba, listas abajo	Art on top, lists below
 Arriba, los formatos de una pantalla.	On top, the single-screen formats.
 Abajo, el arte y los datos de lo que elijas.	Below, the art and details of whatever you select.
+Cómo se reparten las dos pantallas.	How the two screens are shared.
+Con el menú arriba tienes los formatos de una pantalla, y abajo eliges qué se ve.	With the menu on top you get the single-screen formats, and you choose what shows below.
 Los diseños para dos pantallas.	The designs made for two screens.
 Si no hay logo, se ve el nombre.	If there is no logo, the name is shown.
 Pantalla de abajo	Bottom screen

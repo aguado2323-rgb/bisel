@@ -91,7 +91,7 @@ fun cuantos(n: Int, uno: String = "juego"): String = if (n == 1) "1 $uno" else "
 
 /** Barra de secciones, con los botones que las cambian. */
 @Composable
-fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.vista) {
+fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.vista, enPlaca: Boolean = false) {
     val c = LocalColores.current
     val actual = if (v == Vista.Inicio) com.bisel.launcher.Pestana.JUEGOS else estado.pestana
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -111,6 +111,8 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
         // A los lados de cada una y entre el dibujo y el nombre.
         val huecos = if (!grande) null else listOf(13 to 8, 10 to 8, 8 to 8, 5 to 8, 4 to 6, 3 to 6, 2 to 5).firstOrNull { (lado, medio) -> estado.pestanas.size * (lado * 2 + medio) <= sitio }
         val conNombres = huecos != null
+        // Con placa detrás, la de la sección cabe dentro sin tocar sus bordes.
+        val margen = if (enPlaca) 12.dp else 9.dp
         val (hueco, medio) = huecos ?: ((if (grande) 8 else if (estado.pestanas.size > 7) 8 else if (estado.pestanas.size > 6) 10 else 14) to 8)
         Lateral("L1") { estado.pestana(-1) }
         Spacer(Modifier.width(4.dp))
@@ -119,7 +121,7 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
             // La sección en la que se está lleva su placa, su nombre y el color de acento. Las demás, solo el dibujo si no caben.
             Row(
                 // Se puede tocar toda la altura de la barra, no solo la placa.
-                Modifier.height(56.dp).toque(p.nombre, esta, null) { estado.abrir(p) }.padding(horizontal = 2.dp, vertical = 9.dp)
+                Modifier.height(56.dp).toque(p.nombre, esta, null) { estado.abrir(p) }.padding(horizontal = 2.dp, vertical = margen)
                     .background(if (esta) acentuada() else Color.Transparent, CircleShape).padding(horizontal = hueco.dp),
                 Arrangement.spacedBy(medio.dp), Alignment.CenterVertically
             ) {
