@@ -748,6 +748,23 @@ class FasesTest {
         assertEquals("ayer", Elegir.ultimaVez(ahora - dia, ahora))
     }
 
+    /** El lunes 28 a las 13:55, lo del domingo por la noche es de ayer, aunque no hayan pasado 24 horas. */
+    @Test
+    fun laUltimaVezVaPorDiasDelCalendario() {
+        val zona = java.time.ZoneId.of("Europe/Madrid")
+        fun a(dia: Int, hora: Int, mes: Int = 12, ano: Int = 2026) = java.time.LocalDateTime.of(ano, mes, dia, hora, 55).atZone(zona).toInstant().toEpochMilli()
+        val ahora = a(28, 13)
+        for ((ultima, cuando, hace) in listOf(
+            Triple(a(28, 0), "hoy", "hoy"), Triple(a(27, 23), "ayer", "ayer"), Triple(a(27, 1), "ayer", "ayer"), Triple(a(26, 20), "el sábado", "hace 2 días"),
+            Triple(a(21, 20), "hace 1 semana", "hace 7 días"), Triple(a(3, 9, 3), "en marzo", "hace 10 meses"), Triple(a(3, 9, 3, 2025), "en marzo de 2025", "hace un año"),
+            // Con el reloj de la consola atrasado.
+            Triple(a(29, 9), "hoy", "hoy")
+        )) {
+            assertEquals(cuando, Elegir.cuando(ultima, ahora, zona))
+            assertEquals(hace, Elegir.ultimaVez(ultima, ahora, zona))
+        }
+    }
+
     @Test
     fun diarioPorDias() {
         val hoy = java.time.LocalDate.of(2026, 12, 25)
