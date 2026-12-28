@@ -38,7 +38,7 @@ jobs:
           CONTRASENA: ${{ secrets.BISEL_KEYSTORE_PASSWORD }}
         run: |
           [ -n "$CLAVE" ] && [ -n "$CONTRASENA" ] || { echo "::error::Faltan los secretos BISEL_KEYSTORE_BASE64 y BISEL_KEYSTORE_PASSWORD. Los pasos están en docs/FIRMA.md"; exit 1; }
-          (umask 077; printf '%s' "$CLAVE" | base64 -d > "$RUNNER_TEMP/bisel.p12")
+          (umask 077; printf '%s' "$CLAVE" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/bisel.p12")
 
       - name: Probar y compilar
         env:

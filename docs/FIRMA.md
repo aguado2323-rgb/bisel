@@ -6,9 +6,9 @@ Android solo acepta una actualización si va firmada con la misma clave que lo i
 
 ## Crear la clave, una sola vez
 
-Hace falta un ordenador con `openssl`: macOS y Linux lo traen, y en Windows viene con Git Bash.
+Hace falta un ordenador con `openssl`: macOS y Linux lo traen, y en Windows viene con [Git](https://git-scm.com/download/win).
 
-1. Baja [`crear-clave.sh`](../herramientas/crear-clave.sh) y ejecútalo con `bash crear-clave.sh`. Deja tres archivos en la carpeta `bisel-clave` de tu usuario.
+1. Baja [`crear-clave.sh`](../herramientas/crear-clave.sh) y ejecútalo con `bash crear-clave.sh`. En Windows, desde PowerShell: `& "C:\Program Files\Git\bin\bash.exe" crear-clave.sh`. Deja tres archivos en la carpeta `bisel-clave` de tu usuario.
 2. En GitHub, abre [Settings, Secrets and variables, Actions](https://github.com/aguado2323-rgb/bisel/settings/secrets/actions) y crea dos secretos con New repository secret:
    - `BISEL_KEYSTORE_BASE64`: todo el contenido de `bisel.p12.txt`.
    - `BISEL_KEYSTORE_PASSWORD`: el contenido de `contrasena.txt`.
