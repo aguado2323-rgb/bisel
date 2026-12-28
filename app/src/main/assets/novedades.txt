@@ -1,5 +1,5 @@
-Bisel trabaja menos, para que la consola se caliente menos.
-Mientras juegas, los datos del juego en la otra pantalla se leen con mucho menos esfuerzo, y no se miden si no se ven.
-Los fondos animados, el arte difuminado y las consolas en 3D gastan menos y se ven igual.
-En las listas, un nombre que no cabe pasa dos veces y se queda quieto.
-Para comprobarlo: deja Bisel abierto un par de minutos sin tocar nada y escucha el ventilador. Después juega con los datos en la otra pantalla.
+Los logos llegan a Signature e Inmersivo, las vistas de una pantalla.
+Ahora se puede ver el logo del juego en lugar de su nombre, con el tamaño que quieras.
+En Signature, la consola pasa a la esquina de arriba a la derecha, con su logo.
+En Inmersivo ya no se repite encima del título: está arriba, en el centro, con su nombre, su logo o su icono.
+Para comprobarlo: en una de esas vistas, abre Ajustes, Aspecto, Personalizar formato, y activa Logo del juego.

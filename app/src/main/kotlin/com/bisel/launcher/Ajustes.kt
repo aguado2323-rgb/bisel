@@ -554,7 +554,7 @@ data class Ajustes(
         copy(imagenJuegos = s.arte.arte ?: imagenJuegos, forma = s.arte.forma ?: forma, titulosVisibles = s.nombres ?: titulosVisibles)
 
     /** Alguna parte de Bisel enseña los juegos con esa imagen. */
-    fun ensena(arte: Arte): Boolean = imagenJuegos == arte || (arte == Arte.LOGO && individual?.tema == Tema.PANORAMICO && logosPanorama) || secciones.values.any { it.arte.arte == arte }
+    fun ensena(arte: Arte): Boolean = imagenJuegos == arte || (arte == Arte.LOGO && individual?.tema == Tema.PANORAMICO && logosPanorama) || (arte == Arte.LOGO && logoEnFormato) || secciones.values.any { it.arte.arte == arte }
 
     val conIconos: Boolean get() = ensena(Arte.ICONO) || vistaJuegos == VistaJuegos.LISTA || VistaJuegos.LISTA in vistaConsola.values
 

@@ -1153,12 +1153,11 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
         v == Vista.Inicio && estado.inicioEspecial == "Índice" -> Indice(estado)
         v == Vista.Inicio && estado.inicioEspecial == "Signature" -> Column(Modifier.fillMaxSize()) {
             val accion = com.bisel.launcher.Botones.de(estado, v)[com.bisel.launcher.Boton.A]
-            BoxWithConstraints(Modifier.weight(1.35f).fillMaxWidth(.59f).padding(start = 5.dp)) {
+            val logos = estado.ajustes.opcionesUna.logosSignature
+            BoxWithConstraints(Modifier.weight(1.35f).fillMaxWidth()) {
                 val limiteLogo = maxHeight * .52f
                 val compacta = maxHeight < 218.dp || LocalEstilo.current.letra > 125
                 val margen = if (compacta) 5.dp else 11.dp
-                val plataforma = d.consola ?: d.juego?.let { Consolas.porId(it.consola) }
-                val nombre = if (d.esCategoria) d.sobre else plataforma?.nombre ?: d.sobre
                 val largo = d.titulo.length
                 val tam = when {
                     compacta -> if (largo > 25) 29f else 36f
@@ -1166,7 +1165,16 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
                     largo <= 34 -> 43f
                     else -> 34f
                 }
-                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+                // Con una consola elegida, su logo ya es lo que está en grande.
+                if (!d.esCategoria) {
+                    val plataforma = d.consola ?: d.juego?.let { Consolas.porId(it.consola) }
+                    val nombre = plataforma?.nombre ?: d.sobre
+                    if (nombre.isNotBlank()) MarcaDeConsola(
+                        plataforma, nombre, estado.ajustes.opcionesUna.consola("Signature")!!, logos.consolaTamano, minOf(maxWidth * .19f, 210.dp), minOf(maxHeight * .3f, 58.dp), if (compacta) 16f else 19f,
+                        Modifier.align(Alignment.TopEnd).padding(top = margen, end = 5.dp)
+                    )
+                }
+                Column(Modifier.fillMaxHeight().fillMaxWidth(.59f).padding(start = 5.dp), verticalArrangement = Arrangement.Center) {
                     if (d.esCategoria) {
                         val consola = d.consola.takeIf { estado.ajustes.logos }
                         if (consola != null) {
@@ -1182,19 +1190,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
                             }
                         } else Titular(d.titulo, tam, Modifier.weight(1f, false), lineas = 2)
                     } else {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            val lado = if (compacta) 23.dp else 31.dp
-                            when {
-                                plataforma?.id == "pc" || nombre.equals("PC", true) -> Signo(com.bisel.launcher.Icono.MONITOR, lado)
-                                plataforma == null -> Signo(com.bisel.launcher.Icono.MANDO, lado)
-                                else -> DibujoConsola(plataforma, Arte.ICONO, Modifier.size(lado)) {
-                                    Signo(com.bisel.launcher.Icono.MANDO, lado)
-                                }
-                            }
-                            Texto(nombre.ifBlank { "Juegos" }, if (compacta) 16f else 19f, peso = 650, lineas = 1)
-                        }
-                        Spacer(Modifier.height(margen))
-                        Titular(d.titulo, tam, Modifier.weight(1f, false), lineas = if (compacta) 1 else 2)
+                        LogoOTitulo(d.juego, logos, 380.dp, minOf(limiteLogo, if (compacta) 72.dp else 118.dp), (this@BoxWithConstraints.maxHeight - (if (compacta) 84f else 112f * LocalEstilo.current.letra / 100f).dp).coerceAtLeast(40.dp), Modifier.weight(1f, false)) { m -> Titular(d.titulo, tam, m, lineas = if (compacta) 1 else 2) }
                     }
                     val datos = d.detalle.ifBlank { d.pie }
                     if (estado.ajustes.logoDatos && datos.isNotBlank()) Texto(datos, if (compacta) 15f else 17f, Modifier.padding(top = margen), peso = 500, lineas = 1)

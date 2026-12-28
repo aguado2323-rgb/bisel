@@ -22,6 +22,22 @@ data class PerfilUna(
 internal fun Ajustes.perfil() = PerfilUna(tema, columnasJuegos, filasJuegos, columnasConsolas, consolasEn, filasConsolas, desplazamiento, rejillaConsola, vistaJuegos, vistaConsola, filasInicio)
 internal fun Ajustes.conPerfil(p: PerfilUna) = copy(tema = p.tema, columnasJuegos = p.columnasJuegos, filasJuegos = p.filasJuegos, columnasConsolas = p.columnasConsolas, consolasEn = p.consolasEn, filasConsolas = p.filasConsolas, desplazamiento = p.desplazamiento, rejillaConsola = p.rejillaConsola, vistaJuegos = p.vistaJuegos, vistaConsola = p.vistaConsola, filasInicio = p.filasInicio)
 
+/** Cómo se dice de qué consola es un juego. */
+enum class MarcaConsola(val nombre: String) { LOGO("Logo"), NOMBRE("Nombre"), ICONO("Icono") }
+
+/** El logo del juego y el de su consola en un formato, y lo que miden en tanto por ciento. */
+@Serializable
+data class LogosUna(
+    /** El logo del juego en lugar de su nombre, si lo tiene. */
+    val juego: Boolean = false,
+    val juegoTamano: Int = 100,
+    /** Nulo: como lo trae el formato. */
+    val consola: MarcaConsola? = null,
+    val consolaTamano: Int = 100
+) {
+    fun enOrden() = copy(juegoTamano = juegoTamano.coerceIn(Ajustes.LOGO), consolaTamano = consolaTamano.coerceIn(Ajustes.LOGO))
+}
+
 /** Lo que se puede cambiar en cada formato de una pantalla. De serie, como los dibuja Bisel. */
 @Serializable
 data class OpcionesUna(
@@ -41,16 +57,27 @@ data class OpcionesUna(
     /** Índice: juegos a la vista en cada columna, sus carátulas y la ficha de la derecha. */
     val renglones: Int = 8,
     val miniaturas: Boolean = true,
-    val ficha: Boolean = true
+    val ficha: Boolean = true,
+    /** Los de Signature y los de Inmersivo van aparte: ni el sitio ni el tamaño son los mismos. */
+    val logosSignature: LogosUna = LogosUna(),
+    val logosInmersivo: LogosUna = LogosUna()
 ) {
+    /** Los de ese formato, o nulo si no los enseña. */
+    fun logos(formato: String): LogosUna? = when (formato) { "Signature" -> logosSignature; "Inmersivo" -> logosInmersivo; else -> null }
+
+    fun conLogos(formato: String, f: LogosUna.() -> LogosUna) = when (formato) { "Signature" -> copy(logosSignature = logosSignature.f()); "Inmersivo" -> copy(logosInmersivo = logosInmersivo.f()); else -> this }
+
+    /** Signature pone la consola con su logo en la esquina; Inmersivo, con su nombre en el centro. */
+    fun consola(formato: String): MarcaConsola? = logos(formato)?.let { it.consola ?: if (formato == "Signature") MarcaConsola.LOGO else MarcaConsola.NOMBRE }
+
     /** Un archivo de otra persona puede traer cualquier número. */
-    fun enOrden() = copy(fila = fila.coerceIn(FILA), tira = tira.coerceIn(TIRA), sombra = sombra.coerceIn(SOMBRA), lados = lados.coerceIn(LADOS), ladosTamano = ladosTamano.coerceIn(LADOS_TAMANO), estantes = estantes.coerceIn(ESTANTES), renglones = renglones.coerceIn(RENGLONES))
+    fun enOrden() = copy(fila = fila.coerceIn(FILA), tira = tira.coerceIn(TIRA), sombra = sombra.coerceIn(SOMBRA), lados = lados.coerceIn(LADOS), ladosTamano = ladosTamano.coerceIn(LADOS_TAMANO), estantes = estantes.coerceIn(ESTANTES), renglones = renglones.coerceIn(RENGLONES), logosSignature = logosSignature.enOrden(), logosInmersivo = logosInmersivo.enOrden())
 
     /** Las de ese formato, como de serie. Las de los demás no se tocan. */
     fun deSerie(formato: String): OpcionesUna = OpcionesUna().let { s ->
         when (formato) {
-            "Signature" -> copy(boton = s.boton, fila = s.fila)
-            "Inmersivo" -> copy(boton = s.boton, tira = s.tira, sombra = s.sombra)
+            "Signature" -> copy(boton = s.boton, fila = s.fila, logosSignature = s.logosSignature)
+            "Inmersivo" -> copy(boton = s.boton, tira = s.tira, sombra = s.sombra, logosInmersivo = s.logosInmersivo)
             "Carrusel" -> copy(lados = s.lados, ladosTamano = s.ladosTamano)
             "Estantería" -> copy(estantes = s.estantes, estanteReciente = s.estanteReciente)
             "Índice" -> copy(renglones = s.renglones, miniaturas = s.miniaturas, ficha = s.ficha)
@@ -86,6 +113,15 @@ internal val TODOS_UNA = FORMATOS_UNA.keys.toList() + TEMAS_UNA.map { it.nombre 
 /** El formato propio de una pantalla que se está viendo, o vacío si es uno de los de siempre. */
 internal fun Ajustes.formatoEspecial(dos: Boolean): String =
     portadaUna.takeIf { !dos && it in FORMATOS_UNA && tema == if (it in SOBRE_VITRINA) Tema.VITRINA else Tema.ESCAPARATE } ?: ""
+
+/** El formato que se ve con una pantalla. Con dos y sin nada propio de una, ninguno. */
+private val Ajustes.formatoVisto: String get() = individual?.let { conPerfil(it).formatoEspecial(false) }.orEmpty()
+
+/** Ese formato enseña el logo de los juegos en lugar de su nombre. */
+internal val Ajustes.logoEnFormato: Boolean get() = opcionesUna.logos(formatoVisto)?.juego == true
+
+/** Alguna parte de Bisel enseña el logo de las consolas. */
+internal val Ajustes.conLogosDeConsola: Boolean get() = imagenConsolas.conLogo || logos || opcionesUna.consola(formatoVisto) == MarcaConsola.LOGO
 
 /** Pasa a otro formato de una pantalla. Lo de este se guarda, y el nuevo vuelve como se dejó. */
 internal fun Ajustes.conFormatoUna(nuevo: String): Ajustes {

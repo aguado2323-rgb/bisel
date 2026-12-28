@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.bisel.nucleo.Consola
 import com.bisel.nucleo.Consolas
 import com.bisel.nucleo.Juego
 import com.bisel.launcher.Boton
@@ -19,6 +20,16 @@ import com.bisel.launcher.Estado
 import com.bisel.launcher.Vista
 import com.bisel.launcher.Caratulas
 import com.bisel.nucleo.Arte
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import com.bisel.launcher.Icono
+import com.bisel.launcher.LogosUna
+import com.bisel.launcher.Marca
+import com.bisel.launcher.MarcaConsola
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun Estanteria(e: Estado, titulo: String, sobre: String) {
@@ -104,6 +115,50 @@ internal fun Indice(e: Estado) {
     }
 }
 
+/** De qué consola es un juego: su logo, su icono o su nombre. El nombre sale también si no hay lo otro. */
+@Composable
+internal fun MarcaDeConsola(consola: Consola?, nombre: String, como: MarcaConsola, tamano: Int, ancho: Dp, alto: Dp, letra: Float, modifier: Modifier = Modifier, color: Color = LocalColores.current.fg) {
+    val escala = tamano / 100f
+    val logo = consola?.takeIf { como == MarcaConsola.LOGO }?.let { logoDe(Cuadro(null, consola = it)) }
+    // Mientras llega el logo no se escribe el nombre: al pasar de una consola a otra parpadearía.
+    var tarda by remember(consola?.id, como) { mutableStateOf(false) }
+    LaunchedEffect(consola?.id, como) { delay(300); tarda = true }
+    val escrito: @Composable () -> Unit = { Texto(nombre, letra, modifier, color, peso = 700, lineas = 1) }
+    when {
+        como == MarcaConsola.ICONO && (consola != null || nombre.equals("PC", true)) -> {
+            val lado = alto * escala
+            if (consola == null || consola.id == "pc") Signo(Icono.MONITOR, lado, modifier = modifier.semantics { contentDescription = nombre })
+            else DibujoConsola(consola, Arte.ICONO, modifier.semantics { contentDescription = nombre }.size(lado)) { Signo(Icono.MANDO, lado) }
+        }
+        logo != null -> {
+            val s = logo.intrinsicSize
+            val forma = if (s.width > 0 && s.height > 0) s.width / s.height else 2f
+            val w = minOf(ancho.value * escala, alto.value * escala * forma)
+            Image(logo, nombre, modifier.width(w.dp).height((w / forma).dp), contentScale = ContentScale.Fit)
+        }
+        como != MarcaConsola.LOGO || tarda || consola == null || Caratulas.candidatas(consola, Arte.LOGO, LocalAjustes.current).isEmpty() -> escrito()
+    }
+}
+
+/** El logo de un juego en un hueco fijo, para que al pasar de uno a otro no se mueva lo de debajo. Sin logo, su título. */
+@Composable
+internal fun LogoOTitulo(juego: Juego?, logos: LogosUna, ancho: Dp, alto: Dp, /** Lo que puede crecer sin empujar fuera lo de debajo. */ tope: Dp, modifier: Modifier = Modifier, titulo: @Composable (Modifier) -> Unit) {
+    if (!logos.juego || juego == null) return titulo(modifier)
+    val escala = logos.juegoTamano / 100f
+    val hueco = minOf(alto * escala, tope)
+    val logo = logoDe(Cuadro(juego))
+    var tarda by remember(juego.id) { mutableStateOf(false) }
+    LaunchedEffect(juego.id) { delay(300); tarda = true }
+    Box(modifier.heightIn(min = hueco), Alignment.BottomStart) {
+        if (logo != null) {
+            val s = logo.intrinsicSize
+            val forma = if (s.width > 0 && s.height > 0) s.width / s.height else 2f
+            val w = minOf(ancho.value * escala, hueco.value * forma)
+            Image(logo, juego.titulo, Modifier.width(w.dp).height((w / forma).dp), Alignment.BottomStart, ContentScale.Fit)
+        } else if (tarda) titulo(Modifier)
+    }
+}
+
 @Composable
 internal fun GaleriaUna(e: Estado) {
     val v = Vista.Inicio
@@ -117,10 +172,21 @@ internal fun GaleriaUna(e: Estado) {
     val foco = seleccion < 0
     val o = e.ajustes.opcionesUna
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.height(46.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // En Inmersivo la consola va algo más abajo y con aire alrededor: puede ser un logo, y es lo único que la nombra.
+        val inmersivo = e.inicioEspecial == "Inmersivo"
+        val marca = if (inmersivo) o.consola("Inmersivo")!! else MarcaConsola.NOMBRE
+        val tamano = o.logosInmersivo.consolaTamano
+        val altoMarca = 48.dp
+        Row(Modifier.padding(top = if (inmersivo) 12.dp else 0.dp).height(if (marca == MarcaConsola.NOMBRE) 46.dp else maxOf(46.dp, altoMarca * (tamano / 100f) + 20.dp)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (k > 0) Texto("‹", 24f, Modifier.toque("Anterior") { e.tocar(Estado.Z_FICHAS, k - 1) }.padding(horizontal = 14.dp))
-            Box(Modifier.marco(foco).toque(plataforma.nombre, foco) { e.tocar(Estado.Z_FICHAS, k) }.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                Texto(plataforma.nombre, 17f, peso = 700, lineas = 1)
+            // Un logo tiene sus propios colores: sobre un relleno del color elegido no se leería.
+            val estilo = LocalEstilo.current
+            val relleno = estilo.marca == Marca.RELLENO || estilo.marca == Marca.RESPLANDOR
+            val conMarco = if (marca != MarcaConsola.NOMBRE && relleno) estilo.copy(marca = Marca.MARCO) else estilo
+            CompositionLocalProvider(LocalEstilo provides conMarco) {
+                Box(Modifier.marco(foco).toque(plataforma.nombre, foco) { e.tocar(Estado.Z_FICHAS, k) }.padding(horizontal = 16.dp, vertical = 4.dp), Alignment.Center) {
+                    MarcaDeConsola(Consolas.porId(plataforma.id), plataforma.nombre, marca, tamano, 230.dp, altoMarca, 17f, color = if (foco && relleno && marca == MarcaConsola.NOMBRE) c.so else c.fg)
+                }
             }
             if (k < e.carpetas.lastIndex) Texto("›", 24f, Modifier.toque("Siguiente") { e.tocar(Estado.Z_FICHAS, k + 1) }.padding(horizontal = 14.dp))
         }
@@ -161,15 +227,10 @@ internal fun GaleriaUna(e: Estado) {
                 val justo = maxHeight < (normal * (if (largo <= 15) 1.1f else 2.1f) * estilo.titulares / 100f + 48f + 68f * estilo.letra / 100f).dp
                 val tam = if (justo) minOf(normal, 34f) * minOf(1f, 100f / estilo.titulares) else normal
                 Column {
-                    val consola = Consolas.porId(j.consola)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        if (j.consola == "pc") Signo(com.bisel.launcher.Icono.MONITOR, 26.dp)
-                        else if (consola != null) DibujoConsola(consola, Arte.ICONO, Modifier.size(26.dp)) {
-                            Signo(com.bisel.launcher.Icono.MANDO, 26.dp)
-                        }
-                        Texto(consola?.nombre ?: j.consola, if (justo) 16f else 18f, peso = 650, lineas = 1)
+                    val hueco = this@BoxWithConstraints.maxWidth * .56f
+                    LogoOTitulo(j.takeIf { !esAcceso(it) }, o.logosInmersivo, minOf(hueco, 380.dp), if (justo) 72.dp else 118.dp, (this@BoxWithConstraints.maxHeight - (if (justo) 8f + 58f * estilo.letra / 100f else 28f + 68f * estilo.letra / 100f).dp).coerceAtLeast(40.dp), Modifier.widthIn(max = hueco).weight(1f, false).padding(vertical = if (justo) 2.dp else if (o.logosInmersivo.juego) 9.dp else 5.dp)) { m ->
+                        Titular(nombreVisible(j), tam, m, lineas = if (justo) 1 else 2)
                     }
-                    Titular(nombreVisible(j), tam, Modifier.fillMaxWidth(.56f).weight(1f, false).padding(vertical = if (justo) 2.dp else 5.dp), lineas = if (justo) 1 else 2)
                     if (e.ajustes.logoDatos) Texto(jugado(e, j), if (justo) 15f else 16f, Modifier.padding(bottom = if (justo) 5.dp else 12.dp), peso = 550, lineas = 1)
                     if (o.boton && accion != null && accion.texto.isNotBlank()) {
                         Row(Modifier.redondo(26).background(c.ac).toque(accion.texto) {
