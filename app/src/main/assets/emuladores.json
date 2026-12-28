@@ -1,9 +1,9 @@
 {
   "nota": "Datos de lanzamiento contrastados con la lista de Argosy (GPL-3.0) y con la documentación de cada emulador. El primero de cada consola es el que se usa por defecto. Las direcciones de donde se bajan coinciden con las de Obtainium Emulation Pack, de RJNY (dominio público, Unlicense), y las de «apps» con «grupo» salen de ahí.",
   "emuladores": [
-    { "id": "eden", "nombre": "Eden", "consolas": ["switch"], "paquetes": ["dev.eden.eden_nightly", "dev.eden.eden_emulator", "dev.igawa6.edenduo", "dev.eden.*", "dev.legacy.eden*"], "actividad": "org.yuzu.yuzu_emu.activities.EmulationActivity", "accion": "android.nfc.action.TECH_DISCOVERED", "entrega": "uri",
+    { "id": "eden", "nombre": "Eden", "consolas": ["switch"], "paquetes": ["dev.eden.eden_nightly", "dev.eden.eden_emulator.nightly", "dev.eden.eden_emulator", "dev.igawa6.edenduo", "dev.eden.*", "dev.legacy.eden*"], "actividad": "org.yuzu.yuzu_emu.activities.EmulationActivity", "accion": "android.nfc.action.TECH_DISCOVERED", "entrega": "uri",
       "origenes": {
-        "dev.eden.eden_nightly": { "url": "https://nightly.eden-emu.dev/latest/release.json", "tipo": "release_json", "apk": "Eden-Android-.*-standard\\.apk$" },
+        "dev.eden.eden_emulator.nightly": { "url": "https://nightly.eden-emu.dev/latest/release.json", "tipo": "release_json", "apk": "Eden-Android-.*-standard\\.apk$" },
         "dev.eden.eden_emulator": { "url": "https://stable.eden-emu.dev/latest/release.json", "tipo": "release_json", "apk": "Eden-Android-.*-standard\\.apk$" },
         "dev.igawa6.edenduo": { "url": "https://github.com/igawa6/eden-duo" }
       },
@@ -100,7 +100,7 @@
     "app.gameplay": { "nombre": "Gameplay", "grupo": "pc", "que": "Juegos de Windows en dos pantallas", "url": "https://github.com/intercontinentalmassacre/Gameplay", "apk": "Gameplay-modern-release\\.apk$" },
     "com.winlator": { "nombre": "Winlator", "grupo": "pc", "que": "Juegos de Windows", "url": "https://github.com/brunodev85/winlator" },
     "com.winlator.cmod": { "nombre": "Winlator CMOD", "grupo": "pc", "que": "Juegos de Windows", "url": "https://github.com/coffincolors/winlator" },
-    "com.winlator.ludashi": { "nombre": "Winlator Ludashi", "grupo": "pc", "que": "Juegos de Windows", "url": "https://github.com/StevenMXZ/Winlator-Ludashi", "apk": "bionic-vanilla|vanilla-bionic" },
+    "com.winlator.vanilla": { "nombre": "Winlator Vanilla", "grupo": "pc", "que": "Juegos de Windows", "url": "https://github.com/StevenMXZ/Winlator-Ludashi", "apk": "bionic-vanilla|vanilla-bionic" },
     "org.force9.starboard": { "nombre": "Starboard", "grupo": "pc", "que": "Juegos de PortMaster", "url": "https://github.com/get-starboard/starboard" },
     "com.quiverlauncher.app": { "nombre": "Quiver Launcher", "grupo": "pc", "que": "Clásicos convertidos a Android", "url": "https://github.com/QuiverLauncher/quiver-launcher" },
     "com.kei.pulse": { "nombre": "Pulse", "grupo": "utilidad", "que": "Ajusta el rendimiento a las imágenes por segundo", "url": "https://github.com/keiretrogaming/pulse" },
@@ -120,7 +120,7 @@
     "com.moonbench.bifrost": { "nombre": "Bifrost", "grupo": "utilidad", "que": "Las luces de la AYN Thor", "url": "https://github.com/Pollux-MoonBench/Bifrost", "soloAyn": true },
     "com.androosio.thortune": { "nombre": "ThorTune", "grupo": "utilidad", "que": "Ajustes para la AYN Thor", "url": "https://github.com/androosio/thortune", "soloAyn": true },
     "fi.voima.thor": { "nombre": "Voimathor", "grupo": "utilidad", "que": "Panel, energía y ventilador de la AYN Thor", "url": "https://github.com/azijnwater/Voimathor", "soloAyn": true },
-    "app.o2ptweaks": { "nombre": "O2P Tweaks", "grupo": "utilidad", "que": "Ajustes para la Odin 2 Portal", "url": "https://github.com/FeralAI/o2ptweaks.app", "soloAyn": true },
+    "com.feralai.o2ptweaks": { "nombre": "O2P Tweaks", "grupo": "utilidad", "que": "Ajustes para la Odin 2 Portal", "url": "https://github.com/FeralAI/o2ptweaks.app", "soloAyn": true },
     "de.langerhans.odintools": { "nombre": "OdinTools", "grupo": "utilidad", "que": "Ajustes para las AYN Odin", "url": "https://github.com/langerhans/OdinTools", "soloAyn": true },
     "com.bisel.launcher": { "url": "https://github.com/aguado2323-rgb/bisel" },
     "com.bisel.launcher.pruebas": { "url": "https://github.com/aguado2323-rgb/bisel", "preliminares": true, "apk": "pruebas" }

@@ -446,7 +446,7 @@ class FasesTest {
         emus.forEach { e -> e.consolas.forEach { assertTrue(it in conocidas, "${e.id}: $it") } }
         assertEquals(emus.size, emus.map { it.id }.toSet().size)
         assertEquals(2, emus.first { it.id == "azahar" }.partidas?.perfil)
-        assertEquals(Origen.Tipo.RELEASE_JSON, emus.first { it.id == "eden" }.origenes["dev.eden.eden_nightly"]?.tipo)
+        assertEquals(Origen.Tipo.RELEASE_JSON, emus.first { it.id == "eden" }.origenes["dev.eden.eden_emulator.nightly"]?.tipo)
         assertTrue(Emuladores.leerApps(catalogo).containsKey("com.limelight"))
     }
 
