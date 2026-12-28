@@ -33,7 +33,7 @@ object Consumo {
 
     private suspend fun leer(c: Context): Lectura = withContext(Dispatchers.IO) {
         val m = Consola.medir(c, null)?.let(Telemetria::leer) ?: Medidas()
-        Lectura(m, Consola.guion(c, Reposo.guion)?.let(Reposo::procesos).orEmpty(), Process.getElapsedCpuTime(), SystemClock.elapsedRealtime())
+        Lectura(m, if (Consola.disponible) (0 until Reposo.TROZOS).flatMap { t -> Consola.procesos(c, "$t")?.let(Reposo::procesos).orEmpty().toList() }.toMap() else emptyMap(), Process.getElapsedCpuTime(), SystemClock.elapsedRealtime())
     }
 
     /** Tarda unos cincuenta segundos. [a] son los ajustes con los que se mide y [en3D], si hay alguna consola con modelo. */
@@ -60,18 +60,28 @@ object Consumo {
         muestras += ahora.medidas
         val segundos = (ahora.cuando - antes.cuando) / 1000.0
         val total = ahora.medidas.cuentas?.second?.minus(antes.medidas.cuentas?.second ?: 0) ?: 0
+        val otros = Reposo.trabajo(antes.procesos, ahora.procesos).let { t ->
+            val mas = t.entries.sortedByDescending { it.value }.take(24).map { it.key }
+            val como = if (mas.isEmpty()) emptyMap() else withContext(Dispatchers.IO) { Consola.procesos(c, "nombres ${mas.joinToString(",")}") }?.let(Reposo::nombres).orEmpty()
+            Reposo.gastos(t, ahora.procesos.mapValues { it.value.nombre } + como, total, c.packageName) { comoSeLlama(c, it) }
+        }
+        // En algunas consolas el servicio no puede ver los procesos de los demás. Android sí lleva su cuenta.
+        val visto = otros.sumOf { it.tanto }
+        val nucleos = Runtime.getRuntime().availableProcessors()
+        val todo = Telemetria.uso(antes.medidas.cuentas, ahora.medidas.cuentas)
+        val deAndroid = if (todo == null || visto >= todo / 3.0) emptyList() else withContext(Dispatchers.IO) { Consola.procesos(c, "android") }?.let { s -> Reposo.deAndroid(s, nucleos, c.packageName) { comoSeLlama(c, it) } }.orEmpty()
         val modo = withContext(Dispatchers.IO) { if (Consola.disponible) Consola.leer().rendimiento else null }
         val fondos = listOfNotNull(a.para(true), a.para(false).takeIf { doble })
         val bateria = c.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
         val enchufada = (bateria?.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
         return Reposo(
-            bisel = (ahora.propio - antes.propio) / 10.0 / segundos / Runtime.getRuntime().availableProcessors(),
+            bisel = (ahora.propio - antes.propio) / 10.0 / segundos / nucleos,
             dibuja = dibujados / segundos,
             seMueve = en3D || fondos.any { it.fondo == Fondo.ANIMADO || it.fondo == Fondo.IMAGEN },
-            procesador = Telemetria.uso(antes.medidas.cuentas, ahora.medidas.cuentas),
+            procesador = todo,
             grafica = muestras.mapNotNull { it.gpuUso }.takeIf { it.isNotEmpty() }?.average()?.toInt(),
             compone = antes.medidas.cuadros?.let { x -> ahora.medidas.cuadros?.let { (it - x) / segundos } }?.takeIf { it >= 0 },
-            otros = Reposo.gastos(antes.procesos, ahora.procesos, total, c.packageName) { nombre -> comoSeLlama(c, nombre) },
+            otros = deAndroid.ifEmpty { otros }, segunAndroid = deAndroid.isNotEmpty(),
             gradosAntes = antes.medidas.grados, grados = ahora.medidas.grados,
             // Enchufada, lo que se mide es lo que entra.
             vatios = if (enchufada) null else muestras.mapNotNull { it.vatios }.takeIf { it.isNotEmpty() }?.average()?.let(::abs),

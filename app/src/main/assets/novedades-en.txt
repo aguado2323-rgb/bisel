@@ -1,5 +1,4 @@
-Bisel tells you what is working on your console while you are not touching it.
-If the console heats up while idle, you can now find out why: Bisel, another open app or the performance mode.
-It measures for one minute on the home screen and shows the processor, the graphics chip, the temperature and what uses the most.
-On AYN consoles it can see everything; on others, only what Bisel uses.
-To check it: close your games, open Settings, System, Check power use, and do not touch anything until the result appears.
+The power use check now tells you what is using the power.
+If something outside Bisel is using the processor, the result says so instead of calling it fine.
+See more lists each app or process with what it uses, including Android's own.
+To check it: open Settings, System, Check power use, wait without touching anything and press See more.

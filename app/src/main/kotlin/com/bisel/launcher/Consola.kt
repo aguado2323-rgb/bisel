@@ -97,6 +97,14 @@ object Consola {
         return ejecutar(real("sh '${g.absolutePath}' ${paquete?.takeIf { Regex("[A-Za-z0-9_.]+").matches(it) } ?: ""}"))
     }
 
+    /** Qué procesos trabajan, con el guion y las órdenes de [com.bisel.nucleo.Reposo]. */
+    fun procesos(contexto: Context, orden: String): String? {
+        if (!disponible || !Regex("[a-z0-9 ,]+").matches(orden)) return null
+        val g = File(contexto.getExternalFilesDir(null) ?: return null, "procesos.sh")
+        if (runCatching { g.readText() }.getOrNull() != com.bisel.nucleo.Reposo.guion) runCatching { g.writeText(com.bisel.nucleo.Reposo.guion) }.onFailure { return null }
+        return ejecutar(real("sh '${g.absolutePath}' $orden"))
+    }
+
     /** Guarda una captura de cada pantalla. Devuelve los archivos creados, la principal primero. */
     fun capturar(carpeta: File, nombre: String): List<File> {
         if (!disponible) return emptyList()
