@@ -8,13 +8,13 @@ l=$(lado); tecla $R3; sleep 1; foto e05-r3 1; [ "$l" = "$(lado)" ] && anota 'Con
 tecla $A; sleep 2; foto e06-lista 1; tecla $DER; tecla $A; sleep 2; foto e07-ficha 1
 abre_ajuste 0; foto e08-ajustes 2; inicio
 # PSP tiene un emulador que se abre. Se llega por las consolas, en una fila.
-inicio; tecla $ABAJO; for _ in $(seq 1 9); do hay 'PlayStation Portable|PSP' && break; tecla $DER; sleep .5; done; tecla $A; sleep 2; foto e09-psp 1
+inicio; tecla $ABAJO; for _ in $(seq 1 9); do hay 'PlayStation Portable' && break; tecla $DER; sleep .5; done; tecla $A; sleep 2; foto e09-psp 1
 jugar; sleep 7; foto e10-jugando 2; anota "Juego en marcha: $(adb shell pidof org.ppsspp.ppsspp | wc -w) (1 es correcto)"
 adb shell input -d 0 keyevent 4; sleep 5; foto e11-vuelta 2; [ "$(adb shell pidof $P | wc -w)" = 1 ] && anota 'Bisel sigue al volver de jugar: BIEN' || anota 'Bisel sigue al volver de jugar: MAL'
 adb shell am force-stop org.ppsspp.ppsspp
 adb shell settings put global overlay_display_devices none; sleep 4; foto e12-sin-segunda 2; doble; abrir; sleep 3; foto e13-con-segunda 2
 # Los juegos de una consola, en horizontal: con el menú entero y con el reparto de siempre
-pon '{"vistaJuegos":"HORIZONTAL"}'; tecla $ABAJO; for _ in $(seq 1 9); do hay 'PlayStation 2|PS2' && break; tecla $DER; sleep .5; done; tecla $A; sleep 2; foto e15-horizontal 1; veces 7 $DER; sleep 1; foto e16-horizontal-lejos 1
+pon '{"vistaJuegos":"HORIZONTAL"}'; tecla $ABAJO; for _ in $(seq 1 9); do hay 'PlayStation 2' && break; tecla $DER; sleep .5; done; tecla $A; sleep 2; foto e15-horizontal 1; veces 7 $DER; sleep 1; foto e16-horizontal-lejos 1
 pon '{"menuEntero":false}'; foto e14-de-siempre 1; tecla $ABAJO; tecla $A; sleep 2; foto e17-horizontal-pequena 1; tecla $DER $DER; foto e18 1
 anota "Cierres: $(adb logcat -b crash -d | grep -c 'Process: com.bisel')"; [ "$(adb logcat -b crash -d | grep -c 'Process: com.bisel')" = 0 ] || anota 'Bisel se ha cerrado: MAL'
 fallos 1
