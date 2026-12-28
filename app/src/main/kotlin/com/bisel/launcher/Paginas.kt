@@ -253,6 +253,7 @@ object Paginas {
             "aspecto" -> listOfNotNull(
                 Renglon("Tema", a.conTema?.nombre ?: "Ninguno", "Fondos, colores y letra inspirados en videojuegos y consolas.", abrir = ir(e, "temas")),
                 selectorFormato(e, a),
+                if (!e.doble && a.tema == Tema.PANORAMICO) Renglon("Logos en tarjetas", siNo(a.logosPanorama), "Superpone el logo en la esquina inferior izquierda del arte de cada juego cuando esté disponible.", cambiar = { e.cambiar { copy(logosPanorama = !logosPanorama) } }) else null,
                 claridad(e),
                 Renglon("Color y selección", a.acento.nombre, "Acento, color y forma de lo elegido, y esquinas.", abrir = ir(e, "colores")),
                 Renglon("Texto y tamaño", "${a.interfaz} %", "Lo que mide la interfaz, y el tamaño, tipo y grosor de la letra.", abrir = ir(e, "letra")),

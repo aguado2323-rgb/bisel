@@ -1153,14 +1153,46 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
         v == Vista.Inicio && estado.inicioEspecial == "Índice" -> Indice(estado)
         v == Vista.Inicio && estado.inicioEspecial == "Signature" -> Column(Modifier.fillMaxSize()) {
             val accion = com.bisel.launcher.Botones.de(estado, v)[com.bisel.launcher.Boton.A]
-            Column(Modifier.weight(1.35f).fillMaxWidth(.56f), verticalArrangement = Arrangement.Center) {
-                if (d.sobre.isNotBlank()) Texto(d.sobre, 15f, peso = 600, lineas = 1)
-                Texto(d.titulo, if (d.titulo.length > 22) 29f else 46f, peso = 750, alto = 1.08f, lineas = 1)
-                Texto(d.detalle.ifBlank { d.pie }, 15f, Modifier.padding(vertical = 5.dp), lineas = 1)
-                if (accion != null && accion.texto.isNotBlank()) {
-                    Texto("A   " + accion.texto, 16f, Modifier.redondo(24).background(c.ac).toque(accion.texto) {
-                        if (estado.vista == v) estado.pulsar(com.bisel.launcher.Boton.A)
-                    }.padding(horizontal = 20.dp, vertical = 7.dp), c.on, peso = 700, lineas = 1)
+            BoxWithConstraints(Modifier.weight(1.35f).fillMaxWidth(.59f).padding(start = 5.dp)) {
+                val compacta = maxHeight < 218.dp || estado.ajustes.letra > 125
+                val margen = if (compacta) 5.dp else 11.dp
+                val plataforma = d.consola ?: d.juego?.let { Consolas.porId(it.consola) }
+                val nombre = if (d.esCategoria) d.sobre else plataforma?.nombre ?: d.sobre
+                val largo = d.titulo.length
+                val tam = when {
+                    compacta -> if (largo > 25) 29f else 36f
+                    largo <= 15 -> 56f
+                    largo <= 34 -> 43f
+                    else -> 34f
+                }
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        val lado = if (compacta) 23.dp else 31.dp
+                        when {
+                            plataforma?.id == "pc" || nombre.equals("PC", true) -> Signo(com.bisel.launcher.Icono.MONITOR, lado)
+                            plataforma == null -> Signo(com.bisel.launcher.Icono.MANDO, lado)
+                            else -> DibujoConsola(plataforma, Arte.ICONO, Modifier.size(lado)) {
+                                Signo(com.bisel.launcher.Icono.MANDO, lado)
+                            }
+                        }
+                        Texto(nombre.ifBlank { "Juegos" }, if (compacta) 16f else 19f, peso = 650, lineas = 1)
+                    }
+                    Spacer(Modifier.height(margen))
+                    Texto(d.titulo, tam, Modifier.weight(1f, false), peso = 750, alto = 1.06f, juntar = -.025f, lineas = if (compacta) 1 else 2)
+                    val datos = d.detalle.ifBlank { d.pie }
+                    if (datos.isNotBlank()) Texto(datos, if (compacta) 15f else 17f, Modifier.padding(top = margen), peso = 500, lineas = 1)
+                    if (accion != null && accion.texto.isNotBlank()) {
+                        Spacer(Modifier.height(margen * 1.65f))
+                        Row(Modifier.redondo(28).background(c.ac).toque(accion.texto) {
+                            if (estado.vista == v) estado.pulsar(com.bisel.launcher.Boton.A)
+                        }.padding(horizontal = if (compacta) 16.dp else 22.dp, vertical = if (compacta) 6.dp else 10.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(Modifier.size(if (compacta) 20.dp else 24.dp).redondo(16).background(c.on), Alignment.Center) {
+                                Texto("A", 14f, color = c.ac, peso = 750, alto = 1f, lineas = 1)
+                            }
+                            Texto(accion.texto, if (compacta) 17f else 20f, color = c.on, peso = 700, alto = 1.15f, lineas = 1)
+                        }
+                    }
                 }
             }
             Contenido(estado, sistema, Modifier.weight(1f).fillMaxWidth(), v)

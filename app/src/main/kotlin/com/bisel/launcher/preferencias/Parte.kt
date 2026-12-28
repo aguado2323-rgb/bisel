@@ -9,7 +9,7 @@ import kotlin.reflect.KProperty1
  */
 enum class Parte(/** Si al cambiar puede haber que volver a colocar el cursor en una lista de juegos o de consolas. */ val mueveListas: Boolean, private vararg val campos: KProperty1<Ajustes, *>) {
     PINTURA(
-        false, Ajustes::oscuro, Ajustes::acento, Ajustes::acentoPropio, Ajustes::tono, Ajustes::fondo, Ajustes::esquinas, Ajustes::seleccion, Ajustes::seleccionPaleta, Ajustes::seleccionPropia,
+        false, Ajustes::logosPanorama, Ajustes::oscuro, Ajustes::acento, Ajustes::acentoPropio, Ajustes::tono, Ajustes::fondo, Ajustes::esquinas, Ajustes::seleccion, Ajustes::seleccionPaleta, Ajustes::seleccionPropia,
         Ajustes::marca, Ajustes::grosor, Ajustes::aumento, Ajustes::atenuar, Ajustes::lamina, Ajustes::sinTema, Ajustes::titulares, Ajustes::tipografia, Ajustes::trazo,
         Ajustes::fondoAnimado, Ajustes::fondoVelo, Ajustes::fondoDesenfoque, Ajustes::fondoLugar, Ajustes::fondoPequena, Ajustes::fondoArriba, Ajustes::fondoAbajo,
         Ajustes::fotoAparatos, Ajustes::fondoConsolas, Ajustes::sinHero, Ajustes::encuadre, Ajustes::encuadres, Ajustes::logoSitio, Ajustes::logoTamano, Ajustes::logoPlaca, Ajustes::logoDatos,

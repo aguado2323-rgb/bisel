@@ -316,6 +316,7 @@ data class ArchivoBisel(val bisel: String, val consola: String = "", val ajustes
 @Serializable
 data class Ajustes(
     val porFormatoUna: Map<String, PerfilUna> = emptyMap(),
+    val logosPanorama: Boolean = true,
     val portadaUna: String = "Signature",
     val individual: PerfilUna? = null,
     // Aspecto

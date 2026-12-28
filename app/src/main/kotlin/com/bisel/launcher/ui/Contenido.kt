@@ -299,7 +299,7 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
                 when (tema) {
                     Tema.CARTEL -> if (z.columnas > 2) Portada(j, i == sel, m, alTocar = toque) else Linea(j.titulo, detalle, listOf(j), i == sel, z.columnas == 1, m, 18f, j.remoto != null, null, toque)
                     Tema.TIPOGRAFICO -> Linea(j.titulo, detalle, null, i == sel, z.columnas == 1, m, if (z.columnas == 1) 25f else 18f, j.remoto != null, null, toque)
-                    Tema.PANORAMICO -> if (enLista) Linea(j.titulo, detalle, listOf(j), i == sel, true, m, 18f, j.remoto != null, null, toque, conIcono = true) else Ancha(j.titulo, detalle, listOf(j), i == sel, m, null, toque)
+                    Tema.PANORAMICO -> if (enLista) Linea(j.titulo, detalle, listOf(j), i == sel, true, m, 18f, j.remoto != null, null, toque, conIcono = true) else Ancha(j.titulo, detalle, listOf(j), i == sel, m, null, toque, !estado.doble && estado.ajustes.logosPanorama)
                     else -> if (enLista) Linea(j.titulo, detalle, listOf(j), i == sel, true, m, 18f, j.remoto != null, null, toque, conIcono = true) else Portada(j, i == sel, m, alTocar = toque)
                 }
             }
@@ -654,7 +654,7 @@ private fun Titulos(k: Categoria, tam: Float) {
 }
 
 @Composable
-private fun Ancha(titulo: String, detalle: String, juegos: List<Juego>, elegida: Boolean, modifier: Modifier, categoria: Categoria?, alTocar: () -> Unit) {
+private fun Ancha(titulo: String, detalle: String, juegos: List<Juego>, elegida: Boolean, modifier: Modifier, categoria: Categoria?, alTocar: () -> Unit, superponer: Boolean = false) {
     val c = LocalColores.current
     val j = juegos.first()
     Column(modifier.toque(titulo, elegida, alTocar = alTocar)) {
@@ -666,6 +666,15 @@ private fun Ancha(titulo: String, detalle: String, juegos: List<Juego>, elegida:
                 else DibujoConsola(suya, Caratulas.arte(como), Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp)) { Texto(categoria.corto, 26f, Modifier.align(Alignment.Center), peso = 750, lineas = 1) }
             } else if (j.consola == Consolas.ANDROID) ImagenJuego(j, Arte.FONDO, Modifier.fillMaxSize().redondo(7), juegos) { PortadaEscrita(j, "") }
             else ImagenJuego(j, if (LocalAjustes.current.imagenJuegos == Arte.LOGO) Arte.LOGO else Arte.FONDO, Modifier.fillMaxSize().redondo(7).background(c.s1).alpha(if (j.remoto != null) .5f else 1f), juegos, if (LocalAjustes.current.imagenJuegos == Arte.LOGO) ContentScale.Fit else ContentScale.Crop) { Box(Modifier.fillMaxSize().background(c.s2).padding(12.dp), Alignment.CenterStart) { Texto(categoria?.corto ?: j.titulo, 20f, peso = 700, alto = 1.1f, lineas = 2) } }
+            if (superponer && (LocalAjustes.current.imagenJuegos != Arte.LOGO || j.consola == Consolas.ANDROID)) {
+                key(j.id) {
+                    var visible by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                    if (visible) Box(Modifier.fillMaxSize().redondo(7).background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, .42f to Color.Transparent, 1f to Color.Black.copy(alpha = .64f))))
+                    ImagenJuego(j, Arte.LOGO, Modifier.align(Alignment.BottomStart).fillMaxWidth(.56f).fillMaxHeight(.46f)
+                        .padding(start = 10.dp, bottom = 8.dp), contentScale = ContentScale.Fit, alEstar = { visible = it })
+                }
+            }
         }
         Column(Modifier.padding(start = 6.dp, end = 4.dp, top = 1.dp)) {
             Texto(titulo, 15f, peso = 600, alto = 1.2f, lineas = 1)

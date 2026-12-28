@@ -39,7 +39,7 @@ class ParteTest {
 }
 
 /** Los que han llegado después de la 0.3.25, también distintos de los de fábrica. */
-private const val DESPUES = """{"porFormatoUna":{"Cartel":{"tema":"CARTEL"}},"individual":{"tema":"CARTEL"},"portadaUna":"Escaparate","profundidad":75,"reducido":true,"intensidad":60,"vibrarAlNavegar":false}"""
+private const val DESPUES = """{"logosPanorama":false,"porFormatoUna":{"Cartel":{"tema":"CARTEL"}},"individual":{"tema":"CARTEL"},"portadaUna":"Escaparate","profundidad":75,"reducido":true,"intensidad":60,"vibrarAlNavegar":false}"""
 
 /** Todos los ajustes, distintos de los de fábrica, tal como los escribe la 0.3.25. */
 internal fun muestra(): String = ParteTest::class.java.getResource("/ajustes-0.3.25.json")!!.readText()

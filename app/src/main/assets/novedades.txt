@@ -1,1 +1,1 @@
-Una pantalla · Inmersivo lleva el arte del juego al fondo completo y muestra plataforma, última sesión y acción del mando. Índice añade iconos, recuentos, miniaturas y una referencia a la ficha mientras eliges consola.
+Signature · Icono de plataforma, títulos grandes con hasta dos líneas, datos y acción del mando separados. Panorámico · Activa o desactiva Logos en tarjetas en Ajustes > Aspecto. Solo en una pantalla.
