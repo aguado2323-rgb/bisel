@@ -15,7 +15,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-class FalloRed(mensaje: String, val codigo: Int = 0) : IOException(mensaje)
+open class FalloRed(mensaje: String, val codigo: Int = 0) : IOException(mensaje)
 
 class Respuesta(val codigo: Int, val cuerpo: ByteArray, private val cabeceras: Map<String, String>, /** De dónde ha salido al final, después de las redirecciones. */ val url: String = "") {
     val texto: String get() = cuerpo.toString(Charsets.UTF_8)

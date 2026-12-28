@@ -523,7 +523,7 @@ Esta vez arranca sin fondo de pantalla ni modelos 3D. Si acabas de poner uno, qu
 Quitar el fondo	Remove wallpaper
 No encuentro ese servidor. Revisa la dirección y la red.	I can't find that server. Check the address and the network.
 El servidor no responde. Revisa la dirección, el puerto y que la consola esté en la misma red.	The server is not responding. Check the address, the port and that the console is on the same network.
-Android no se fía del certificado de ese servidor, lo normal si es uno propio. Usa la dirección de casa con http:// o instala tu certificado en Android.	Android does not trust that server's certificate, which is normal for a self-made one. Use your home address with http:// or install your certificate in Android.
+Android no se fía del certificado de ese servidor, lo normal si es uno propio. Usa la dirección de casa con http:// o un certificado reconocido.	Android does not trust that server's certificate, which is normal for a self-made one. Use your home address with http:// or a recognised certificate.
 La conexión segura ha fallado. Si el servidor está en casa, prueba con http://	The secure connection failed. If the server is at home, try http://
 No ha funcionado	It did not work
 Ahí no están las partidas de {0}. Elige la carpeta que contiene {1}.	The {0} saves are not there. Choose the folder that contains {1}.
@@ -1678,7 +1678,12 @@ La respuesta es demasiado grande	The answer is too large
 Tu versión de RomM no guarda ajustes de aplicaciones	Your version of RomM does not store app settings
 Falta la dirección del servidor	The server address is missing
 En {0} contesta una página web, no RomM. Si tienes una pantalla de acceso delante (Cloudflare, Authelia), usa la dirección de casa, con su puerto.	A web page answers at {0}, not RomM. If you have a login screen in front (Cloudflare, Authelia), use your home address, with its port.
-{0} no responde. Si tu servidor solo usa http, escribe la dirección empezando por http://, pero tu clave viajará sin cifrar.	{0} is not responding. If your server only uses http, type the address starting with http://, but your key will travel unencrypted.
+{0} no responde, ni con https ni con http. Revisa la dirección, el puerto y que la consola esté en la misma red.	{0} is not responding, over https or http. Check the address, the port and that the console is on the same network.
+No encuentro {0}. Revisa que esté bien escrito y que la consola tenga red. Si es un nombre de tu casa, prueba con la IP, por ejemplo 192.168.1.20:8080.	I can't find {0}. Check that it is spelled correctly and that the console has a network. If it is a name from your home network, try the IP, for example 192.168.1.20:8080.
+RomM responde sin cifrar	RomM answers unencrypted
+Está en {0}, sin https. Tu clave viajará a la vista, así que úsalo solo en tu red de casa.	It is at {0}, without https. Your key will travel in plain sight, so only use it on your home network.
+Usar sin cifrar	Use unencrypted
+Corregir	Edit
 {0} lleva a una dirección sin cifrar y tu clave viajaría a la vista. Si es lo que quieres, escríbela empezando por http://	{0} leads to an unencrypted address and your key would travel in plain sight. If that is what you want, type it starting with http://
 {0} al buscar RomM en {1}	{0} when looking for RomM at {1}
 En {0} responde algo, pero no es RomM	Something answers at {0}, but it is not RomM

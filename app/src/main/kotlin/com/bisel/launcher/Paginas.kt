@@ -946,18 +946,23 @@ object Paginas {
     }
 
     private fun conectarRomm(e: Estado): List<Renglon> {
-        fun direccion(sigue: (Romm.Companion.Servidor) -> Unit) = e.escribir("Dirección de RomM", "La misma que usas en el navegador, por ejemplo 192.168.1.20:8080 o romm.midominio.es", e.secretos["romm.url"]) { t ->
+        fun direccion(escrita: String = e.secretos["romm.url"], sigue: (Romm.Companion.Servidor) -> Unit): Unit = e.escribir("Dirección de RomM", "La misma que usas en el navegador, por ejemplo 192.168.1.20:8080 o romm.midominio.es", escrita) { t ->
             if (t.isEmpty()) return@escribir
             var visto: Romm.Companion.Servidor? = null
-            e.probar("Buscando RomM", { Romm.buscar(t).let { visto = it; e.secretos["romm.url"] = it.url; "RomM ${it.version} encontrado" } }, "No encuentro RomM") { visto?.let(sigue) }
+            fun vale(s: Romm.Companion.Servidor) { e.secretos["romm.url"] = s.url; sigue(s) }
+            val corregir = "Corregir" to { direccion(t, sigue) }
+            e.probar("Buscando RomM", { Romm.buscar(t).let { visto = it; "RomM ${it.version} encontrado" } }, cuadro = { f, otra ->
+                if (f is Romm.Companion.SinCifrar) Dialogo("RomM responde sin cifrar", "Está en ${f.servidor.url}, sin https. Tu clave viajará a la vista, así que úsalo solo en tu red de casa.", listOf("Cancelar" to {}, corregir, "Usar sin cifrar" to { vale(f.servidor) }))
+                else Dialogo("No encuentro RomM", e.explicar(f), listOf("Cerrar" to {}, corregir, "Reintentar" to otra), 1)
+            }) { visto?.let(::vale) }
         }
         return listOf(
             Renglon("Aprobar en el móvil", "", "Lo más cómodo. Aquí sale un código, lo abres con la cámara del móvil, entras en RomM y pulsas aprobar. No hay que copiar ninguna clave.", abrir = { direccion { s -> e.aprobarRomm(s) } }),
             Renglon("Con una clave o un código", "", "En RomM: tu usuario, Tokens de API de cliente, crear token. Vale pegar la clave entera, que empieza por rmm_, o el código de ocho letras de Emparejar dispositivo.", abrir = {
-                direccion { s -> e.escribir("Clave o código de RomM", "La clave entera, que empieza por rmm_, o el código de ocho letras, que solo dura un minuto.", secreto = true, recorta = true) { c -> if (c.isNotEmpty()) e.probar("Conectando", { e.servidorRomm.guardar(Romm.conClave(s.url, c, s.version)) }, "RomM no ha dejado entrar", e::rommListo) } }
+                direccion { s -> e.escribir("Clave o código de RomM", "La clave entera, que empieza por rmm_, o el código de ocho letras, que solo dura un minuto.", secreto = true, recorta = true) { c -> if (c.isNotEmpty()) e.probar("Conectando", { e.servidorRomm.guardar(Romm.conClave(s.url, c, s.version)) }, "RomM no ha dejado entrar", alAcertar = e::rommListo) } }
             }),
             Renglon("Con usuario y contraseña", "", "Bisel la cambia por una clave propia que puedes anular desde RomM. La contraseña no se guarda si tu versión lo admite.", abrir = {
-                direccion { s -> e.escribir("Usuario de RomM", "El mismo con el que entras en la web.") { n -> if (n.isNotEmpty()) e.escribir("Contraseña de RomM", "Para $n", secreto = true) { c -> if (c.isNotEmpty()) e.probar("Conectando", { e.servidorRomm.guardar(Romm.entrar(s.url, n, c), n) }, "RomM no ha dejado entrar", e::rommListo) } } }
+                direccion { s -> e.escribir("Usuario de RomM", "El mismo con el que entras en la web.") { n -> if (n.isNotEmpty()) e.escribir("Contraseña de RomM", "Para $n", secreto = true) { c -> if (c.isNotEmpty()) e.probar("Conectando", { e.servidorRomm.guardar(Romm.entrar(s.url, n, c), n) }, "RomM no ha dejado entrar", alAcertar = e::rommListo) } } }
             })
         )
     }

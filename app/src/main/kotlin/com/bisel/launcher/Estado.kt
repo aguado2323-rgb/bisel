@@ -2661,20 +2661,22 @@ class Estado(
     }
 
     /** Lanza algo que tarda y avisa del resultado. */
-    /** [siFalla]: título del cuadro que explica el fallo. Sin él, basta con un aviso que se va solo. */
-    fun probar(texto: String, tarea: () -> String, siFalla: String? = null, alAcertar: () -> Unit = {}) {
+    /** [siFalla]: título del cuadro que explica el fallo. Sin él, basta con un aviso que se va solo. [cuadro]: el cuadro entero, para lo que tiene otra salida. */
+    fun probar(texto: String, tarea: () -> String, siFalla: String? = null, cuadro: ((Throwable, () -> Unit) -> Dialogo)? = null, alAcertar: () -> Unit = {}) {
         avisar(texto)
         ambito.launch {
             withContext(Dispatchers.IO) { runCatching(tarea) }.onSuccess { avisar(it); alAcertar() }.onFailure { f ->
-                if (siFalla == null) avisar(explicar(f), true) else { sonar(Toque.ERROR); quitarAviso(); preguntar(Dialogo(siFalla, explicar(f), listOf("Cerrar" to {}, "Reintentar" to { probar(texto, tarea, siFalla, alAcertar) }), 1)) }
+                val otra = { probar(texto, tarea, siFalla, cuadro, alAcertar) }
+                val d = cuadro?.invoke(f, otra) ?: siFalla?.let { Dialogo(it, explicar(f), listOf("Cerrar" to {}, "Reintentar" to otra), 1) }
+                if (d == null) avisar(explicar(f), true) else { sonar(Toque.ERROR); quitarAviso(); preguntar(d) }
             }
         }
     }
 
-    private fun explicar(e: Throwable): String = when (e) {
+    fun explicar(e: Throwable): String = when (e) {
         is java.net.UnknownHostException -> "No encuentro ese servidor. Revisa la dirección y la red."
         is java.net.ConnectException, is java.net.SocketTimeoutException, is java.net.NoRouteToHostException -> "El servidor no responde. Revisa la dirección, el puerto y que la consola esté en la misma red."
-        is javax.net.ssl.SSLException -> if (generateSequence(e as Throwable) { it.cause }.any { it is java.security.cert.CertificateException || it is java.security.cert.CertPathValidatorException }) "Android no se fía del certificado de ese servidor, lo normal si es uno propio. Usa la dirección de casa con http:// o instala tu certificado en Android." else "La conexión segura ha fallado. Si el servidor está en casa, prueba con http://"
+        is javax.net.ssl.SSLException -> if (generateSequence(e as Throwable) { it.cause }.any { it is java.security.cert.CertificateException || it is java.security.cert.CertPathValidatorException }) "Android no se fía del certificado de ese servidor, lo normal si es uno propio. Usa la dirección de casa con http:// o un certificado reconocido." else "La conexión segura ha fallado. Si el servidor está en casa, prueba con http://"
         else -> e.message ?: "No ha funcionado"
     }
 

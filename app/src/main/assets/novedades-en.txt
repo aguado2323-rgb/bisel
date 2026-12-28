@@ -1,4 +1,3 @@
-Bisel is now signed with a private key, so it is a new app and installs next to the test edition.
-To move over, follow the steps in docs/FIRMA.md on GitHub: save a copy of your settings in the test edition and restore it in the new one.
-You need to connect your accounts again. Your saves are not touched.
-RomM never switches from https to http on its own, and the network folder connection is up to date.
+Connecting RomM is easier: if something fails, Bisel says what is wrong and you can change the address without typing it again.
+If your RomM only works unencrypted, Bisel asks you before sending the key.
+It also understands addresses copied from the browser, such as those ending in /login, or typed with capitals.
