@@ -1,6 +1,5 @@
-Las vistas de una pantalla llegan a las consolas de dos.
-Arriba puedes tener el menú de Signature, Inmersivo, Carrusel y los demás. Abajo, el arte del juego o de la consola que elijas.
-Tú eliges qué sale abajo: hero, carátula o captura, logo o nombre, descripción, tiempo jugado, año, editora y más.
-Viene apagado, y los diseños de siempre siguen igual.
-Además, los juegos de una consola se pueden pasar en horizontal: ponte encima de ella, pulsa Y y cambia Sus juegos se ven en.
-Para comprobarlo: abre Ajustes, Aspecto, y en Reparto de las pantallas elige Menú arriba, arte abajo.
+Bisel te dice qué trabaja en la consola cuando no la tocas.
+Si la consola se calienta sin hacer nada, ahora se puede saber por qué: Bisel, otra app abierta o el modo de rendimiento.
+Mide durante un minuto en el inicio y enseña el procesador, la gráfica, la temperatura y lo que más gasta.
+En las consolas AYN lo sabe todo; en otras, solo lo que gasta Bisel.
+Para comprobarlo: cierra los juegos, abre Ajustes, Sistema, Comprobar el consumo, y no toques nada hasta que salga el resultado.
