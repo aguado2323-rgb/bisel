@@ -1,4 +1,3 @@
-La comprobación de consumo acierta mejor con el culpable.
-Si un proceso de Android se queda atascado, el resultado dice cuál es y qué hacer.
-Ya no pide cerrar otras apps cuando la consola está tranquila.
-Para comprobarlo: abre Ajustes, Sistema, Comprobar el consumo y espera sin tocar nada.
+La fecha de la última partida ya es la misma en las dos pantallas.
+Antes, lo que jugaste anoche podía salir como «ayer» arriba y «hoy» abajo. Ahora cuentan los días del calendario en todas partes.
+Para comprobarlo: con el menú arriba y el arte abajo, ponte sobre un juego que jugaste ayer y compara las dos pantallas.

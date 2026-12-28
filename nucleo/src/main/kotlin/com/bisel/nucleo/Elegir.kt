@@ -1,5 +1,10 @@
 package com.bisel.nucleo
 
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import kotlin.random.Random
 
 /** Un juego entre los que elegir, con lo poco que hace falta saber de él. */
@@ -22,7 +27,24 @@ object Elegir {
     private val cortos = listOf("arcade", "puzzle", "puzle", "plataform", "platform", "carrera", "racing", "conducc", "driving", "lucha", "fight", "pelea", "deport", "sport", "dispar", "shoot", "pinball", "música", "music", "ritmo", "rhythm", "party", "cart", "card", "beat", "indie")
     private val largos = listOf("rol", "rpg", "role", "aventura", "adventure", "estrateg", "strateg", "simul", "visual novel")
 
-    fun ultimaVez(ultima: Long, ahora: Long): String = when (val dias = ((ahora - ultima) / DIA).toInt().coerceAtLeast(0)) {
+    private fun dia(momento: Long, zona: ZoneId): LocalDate = Instant.ofEpochMilli(momento).atZone(zona).toLocalDate()
+
+    /** Días del calendario, no ratos de 24 horas: lo de anoche es de ayer aunque hayan pasado diez horas. */
+    private fun dias(ultima: Long, ahora: Long, zona: ZoneId) = ChronoUnit.DAYS.between(dia(ultima, zona), dia(ahora, zona)).toInt().coerceAtLeast(0)
+
+    /** Cuándo se jugó, como se dice hablando: "ayer", "el sábado", "en marzo". */
+    fun cuando(ultima: Long, ahora: Long, zona: ZoneId = ZoneId.systemDefault()): String {
+        val dia = dia(ultima, zona)
+        return when (val dias = dias(ultima, ahora, zona)) {
+            0 -> "hoy"
+            1 -> "ayer"
+            in 2..6 -> "el " + dia.dayOfWeek.getDisplayName(TextStyle.FULL, Textos.local)
+            in 7..59 -> "hace " + (dias / 7).let { if (it == 1) "1 semana" else "$it semanas" }
+            else -> "en " + dia.month.getDisplayName(TextStyle.FULL, Textos.local) + if (dia.year == dia(ahora, zona).year) "" else " de ${dia.year}"
+        }
+    }
+
+    fun ultimaVez(ultima: Long, ahora: Long, zona: ZoneId = ZoneId.systemDefault()): String = when (val dias = dias(ultima, ahora, zona)) {
         0 -> "hoy"
         1 -> "ayer"
         in 2..13 -> "hace $dias días"
