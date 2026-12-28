@@ -96,6 +96,28 @@ data class OpcionesUna(
     }
 }
 
+/** La imagen que llena la pantalla de abajo con el menú entero arriba. */
+enum class ImagenAbajo(val nombre: String, val lema: String) {
+    HERO("Hero", "La imagen ancha del juego, a toda la pantalla."), CARATULA("Carátula", "Entera, con el título y los datos al lado."), CAPTURA("Captura", "Una pantalla del juego. Si no hay, su hero.")
+}
+
+enum class TituloAbajo(val nombre: String) { LOGO("Logo"), NOMBRE("Nombre"), NADA("Nada") }
+
+/** Lo que enseña del juego o de la consola la pantalla de abajo con el menú entero arriba. */
+@Serializable
+data class AbajoUna(
+    val imagen: ImagenAbajo = ImagenAbajo.HERO,
+    val titulo: TituloAbajo = TituloAbajo.LOGO,
+    val logoTamano: Int = 100,
+    val datos: Set<DatoFicha> = setOf(DatoFicha.DESCRIPCION, DatoFicha.JUGADO, DatoFicha.ULTIMA, DatoFicha.ANO, DatoFicha.EDITORA, DatoFicha.GENERO),
+    /** Renglones de la descripción. */
+    val renglones: Int = 3
+) {
+    fun enOrden() = copy(logoTamano = logoTamano.coerceIn(Ajustes.LOGO), renglones = renglones.coerceIn(RENGLONES))
+
+    companion object { val RENGLONES = 1..8 }
+}
+
 /** Los formatos que solo hay con una pantalla. Se guardan por su nombre, en español. */
 internal val FORMATOS_UNA = linkedMapOf(
     "Carrusel" to "Carátulas alrededor de la selección.", "Inmersivo" to "Fondo a pantalla completa y una tira de juegos.", "Estantería" to "Una fila por plataforma.",
@@ -117,11 +139,14 @@ internal fun Ajustes.formatoEspecial(dos: Boolean): String =
 /** El formato que se ve con una pantalla. Con dos y sin nada propio de una, ninguno. */
 private val Ajustes.formatoVisto: String get() = individual?.let { conPerfil(it).formatoEspecial(false) }.orEmpty()
 
-/** Ese formato enseña el logo de los juegos en lugar de su nombre. */
-internal val Ajustes.logoEnFormato: Boolean get() = opcionesUna.logos(formatoVisto)?.juego == true
+/** La pantalla de abajo acompaña al menú con logos. */
+private val Ajustes.logosAbajo: Boolean get() = dosPantallas && menuEntero && abajo.titulo == TituloAbajo.LOGO
+
+/** El formato que se ve, o la pantalla que lo acompaña, enseña el logo de los juegos en lugar de su nombre. */
+internal val Ajustes.logoEnFormato: Boolean get() = logosAbajo || opcionesUna.logos(formatoVisto)?.juego == true
 
 /** Alguna parte de Bisel enseña el logo de las consolas. */
-internal val Ajustes.conLogosDeConsola: Boolean get() = imagenConsolas.conLogo || logos || opcionesUna.consola(formatoVisto) == MarcaConsola.LOGO
+internal val Ajustes.conLogosDeConsola: Boolean get() = imagenConsolas.conLogo || logos || logosAbajo || opcionesUna.consola(formatoVisto) == MarcaConsola.LOGO
 
 /** Pasa a otro formato de una pantalla. Lo de este se guarda, y el nuevo vuelve como se dejó. */
 internal fun Ajustes.conFormatoUna(nuevo: String): Ajustes {

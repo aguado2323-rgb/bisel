@@ -2081,7 +2081,7 @@ El juego en grande y una fila para seguir jugando.	The game up large and a row t
 Personalizar formato	Customize format
 Lo que se ve y lo que mide cada parte de este formato.	What each part of this format shows and how big it is.
 Los demás no cambian.	The others stay as they are.
-Solo cambia este formato, con una pantalla.	Only changes this format, on a single screen.
+Solo cambia este formato.	Only changes this format.
 Logos en tarjetas	Logos on tiles
 Superpone el logo en la esquina inferior izquierda del arte de cada juego cuando esté disponible.	Places the logo over the bottom left corner of each game's art when there is one.
 En este formato, el de la consola elegida.	In this format, the selected console's.
@@ -2142,3 +2142,20 @@ Fila siguiente	Next row
 Biblioteca  ›	Library  ›
 Anterior	Previous
 Sin juegos	No games
+Con el menú entero, va siempre en la pantalla de arriba	With the full menu, it always stays on the top screen
+Reparto de las pantallas	Screen layout
+Menú arriba, arte abajo	Menu on top, art below
+Arte arriba, listas abajo	Art on top, lists below
+Arriba, los formatos de una pantalla.	On top, the single-screen formats.
+Abajo, el arte y los datos de lo que elijas.	Below, the art and details of whatever you select.
+Los diseños para dos pantallas.	The designs made for two screens.
+Si no hay logo, se ve el nombre.	If there is no logo, the name is shown.
+Pantalla de abajo	Bottom screen
+Lo que se ve de cada juego y de cada consola.	What it shows for each game and each console.
+Los cambios se ven en ella al momento.	Changes show up on it right away.
+La imagen, el logo o el nombre, la descripción y los datos que quieras.	The image, the logo or the name, the description and the details you want.
+La imagen ancha del juego, a toda la pantalla.	The game's wide image, filling the screen.
+Entera, con el título y los datos al lado.	In full, with the title and details next to it.
+Captura	Screenshot
+Una pantalla del juego.	A screenshot of the game.
+Si no hay, su hero.	If there is none, its hero image.

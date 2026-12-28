@@ -87,6 +87,20 @@ class AjustesTest {
         assertNull(heredado.editarVista(false) { copy(acento = Acento.AZUL) }.individual)
     }
 
+    /** La pantalla de abajo busca logos solo si acompaña al menú y los enseña. */
+    @Test
+    fun pantallaDeAbajo() {
+        val a = Ajustes(logos = false, imagenConsolas = ImagenConsola.ICONO, menuEntero = true)
+        assertEquals(listOf(true, true), listOf(a.logoEnFormato, a.conLogosDeConsola))
+        listOf(a.copy(menuEntero = false), a.copy(dosPantallas = false), a.copy(abajo = AbajoUna(titulo = TituloAbajo.NOMBRE))).forEach { assertEquals(listOf(false, false), listOf(it.logoEnFormato, it.conLogosDeConsola)) }
+        assertEquals(AbajoUna(logoTamano = 200, renglones = 8), AbajoUna(logoTamano = 999, renglones = 40).enOrden())
+        // Va en los estilos, pero cargar uno no cambia el reparto de las pantallas.
+        val estilo = a.copy(abajo = AbajoUna(ImagenAbajo.CARATULA, TituloAbajo.NADA, datos = setOf(DatoFicha.ANO)))
+        val leido = assertNotNull(ArchivoBisel.leer(ArchivoBisel(ArchivoBisel.ESTILO, "local", estilo.soloAspecto()).texto(), ArchivoBisel.ESTILO)).ajustes
+        val puesto = Ajustes().conAspecto(leido)
+        assertEquals(estilo.abajo, puesto.abajo); assertEquals(false, puesto.menuEntero)
+    }
+
     /** Signature e Inmersivo llevan sus logos aparte, y solo se buscan si el formato que se ve los enseña. */
     @Test
     fun logosDeSignatureEInmersivo() {

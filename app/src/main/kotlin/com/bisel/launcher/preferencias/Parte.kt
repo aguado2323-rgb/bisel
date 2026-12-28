@@ -19,13 +19,13 @@ enum class Parte(/** Si al cambiar puede haber que volver a colocar el cursor en
     MOVIMIENTO(false, Ajustes::transicion, Ajustes::cambioArte, Ajustes::ritmo, Ajustes::profundidad, Ajustes::reducido),
     SONIDO(false, Ajustes::volumenInterfaz, Ajustes::vibracion, Ajustes::intensidad, Ajustes::vibrarAlNavegar),
     /** Qué imagen se enseña de cada cosa: puede haber que buscar las que falten. */
-    IMAGENES(true, Ajustes::logosPanorama, Ajustes::imagenJuegos, Ajustes::imagenConsolas, Ajustes::logos),
+    IMAGENES(true, Ajustes::logosPanorama, Ajustes::abajo, Ajustes::imagenJuegos, Ajustes::imagenConsolas, Ajustes::logos),
     DISTRIBUCION(
         true, Ajustes::porFormatoUna, Ajustes::portadaUna, Ajustes::opcionesUna, Ajustes::individual, Ajustes::tema, Ajustes::letra, Ajustes::interfaz, Ajustes::interfazChica, Ajustes::columnasJuegos, Ajustes::filasJuegos, Ajustes::columnasConsolas, Ajustes::consolasEn, Ajustes::filasConsolas,
         Ajustes::desplazamiento, Ajustes::forma, Ajustes::titulosVisibles, Ajustes::rejillaConsola, Ajustes::vistaJuegos, Ajustes::secciones, Ajustes::vistaConsola,
         Ajustes::ocultas, Ajustes::ordenCategorias, Ajustes::ordenJuegos, Ajustes::pestanasOcultas, Ajustes::filasInicio, Ajustes::filtros
     ),
-    PANTALLAS(true, Ajustes::dosPantallas, Ajustes::intercambiar, Ajustes::brilloSegunda),
+    PANTALLAS(true, Ajustes::dosPantallas, Ajustes::menuEntero, Ajustes::intercambiar, Ajustes::brilloSegunda),
     CONTROLES(true, Ajustes::botonesCambiados, Ajustes::escribirMovil, Ajustes::jugarDirecto, Ajustes::botonAyn),
     /** De dónde salen los juegos y cuáles cuentan como tales. */
     BIBLIOTECA(true, Ajustes::raices, Ajustes::juegosAndroid, Ajustes::appsOcultas, Ajustes::rommSinDescargar, Ajustes::juegosPs5),
