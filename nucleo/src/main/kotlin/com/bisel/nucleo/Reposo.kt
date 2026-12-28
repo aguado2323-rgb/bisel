@@ -31,12 +31,16 @@ data class Reposo(
 
     enum class Causa { FONDO, DIBUJA, TRABAJA, OTRA_APP, OTRA_DIBUJA, SISTEMA, RENDIMIENTO, NADA }
 
+    /** El proceso de Android que tiene ocupada la consola él solo. Los que componen la imagen no cuentan: trabajan para quien dibuja. */
+    private val culpable: Gasto? get() = otros.firstOrNull { !it.app && it.nombre != "surfaceflinger" && "composer" !in it.nombre }?.takeIf { it.tanto >= ATASCADO && it.tanto > bisel }
+
     val causa: Causa get() {
         val otra = otros.firstOrNull { it.app }?.tanto ?: 0.0
         return when {
             otra >= MUCHO && otra > bisel -> Causa.OTRA_APP
             dibuja >= SEGUIDO -> if (seMueve) Causa.FONDO else Causa.DIBUJA
             bisel >= MUCHO -> Causa.TRABAJA
+            culpable != null -> Causa.SISTEMA
             (compone ?: 0.0) - dibuja >= AJENO -> Causa.OTRA_DIBUJA
             (procesador ?: 0) - bisel >= OCUPADA -> Causa.SISTEMA
             (rendimiento ?: 0) > 0 -> Causa.RENDIMIENTO
@@ -59,7 +63,8 @@ data class Reposo(
         Causa.FONDO -> "Con el fondo liso y sin consolas en 3D gasta mucho menos."
         Causa.DIBUJA, Causa.TRABAJA -> "No debería pasar: hazle una foto a esto y con eso se arregla."
         Causa.OTRA_DIBUJA -> "Cierra las apps recientes y repite la prueba."
-        Causa.SISTEMA -> "Algo de fuera de Bisel ocupa el procesador, y eso calienta. Pulsa Ver más."
+        Causa.SISTEMA -> culpable?.let { "Lo que más trabaja es ${it.nombre}, que no es de Bisel. Reinicia la consola y repite la prueba." }
+            ?: "Algo de fuera de Bisel ocupa el procesador, y eso calienta. Pulsa Ver más."
         Causa.RENDIMIENTO -> "El rendimiento no está en Normal, y eso calienta aunque no se haga nada."
         Causa.NADA -> "Si la consola se calienta así, no es por Bisel."
     }
@@ -99,11 +104,13 @@ data class Reposo(
         /** Una app quieta no llega al 0,5 %; el 3 % de ocho núcleos es la cuarta parte de uno, todo el rato. */
         private const val MUCHO = 3.0
         private const val POCO = .3
-        /** Una consola parada de verdad no llega a la mitad de esto. */
-        private const val OCUPADA = 8.0
+        /** Casi medio núcleo de ocho, todo el rato y para un solo proceso. */
+        private const val ATASCADO = 5.0
+        /** La Thor recién encendida, fresca y sin nada raro, gasta el 10 % entre todos. */
+        private const val OCUPADA = 12.0
         private const val SEGUIDO = 5.0
-        /** Más alto: Android compone a veces por su cuenta unas cinco veces por segundo, aunque ninguna app dibuje. */
-        private const val AJENO = 12.0
+        /** Más alto: la Thor compone por su cuenta unas trece veces por segundo, aunque ninguna app dibuje. */
+        private const val AJENO = 24.0
 
         /** En cuántas veces se pregunta por los procesos: el servicio de la consola no entrega respuestas largas. */
         const val TROZOS = 8

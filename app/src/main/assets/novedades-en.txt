@@ -1,4 +1,4 @@
-The power use check now tells you what is using the power.
-If something outside Bisel is using the processor, the result says so instead of calling it fine.
-See more lists each app or process with what it uses, including Android's own.
-To check it: open Settings, System, Check power use, wait without touching anything and press See more.
+The power use check is better at finding what is to blame.
+If an Android process gets stuck, the result says which one it is and what to do.
+It no longer asks you to close other apps when the console is calm.
+To check it: open Settings, System, Check power use and wait without touching anything.
