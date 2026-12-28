@@ -571,7 +571,7 @@ class Cuadro(
 }
 
 @Composable
-private fun ArteDe(q: Cuadro, modifier: Modifier, contentScale: ContentScale, velo: Boolean, alEstar: (Boolean) -> Unit = {}) {
+internal fun ArteDe(q: Cuadro, modifier: Modifier, contentScale: ContentScale = ContentScale.Crop, velo: Boolean = false, alEstar: (Boolean) -> Unit = {}) {
     if (q.consola != null) {
         val elegida = Caratulas.elegidaConsola(q.consola.id, Arte.FONDO)
         if (elegida != null && elegida.extension.lowercase() in listOf("gif", "webp")) { LaunchedEffect(elegida) { alEstar(true) }; ImagenAnimada(elegida, modifier, 1920) }
@@ -972,15 +972,3 @@ fun Modifier.redondo(r: Int) = clip(esquina(r))
 /** El icono que se le ha puesto a mano a una app. */
 @Composable
 internal fun iconoElegido(paquete: String): java.io.File? = LocalDatos.current(Juego("${Consolas.ANDROID}:$paquete", "", Consolas.ANDROID, paquete))?.icono?.takeIf { it.startsWith("/") }?.let { java.io.File(it) }
-
-@Composable
-internal fun EscenaJuego(j: Juego, modifier: Modifier) {
-    val datos = LocalDatos.current(j)
-    val opciones by produceState<List<Any>?>(null, j.id, datos, Caratulas.vuelta) {
-        value = withContext(Dispatchers.IO) {
-            (Caratulas.candidatas(j, Arte.FONDO, datos) + Caratulas.capturas(j, datos) +
-                Caratulas.candidatas(j, Arte.PORTADA, datos)).distinct()
-        }
-    }
-    Imagenes(opciones, modifier, ContentScale.Crop, false, .6f, {}, sustituta = {})
-}

@@ -1,4 +1,7 @@
-El sonido en la Thor. La consola guarda un volumen aparte para la pantalla de abajo y se lo pone a Bisel entero: si está a cero, no se oye nada.
-En Aspecto, «Movimiento y sonido» enseña ese volumen y deja subirlo sin salir de Bisel.
-«Probar» dice también a cuánto está, o si es lo que impide que se oiga.
-Para comprobarlo: sube «Volumen de la pantalla de abajo», pulsa «Probar» y muévete por el inicio.
+Tus vistas de una sola pantalla, a tu gusto. En Aspecto, «Personalizar formato» cambia Signature, Inmersivo, Carrusel, Estantería e Índice por separado: tamaños, filas, sombra, botón y datos.
+Inmersivo respeta el encuadre del hero y lo que elegiste para los juegos sin él.
+Desde Estantería, L1 y R1 pasan al juego de al lado dentro de la ficha.
+El Carrusel queda centrado, y con la letra grande ya no se cortan textos.
+RomM solo dice que ha sincronizado cuando lo ha guardado de verdad.
+Con dos pantallas no cambia nada.
+Para comprobarlo: elige un formato en Aspecto y abre «Personalizar formato».

@@ -27,12 +27,13 @@ internal fun Estanteria(e: Estado, titulo: String, sobre: String) {
     val seleccion = e.zonaDe(v)?.first
     val n = zonas.indexOfFirst { it.nombre == seleccion }.coerceAtLeast(0)
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val cantidad = if (maxHeight < 395.dp) 2 else 3
-        val primera = (n - 1).coerceIn(0, (zonas.size - cantidad).coerceAtLeast(0))
-        val h = ((maxHeight - 42.dp) / cantidad - 26.dp).coerceAtLeast(48.dp)
+        val cabecera = 42.dp * maxOf(1f, LocalEstilo.current.titulares / 100f)
+        val cantidad = e.ajustes.opcionesUna.estantes.takeIf { it > 0 } ?: if (maxHeight < 395.dp) 2 else 3
+        val primera = (if (cantidad == 1) n else n - 1).coerceIn(0, (zonas.size - cantidad).coerceAtLeast(0))
+        val h = ((maxHeight - cabecera) / cantidad - 26.dp).coerceAtLeast(48.dp)
         Column {
-            Row(Modifier.height(42.dp), verticalAlignment = Alignment.CenterVertically) {
-                Texto(titulo, 23f, Modifier.weight(1f, false), peso = 700, lineas = 1)
+            Row(Modifier.height(cabecera), verticalAlignment = Alignment.CenterVertically) {
+                Texto(titulo, 23f * LocalEstilo.current.titulares / 100f, Modifier.weight(1f, false), peso = 700, lineas = 1)
                 Texto(sobre, 15f, Modifier.padding(start = 16.dp), LocalColores.current.mu, lineas = 1)
             }
             zonas.drop(primera).take(cantidad).forEach { z ->
@@ -58,10 +59,11 @@ internal fun Indice(e: Estado) {
     val zonas = e.zonas(v)
     val marcado = e.lugarEn(Estado.Z_JUEGOS, v).coerceIn(0, juegos.lastIndex.coerceAtLeast(0))
     val titulo = juegos.getOrNull(marcado)
+    val o = e.ajustes.opcionesUna
     Row(Modifier.fillMaxSize(), Arrangement.spacedBy(14.dp)) {
         zonas.take(2).forEachIndexed { n, z ->
             val sel = e.seleccion(z.nombre, v)
-            Column(Modifier.weight(if (n == 0) .26f else .43f).fillMaxHeight().redondo(14).background(c.s1).padding(10.dp)) {
+            Column(Modifier.weight(if (n == 0) .3f else .39f).fillMaxHeight().redondo(14).background(c.s1).padding(10.dp)) {
                 Texto(if (n == 0) "Consolas" else "Juegos   ·   ${juegos.size}", 19f, Modifier.padding(bottom = 8.dp), peso = 700)
                 Rejilla(z, sel, 3.dp, Modifier.weight(1f).fillMaxWidth()) { i, m ->
                     val k = if (n == 0) e.carpetas.getOrNull(i) else null
@@ -75,9 +77,9 @@ internal fun Indice(e: Estado) {
                         if (k != null) {
                             val consola = Consolas.porId(k.id)
                             if (consola != null) DibujoConsola(consola, Arte.ICONO, Modifier.size(26.dp))
-                            else Texto(if (k.nombre == "Favoritos") "★" else "↻", 20f, Modifier.width(26.dp), c.ac)
+                            else Texto(if (k.nombre == "Favoritos") "★" else "↻", 17f, Modifier.width(26.dp), c.ac, alto = 1f, lineas = 1)
                         }
-                        if (juego != null) ImagenJuego(juego, Arte.PORTADA, Modifier.fillMaxHeight(.82f).aspectRatio(.76f).redondo(4)) {
+                        if (juego != null && o.miniaturas) ImagenJuego(juego, Arte.PORTADA, Modifier.fillMaxHeight(.82f).aspectRatio(.76f).redondo(4)) {
                             PortadaEscrita(juego, juego.titulo.take(2))
                         }
                         Texto(texto, if (n == 0) 16f else 17f, Modifier.weight(1f), peso = if (actual) 700 else 500, lineas = 1)
@@ -87,7 +89,7 @@ internal fun Indice(e: Estado) {
                 }
             }
         }
-        Column(Modifier.weight(.31f).fillMaxHeight().redondo(14).background(c.s1).padding(14.dp)) {
+        if (o.ficha) Column(Modifier.weight(.31f).fillMaxHeight().redondo(14).background(c.s1).padding(14.dp)) {
             titulo?.let { j ->
                 val consola = Consolas.porId(j.consola)
                 Box(Modifier.weight(1f).fillMaxWidth().redondo(12), Alignment.Center) {
@@ -95,8 +97,8 @@ internal fun Indice(e: Estado) {
                     else ImagenJuego(j, Arte.PORTADA, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Fit) { PortadaEscrita(j, j.titulo) }
                 }
                 Texto(consola?.nombre ?: j.consola, 15f, Modifier.padding(top = 12.dp), c.mu, peso = 600, lineas = 1)
-                if (!esAcceso(j)) Texto(nombreVisible(j), 23f, Modifier.padding(vertical = 5.dp), peso = 750, alto = 1.08f, lineas = 2)
-                Texto(jugado(e, j), 15f, color = c.mu, lineas = 2)
+                if (!esAcceso(j)) Texto(nombreVisible(j), 23f * LocalEstilo.current.titulares / 100f, Modifier.padding(vertical = 5.dp), peso = 750, alto = 1.08f, lineas = 2)
+                if (e.ajustes.logoDatos) Texto(jugado(e, j), 15f, color = c.mu, lineas = 2)
             }
         }
     }
@@ -113,6 +115,7 @@ internal fun GaleriaUna(e: Estado) {
     val k = e.ficha.coerceIn(0, e.carpetas.lastIndex.coerceAtLeast(0))
     val plataforma = e.carpetas.getOrNull(k) ?: return
     val foco = seleccion < 0
+    val o = e.ajustes.opcionesUna
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.height(46.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (k > 0) Texto("‹", 24f, Modifier.toque("Anterior") { e.tocar(Estado.Z_FICHAS, k - 1) }.padding(horizontal = 14.dp))
@@ -125,14 +128,17 @@ internal fun GaleriaUna(e: Estado) {
             Texto("Sin juegos", 20f)
             return@Column
         }
-        val datos = listOfNotNull("${indice + 1} de ${juegos.size}", e.ajustes.historial[j.id]?.let { "${it.total} min" }).joinToString("   ·   ")
+        val datos = listOf("${indice + 1} de ${juegos.size}", jugado(e, j)).joinToString("   ·   ")
         if (e.inicioEspecial == "Carrusel") {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                val paso = maxWidth / 6.4f
-                for (i in maxOf(0, indice - 3)..minOf(juegos.lastIndex, indice + 3)) {
+                // Con pocas a la vista sobra ancho: se quedan juntas en el centro, no en los bordes.
+                val paso = minOf(maxWidth / (o.lados * 2 + .4f), maxHeight * .72f)
+                for (i in maxOf(0, indice - o.lados)..minOf(juegos.lastIndex, indice + o.lados)) {
                     val distancia = kotlin.math.abs(i - indice)
-                    val alto = maxHeight * (1f - .16f * distancia)
-                    val ancho = paso * (if (distancia == 0) 1.18f else .82f)
+                    // El hueco mide lo que la carátula: así las de formas distintas quedan centradas a la misma altura.
+                    val forma = Caratulas.proporcion(e.ajustes, juegos[i].consola)
+                    val ancho = minOf(paso * (if (distancia == 0) 1.18f else o.ladosTamano / 100f), maxHeight * (1f - .16f * distancia) * forma)
+                    val alto = ancho / forma
                     val x = paso * ((i - indice).toFloat() + if (i > indice) .08f else if (i < indice) -.08f else 0f)
                     key(juegos[i].id, i) {
                         val ms = LocalEstilo.current.recorre
@@ -147,27 +153,37 @@ internal fun GaleriaUna(e: Estado) {
             if (e.ajustes.logoDatos) Texto(datos, 15f, color = c.mu)
         } else {
             val accion = Botones.de(e, v)[Boton.A]
-            Column(Modifier.weight(2.35f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
-                val consola = Consolas.porId(j.consola)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    if (j.consola == "pc") Signo(com.bisel.launcher.Icono.MONITOR, 26.dp)
-                    else if (consola != null) DibujoConsola(consola, Arte.ICONO, Modifier.size(26.dp)) {
-                        Signo(com.bisel.launcher.Icono.MANDO, 26.dp)
+            BoxWithConstraints(Modifier.weight(2.35f).fillMaxWidth(), Alignment.CenterStart) {
+                // Con la letra grande no cabe todo: el título se queda en un renglón y nada se corta a la mitad.
+                val estilo = LocalEstilo.current
+                val largo = nombreVisible(j).length
+                val normal = if (largo <= 15) 57f else if (largo <= 40) 40f else 30f
+                val justo = maxHeight < (normal * (if (largo <= 15) 1.1f else 2.1f) * estilo.titulares / 100f + 48f + 68f * estilo.letra / 100f).dp
+                val tam = if (justo) minOf(normal, 34f) * minOf(1f, 100f / estilo.titulares) else normal
+                Column {
+                    val consola = Consolas.porId(j.consola)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        if (j.consola == "pc") Signo(com.bisel.launcher.Icono.MONITOR, 26.dp)
+                        else if (consola != null) DibujoConsola(consola, Arte.ICONO, Modifier.size(26.dp)) {
+                            Signo(com.bisel.launcher.Icono.MANDO, 26.dp)
+                        }
+                        Texto(consola?.nombre ?: j.consola, if (justo) 16f else 18f, peso = 650, lineas = 1)
                     }
-                    Texto(consola?.nombre ?: j.consola, 18f, peso = 650, lineas = 1)
-                }
-                Titular(nombreVisible(j), if (j.titulo.length <= 15) 57f else if (j.titulo.length <= 40) 40f else 30f,
-                    Modifier.fillMaxWidth(.56f).weight(1f, false).padding(vertical = 5.dp), lineas = 2)
-                if (e.ajustes.logoDatos) Texto(jugado(e, j), 16f, Modifier.padding(bottom = 12.dp), peso = 550, lineas = 1)
-                if (accion != null && accion.texto.isNotBlank()) {
-                    Texto("A    " + accion.texto, 17f, Modifier.redondo(26).background(c.ac).toque(accion.texto) {
-                        if (e.vista == v) e.pulsar(Boton.A)
-                    }.padding(horizontal = 22.dp, vertical = 9.dp), c.on, peso = 700, lineas = 1)
+                    Titular(nombreVisible(j), tam, Modifier.fillMaxWidth(.56f).weight(1f, false).padding(vertical = if (justo) 2.dp else 5.dp), lineas = if (justo) 1 else 2)
+                    if (e.ajustes.logoDatos) Texto(jugado(e, j), if (justo) 15f else 16f, Modifier.padding(bottom = if (justo) 5.dp else 12.dp), peso = 550, lineas = 1)
+                    if (o.boton && accion != null && accion.texto.isNotBlank()) {
+                        Row(Modifier.redondo(26).background(c.ac).toque(accion.texto) {
+                            if (e.vista == v) e.pulsar(Boton.A)
+                        }.padding(horizontal = 22.dp, vertical = if (justo) 4.dp else 9.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Texto("A", 17f, color = c.on, peso = 700)
+                            Texto(accion.texto, 17f, color = c.on, peso = 700, lineas = 1)
+                        }
+                    }
                 }
             }
-            Texto("${plataforma.nombre}    ${indice + 1} de ${juegos.size}", 15f,
+            Texto("${plataforma.nombre}   ·   ${indice + 1} de ${juegos.size}", 15f,
                 Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 5.dp), peso = 650, lineas = 1)
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            BoxWithConstraints(Modifier.weight(o.tira / 100f).fillMaxWidth()) {
                 val h = maxHeight
                 val zona = e.zonas(v).firstOrNull { it.nombre == Estado.Z_JUEGOS } ?: return@BoxWithConstraints
                 key(k) {
@@ -188,18 +204,19 @@ internal fun FondoInmersivo(e: Estado) {
     val juegos = e.listaJuegos(Vista.Inicio)
     val j = juegos.getOrNull(e.lugarEn(Estado.Z_JUEGOS, Vista.Inicio)) ?: juegos.firstOrNull() ?: return
     val c = LocalColores.current
+    val sombra = e.ajustes.opcionesUna.sombra / 100f
     Cambio(j, Modifier.fillMaxSize(), true, clave = { it.id }) { actual ->
         Box(Modifier.fillMaxSize().background(c.bg)) {
             val consola = Consolas.porId(actual.consola)
             if (esAcceso(actual) && consola != null) {
                 DibujoConsola(consola, Arte.PORTADA, Modifier.align(Alignment.CenterEnd).fillMaxWidth(.62f).fillMaxHeight(.76f), foto = true)
-            } else EscenaJuego(actual, Modifier.align(Alignment.CenterEnd).fillMaxWidth(.89f).fillMaxHeight())
+            } else ArteDe(Cuadro(actual, foco = .68f), Modifier.align(Alignment.CenterEnd).fillMaxWidth(.89f).fillMaxHeight())
             Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-                0f to c.bg, .12f to c.bg, .36f to c.bg.copy(alpha = .86f),
-                .62f to c.bg.copy(alpha = .24f), .85f to Color.Transparent)))
+                0f to c.bg, .12f to c.bg, .36f to c.bg.copy(alpha = .86f * sombra),
+                .62f to c.bg.copy(alpha = .24f * sombra), .85f to Color.Transparent)))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                 0f to c.bg.copy(alpha = .89f), .24f to Color.Transparent,
-                .54f to Color.Transparent, .79f to c.bg.copy(alpha = .84f), 1f to c.bg)))
+                .54f to Color.Transparent, .79f to c.bg.copy(alpha = .84f * sombra), 1f to c.bg)))
         }
     }
 }
