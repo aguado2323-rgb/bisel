@@ -365,7 +365,7 @@ private fun Esquina(s: Senales, conRed: Boolean, modifier: Modifier, reloj: Bool
 private fun Velo(d: Destacado) {
     val e = LocalEstilo.current
     if (!e.fondo.velado || d.juego == null) return
-    ArteVivo(d.cuadro, Modifier.fillMaxSize().alpha((if (e.oscuro) .65f else .34f) * (1f - e.fondo.velo)).blur(70.dp), velo = true)
+    ArteVivo(d.cuadro, Modifier.fillMaxSize().enPequeno(4).alpha((if (e.oscuro) .65f else .34f) * (1f - e.fondo.velo)).blur(17.5.dp), velo = true)
 }
 
 @Composable

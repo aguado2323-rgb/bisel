@@ -23,7 +23,7 @@ concurrency:
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ contains('respuesta memoria fluidez laminas1 laminas2 laminas3 laminas4 laminas5 lectura sesion cadena', matrix.parte) && 60 || 32 }}
+    timeout-minutes: ${{ contains('respuesta memoria fluidez consumo laminas1 laminas2 laminas3 laminas4 laminas5 lectura sesion cadena', matrix.parte) && 60 || 32 }}
     strategy:
       fail-fast: false
       matrix:
@@ -49,7 +49,7 @@ jobs:
             python3 -c "import json; print(json.dumps([dict(tag_name='v0.3.99', name='Bisel 0.3.99', prerelease=False, published_at='2026-12-25T00:00:00Z', body=open('app/src/main/assets/novedades.txt').read(), assets=[dict(name='bisel-pruebas-0.3.99.apk', browser_download_url='http://10.0.2.2/bisel-pruebas-0.3.99.apk')])]))" > /tmp/pub/api/v1/repos/a/bisel/releases
           fi
           # Para comparar: la versión publicada antes y esta, las dos con marcas de tiempo.
-          if [ "${{ matrix.parte }}" = respuesta ] || [ "${{ matrix.parte }}" = memoria ] || [[ "${{ matrix.parte }}" = laminas* ]] || [ "${{ matrix.parte }}" = sesion ] || [ "${{ matrix.parte }}" = quieto ] || [ "${{ matrix.parte }}" = frio ] || [ "${{ matrix.parte }}" = fluidez ] || [ "${{ matrix.parte }}" = actualiza ]; then
+          if [ "${{ matrix.parte }}" = respuesta ] || [ "${{ matrix.parte }}" = memoria ] || [[ "${{ matrix.parte }}" = laminas* ]] || [ "${{ matrix.parte }}" = sesion ] || [ "${{ matrix.parte }}" = quieto ] || [ "${{ matrix.parte }}" = frio ] || [ "${{ matrix.parte }}" = fluidez ] || [ "${{ matrix.parte }}" = consumo ] || [ "${{ matrix.parte }}" = actualiza ]; then
             git fetch -q --depth 1 origin tag $ANTES; git worktree add -q /tmp/antes $ANTES
             [ "${{ matrix.parte }}" != respuesta ] || python3 .github/pruebas/medir.py /tmp/antes
             [ "${{ matrix.parte }}" != actualiza ] || local_ /tmp/antes
