@@ -1,5 +1,5 @@
 Con dos pantallas ya puedes elegir los formatos de una: Signature, Carrusel, Inmersivo, Estantería, Índice y los demás.
 Están en la misma lista que los de siempre. Al poner uno, el menú pasa entero arriba y abajo se ve el arte, con los datos que elijas.
-Antes, si no habías elegido ninguno, el reparto nuevo repetía el tema que ya tenías y parecía que solo se cambiaban las pantallas de sitio.
-Los diseños de dos pantallas no cambian, y vuelves a ellos desde la misma lista.
+En Signature claro, la barra de secciones es más fina, no roza el borde y va a la altura de la hora. El logo de la consola se lee sobre cualquier imagen.
+Los diseños de dos pantallas no cambian.
 Para comprobarlo: abre Ajustes, Aspecto, Formato, baja hasta Menú arriba, arte abajo, y pon Signature.

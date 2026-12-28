@@ -65,6 +65,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.Stroke
 import coil.compose.AsyncImage
 import com.bisel.launcher.Arranque
@@ -923,14 +925,25 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
                 if (v is Vista.Leer) estado.leyendo?.let { CabeceraLector(it, Modifier.weight(1f)) }
                 else if (v is Vista.Ficha) Puesto(estado)
                 else if (ficha(v)) Texto(if (v == Estado.PONME) "Sugerir juego" else estado.juegoDe(v)?.titulo ?: Consolas.porId((v as? Vista.Imagenes)?.id ?: "")?.nombre ?: "", 16f, color = c.mu, peso = 600, lineas = 1)
-                else Secciones(estado, if (!LocalEstilo.current.oscuro && enJuegos(v) && tema == Tema.ESCAPARATE) Modifier.background(c.bg.copy(alpha = .88f), esquina(22)).padding(horizontal = if (LocalGrande.current) 8.dp else 0.dp) else Modifier, v)
+                else Secciones(estado, if (!LocalEstilo.current.oscuro && enJuegos(v) && tema == Tema.ESCAPARATE) Modifier.placa(c.bg).padding(horizontal = if (LocalGrande.current) 8.dp else 0.dp) else Modifier, v, enPlaca = !LocalEstilo.current.oscuro)
                 if (v !is Vista.Leer) Spacer(Modifier.weight(1f))
                 val tapada = !LocalEstilo.current.oscuro && (enJuegos(v) && tema == Tema.ESCAPARATE || conArte(v))
-                Hora(estado.conRed, if (tapada) Modifier.background(c.bg.copy(alpha = .88f), esquina(16)).padding(horizontal = if (LocalGrande.current || conArte(v)) 13.dp else 5.dp, vertical = 6.dp) else Modifier.padding(start = if (LocalGrande.current) 16.dp else 8.dp))
+                Hora(estado.conRed, if (tapada) Modifier.height(56.dp).placa(c.bg).padding(horizontal = if (LocalGrande.current || conArte(v)) 13.dp else 5.dp) else Modifier.padding(start = if (LocalGrande.current) 16.dp else 8.dp))
             }
             Cambio(v, Modifier.weight(1f).fillMaxWidth(), clave = { x -> if (estado.enDosPaneles(x)) "ajustes" + estado.detras(x).count { estado.enDosPaneles(it) }.let { if (it > 1) it else 0 } else claveVista(x) }) { Centro(estado, sistema, it, conFondo) }
             Row(Modifier.fillMaxWidth().height(46.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { Pistas(estado, Modifier.weight(1f).fillMaxHeight(), v); LaMosca(estado) }
         }
+    }
+}
+
+/** En claro, sobre el arte: el mismo fondo, igual de alto y separado del borde, para las secciones y para la hora. Lo que se toca sigue siendo toda la barra. */
+@Composable
+private fun Modifier.placa(fondo: Color): Modifier {
+    val forma = esquina(20)
+    return drawBehind {
+        val alto = minOf(40.dp.toPx(), size.height)
+        val placa = forma.createOutline(Size(size.width, alto), layoutDirection, this)
+        translate(top = (size.height - alto) / 2) { drawOutline(placa, fondo.copy(alpha = .88f)) }
     }
 }
 
@@ -1244,7 +1257,9 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
                     val nombre = plataforma?.nombre ?: d.sobre
                     if (nombre.isNotBlank()) MarcaDeConsola(
                         plataforma, nombre, estado.ajustes.opcionesUna.consola("Signature")!!, logos.consolaTamano, minOf(maxWidth * .19f, 210.dp), minOf(maxHeight * .3f, 58.dp), if (compacta) 16f else 19f,
-                        Modifier.align(Alignment.TopEnd).padding(top = margen, end = 5.dp)
+                        // En claro, el logo de la consola suele ser negro, y el arte que tiene detrás puede ser de cualquier color.
+                        Modifier.align(Alignment.TopEnd).padding(top = margen, end = if (LocalEstilo.current.oscuro) 5.dp else 0.dp)
+                            .then(if (LocalEstilo.current.oscuro) Modifier else Modifier.background(c.bg.copy(alpha = .88f), esquina(14)).padding(horizontal = 13.dp, vertical = 8.dp))
                     )
                 }
                 Column(Modifier.fillMaxHeight().fillMaxWidth(.59f).padding(start = 5.dp), verticalArrangement = Arrangement.Center) {
