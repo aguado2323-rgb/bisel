@@ -24,6 +24,8 @@ w=http.server.ThreadingHTTPServer(('0.0.0.0',47990),A); c=ssl.SSLContext(ssl.PRO
 PY
 python3 /tmp/an/pc.py >/dev/null 2>&1 </dev/null & AN=$!; sleep 1
 adb shell "mkdir -p /sdcard/Documents/GameNative/juegos /sdcard/Documents/droiddeck; cd /sdcard/Documents/GameNative/juegos; printf 1145350 > 'Hades II.steam'; printf 367520 > 'Hollow Knight.steam'; cd ../../droiddeck; printf 504230 > 'Celeste.steam'; printf 18446744073709551615 > 'Mi juego.steam'"
+# Dentro de la carpeta de ROMs ya elegida, pero en una que no se llama como ninguna consola: también tienen que salir.
+adb shell "mkdir -p $R/Frontend $R/Lanzador; printf 590380 > '$R/Frontend/Into the Breach.steam'; printf '[host_uuid] 9F1B2C3D-1111-2222-3333-444455556666\n[host_name] Otro\n[app_name] Braid\n[app_id] 333\n' > $R/Lanzador/Braid.art"
 falso() { adb logcat -d -s FALSO:I | sed 's/.*FALSO *: //' | tail -${1:-9} | tr '\n' ';'; adb logcat -c; }
 sin_asistente; sleep 6
 seccion() { inicio; for _ in $(seq 1 $1); do tecla $R1; done; sleep .8; }

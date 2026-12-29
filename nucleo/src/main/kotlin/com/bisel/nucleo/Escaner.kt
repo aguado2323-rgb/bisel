@@ -98,6 +98,18 @@ object Escaner {
         return juegos.mapNotNull { j -> puestos[j.ruta]?.let { if (it == j.id) j else j.copy(id = it) } }
     }
 
+    /**
+     * Si al leer [raiz] se llega a los juegos de PC que hay en [carpeta]. Estar dentro no basta: de una raíz solo se
+     * miran sus archivos sueltos y las carpetas con nombre de consola.
+     */
+    fun alcanzaPc(raiz: File, carpeta: File): Boolean {
+        val propia = Consolas.porCarpeta(raiz.name)
+        val camino = if (carpeta == raiz) emptyList() else if (carpeta.path.startsWith(raiz.path.trimEnd('/') + "/")) carpeta.relativeTo(raiz).path.split('/') else return false
+        if (camino.any { esIgnorada(File(it)) }) return false
+        if (propia != null) return propia.id == "pc" && camino.size < PROFUNDIDAD
+        return camino.isEmpty() || Consolas.porCarpeta(camino.first())?.id == "pc" && camino.size <= PROFUNDIDAD
+    }
+
     /** Archivos en la propia raíz: solo se aceptan si su extensión no deja dudas. */
     private fun sueltos(p: Paseo, raiz: File): List<Juego> = p.hijos(raiz).filter { it.isFile }
         .groupBy { Consolas.porExtensionExclusiva(it.extension) }

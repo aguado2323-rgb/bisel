@@ -35,6 +35,18 @@ class NucleoTest {
         assertEquals(setOf("switch", "gba"), j.map { it.consola }.toSet())
     }
 
+    @Test fun lasExportadasDePcSeAlcanzanSoloSiElEscanerLasLee() {
+        val r = vacios("PC/Uno.steam", "steam/a/b/c/Dos.steam", "steam/a/b/c/d/No.steam", "Frontend/Tres.steam", "Documents/GameNative/Cuatro.steam", "gamenative/media/Cinco.steam", "Seis.art", "Siete.ea", "switch/Ocho.steam")
+        val carpetas = r.walkTopDown().filter { d -> d.isDirectory && d.listFiles().orEmpty().any { it.isFile } }.toList()
+        listOf(r, File(r, "steam"), File(r, "Documents"), File(r, "switch")).forEach { raiz ->
+            val leidas = Escaner.escanear(listOf(raiz)).map { File(it.ruta).parentFile }.toSet()
+            carpetas.forEach { c -> assertEquals(c in leidas, Escaner.alcanzaPc(raiz, c), "$raiz -> $c") }
+        }
+        // Lo que no se alcanza se lee al añadir su carpeta, aunque ya esté dentro de otra elegida.
+        val todas = listOf(r) + carpetas.filter { !Escaner.alcanzaPc(r, it) && it.name != "switch" && it.name != "media" }
+        assertEquals(setOf("Uno", "Dos", "No", "Tres", "Cuatro", "Seis", "Siete"), Escaner.escanear(todas).map { it.titulo }.toSet())
+    }
+
     @Test fun ignoraMediosYPartidas() {
         assertEquals(1, Escaner.escanear(listOf(vacios("psx/Uno.chd", "psx/media/Uno.zip", "psx/saves/Uno.bin", "psx/.oculto/Dos.chd"))).size)
     }

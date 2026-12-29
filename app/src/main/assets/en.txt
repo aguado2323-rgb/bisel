@@ -344,7 +344,10 @@ Tiene que estar encendida o en reposo y en la misma red. En la PS5, Ajustes, Sis
 {0}: añadida	{0}: added
 Buscando juegos exportados	Looking for exported games
 Leyendo tus juegos	Reading your games
-Encontrados en {0}	Found in {0}
+1 juego nuevo en PC	1 new game in PC
+{0#} juegos nuevos en PC	{0#} new games in PC
+No hay juegos nuevos	No new games
+Hay juegos exportados que Bisel no ha podido leer, en {0}	There are exported games that Bisel could not read, in {0}
 No se ha podido abrir {0}	{0} could not be opened
 Encendiendo {0}	Turning on {0}
 {0} está encendido	{0} is on

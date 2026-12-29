@@ -1,3 +1,2 @@
-Conectar RomM es más fácil: si algo falla, Bisel dice qué pasa y puedes cambiar la dirección sin escribirla de nuevo.
-Si tu RomM solo funciona sin cifrar, Bisel te lo pregunta antes de mandar la clave.
-También entiende direcciones copiadas del navegador, como las que acaban en /login, o escritas con mayúsculas.
+Bisel vuelve a encontrar los juegos que exportan GameNative, DroidDeck y Nightjar aunque su carpeta esté dentro de otra que ya habías elegido.
+«Buscar mis juegos» dice cuántos ha añadido y, si no puede leer alguno, en qué carpeta está.

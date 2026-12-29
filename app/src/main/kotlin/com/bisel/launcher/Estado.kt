@@ -1156,6 +1156,7 @@ class Estado(
     /** Lo que haya exportado y lo que ofrezca como accesos directos. Si no hay nada nuevo, explica cómo hacerlo. */
     fun traerDeCliente(callado: Boolean = false) {
         if (buscandoRed) return
+        if (!acceso) { if (!callado) darAcceso(); return }
         buscandoRed = true
         val app = cliente?.let(::nombre) ?: "Nightjar"
         if (!callado) avisar("Buscando los juegos de $app")
@@ -1169,16 +1170,12 @@ class Estado(
                     l.forEach { runCatching { Exportados.caratula(sistema.contexto, it, paquetes) } }
                     n to Exportados.buscar(sistema.volumenes()).filter { c -> c.listFiles().orEmpty().any { JuegosPc.esStreaming(it.path) } }.map { it.absolutePath }
                 }
-                val base = Exportados.raiz(ajustes).absolutePath
-                val faltan = (carpetas + listOfNotNull(base.takeIf { nuevos > 0 })).filter { c -> ajustes.raices.none { c == it || c.startsWith("$it/") } }.distinct()
-                if (faltan.isNotEmpty()) cambiar { copy(raices = raices + faltan) }
-                if (nuevos > 0 || carpetas.isNotEmpty()) {
-                    escanear()
-                    // Buscar en las carpetas lleva un momento.
-                    for (t in 1..40) { delay(150); if (!buscando) break }
-                }
+                leerTambien(carpetas)
+                if (nuevos > 0) leerLosDeBisel(Exportados.raiz(ajustes))
+                if (nuevos > 0 || carpetas.isNotEmpty()) releer()
                 val mas = juegosStreaming.size - antes
                 if (mas > 0) { avisar(if (mas == 1) "1 juego nuevo en Streaming" else "$mas juegos nuevos en Streaming"); if (vista == CLIENTE) raiz(Vista.Streaming) }
+                else if (!callado && juegosStreaming.isEmpty() && carpetas.isNotEmpty()) avisar(sinLeer(carpetas), true)
                 else if (!callado) { avisar(if (juegosStreaming.isEmpty()) "$app aún no enseña sus juegos" else "No hay juegos nuevos en $app"); if (vista != CLIENTE) ir(CLIENTE) }
             } catch (f: Exception) {
                 if (f is kotlinx.coroutines.CancellationException) throw f
@@ -1207,12 +1204,41 @@ class Estado(
         preguntar(Dialogo(g.titulo, pasos, listOf("Cerrar" to {}, "Abrir $app" to { irAlCliente(); guia = g }), 1))
     }
 
-    fun buscarExportados(): Unit = enRed("Buscando juegos exportados") {
-        val hay = withContext(Dispatchers.IO) { Exportados.buscar(sistema.volumenes()) }
-        val nuevas = hay.map { it.absolutePath }.filter { c -> ajustes.raices.none { c == it || c.startsWith("$it/") } }
-        if (nuevas.isNotEmpty()) cambiar { copy(raices = raices + nuevas) }
-        if (hay.isEmpty()) Paginas.comoExportar(this) else { escanear(); avisar(if (nuevas.isEmpty()) "Leyendo tus juegos" else "Encontrados en ${nuevas.joinToString(", ") { it.substringAfterLast('/') }}") }
+    fun buscarExportados() { if (acceso) buscarLosDeAqui() else darAcceso() }
+
+    private fun buscarLosDeAqui(): Unit = enRed("Buscando juegos exportados") {
+        val antes = juegosPc.size
+        val hay = withContext(Dispatchers.IO) { Exportados.buscar(sistema.volumenes()).filter { c -> c.listFiles().orEmpty().any { it.extension.lowercase() in JuegosPc.extensiones && !JuegosPc.esStreaming(it.path) } }.map { it.absolutePath } }
+        if (hay.isEmpty()) return@enRed Paginas.comoExportar(this)
+        leerTambien(hay)
+        avisar("Leyendo tus juegos")
+        releer()
+        val mas = juegosPc.size - antes
+        when {
+            mas > 0 -> avisar(if (mas == 1) "1 juego nuevo en PC" else "$mas juegos nuevos en PC")
+            juegosPc.isEmpty() -> avisar(sinLeer(hay), true)
+            else -> avisar("No hay juegos nuevos")
+        }
     }
+
+    /** Añade las carpetas con juegos exportados a las que no se llega desde las elegidas, aunque estén dentro de una. */
+    private fun leerTambien(carpetas: List<String>) {
+        val faltan = carpetas.distinct().filter { c -> ajustes.raices.none { Escaner.alcanzaPc(File(it), File(c)) } }
+        if (faltan.isNotEmpty()) cambiar { copy(raices = (raices + faltan).distinct()) }
+    }
+
+    /** Los que escribe Bisel van en «streaming», dentro de [raiz]. */
+    private fun leerLosDeBisel(raiz: File) {
+        if (ajustes.raices.none { Escaner.alcanzaPc(File(it), File(raiz, "streaming")) }) cambiar { copy(raices = raices + raiz.absolutePath) }
+    }
+
+    /** Vuelve a leer las carpetas y espera a que se vean los juegos. */
+    private suspend fun releer() {
+        escanear()
+        for (t in 1..400) { delay(150); if (!buscando) break }
+    }
+
+    private fun sinLeer(carpetas: List<String>) = "Hay juegos exportados que Bisel no ha podido leer, en ${carpetas.joinToString(", ") { it.substringAfterLast('/') }}"
 
     /** El cliente con el que se abren los juegos de otro PC. */
     val cliente: Instalado? get() = Emuladores.disponibles(catalogo, "pc", apps.map { it.paquete }).filter { it.emulador.entrega == com.bisel.nucleo.Entrega.ENTRADA }.let { l -> l.firstOrNull { it.paquete == ajustes.emuladorConsola[STREAMING] } ?: l.firstOrNull() }
@@ -1267,9 +1293,9 @@ class Estado(
                     runCatching { Exportados.caratulas(sistema.contexto, suyo, lista, appsStreaming.map { it.paquete }) }
                     Triple(Exportados.escribir(Exportados.raiz(ajustes), suyo, lista, locales.filter { JuegosPc.esStreaming(it.ruta) }.map { File(it.ruta) }), a.huella ?: "", quien)
                 }
-                val raiz = Exportados.raiz(ajustes).absolutePath
+                val raiz = Exportados.raiz(ajustes)
                 secretos["anfitrion.$uuid"] = clave
-                cambiar { copy(raices = if (raices.isEmpty()) listOf(raiz) else raices) }
+                leerLosDeBisel(raiz)
                 conPc(q) { copy(uuid = uuid, huella = huella, traidos = System.currentTimeMillis()) }
                 escanear()
                 if (!solo) avisar("${q.nombre}: ${if (n == 1) "1 juego" else "$n juegos"}")
@@ -1364,7 +1390,7 @@ class Estado(
                 runCatching { Exportados.caratula(sistema.contexto, e, listOf(paquete)) }
                 Exportados.anadir(raiz, listOf(e), locales.filter { JuegosPc.esStreaming(it.ruta) }.map { File(it.ruta) })
             }
-            if (ajustes.raices.none { raiz.absolutePath == it || raiz.absolutePath.startsWith("$it/") }) cambiar { copy(raices = raices + raiz.absolutePath) }
+            leerLosDeBisel(raiz)
             escanear()
             avisar(if (n == 0) "${e.app} ya estaba en Streaming" else "${e.app} está ahora en Streaming")
         }
