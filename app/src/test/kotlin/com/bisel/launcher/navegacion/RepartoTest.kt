@@ -66,7 +66,7 @@ class RepartoTest {
     @Test
     fun conElMenuEnteroLaOtraAcompana() = todos.filter { it.doble && it.juego == null }.map { it.copy(menuEntero = true) }.forEach { r ->
         assertEquals(Papel.TODO, r.papel(GRANDE, true), "$r")
-        assertEquals(if (r.pasos) Papel.PASOS else Papel.COMPANIA, r.papel(PEQUENA, false), "$r")
+        assertEquals(if (r.pasos) Papel.PASOS else if (r.ajustes) Papel.MUESTRA else Papel.COMPANIA, r.papel(PEQUENA, false), "$r")
         assertEquals(listOf(true, false), listOf(r.avisa(GRANDE, true), r.avisa(PEQUENA, false)), "$r")
         assertEquals(listOf(true, false), listOf(r.conMenu(GRANDE, true), r.conMenu(PEQUENA, false)), "$r")
         assertFalse(r.chica)
