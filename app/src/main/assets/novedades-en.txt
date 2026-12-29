@@ -1,3 +1,2 @@
-With two screens, when you change a setting that affects the look you see below how Bisel is turning out, without leaving Settings: both screens in small, or the only one that changes in large.
-Each setting shows the part it affects: covers, a console, rows and columns or a game's page. On a single screen, the preview in Settings does the same.
-When you open a Settings page and scroll down quickly, the selected item no longer ends up out of sight.
+Without RomM, you can see how long each game takes through IGDB. Settings, Accounts, IGDB walks you through it in three steps, with a code to do them on your phone. It is free.
+With IGDB connected, Search data and Find what is missing always bring the times. Until now they did not appear if another site had already given the description and images.

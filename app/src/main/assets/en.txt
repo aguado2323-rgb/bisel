@@ -1235,7 +1235,6 @@ La clave está en tu perfil de steamgriddb.com, en Preferencias, API.	The key is
 Para los modelos 3D de las consolas. La clave está en tu perfil: Settings, Password & API.	For the consoles' 3D models. The key is in your profile: Settings, Password & API.
 Clave quitada	Key removed
 Guardada	Saved
-Crea una aplicación en dev.twitch.tv y copia el identificador y el secreto.	Create an application at dev.twitch.tv and copy the ID and the secret.
 Identificador de Twitch	Twitch client ID
 Secreto de Twitch	Twitch secret
 Comprobando IGDB	Checking IGDB
@@ -2360,3 +2359,17 @@ Abre un juego desde Bisel. Al volver, aquí verás cuánto has jugado y a qué.	
 Al volver, aquí verás cuánto has jugado y a qué.	When you come back, you will see here how much you have played, and what.
 Abre un juego desde Bisel.	Open a game from Bisel.
 Ver los juegos	See the games
+Lo que dura cada juego, aunque no uses RomM, y fichas completas.	How long each game takes, even without RomM, and full details.
+Es gratis y se conecta en tres pasos.	It is free and takes three steps to connect.
+Conectar IGDB	Connect IGDB
+Una sola vez, en tres pasos.	Just once, in three steps.
+Los dos primeros se hacen mejor en el móvil: apunta al código con la cámara.	The first two are easier on your phone: point the camera at the code.
+1. Tu cuenta de Twitch	1. Your Twitch account
+IGDB es de Twitch y usa la misma cuenta.	IGDB belongs to Twitch and uses the same account.
+Entra o crea una y activa la autenticación en dos pasos, que pide un teléfono.	Sign in or create one and turn on two-factor authentication, which asks for a phone number.
+2. Registrar una aplicación	2. Register an application
+Ponle un nombre que no use nadie, como «bisel» y unos números.	Give it a name nobody else uses, such as “bisel” and a few digits.
+En la dirección escribe http://localhost, en la categoría elige Application Integration y en el tipo de cliente, Confidencial.	For the redirect URL, type http://localhost. For the category, choose Application Integration, and for the client type, Confidential.
+3. Copiar las dos claves	3. Copy the two keys
+Al abrir la aplicación que has registrado salen el identificador y, con New Secret, el secreto.	Opening the application you registered shows the client ID and, with New Secret, the secret.
+Bisel te da un QR para pegarlos desde el móvil.	Bisel gives you a QR code to paste them from your phone.

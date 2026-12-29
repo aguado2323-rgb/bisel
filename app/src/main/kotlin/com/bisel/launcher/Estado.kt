@@ -2968,6 +2968,7 @@ class Estado(
         val PONME: Vista = Vista.Lista("ponme")
         /** Se espera a que alguien apruebe Bisel en RomM desde el móvil. */
         val APROBAR: Vista = Vista.Lista("aprobar")
+        val GUIA_IGDB: Vista = Vista.Lista("guiaIgdb")
         val BISEL: Vista = Vista.Lista("bisel")
         /** Menús de un juego, de una consola o de una app. */
         private val HOJAS = setOf("juego", "consola", "laapp", "partida", "guias", "quitarguia", "copias", "perfil", "modelo", "descarga")

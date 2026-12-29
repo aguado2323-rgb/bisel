@@ -1,3 +1,2 @@
-Con dos pantallas, al cambiar un ajuste del aspecto ves abajo cómo va quedando Bisel, sin salir de Ajustes: las dos pantallas en pequeño, o en grande la única que cambia.
-Cada ajuste enseña la parte que toca: las carátulas, una consola, las filas y columnas o la ficha de un juego. Con una pantalla, la muestra de Ajustes hace lo mismo.
-Al abrir una página de Ajustes y bajar deprisa, lo elegido ya no se queda fuera de la vista.
+Si no usas RomM, puedes ver lo que dura cada juego con IGDB. Ajustes, Cuentas, IGDB te guía en tres pasos, con un código para hacerlos desde el móvil. Es gratis.
+Con IGDB conectado, Buscar datos y Buscar lo que falta traen siempre los tiempos. Antes no salían si otro sitio ya había dado la descripción y las imágenes.

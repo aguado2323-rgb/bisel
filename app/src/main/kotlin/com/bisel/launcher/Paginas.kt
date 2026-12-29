@@ -172,6 +172,7 @@ object Paginas {
             "fuentes" -> "Imágenes y datos" to "Se pregunta a los sitios en este orden hasta tenerlo todo. Izquierda y derecha los mueven."
             "romm" -> "RomM" to "Tu servidor: catálogo, descargas, carátulas y partidas."
             "aprobar" -> "Apruébalo en el móvil" to "Apunta con la cámara, entra en RomM si te lo pide y pulsa aprobar. Bisel se conecta solo."
+            "guiaIgdb" -> "Conectar IGDB" to "Una sola vez, en tres pasos. Los dos primeros se hacen mejor en el móvil: apunta al código con la cámara."
             "cuentas" -> "Cuentas" to "Las claves se guardan cifradas en esta consola."
             "apps" -> "Emuladores y apps" to "Se descargan de donde los publica cada proyecto."
             "app" -> (e.actualizador.apps.firstOrNull { it.paquete == v.dato }?.nombre ?: "App") to (e.actualizador.apps.firstOrNull { it.paquete == v.dato }?.version?.let { "Instalada: $it" } ?: "Sin instalar")
@@ -468,6 +469,7 @@ object Paginas {
             "actividad" -> actividad(e)
             "romm" -> romm(e)
             "aprobar" -> aprobar(e)
+            "guiaIgdb" -> guiaIgdb(e)
             "cuentas" -> cuentas(e)
             "apps" -> buildList {
                 val n = e.actualizador.novedades
@@ -1022,12 +1024,7 @@ object Paginas {
             Renglon("RetroAchievements", estado("ra.usuario", "ra.clave"), "Tu usuario y la clave web de retroachievements.org, en Ajustes, Claves. Puedes copiarla en el navegador y pegarla aquí.", abrir = { conectarLogros(e) }),
             Renglon("SteamGridDB", estado("sgdb.clave"), "La clave está en tu perfil de steamgriddb.com, en Preferencias, API.", abrir = { conectarSteamGrid(e) }),
             Renglon("Sketchfab", estado("sketchfab.clave"), "Para los modelos 3D de las consolas. La clave está en tu perfil: Settings, Password & API.", abrir = { e.escribir("Clave de Sketchfab", "API token", secreto = true, recorta = true) { c -> s["sketchfab.clave"] = c; e.avisar(if (c.isEmpty()) "Clave quitada" else "Guardada") } }),
-            Renglon("IGDB", estado("igdb.id", "igdb.secreto"), "Crea una aplicación en dev.twitch.tv y copia el identificador y el secreto.", abrir = {
-                e.escribir("Identificador de Twitch", "Client ID", s["igdb.id"]) { i -> s["igdb.id"] = i; if (i.isNotEmpty()) e.escribir("Secreto de Twitch", "Client Secret", secreto = true, recorta = true) { c ->
-                    s["igdb.secreto"] = c
-                    e.probar("Comprobando IGDB", { e.biblioteca.cuentas.fuente("igdb")!!.opciones(Consulta("Gran Turismo", Consolas.porId("ps2")!!)); "IGDB conectado" })
-                } }
-            }),
+            Renglon("IGDB", estado("igdb.id", "igdb.secreto"), "Lo que dura cada juego, aunque no uses RomM, y fichas completas. Es gratis y se conecta en tres pasos.", verbo = "Abrir", abrir = { e.ir(Estado.GUIA_IGDB) }),
             Renglon("ScreenScraper", estado("ss.usuario", "ss.clave"), "Tu cuenta de screenscraper.fr.", abrir = {
                 e.escribir("Usuario de ScreenScraper", "", s["ss.usuario"]) { u -> s["ss.usuario"] = u; if (u.isNotEmpty()) e.escribir("Contraseña de ScreenScraper", "", secreto = true) { c -> s["ss.clave"] = c; e.avisar(if (s["ss.dev"].isEmpty()) "Guardada. Falta la clave de desarrollador" else "Guardada") } }
             }),
@@ -1035,6 +1032,32 @@ object Paginas {
                 e.escribir("Identificador de desarrollador", "devid", s["ss.dev"]) { u -> s["ss.dev"] = u; if (u.isNotEmpty()) e.escribir("Clave de desarrollador", "devpassword", secreto = true, recorta = true) { c -> s["ss.devclave"] = c; e.avisar("Guardada") } }
             })
         )
+    }
+
+    private val websIgdb = listOf("https://www.twitch.tv/settings/security", "https://dev.twitch.tv/console/apps/create")
+
+    /** Dónde se hace cada paso, si no es en Bisel. */
+    fun webIgdb(paso: Int): String? = websIgdb.getOrNull(paso)
+
+    /** IGDB no deja que Bisel lleve una clave para todos: cada uno saca la suya, y aquí se le acompaña. */
+    private fun guiaIgdb(e: Estado): List<Renglon> {
+        val conectada = listOf("igdb.id", "igdb.secreto").all { e.secretos[it].isNotEmpty() }
+        fun abre(paso: Int) = { e.sistema.abrirWeb(websIgdb[paso]).onFailure { e.avisar("No se ha podido abrir el navegador") }; Unit }
+        return listOfNotNull(
+            Renglon("1. Tu cuenta de Twitch", "", "IGDB es de Twitch y usa la misma cuenta. Entra o crea una y activa la autenticación en dos pasos, que pide un teléfono.", verbo = "Abrir", abrir = abre(0)),
+            Renglon("2. Registrar una aplicación", "", "Ponle un nombre que no use nadie, como «bisel» y unos números. En la dirección escribe http://localhost, en la categoría elige Application Integration y en el tipo de cliente, Confidencial.", verbo = "Abrir", abrir = abre(1)),
+            Renglon("3. Copiar las dos claves", if (conectada) "Conectada" else "Sin conectar", "Al abrir la aplicación que has registrado salen el identificador y, con New Secret, el secreto. Bisel te da un QR para pegarlos desde el móvil.", principal = !conectada, verbo = "Escribir", abrir = { conectarIgdb(e) }),
+            // Lo que ya estaba en la biblioteca no se vuelve a preguntar solo.
+            if (conectada) buscarFaltan(e) else null
+        )
+    }
+
+    private fun conectarIgdb(e: Estado) = e.escribir("Identificador de Twitch", "Client ID", e.secretos["igdb.id"]) { i ->
+        e.secretos["igdb.id"] = i
+        if (i.isNotEmpty()) e.escribir("Secreto de Twitch", "Client Secret", secreto = true, recorta = true) { c ->
+            e.secretos["igdb.secreto"] = c
+            if (c.isNotEmpty()) e.probar("Comprobando IGDB", { e.biblioteca.cuentas.fuente("igdb")!!.opciones(Consulta("Gran Turismo", Consolas.porId("ps2")!!)); "IGDB conectado" })
+        }
     }
 
     private fun conectarLogros(e: Estado) = e.escribir("Usuario de RetroAchievements", "", e.secretos["ra.usuario"]) { u ->

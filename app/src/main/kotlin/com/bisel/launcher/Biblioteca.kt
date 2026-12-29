@@ -76,6 +76,10 @@ private data class FichaGuardada(
 
 private fun Datos.guardada(v: Int = 1) = FichaGuardada(titulo, portada, fondo, resumen, ano, generos, empresa, nota, logros, fuente, logo, icono, dura, manual, editora, jugadores, saga, edad, salida, credito, captura, v, duraExtras, duraTodo, duraDe)
 
+/** Si merece la pena preguntar a [fuente] solo por lo que dura el juego. */
+internal fun faltaLoQueDura(fuente: String, conTexto: Boolean, hallado: Datos?, servidor: Datos?): Boolean =
+    fuente == "igdb" && conTexto && hallado?.conDuracion != true && servidor?.conDuracion != true
+
 @Serializable
 private data class RommGuardado(
     val id: Int, val consola: String, val archivo: String, val titulo: String, val tamano: Long, val varios: Boolean, val datos: FichaGuardada, val carpeta: String? = null, val codigo: String? = null
@@ -362,6 +366,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         val quiero = artes(a)
         val hace = System.currentTimeMillis() - 10 * 86_400_000L
         val primeroRomm = a.rommPrimero
+        val conIgdb = "igdb" !in a.fuentesApagadas && cuentas.fuente("igdb") != null
         // Primero los que están en la consola.
         return juegos.sortedWith(compareBy({ it.remoto != null }, { fichas[it.id] != null })).mapNotNull { j ->
             val d = fichas[j.id]
@@ -373,7 +378,9 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
             if (primeroRomm) faltas.removeAll { it != Arte.FONDO && servidor?.de(it) != null }
             // El hero de lo que no está descargado se busca al ponerse encima: de una biblioteca entera serían miles.
             if (j.remoto != null && modo == Busqueda.NUEVOS) faltas -= Arte.FONDO
-            val texto = a.buscarTexto && toca(TEXTO) && (d?.con(servidor) ?: servidor)?.bienDescrito != true
+            val junto = d?.con(servidor) ?: servidor
+            // Lo que dura no hace buscar a todos solo: se completa cuando se pide.
+            val texto = a.buscarTexto && toca(TEXTO) && (junto?.bienDescrito != true || modo == Busqueda.FALTAN && conIgdb && !junto.conDuracion)
             Pendiente(j, faltas, texto).takeIf { faltas.isNotEmpty() || texto }
         }
     }
@@ -473,8 +480,11 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         fun conTexto() = !p.texto || d.let { it != null && it.bienDescrito && it.ano != null && it.generos.isNotEmpty() && it.empresa != null }
         for (f in fuentes(a, j.consola)) {
             if (f.id in rotas) { dudoso = true; continue }
-            if (conTexto() && (f.soloDatos || conImagenes())) continue
-            if (conImagenes() && f.id in soloImagenes) continue
+            // Lo que dura solo lo dicen RomM e IGDB: aunque lo demás ya esté, a IGDB se le pregunta.
+            if (!faltaLoQueDura(f.id, p.texto, d, deRomm(j)?.datos)) {
+                if (conTexto() && (f.soloDatos || conImagenes())) continue
+                if (conImagenes() && f.id in soloImagenes) continue
+            }
             val r = withContext(Dispatchers.IO) { runCatching { f.datos(consulta(j, titulo(j, a), artes)) } }
             r.onSuccess { seguidos.remove(f.id) }.onFailure { e ->
                 if (e is CancellationException) throw e
