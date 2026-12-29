@@ -13,7 +13,7 @@ Free and open source, for Android handhelds. Made with the AYN Thor and the AYN 
 
 Bisel puts your ROMs, Android games, [RomM](https://romm.app) catalogue, PC games and streaming in one place, and you can use all of it with the gamepad. It has no ads or analytics, and there is no Bisel account. **It includes no games, BIOS files or emulators.**
 
-It can also help you set up a console from scratch. During the first setup you mark the emulators and apps you want in a list, and Bisel downloads each one from its own project and installs them one after another. Android asks you to confirm each install.
+It can also help you set up a console from scratch. During the first setup, Bisel suggests an emulator for each console you have games for, downloads each one from its own project and installs them one after another. You can swap any of them or mark more in the full list. Android asks you to confirm each install.
 
 This is a personal project and still an early version. If you try it, I'd be happy to [hear what you think](../../issues/new/choose), good or bad.
 
@@ -22,7 +22,7 @@ This is a personal project and still an early version. If you try it, I'd be hap
 You need Android 13 or later.
 
 1. Download the APK from the [latest release](../../releases/latest). After that, Bisel updates itself from Settings, System, Update Bisel.
-2. Open it and follow the setup: file access, ROMs folder, RomM, emulators, style and accounts. You can skip any step and change it later.
+2. Open it and follow the five-step setup: your games, what you use (PC, streaming, PS5) and the recommended emulators. You can skip any step and change it later.
 3. Set Bisel as your home app if you want the console to start there. On the Thor this is what makes both screens start together.
 
 Releases are called `com.bisel.launcher` and are signed with a private key. Earlier builds were a test edition, `com.bisel.launcher.pruebas`, signed with a public key. If you have that one, [move to the new app](docs/FIRMA.md#pasar-de-la-edición-de-pruebas) (in Spanish).

@@ -1,2 +1,3 @@
-Without RomM, you can see how long each game takes through IGDB. Settings, Accounts, IGDB walks you through it in three steps, with a code to do them on your phone. It is free.
-With IGDB connected, Search data and Find what is missing always bring the times. Until now they did not appear if another site had already given the description and images.
+The first setup goes from ten steps to five.
+Bisel suggests an emulator for each console it finds and installs them all with one button. You can also swap any of them for another. In Settings, Emulators and apps, Install emulators and apps, the recommended ones come first.
+When you start, it asks whether you use PC games, streaming or PS5, and only shows those sections. If you had already set up Bisel, nothing changes.

@@ -2585,6 +2585,13 @@ class Estado(
         l.forEach(::instalar)
     }
 
+    /** El emulador que se propone para cada consola, con una pantalla y con dos. */
+    var recomendados: Map<String, String> = emptyMap()
+    var recomendadosDoble: Map<String, String> = emptyMap()
+    val primeraVuelta = PrimeraVez(this, almacen.marcas)
+
+    fun instalarEstas(l: List<Gestionada>) = conInstalar("Permite a Bisel instalar apps y vuelve a pulsar") { l.forEach(::instalar) }
+
     fun actualizarTodas() = conInstalar("Permite a Bisel instalar apps y vuelve a pulsar") {
         // Bisel, la última: al actualizarse se cierra.
         actualizador.apps.filter { it.nueva }.sortedBy { it.paquete == sistema.yo }.forEach(::instalar)

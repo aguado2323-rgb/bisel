@@ -211,7 +211,6 @@ private fun ayuda(v: Vista.Imagenes) = if (v.id.startsWith("android:equipo")) wh
 /** Páginas en las que tiene sentido enseñar una muestra de cómo queda. */
 private fun muestra(e: Estado, v: Vista): Vista? = when (v) {
     is Vista.Lista -> when (v.id) { "aspecto", "formatos", "temas", "colores", "color", "letra", "movimiento", "fondos", "imagenes", "enpantalla", "rejillas", "cuadricula", "porConsola", "formato", "titulo", "categorias", "pestanas" -> Paginas.muestrario(e, v).vista; "consola" -> Vista.Carpeta(v.dato); else -> null }
-    is Vista.Asistente -> if (Paginas.pasos(e).getOrNull(v.paso)?.id == "aspecto") Vista.Inicio else null
     else -> null
 }?.takeIf { e.todas.isNotEmpty() }
 
