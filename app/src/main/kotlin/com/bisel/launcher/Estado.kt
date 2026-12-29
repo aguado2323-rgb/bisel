@@ -1151,9 +1151,10 @@ class Estado(
 
     // Los juegos que ya están en Nightjar, Artemis o Moonlight
 
+    /** Se ha abierto desde Bisel una app que exporta juegos, de PC o de streaming. */
     private var fueAlCliente = false
 
-    /** Lo que haya exportado y lo que ofrezca como accesos directos. Si no hay nada nuevo, explica cómo hacerlo. */
+    /** Lo que haya exportado y lo que ofrezca como accesos directos. Si no hay nada nuevo, explica cómo hacerlo. [callado]: al volver de una de esas apps, también con los de PC. */
     fun traerDeCliente(callado: Boolean = false) {
         if (buscandoRed) return
         if (!acceso) { if (!callado) darAcceso(); return }
@@ -1163,17 +1164,20 @@ class Estado(
         ambito.launch {
             try {
                 val antes = juegosStreaming.size
+                val antesPc = juegosPc.size
                 val (nuevos, carpetas) = withContext(Dispatchers.IO) {
                     val paquetes = appsStreaming.map { it.paquete }
                     val l = Exportados.accesos(sistema.contexto, paquetes).map { e -> e.copy(nombreEquipo = e.nombreEquipo.ifEmpty { ajustes.equipos.firstOrNull { it.uuid.isNotEmpty() && e.equipo.startsWith(it.uuid, true) }?.nombre ?: "" }) }
                     val n = if (l.isEmpty()) 0 else Exportados.anadir(Exportados.raiz(ajustes), l, locales.filter { JuegosPc.esStreaming(it.ruta) }.map { File(it.ruta) })
                     l.forEach { runCatching { Exportados.caratula(sistema.contexto, it, paquetes) } }
-                    n to Exportados.buscar(sistema.volumenes()).filter { c -> c.listFiles().orEmpty().any { JuegosPc.esStreaming(it.path) } }.map { it.absolutePath }
+                    n to Exportados.buscar(sistema.volumenes()).filter { c -> callado || c.listFiles().orEmpty().any { JuegosPc.esStreaming(it.path) } }.map { it.absolutePath }
                 }
                 leerTambien(carpetas)
                 if (nuevos > 0) leerLosDeBisel(Exportados.raiz(ajustes))
                 if (nuevos > 0 || carpetas.isNotEmpty()) releer()
                 val mas = juegosStreaming.size - antes
+                val masPc = juegosPc.size - antesPc
+                if (callado && masPc > 0) avisar(if (masPc == 1) "1 juego nuevo en PC" else "$masPc juegos nuevos en PC")
                 if (mas > 0) { avisar(if (mas == 1) "1 juego nuevo en Streaming" else "$mas juegos nuevos en Streaming"); if (vista == CLIENTE) raiz(Vista.Streaming) }
                 else if (!callado && juegosStreaming.isEmpty() && carpetas.isNotEmpty()) avisar(sinLeer(carpetas), true)
                 else if (!callado) { avisar(if (juegosStreaming.isEmpty()) "$app aún no enseña sus juegos" else "No hay juegos nuevos en $app"); if (vista != CLIENTE) ir(CLIENTE) }
@@ -1187,7 +1191,6 @@ class Estado(
     /** Abre el cliente para que se exporten los juegos. Al volver, se buscan solos. */
     fun irAlCliente() {
         val x = cliente?.let { app(it.paquete) } ?: return avisar("Instala antes Nightjar")
-        fueAlCliente = true
         abrirApp(x)
     }
 
@@ -1662,7 +1665,10 @@ class Estado(
         emulador(j)?.let { partidas.mirarSiHayOtra(it, j) }
     }
 
-    fun abrirApp(a: AppInstalada) { sistema.abrir(a, pantallaDe(Destino.AUTOMATICO)).onFailure { avisar("No se ha podido abrir ${a.nombre}") } }
+    fun abrirApp(a: AppInstalada) {
+        if (a in appsPc || a in appsStreaming) fueAlCliente = true
+        sistema.abrir(a, pantallaDe(Destino.AUTOMATICO)).onFailure { avisar("No se ha podido abrir ${a.nombre}") }
+    }
 
     /** Un botón de la ficha. */
     class AccionFicha(val texto: String, val detalle: String = "", val avance: Float? = null, val activa: Boolean = false, /** La distingue de las demás aunque cambie lo que dice. */ val clave: String = texto, val orden: () -> Unit)
@@ -2710,6 +2716,10 @@ class Estado(
 
     /** Al arrancar espera a que Android diga que hay red. */
     private var primeraVez = true
+    /** Android no da a un proceso ya abierto todo lo que trae el permiso de archivos: hay carpetas que no se ven hasta empezar otro. */
+    private var naceSinAcceso = !sistema.accesoArchivos()
+    /** Cierra Bisel y lo abre otra vez, en ese paso de la configuración inicial. */
+    var reiniciar: ((Int) -> Unit)? = null
 
     fun actualizarSistema() {
         val modoAnterior = repartida
@@ -2719,6 +2729,10 @@ class Estado(
         if (repartida != modoAnterior && !primeraVez) repositorio.valor.let { buscarLoQueSeEnsena(Cambio(it.visible(modoAnterior), it.visible(repartida))) }
         val antes = acceso
         acceso = sistema.accesoArchivos()
+        if (acceso && naceSinAcceso) reiniciar?.let { r ->
+            naceSinAcceso = false
+            ambito.launch { repositorio.confirmar(); r((vista as? Vista.Asistente)?.paso ?: 0) }
+        }
         veBluetooth = Senales.puedeVerBluetooth(sistema.contexto)
         esInicio = sistema.esInicio()
         ambito.launch {

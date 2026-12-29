@@ -4,7 +4,7 @@ espera() { for _ in $(seq 1 15); do adb exec-out uiautomator dump /dev/tty 2>/de
 abrir; sleep 3; tecla $B; foto 01-hola 2
 tecla $START; foto 02-permiso
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow
-adb shell input keyevent 3; sleep 1; abrir; sleep 4
+adb shell input keyevent 3; sleep 1; abrir; sleep 10
 tecla $START; foto 03-carpetas 2
 tecla $START; foto 04-romm
 # Una clave mala se explica en un cuadro y se puede volver a intentar

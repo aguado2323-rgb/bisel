@@ -1,2 +1,4 @@
 Bisel finds the games exported by GameNative, DroidDeck and Nightjar again, even if their folder is inside another one you had already chosen.
 "Find my games" says how many it added and, if it cannot read some, which folder they are in.
+It also looks for them when you come back from one of those apps, if you opened it from Bisel.
+After you grant file access, Bisel restarts by itself so it can see all your folders.
