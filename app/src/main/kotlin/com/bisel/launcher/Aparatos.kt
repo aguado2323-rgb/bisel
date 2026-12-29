@@ -181,7 +181,8 @@ object Exportados {
         }
     }
 
-    fun raiz(a: Ajustes): File = a.raices.firstOrNull()?.let(::File) ?: File(Environment.getExternalStorageDirectory(), "ROMs")
+    /** Donde Bisel deja los suyos. Dentro de la carpeta de otra consola no se leerían. */
+    fun raiz(a: Ajustes): File = a.raices.map(::File).firstOrNull { r -> com.bisel.nucleo.Consolas.porCarpeta(r.name).let { it == null || it.id == "pc" } } ?: File(Environment.getExternalStorageDirectory(), "ROMs")
 }
 
 /** Una parte de un widget que se puede pulsar. */
