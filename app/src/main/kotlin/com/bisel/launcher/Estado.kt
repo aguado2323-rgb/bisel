@@ -16,6 +16,7 @@ import com.bisel.launcher.preferencias.RepositorioAjustes
 import com.bisel.launcher.preferencias.Secretos
 import com.bisel.launcher.red.CarpetaDeRed
 import com.bisel.launcher.red.ServidorRomm
+import com.bisel.launcher.navegacion.CaminoBuscar
 import com.bisel.launcher.navegacion.Contenido
 import com.bisel.launcher.navegacion.Escritura
 import com.bisel.launcher.navegacion.Mandado
@@ -38,6 +39,7 @@ import com.bisel.launcher.sesiones.Sesiones
 import com.bisel.launcher.sesiones.Sincronia
 import com.bisel.nucleo.Arte
 import com.bisel.nucleo.Buscar
+import com.bisel.nucleo.Textos
 import com.bisel.nucleo.Categoria
 import com.bisel.nucleo.Consolas
 import com.bisel.nucleo.Cursor
@@ -375,6 +377,8 @@ class Estado(
             Z_PC -> juegosDe(v).getOrNull(i)?.id
             Z_EQUIPOS -> fichasDe(v).getOrNull(i)?.id
             Z_ENCONTRADOS -> encontrados.getOrNull(i)?.id
+            Z_HALLADOS -> hallados.getOrNull(i)?.let { it.clase + it.id }
+            Z_ULTIMAS -> ultimasBusquedas.getOrNull(i)
             Z_CONSOLAS, Z_FICHAS -> carpetas.getOrNull(i)?.id
             Z_APPS -> appsDe(v).getOrNull(i)?.paquete
             Z_RENGLONES -> renglones(v).getOrNull(i)?.id
@@ -537,7 +541,7 @@ class Estado(
             Vista.Buscar -> Pestana.BUSCAR
             Vista.MiTiempo -> Pestana.TIEMPO
             VISTA_JUEGO -> Pestana.JUGANDO
-            is Vista.Lista, Vista.Escribir, is Vista.Imagenes, is Vista.Leer, is Vista.Info, is Vista.Logros -> when (recorrido.primera) { VISTA_JUEGO -> Pestana.JUGANDO; null, is Vista.Lista -> Pestana.AJUSTES; Vista.Apps -> Pestana.APPS; Vista.Pc -> Pestana.PC; Vista.Streaming -> Pestana.STREAMING; Vista.Ps5 -> Pestana.PS5; Vista.MiTiempo -> Pestana.TIEMPO; else -> Pestana.JUEGOS }
+            is Vista.Lista, Vista.Escribir, is Vista.Imagenes, is Vista.Leer, is Vista.Info, is Vista.Logros -> when (recorrido.primera) { VISTA_JUEGO -> Pestana.JUGANDO; null, is Vista.Lista -> Pestana.AJUSTES; Vista.Apps -> Pestana.APPS; Vista.Pc -> Pestana.PC; Vista.Streaming -> Pestana.STREAMING; Vista.Ps5 -> Pestana.PS5; Vista.MiTiempo -> Pestana.TIEMPO; Vista.Buscar -> if (buscaTodo) Pestana.BUSCAR else Pestana.JUEGOS; else -> Pestana.JUEGOS }
             else -> Pestana.JUEGOS
         }
 
@@ -552,6 +556,36 @@ class Estado(
     val teclado: Int get() = texto.teclado
 
     val encontrados by derivado { listas.buscar(busqueda) }
+
+    /** Con una pantalla se buscan también consolas, apps y ajustes, y a un lado del teclado. Con dos, todo sigue como estaba. */
+    val buscaTodo: Boolean get() = !doble
+
+    /** Algo que no es un juego y coincide con lo que se busca. */
+    class Hallado(val clase: String, val id: String, val titulo: String, val detalle: String, val verbo: String, val consola: Categoria? = null, val app: AppInstalada? = null, val icono: Icono? = null, val abrir: () -> Unit)
+
+    val hallados by derivado {
+        val q = busqueda
+        if (!buscaTodo || q.isBlank()) return@derivado emptyList<Hallado>()
+        // En inglés se busca lo que se lee, y el nombre en español también vale.
+        fun casa(t: String) = Buscar.casa(t, q) || Textos.ingles && Buscar.casa(Textos.de(t), q)
+        val consolas = categoriasVisibles.filter { it.id != RECIENTES && (casa(it.nombre) || casa(it.corto) || casa(it.id)) }.take(3)
+            .map { k -> Hallado("Consolas", k.id, k.nombre, com.bisel.launcher.ui.cuantos(k.juegos.size), "Abrir", consola = k) { filtro = Filtro.TODOS; ir(Vista.Carpeta(k.id)) } }
+        val suyas = soloApps.filter { Buscar.casa(it.nombre, q) }.take(4).map { a -> Hallado("Apps", a.paquete, a.nombre, "Abrir", "Abrir", app = a) { abrirApp(a) } }
+        consolas + suyas + Paginas.buscar(this, ::casa).take(6)
+    }
+
+    val ultimasBusquedas: List<String> get() = if (buscaTodo) ajustes.busquedas.take(BUSQUEDAS) else emptyList()
+
+    /** Se guarda lo que sirvió para encontrar algo. Una letra suelta no dice nada. */
+    private fun recordarBusqueda() {
+        val t = busqueda.trim()
+        if (!buscaTodo || t.length < 2 || ajustes.busquedas.firstOrNull() == t) return
+        cambiar { copy(busquedas = (listOf(t) + busquedas.filter { !it.equals(t, true) }).take(BUSQUEDAS)) }
+    }
+
+    fun olvidarBusqueda(t: String) = cambiar { copy(busquedas = busquedas - t) }
+
+    private fun repetirBusqueda(t: String) { texto.buscar(t); CaminoBuscar.resultados(zonas())?.let(::poner) }
 
     /** [recorta]: falso en las contraseñas, donde un espacio al final es parte de la clave. */
     fun escribir(titulo: String, explicacion: String, valor: String = "", secreto: Boolean = false, recorta: Boolean = !secreto, alTerminar: (String) -> Unit) {
@@ -618,7 +652,7 @@ class Estado(
     fun seguir(j: Juego): Boolean = j.remoto == null && emulador(j)?.let { sesiones.ultimo(it.paquete) == j.id } == true
 
     override fun terminarEscritura() {
-        if (vista == Vista.Buscar) { if (encontrados.isNotEmpty()) poner(Cursor(0, 0)) else sonar(Toque.TOPE); return }
+        if (vista == Vista.Buscar) { CaminoBuscar.resultados(zonas())?.let(::poner) ?: sonar(Toque.TOPE); return }
         // Se recoge antes de volver, que lo cierra. Lo que se haga con ello puede abrir otro campo, y ese ya no se toca.
         val hacer = escritura?.takeIf { vista == Vista.Escribir }?.entregar() ?: return
         volver()
@@ -694,7 +728,8 @@ class Estado(
             (if (s.aparatosAntes) listOf(equipos, juegos) else listOf(juegos, equipos)) + fila(Z_APPS, if (s.apps) appsDe(v).size else 0)
         }
         Vista.Apps -> listOf(rejillaApps(soloApps.size, if (repartida) 4 else 3))
-        Vista.Buscar -> listOf(fila(Z_ENCONTRADOS, encontrados.size), Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
+        Vista.Buscar -> listOf(fila(Z_ENCONTRADOS, encontrados.size), Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS)) +
+            if (buscaTodo) listOf(Zona(Z_HALLADOS, hallados.size, 1, hallados.size.coerceAtLeast(1)), Zona(Z_ULTIMAS, ultimasBusquedas.size, BUSQUEDAS)) else emptyList()
         // Con dos pantallas, las cifras van en la otra y aquí caben los juegos en lista.
         Vista.MiTiempo -> if (!hayTiempo) emptyList() else listOf(fila(Z_PERIODOS, Periodo.entries.size), miTiempo.juegos.size.let { n -> if (repartida) Zona(Z_JUGADOS, n, 1, renglonesEn(if (chica) 5f else 6f)) else fila(Z_JUGADOS, n) })
         Vista.Escribir -> listOf(Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
@@ -806,6 +841,10 @@ class Estado(
         return Zona(Z_CONSOLAS, carpetas.size, columnas, ajustes.filasConsolas.siNo(if (columnas == c) f else filasPara(columnas, if (ajustes.tema == Tema.PANORAMICO) 1.6f else .9f)), ajustes.desplazamiento)
     }
 
+    /** En esa consola las carátulas van en grande. Las filas y columnas elegidas a mano mandan más. */
+    fun enGrande(categoria: String?): Boolean = ajustes.caratulasGrandes && !doble && !repartida && ajustes.tema == Tema.ESCAPARATE &&
+        ajustes.vistaDe(categoria) == VistaJuegos.CUADRICULA && ajustes.columnasJuegos <= 0 && ajustes.filasJuegos <= 0 && ajustes.rejillaConsola[categoria].let { it == null || it.all { n -> n <= 0 } }
+
     private fun rejillaJuegos(total: Int, categoria: String?): Zona {
         // Las columnas automáticas dependen de la forma de la carátula: las que llenan bien el alto disponible.
         val forma = Caratulas.proporcion(ajustes, categoria)
@@ -837,6 +876,9 @@ class Estado(
             return Zona(Z_JUEGOS, total, visibles, lineas.siNo(automaticas).coerceAtMost(3), ajustes.desplazamiento)
         }
         val columnas = (propia?.getOrNull(0) ?: ajustes.columnasJuegos).siNo(c)
+        // Hasta doce, una fila y asoma la siguiente; con más, dos.
+        if (enGrande(categoria)) return (if (total <= 12) (if (ancha || total <= 4) 4 else (4.2f / forma).roundToInt().coerceIn(3, 7)) to 1 else (if (ancha) 5 else (5f / forma).roundToInt().coerceIn(4, 8)) to 2).alTamano()
+            .let { (c, f) -> Zona(Z_JUEGOS, total, c, f, ajustes.desplazamiento) }
         // Dos o tres juegos en la pantalla pequeña: una sola fila, con las carátulas grandes.
         if (chica && ajustes.tema == Tema.ESCAPARATE && forma <= 1f && total in 1..3 && columnas == c && (propia?.getOrNull(1) ?: ajustes.filasJuegos) <= 0) return Zona(Z_JUEGOS, total, 3, 1, ajustes.desplazamiento)
         return Zona(Z_JUEGOS, total, columnas, (propia?.getOrNull(1) ?: ajustes.filasJuegos).siNo(if (columnas == c) f else filasPara(columnas, if (ajustes.tema == Tema.PANORAMICO) 1.9f else forma)), ajustes.desplazamiento)
@@ -949,7 +991,8 @@ class Estado(
                 d == Direccion.DERECHA || d == Direccion.IZQUIERDA -> null
                 else -> recorrido.paso(d)?.takeIf { it.zona == antes.zona }
             }
-        } else recorrido.paso(d)
+        } else if (vista == Vista.Buscar && buscaTodo) CaminoBuscar.paso(d, z, antes, recorrido.puesto(z[CaminoBuscar.TECLADO]) ?: Teclado.INICIO)
+        else recorrido.paso(d)
         if (ahora == null && vista == TEMAS && d == Direccion.IZQUIERDA && recorrido.anterior != null) { if (!repetida) volver(); return }
         if (ahora == null) return tope(d, repetida)
         // En Vitrina, siempre en la consola que se está viendo.
@@ -1573,11 +1616,14 @@ class Estado(
         sonar(if (zona == Z_TECLAS) Toque.MOVER else Toque.ACEPTAR)
         // Escribiendo no: ahí se pulsa sin parar.
         if (zona != Z_TECLAS) pulsacion++
+        if (zona == Z_ENCONTRADOS || zona == Z_HALLADOS) recordarBusqueda()
         when (if (zona.startsWith("fila:")) Z_JUEGOS else zona) {
             Z_RECIENTES, Z_FAVORITOS, Z_EMPEZAR, Z_MAS_JUGADOS, Z_JUEGOS, Z_PC, Z_ENCONTRADOS, Z_JUGADOS -> juegoDestacado()?.let { if (juegaAlAceptar(zona, it)) jugar(it) else verFicha(it) }
             Z_CONSOLAS -> carpetas.getOrNull(i)?.let { filtro = Filtro.TODOS; ir(Vista.Carpeta(it.id)) }
             Z_FICHAS -> mover(if (inicioEspecial == "Índice") Direccion.DERECHA else Direccion.ABAJO)
             Z_TECLAS -> pulsar(i)
+            Z_HALLADOS -> hallados.getOrNull(i)?.abrir?.invoke()
+            Z_ULTIMAS -> ultimasBusquedas.getOrNull(i)?.let(::repetirBusqueda)
             Z_APPS -> appsDe(vista).getOrNull(i)?.let(::abrirApp)
             Z_EQUIPOS -> fichasDe(vista).getOrNull(i)?.orden?.invoke()
             Z_ACCIONES, Z_MAS -> juegoFicha?.let { j -> accionesFicha(j).getOrNull(if (zona == Z_MAS) i + 1 else i)?.orden?.invoke() }
@@ -1824,7 +1870,7 @@ class Estado(
     fun volver() {
         (vista as? Vista.Asistente)?.let { v -> if (v.paso > 0 && recorrido.anterior == null) { sonar(Toque.VOLVER); raiz(Vista.Asistente(v.paso - 1), -1); return } else if (recorrido.anterior == null) return sonar(Toque.TOPE) }
         // En la búsqueda, primero se vuelve al teclado.
-        if (vista == Vista.Buscar && seleccion(Z_ENCONTRADOS) >= 0) { sonar(Toque.VOLVER); return poner(Cursor(1, recorrido.puesto(zonas()[1]) ?: Teclado.INICIO)) }
+        if (vista == Vista.Buscar && !enTeclas) { sonar(Toque.VOLVER); return poner(Cursor(1, recorrido.puesto(zonas()[1]) ?: Teclado.INICIO)) }
         if (cambiandoDeVista { atras(::existe) }) sonar(Toque.VOLVER)
         else if (vista != Vista.Inicio) { sonar(Toque.VOLVER); raiz(Vista.Inicio, -1) }
         else {
@@ -1867,10 +1913,11 @@ class Estado(
     /** Cada sección se encuentra como se dejó. */
     fun raiz(v: Vista, direccion: Int = 1, donde: Cursor? = null) { if (v is Vista.Asistente) recorrido.olvidar(v); cambiandoDeVista { empezar(v, donde, direccion) } }
 
-    fun ir(v: Vista) {
+    /** [donde]: el renglón en el que se entra. */
+    fun ir(v: Vista, donde: Int = 0) {
         if ((v as? Vista.Lista)?.id == "movimiento") leerVolumenDeAbajo()
         // Las listas de juegos recuerdan el último que se miró; las páginas empiezan por arriba.
-        cambiandoDeVista { entrar(v, if (v is Vista.Carpeta) null else Cursor()) }
+        cambiandoDeVista { entrar(v, if (v is Vista.Carpeta) null else Cursor(0, donde)) }
     }
 
     fun marcarFavorito(j: Juego) {
@@ -2585,6 +2632,13 @@ class Estado(
         l.forEach(::instalar)
     }
 
+    /** El emulador que se propone para cada consola, con una pantalla y con dos. */
+    var recomendados: Map<String, String> = emptyMap()
+    var recomendadosDoble: Map<String, String> = emptyMap()
+    val primeraVuelta = PrimeraVez(this, almacen.marcas)
+
+    fun instalarEstas(l: List<Gestionada>) = conInstalar("Permite a Bisel instalar apps y vuelve a pulsar") { l.forEach(::instalar) }
+
     fun actualizarTodas() = conInstalar("Permite a Bisel instalar apps y vuelve a pulsar") {
         // Bisel, la última: al actualizarse se cierra.
         actualizador.apps.filter { it.nueva }.sortedBy { it.paquete == sistema.yo }.forEach(::instalar)
@@ -2998,6 +3052,10 @@ class Estado(
         const val Z_PIE = "pie"
         const val Z_ENCONTRADOS = "encontrados"
         const val Z_TECLAS = "teclas"
+        const val Z_HALLADOS = "hallados"
+        const val Z_ULTIMAS = "ultimas"
+        /** Cuántas búsquedas se guardan: las que caben debajo del teclado. */
+        const val BUSQUEDAS = 3
         const val Z_PERIODOS = "periodos"
         const val Z_JUGADOS = "jugados"
         const val Z_RENGLONES = "renglones"

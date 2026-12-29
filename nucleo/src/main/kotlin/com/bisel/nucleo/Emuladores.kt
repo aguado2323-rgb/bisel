@@ -49,6 +49,12 @@ object Emuladores {
     fun leerApps(json: String): Map<String, Origen> =
         (Json.parseToJsonElement(json).jsonObject["apps"] as? JsonObject)?.mapValues { (_, v) -> origen(v as JsonObject) } ?: emptyMap()
 
+    /** Con qué se propone abrir cada consola al configurar Bisel. Con dos pantallas puede ser otro. */
+    fun leerRecomendados(json: String, dosPantallas: Boolean): Map<String, String> =
+        (Json.parseToJsonElement(json).jsonObject["recomendados"] as? JsonObject)?.mapNotNull { (k, v) ->
+            (if (v is JsonObject) v.texto(if (dosPantallas) "dos" else "una") else v.jsonPrimitive.content)?.let { k to it }
+        }?.toMap() ?: emptyMap()
+
     private fun origen(o: JsonObject) = Origen(
         o.texto("url")!!, Origen.Tipo.valueOf((o.texto("tipo") ?: "github").uppercase()), o.texto("apk"), o.texto("titulo"), o.si("preliminares"), o.texto("version"), o.texto("nombre"),
         o.texto("grupo"), o.texto("que"), o.si("soloAyn"), o.lista("pasos")

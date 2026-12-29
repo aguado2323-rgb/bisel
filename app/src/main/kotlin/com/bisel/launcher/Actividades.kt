@@ -83,6 +83,8 @@ class BiselApp : Application(), coil.ImageLoaderFactory {
             sistema, Almacen(this), secretos, Emuladores.leer(json), Emuladores.leerApps(json), biblioteca,
             Sincronia(SitioAndroid(sistema), { cuentas.romm }, biblioteca::deRomm, temporales), Actualizador(this, ambito), ambito
         )
+        estado.recomendados = Emuladores.leerRecomendados(json, false)
+        estado.recomendadosDoble = Emuladores.leerRecomendados(json, true)
         mando = Mando(estado, RelojAndroid)
         estado.descargas = Descargas(ambito, { cuentas.deRomm }, temporales, ServicioDescargas.vigia(this), alTerminar = { estado.avisar("${it.titulo} ya está en la consola"); estado.completado() }, alAcabar = { estado.escanear(Estado.Motivo.CALLADA) })
         estado.descargas.alMoverse = estado::recolocar

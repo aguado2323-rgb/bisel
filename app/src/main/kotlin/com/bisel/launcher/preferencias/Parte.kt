@@ -23,7 +23,7 @@ enum class Parte(/** Si al cambiar puede haber que volver a colocar el cursor en
     DISTRIBUCION(
         true, Ajustes::porFormatoUna, Ajustes::portadaUna, Ajustes::opcionesUna, Ajustes::individual, Ajustes::tema, Ajustes::letra, Ajustes::interfaz, Ajustes::interfazChica, Ajustes::columnasJuegos, Ajustes::filasJuegos, Ajustes::columnasConsolas, Ajustes::consolasEn, Ajustes::filasConsolas,
         Ajustes::desplazamiento, Ajustes::forma, Ajustes::titulosVisibles, Ajustes::rejillaConsola, Ajustes::vistaJuegos, Ajustes::secciones, Ajustes::vistaConsola,
-        Ajustes::ocultas, Ajustes::ordenCategorias, Ajustes::ordenJuegos, Ajustes::pestanasOcultas, Ajustes::filasInicio, Ajustes::filtros
+        Ajustes::ocultas, Ajustes::ordenCategorias, Ajustes::ordenJuegos, Ajustes::pestanasOcultas, Ajustes::filasInicio, Ajustes::filtros, Ajustes::caratulasGrandes
     ),
     PANTALLAS(true, Ajustes::dosPantallas, Ajustes::menuEntero, Ajustes::intercambiar, Ajustes::brilloSegunda),
     CONTROLES(true, Ajustes::botonesCambiados, Ajustes::escribirMovil, Ajustes::jugarDirecto, Ajustes::botonAyn),
@@ -32,6 +32,7 @@ enum class Parte(/** Si al cambiar puede haber que volver a colocar el cursor en
     /** Lo que el usuario ha hecho con cada juego. */
     JUEGOS(true, Ajustes::favoritos, Ajustes::historial, Ajustes::titulos, Ajustes::ocultos, Ajustes::notas),
     LECTURAS(false, Ajustes::lecturas),
+    BUSQUEDAS(false, Ajustes::busquedas),
     /** Con qué y cómo se abre cada juego. */
     ABRIR(true, Ajustes::emuladorConsola, Ajustes::emuladorJuego, Ajustes::destinoJuego, Ajustes::perfiles, Ajustes::panelJuego),
     /** A quién se le piden las imágenes y los datos, y en qué idioma y edición. */

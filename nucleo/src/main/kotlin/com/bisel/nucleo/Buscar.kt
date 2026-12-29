@@ -13,6 +13,13 @@ object Buscar {
 
     fun palabras(texto: String): List<String> = llano(texto).split(signos).filter { it.isNotEmpty() }.map { romanos[it] ?: it }
 
+    /** Alguna parte de [texto] empieza así, palabra por palabra: «logo y» está en «Logo y título», y «ogo», no. */
+    fun casa(texto: String, consulta: String): Boolean {
+        fun partido(t: String) = llano(t).split(signos).filter { it.isNotEmpty() }.joinToString(" ")
+        val buscado = partido(consulta)
+        return buscado.isNotEmpty() && " $buscado" in " " + partido(texto)
+    }
+
     /** Clave para comparar: sin artículos ni signos. */
     fun clave(titulo: String): String = palabras(titulo).filter { it !in articulos }.joinToString("").ifEmpty { palabras(titulo).joinToString("") }
 

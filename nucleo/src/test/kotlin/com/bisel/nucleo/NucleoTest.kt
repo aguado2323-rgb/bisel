@@ -210,4 +210,34 @@ class NucleoTest {
             assertTrue(antes != Escaner.huella(listOf(raiz)))
         } finally { raiz.deleteRecursively() }
     }
+
+    @Test
+    fun buscarEnAjustesYConsolas() {
+        assertTrue(Buscar.casa("Logo y título", "titu"))
+        assertTrue(Buscar.casa("Logo y título", "logo y"))
+        assertTrue(Buscar.casa("PlayStation 2", "station") .not())
+        assertTrue(Buscar.casa("PlayStation 2", "playstation 2"))
+        assertTrue(Buscar.casa("Carátulas grandes", " CARATULAS "))
+        assertTrue(!Buscar.casa("Carátulas grandes", "grandes caratulas"))
+        assertTrue(!Buscar.casa("Reloj", " ") && !Buscar.casa("Reloj", "·"))
+    }
+
+    /** Lo que se propone al configurar tiene que poder instalarse y abrir los juegos de esa consola. */
+    @Test fun recomendados() {
+        val json = listOf("../app/src/main/assets/emuladores.json", "app/src/main/assets/emuladores.json").map(::File).first { it.exists() }.readText()
+        val emuladores = Emuladores.leer(json)
+        val apps = Emuladores.leerApps(json)
+        for (dos in listOf(false, true)) {
+            val r = Emuladores.leerRecomendados(json, dos)
+            assertEquals((Consolas.todas.map { it.id } - Consolas.ANDROID + "streaming").toSet(), r.keys)
+            r.forEach { (consola, paquete) ->
+                val e = emuladores.firstOrNull { paquete in it.origenes }
+                assertTrue(e != null || apps[paquete]?.nombre != null, "$consola: $paquete no se puede instalar")
+                if (e != null) assertTrue(consola in e.consolas, "$paquete no abre $consola")
+                if (e != null && e.nucleos.isNotEmpty()) assertTrue(consola in e.nucleos, "$paquete no tiene núcleo de $consola")
+            }
+        }
+        assertEquals("me.magnum.melonds", Emuladores.leerRecomendados(json, false)["nds"])
+        assertEquals("me.magnum.melondualds", Emuladores.leerRecomendados(json, true)["nds"])
+    }
 }

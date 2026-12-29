@@ -211,7 +211,6 @@ private fun ayuda(v: Vista.Imagenes) = if (v.id.startsWith("android:equipo")) wh
 /** Páginas en las que tiene sentido enseñar una muestra de cómo queda. */
 private fun muestra(e: Estado, v: Vista): Vista? = when (v) {
     is Vista.Lista -> when (v.id) { "aspecto", "formatos", "temas", "colores", "color", "letra", "movimiento", "fondos", "imagenes", "enpantalla", "rejillas", "cuadricula", "porConsola", "formato", "titulo", "categorias", "pestanas" -> Paginas.muestrario(e, v).vista; "consola" -> Vista.Carpeta(v.dato); else -> null }
-    is Vista.Asistente -> if (Paginas.pasos(e).getOrNull(v.paso)?.id == "aspecto") Vista.Inicio else null
     else -> null
 }?.takeIf { e.todas.isNotEmpty() }
 
@@ -966,6 +965,8 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
                     // En las listas, el dibujo de una consola cabe entero encima de ellas, sin secciones ni casillas por delante.
                     val hueco = if (conArte(x) || estado.doble) null else if (x == Vista.Inicio && estado.inicioEspecial == "Signature") DpSize(360.dp, 215.dp) else DpSize(300.dp, 128.dp)
                     CompositionLocalProvider(LocalHueco provides hueco) { ArteGrande(d, Modifier.fillMaxSize().fundido(*lado).fundido(0f to Color.Black, (if (conArte(x)) .5f else .4f) to Color.Black, (if (conArte(x)) .9f else .76f) to Color.Transparent, vertical = true), foco = .68f) }
+                    // Las carátulas en grande se ponen encima del arte: detrás, solo un rastro.
+                    if (x is Vista.Carpeta && estado.enGrande(x.categoria)) Box(Modifier.fillMaxSize().background(c.bg.copy(alpha = .72f)))
                     // En la ficha hay texto seguido: necesita un fondo tranquilo aunque el arte sea muy claro.
                     // En la pantalla estrecha la descripción llega de lado a lado: si la hay, el velo también, y el arte queda libre arriba.
                     if (conArte(x) && !LocalGrande.current && d.resumen.isNotEmpty()) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, .14f to c.bg.copy(alpha = .3f), .26f to c.bg.copy(alpha = .78f), 1f to c.bg.copy(alpha = .84f))))
@@ -1278,6 +1279,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
             Rotulo(d, Modifier.weight(1f).fillMaxHeight(), 38f)
             Contenido(estado, sistema, Modifier.width(540.dp).fillMaxHeight(), v)
         }
+        v == Vista.Buscar && estado.buscaTodo -> Contenido(estado, sistema, Modifier.fillMaxSize(), v)
         v != Vista.Inicio && v !is Vista.Carpeta && !v.deAparatos -> {
             val muestra = muestra(estado, v)
             val lado = if (muestra != null) 380.dp else if (v == Vista.Buscar || v == Vista.Escribir) 270.dp else 300.dp
@@ -1358,6 +1360,17 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
                 }
             }
             Contenido(estado, sistema, Modifier.weight(estado.ajustes.opcionesUna.fila / 100f).fillMaxWidth(), v)
+        }
+        v is Vista.Carpeta && estado.enGrande(v.categoria) -> Column(Modifier.fillMaxSize()) {
+            // Las carátulas se llevan el sitio: el título, en una línea.
+            Row(Modifier.fillMaxWidth().height(46.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                    Titular(d.titulo, 28f, Modifier.weight(1f, false), lineas = 1)
+                    if (LocalGrande.current) Texto(d.detalle, 16f, Modifier.padding(top = 5.dp), c.mu, peso = 550, lineas = 1)
+                }
+                Texto(Consolas.porId(v.categoria)?.nombre ?: estado.todas.firstOrNull { it.id == v.categoria }?.nombre ?: "", 16f, Modifier.padding(top = 5.dp), c.mu, peso = 600, lineas = 1)
+            }
+            Contenido(estado, sistema, Modifier.weight(1f).fillMaxWidth(), v)
         }
         tema == Tema.ESCAPARATE -> Column(Modifier.fillMaxSize()) {
             // El rótulo tiene un sitio fijo: al pasar de un juego a otro no sube ni baja nada.

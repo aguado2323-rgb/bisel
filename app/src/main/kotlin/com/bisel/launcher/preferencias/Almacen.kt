@@ -79,6 +79,10 @@ class Marcas(private val prefs: SharedPreferences, private val aparte: SharedPre
     var porInstalar: Set<String>
         get() = aparte.getStringSet("porInstalar", null)?.toSet() ?: emptySet()
         set(v) = aparte.edit().putStringSet("porInstalar", v).apply()
+    /** Ya se ha dicho si se usan PC, streaming y PS5. Hasta entonces, la configuración inicial propone lo que ve. */
+    var usosDichos: Boolean
+        get() = aparte.getBoolean("usosDichos", false)
+        set(v) = aparte.edit().putBoolean("usosDichos", v).apply()
     var version: String
         get() = aparte.getString("version", "") ?: ""
         set(v) = aparte.edit().putString("version", v).apply()

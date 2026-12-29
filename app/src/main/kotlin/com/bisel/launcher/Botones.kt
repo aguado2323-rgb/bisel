@@ -61,10 +61,12 @@ object Botones {
                         pon(Boton.Y, "Espacio") { e.teclear(" ") }
                         // Con algo escrito, Start va a los resultados y, si no hay ninguno, no saca de aquí. El menú sigue a mano.
                         if (e.busqueda.isNotBlank()) {
-                            pon(Boton.START, if (e.encontrados.isNotEmpty()) "Resultados" else "", orden = e::terminarEscritura)
+                            pon(Boton.START, if (e.encontrados.isNotEmpty() || e.hallados.isNotEmpty()) "Resultados" else "", orden = e::terminarEscritura)
                             pon(Boton.JUGAR, "Menú", orden = e::abrirRapido)
                         }
                     }
+                    Z.Z_HALLADOS -> e.hallados.getOrNull(i)?.let { pon(Boton.A, it.verbo, orden = e::aceptar) }
+                    Z.Z_ULTIMAS -> e.ultimasBusquedas.getOrNull(i)?.let { t -> pon(Boton.A, "Buscar", orden = e::aceptar); pon(Boton.X, "Quitar") { e.olvidarBusqueda(t) } }
                     else -> e.juegoDestacado(v)?.let { j ->
                         val directo = e.juegaAlAceptar(zona, j)
                         val p = e.paso(j)
@@ -75,7 +77,7 @@ object Botones {
                         pon(Boton.Y, "Opciones", orden = e::opciones)
                     }
                 }
-                volver(if (v is Vista.Carpeta) "Volver" else if (v == Vista.Buscar && zona == Z.Z_ENCONTRADOS) "Teclado" else if (v == Vista.Inicio) "" else "Inicio")
+                volver(if (v is Vista.Carpeta) "Volver" else if (v == Vista.Buscar && zona != Z.Z_TECLAS) "Teclado" else if (v == Vista.Inicio) "" else "Inicio")
                 // Dentro de una consola, en la pantalla pequeña no se ven las secciones: L1 y R1 pasan a la consola de al lado.
                 if (v is Vista.Carpeta && e.chica && e.carpetas.size > 1) { pon(Boton.L1, "") { e.otraConsola(-1) }; pon(Boton.R1, "Otra consola") { e.otraConsola(1) } }
                 if (v == Vista.MiTiempo) { if (zona.isNotEmpty()) { pon(Boton.L2, "") { e.otroPeriodo(-1) }; pon(Boton.R2, "Periodo") { e.otroPeriodo(1) } } }
