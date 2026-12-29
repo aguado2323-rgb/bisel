@@ -103,7 +103,7 @@ class Sincronia(private val sitio: Sitio, private val romm: () -> Romm?, /** Ese
         raiz(i, j, a) == null -> when {
             i.paquete in a.carpetaPartidas -> "La carpeta de partidas que elegiste para ${i.emulador.nombre} ya no está. Cámbiala en Emuladores y apps."
             i.emulador.partidas?.modo == ReglaPartidas.Modo.ARCHIVO && sitios(i, j, a).raices.isNotEmpty() -> "Bisel aún no sabe en qué carpeta guarda ${i.emulador.nombre} este juego. Juega una vez desde aquí, guarda dentro del juego y vuelve. También puedes indicarla en Emuladores y apps."
-            !a.protegidas && sitio.conPermisos -> "${i.emulador.nombre} guarda en una carpeta protegida de Android. Puedes permitirlo en Ajustes, Partidas."
+            !a.protegidas && sitio.conPermisos -> "${i.emulador.nombre} guarda en una carpeta protegida de Android. Puedes permitirlo en Ajustes, RomM, Partidas guardadas."
             else -> "No encuentro la carpeta de partidas de ${i.emulador.nombre}. Si guarda en Android/data, Android no deja leerla. Si está en otro sitio, indícalo en Emuladores y apps."
         }
         else -> null

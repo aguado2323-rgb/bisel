@@ -79,7 +79,7 @@ toca() { # texto, filtro de la app
 }
 adb shell appops set --uid $P REQUEST_INSTALL_PACKAGES allow
 adb uninstall org.ppsspp.ppsspp >/dev/null; adb shell input keyevent 3; sleep 1; abrir; sleep 3
-abre_ajuste 6; for _ in $(seq 1 15); do toca PPSSPP "$P" && break; veces 3 $ABAJO; done
+abre_ajuste 8; for _ in $(seq 1 15); do toca PPSSPP "$P" && break; veces 3 $ABAJO; done
 foto 52b-app 2; tecla $A
 for _ in $(seq 1 30); do sleep 4; toca 'install|instalar' 'android.packageinstaller"' && break; done
 foto 52c-instalando 2

@@ -1,5 +1,7 @@
+Los Ajustes están ordenados de otra forma: cada cosa sale una sola vez y en su sitio. No falta ninguno y lo que tenías puesto sigue igual.
+El formato, las consolas que se ven y las filas y columnas están juntos en Inicio y formato. Los logos, en Carátulas y logos. Tu tiempo, en Biblioteca. Al encender, en Sistema.
 Al copiar juegos nuevos, Bisel los encuentra al volver y te lo dice. En Avisos, dentro del menú rápido, puedes ir a verlos.
 Los títulos se ordenan por su número (2, 3, 10) y las tildes ya no los mandan al final.
 Con una pantalla, en Inmersivo, Carrusel, Vitrina e Índice empiezas en tu último juego: A juega nada más abrir.
-También con una pantalla, los dibujos de las consolas ya no quedan detrás de las secciones y la ficha no repite el año, el estudio ni el género.
+También con una pantalla, los dibujos de las consolas ya no quedan detrás de las secciones y la ficha no repite datos.
 En los juegos sin carátula, el nombre de la consola ya no sale cortado.
