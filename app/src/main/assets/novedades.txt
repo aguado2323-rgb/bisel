@@ -1,2 +1,3 @@
 Con dos pantallas, al cambiar un ajuste del aspecto ves abajo cómo va quedando Bisel, sin salir de Ajustes: las dos pantallas en pequeño, o en grande la única que cambia.
 Cada ajuste enseña la parte que toca: las carátulas, una consola, las filas y columnas o la ficha de un juego. Con una pantalla, la muestra de Ajustes hace lo mismo.
+Al abrir una página de Ajustes y bajar deprisa, lo elegido ya no se queda fuera de la vista.

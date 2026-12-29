@@ -25,6 +25,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -101,6 +103,8 @@ fun Lista(renglones: List<Renglon>, elegido: Int, modifier: Modifier = Modifier,
     val cual = if (elegido >= 0) elegido else abierto
     LaunchedEffect(cual, renglones.size) {
         if (cual < 0) return@LaunchedEffect
+        // Recién abierta aún no se sabe qué cabe: si se baja deprisa, sin esperar se quedaba arriba y lo elegido no se veía.
+        snapshotFlow { s.layoutInfo.visibleItemsInfo.isNotEmpty() }.first { it }
         deslizar(a.recorre, {
             val info = s.layoutInfo
             val v = info.visibleItemsInfo.firstOrNull { it.index == cual }
