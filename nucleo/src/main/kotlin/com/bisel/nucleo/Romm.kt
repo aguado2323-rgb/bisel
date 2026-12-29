@@ -47,18 +47,28 @@ data class Datos(
     /** De quién es el texto de la descripción, cuando hay que decirlo. */
     val credito: String? = null,
     /** Una captura de pantalla. No es un hero: solo se enseña si se pide. */
-    val captura: String? = null
+    val captura: String? = null,
+    /** Minutos con las misiones secundarias y sin dejarse nada. Van siempre con [dura], del mismo sitio. */
+    val duraExtras: Int? = null,
+    val duraTodo: Int? = null,
+    /** De dónde sale lo que dura. */
+    val duraDe: String? = null
 ) {
+    val conDuracion: Boolean get() = dura != null || duraExtras != null || duraTodo != null
+
     /** Completa lo que falta aquí con lo que traiga [otros]. */
     fun con(otros: Datos?): Datos = if (otros == null) this else {
         // La descripción, mejor en el idioma elegido aunque venga de un sitio que va detrás.
+        // Lo que dura no se mezcla: cada sitio lo mide a su manera. HowLongToBeat manda y lo que no dice de dónde sale, al final.
+        fun fiable(d: Datos) = if (!d.conDuracion) 0 else if (d.duraDe == null) 1 else if (d.duraDe == Romm.HLTB) 3 else 2
+        val horas = if (fiable(this) >= fiable(otros)) this else otros
         val texto = if (resumen == null || (otros.resumen != null && Idioma.de(resumen) != Gustos.idioma && Idioma.de(otros.resumen) == Gustos.idioma)) otros else this
         Datos(
             titulo ?: otros.titulo, portada ?: otros.portada, fondo ?: otros.fondo, texto.resumen, ano ?: otros.ano,
             generos.ifEmpty { otros.generos }, empresa ?: otros.empresa, nota ?: otros.nota, logros ?: otros.logros, fuente ?: otros.fuente,
-            logo ?: otros.logo, icono ?: otros.icono, dura ?: otros.dura, manual ?: otros.manual,
+            logo ?: otros.logo, icono ?: otros.icono, horas.dura, manual ?: otros.manual,
             editora ?: otros.editora, jugadores ?: otros.jugadores, saga ?: otros.saga, edad ?: otros.edad, salida ?: otros.salida, texto.credito,
-            captura ?: otros.captura
+            captura ?: otros.captura, horas.duraExtras, horas.duraTodo, horas.duraDe
         )
     }
 
@@ -176,7 +186,10 @@ class Romm(val cuenta: CuentaRomm) {
                 logros = o.entero("ra_id"),
                 fuente = "romm",
                 // HowLongToBeat lo da en segundos.
-                dura = o.en("hltb_metadata").largo("main_story")?.let { (it / 60).toInt() }?.takeIf { it in 10..60_000 },
+                dura = minutos(o.en("hltb_metadata").largo("main_story")),
+                duraExtras = minutos(o.en("hltb_metadata").largo("main_plus_extra")),
+                duraTodo = minutos(o.en("hltb_metadata").largo("completionist")),
+                duraDe = HLTB.takeIf { _ -> listOf("main_story", "main_plus_extra", "completionist").any { minutos(o.en("hltb_metadata").largo(it)) != null } },
                 manual = o.texto("path_manual")?.takeIf { it.isNotBlank() }?.let(::recurso)
             )
         )
@@ -460,6 +473,11 @@ class Romm(val cuenta: CuentaRomm) {
         internal fun edad(l: List<String>): String? = (l.firstOrNull { it.contains("PEGI", true) } ?: l.firstOrNull())?.trim()?.takeIf { it.isNotEmpty() }?.let { if (it.all(Char::isDigit)) "PEGI $it" else it.replace(':', ' ') }
 
         internal fun dia(marca: Long): String? = ano(marca)?.let { java.time.Instant.ofEpochMilli(if (kotlin.math.abs(marca) < 100_000_000_000L) marca * 1000 else marca).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString() }
+
+        const val HLTB = "HowLongToBeat"
+
+        /** De segundos a minutos. Lo que no puede ser verdad se deja sin saber. */
+        internal fun minutos(segundos: Long?): Int? = segundos?.let { (it / 60).toInt() }?.takeIf { it in 10..60_000 }
 
         /** RomM usa milisegundos; IGDB, segundos. */
         internal fun ano(marca: Long): Int? = java.time.Instant.ofEpochMilli(if (kotlin.math.abs(marca) < 100_000_000_000L) marca * 1000 else marca)

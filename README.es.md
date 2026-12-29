@@ -55,7 +55,7 @@ La página de cada consola también cambia con el formato:
 - Los juegos de Android van en su propia consola, con carátula, favoritos y tiempo jugado. Lo que no es un juego va a Apps.
 - Puedes copiar ROMs desde una carpeta de red (Samba).
 - Si no te decides, di cuánto rato tienes y si te apetece empezar, seguir o retomar algo, y Bisel elige un juego.
-- Lleva la cuenta de a qué has jugado cada día y cuánto.
+- Mi tiempo enseña cuánto has jugado en la última semana, el último mes o el último año, qué días y a qué.
 
 ### RomM y partidas
 
@@ -65,7 +65,7 @@ La página de cada consola también cambia con el formato:
 
 ### Imágenes y datos
 
-- Cada juego enseña su descripción, estudio, género, jugadores, fecha, valoración, edad, saga y duración. Sin ninguna cuenta, eso sale de Wikipedia, Wikidata y Libretro.
+- Cada juego enseña su descripción, estudio, género, jugadores, fecha, valoración, edad, saga y duración. Los que están en tu RomM traen los tiempos de HowLongToBeat (historia, con extras y al 100 %), e IGDB tiene los suyos. Sin ninguna cuenta, eso sale de Wikipedia, Wikidata y Libretro.
 - Las carátulas, los fondos, los logos y los iconos de juegos, consolas y apps pueden venir de RomM, SteamGridDB, ScreenScraper, IGDB, Libretro, Steam, RetroAchievements, Wikimedia Commons o tus archivos. También usa lo que ya tengas de ES-DE.
 - Las consolas pueden verse en 3D: pon tu modelo `.glb` o busca uno en Sketchfab. Se enseñan su autor y su licencia.
 - Lee temas de Cocoon y paquetes de iiSU.

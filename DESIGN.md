@@ -127,9 +127,11 @@ Archivo variable, siempre con `Texto` o `Titular`, que ya aplican tamaño, groso
 - Las dos hablan siempre del mismo juego y cambian a la vez.
 - En la ficha, la descripción va **siempre en la grande**: sobre el arte si la grande lo enseña, y entre los datos y los botones si las pantallas están cambiadas. Nunca en las dos.
 - No repitas arriba un dato que ya se lee abajo.
+- En Mi tiempo, las cifras y las gráficas van donde se mira, y los periodos y los juegos, donde se elige. El acento marca el día de hoy; en el calendario del año, más intenso es más tiempo.
 - Diálogos y avisos salen donde están las listas; durante el juego, en la pantalla libre. El menú rápido, en la grande.
 - Todo lo que se ve con dos pantallas debe poder hacerse con una.
 - Si solo queda la pequeña, los ajustes van de panel en panel: primero las secciones y, al entrar, lo de dentro a todo el ancho. En la barra se queda lo que cabe, y la hora es lo último en irse.
+- En la barra de la grande se lee el nombre de cada sección. Si no caben, primero se quitan los dibujos y, con letra grande, los nombres de las que no están abiertas.
 - Nada importante a menos de 14 puntos del borde de la pequeña.
 
 ## 8. Rejillas

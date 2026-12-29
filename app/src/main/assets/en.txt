@@ -694,8 +694,6 @@ Ningún juego encaja con lo que pides. Prueba a cambiarlo.	No game fits what you
 Siguen mientras juegas.	They continue while you play.
 Avisos	Notifications
 Lo último que ha dicho Bisel.	The latest things Bisel has said.
-Tu tiempo	Your time
-Lo que has jugado en esta consola.	What you have played on this console.
 Copias	Copies
 Al recuperar una, la partida actual también se guarda aquí.	When you restore one, the current save is also stored here.
 Se aplica al abrir el juego y al salir vuelve a como estaba.	Applied when the game opens; on exit it goes back to how it was.
@@ -864,8 +862,6 @@ Reparto de pantallas, botones, sonido y vibración.	Screen layout, buttons, soun
 Botones, sonido y vibración.	Buttons, sound and vibration.
 Imágenes por segundo, temperatura y consumo sobre el juego, panel en la otra pantalla y controles de la consola.	Frames per second, temperature and power draw over the game, a panel on the other screen and console controls.
 Imágenes por segundo, temperatura y consumo sobre el juego, y controles de la consola.	Frames per second, temperature and power draw over the game, and console controls.
-{0} esta semana	{0} this week
-Cuánto juegas cada día y a qué.	How much you play each day, and what.
 Usar Bisel como inicio y vídeo de bienvenida.	Use Bisel as Home, and the welcome video.
 Ajustes de Android, copia de seguridad y versión.	Android settings, backup and version.
 Acento, color y forma de lo elegido, y esquinas.	Accent, color and shape of the selected item, and corners.
@@ -1388,13 +1384,8 @@ Tengo	I have
 Me apetece	I feel like
 De	From
 Todas las consolas	All consoles
-Últimos 7 días	Last 7 days
-Últimos 30 días	Last 30 days
 Desde siempre	All time
 Periodo	Period
-En total, {0}.	{0} in total.
-Nada todavía	Nothing yet
-Se apunta solo al volver de cada juego.	It is recorded when you come back from each game.
 Mirando la partida	Checking the save
 Lo que había antes de cada cambio. Bisel conserva las diez últimas de cada emulador.	What was there before each change. Bisel keeps the last ten for each emulator.
 No se puede sincronizar	It cannot be synced
@@ -2318,7 +2309,6 @@ Tema, colores, letra, fondo de pantalla y lo que se ve siempre.	Theme, colors, t
 Tu lista	Your list
 Versiones nuevas	New versions
 Al recorrerlos	Moving through them
-Carpetas de ROMs, orden, juegos ocultos y tu tiempo.	ROM folders, order, hidden games and your time.
 Buscar lo que falta y de dónde se baja.	Find what is missing and choose where it comes from.
 Tu servidor de juegos y las partidas guardadas en él.	Your game server and the saves stored on it.
 Reparto de pantallas y botones del mando.	Screen setup and controller buttons.
@@ -2341,3 +2331,31 @@ En este formato, el de la consola elegida. El de los juegos se pone en Inicio y 
 Vale para la ficha y las demás vistas. El de este formato se pone en Inicio y formato, Personalizar formato.	Applies to the game's page and other views. This format's is set in Home and format, Customize format.
 El botón de inicio vuelve aquí. Después, en Ajustes, Sistema, Al encender.	The home button comes back here. Later, in Settings, System, At startup.
 {0} guarda en una carpeta protegida de Android. Puedes permitirlo en Ajustes, RomM, Partidas guardadas.	{0} saves in a folder protected by Android. You can allow it in Settings, RomM, Saved games.
+Mi tiempo	My time
+Un año	One year
+los 7 días anteriores	the previous 7 days
+los 30 días anteriores	the previous 30 days
+el año anterior	the previous year
+{0} más que {1}	{0} more than {1}
+{0} menos que {1}	{0} less than {1}
+Lo mismo que {0}	The same as {0}
+En {0#} juegos	Across {0#} games
+En 1 juego	In 1 game
+Con {0} de tus otras consolas	Including {0} from your other consoles
+Desde que usas Bisel	Since you started using Bisel
+Racha	Streak
+1 día	1 day
+Media al día	Daily average
+Mejor día	Best day
+Lo más jugado	Most played
+{0}, el {1#} % de tu tiempo	{0}, {1#}% of your time
+Historia	Story
+Con extras	With extras
+Al 100 %	100%
+2 h o más	2 h or more
+No has jugado a nada en este periodo.	You have not played anything in this period.
+Aún no hay nada que contar	Nothing to tell yet
+Abre un juego desde Bisel. Al volver, aquí verás cuánto has jugado y a qué.	Open a game from Bisel. When you come back, you will see here how much you have played, and what.
+Al volver, aquí verás cuánto has jugado y a qué.	When you come back, you will see here how much you have played, and what.
+Abre un juego desde Bisel.	Open a game from Bisel.
+Ver los juegos	See the games

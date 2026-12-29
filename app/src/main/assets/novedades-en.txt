@@ -1,7 +1,5 @@
-Settings are arranged differently: each thing appears once, in its place. None is missing, and what you had set stays the same.
-The format, the consoles shown, and rows and columns are together in Home and format. Logos are in Covers and logos. Your time is in Library. At startup is in System.
-When you copy new games, Bisel finds them as you come back and tells you. In Notifications, inside the quick menu, you can go straight to them.
-Titles are sorted by their number (2, 3, 10), and accents no longer send them to the end.
-On a single screen, Immersive, Carousel, Display case and Index start on your last game: A plays as soon as you open Bisel.
-Also on a single screen, console drawings no longer sit behind the sections, and a game's page no longer repeats details.
-On games without a cover, the console name is no longer cut off.
+My time has its own section at the top, before Settings. It shows how long you have played over 7 days, 30 days, one year or all time, on which days and which games, and whether that is more or less than before.
+It also tracks your streak, your daily average and your best day. L2 and R2 change the period. With two screens, the figures go on one and the list of games on the other.
+Each game's page shows its HowLongToBeat times: story, with extras and 100%. They come with your RomM. Other games get IGDB's times, if you have it connected, when you search for their details.
+Your time is no longer in Settings, Library.
+On a single screen, the sections at the top show their names without icons, so that they all fit.

@@ -55,7 +55,7 @@ The console page changes with the format too:
 - Android games sit in a console of their own, with cover, favourites and play time. Everything else goes to Apps.
 - You can copy ROMs from a network folder (Samba).
 - If you can't decide, say how long you have and whether you want to start, continue or return to something, and Bisel picks a game.
-- It keeps track of what you played each day and for how long.
+- My time shows how long you played over the last week, month or year, on which days and which games.
 
 ### RomM and saves
 
@@ -65,7 +65,7 @@ The console page changes with the format too:
 
 ### Artwork and game data
 
-- Games show their description, studio, genre, players, date, rating, age, series and length. Without any account this comes from Wikipedia, Wikidata and Libretro.
+- Games show their description, studio, genre, players, date, rating, age, series and length. Games in your RomM show the HowLongToBeat times (story, with extras and 100%), and IGDB has its own. Without any account this comes from Wikipedia, Wikidata and Libretro.
 - Covers, backgrounds, logos and icons for games, consoles and apps can come from RomM, SteamGridDB, ScreenScraper, IGDB, Libretro, Steam, RetroAchievements, Wikimedia Commons or your own files. It also reads what ES-DE already downloaded.
 - Consoles can be 3D models: use your own `.glb` or find one on Sketchfab. Its author and licence are shown.
 - It reads Cocoon themes and iiSU packs.
