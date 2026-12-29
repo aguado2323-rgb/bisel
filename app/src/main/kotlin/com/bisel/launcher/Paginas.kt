@@ -77,7 +77,7 @@ object Paginas {
         "aspecto" to listOf("aspecto", "temas", "colores", "color", "letra", "fondos", "enpantalla", "mosca"),
         "rejillas" to listOf("rejillas", "formatos", "formato", "abajo", "categorias", "pestanas", "filasInicio", "cuadricula", "porConsola", "seccion"),
         "imagenes" to listOf("imagenes", "titulo", "datosFicha"), "movimiento" to listOf("movimiento"),
-        "biblioteca" to listOf("biblioteca", "red", "ocultos", "tiempo"), "fuentes" to listOf("fuentes", "regiones", "paquete"), "romm" to listOf("romm", "partidas", "conocidas"), "cuentas" to listOf("cuentas"),
+        "biblioteca" to listOf("biblioteca", "red", "ocultos"), "fuentes" to listOf("fuentes", "regiones", "paquete"), "romm" to listOf("romm", "partidas", "conocidas"), "cuentas" to listOf("cuentas"),
         "apps" to listOf("apps", "app", "listaApps", "instalar"), "equipos" to listOf("equipos", "equipo", "steam", "pcLocal", "pcRemoto", "ps5", "widgetsPs5", "widgetPs5", "cliente"), "alJugar" to listOf("alJugar", "datosJuego", "consolaAyn"),
         "pantallas" to listOf("pantallas"), "sistema" to listOf("sistema", "bisel", "arranque"), "apoyar" to listOf("apoyar")
     ).flatMap { (s, l) -> l.map { it to s } }.toMap()
@@ -165,7 +165,6 @@ object Paginas {
             "descargas" -> "Descargas" to "Siguen mientras juegas."
             "descarga" -> e.descargas.de(v.dato).let { d -> (d?.titulo ?: "Descarga") to (if (d?.procede.isNullOrEmpty()) "" else "Viene de ${d?.procede}. ") + "Sigue aunque salgas de aquí." }
             "avisos" -> "Avisos" to "Lo último que ha dicho Bisel."
-            "tiempo" -> "Tu tiempo" to "Lo que has jugado en esta consola."
             "copias" -> "Copias" to "Al recuperar una, la partida actual también se guarda aquí."
             "perfil" -> "Rendimiento" to "Se aplica al abrir el juego y al salir vuelve a como estaba."
             else -> "" to ""
@@ -238,7 +237,7 @@ object Paginas {
     private val entran = setOf("Imágenes", "Ver su ficha", "Manual y guías", "Juegos de Android", "Cambiar título", "Nota", "Copiar de una carpeta de red", "Archivo de arriba", "Archivo de abajo", "Archivo", "Elegir un archivo", "Cargar un paquete", "Escribir su código", "Desde un archivo", "Desde una dirección", "Añadir carpeta", "Añadir una guía", "Cargar un estilo")
 
     /** Listas de cosas entre las que se elige: ahí el color no diría nada. */
-    private val sinTinta = setOf("formatos", "explorar", "modelos", "steam", "conocidas", "guias", "copias", "avisos", "descargas", "actividad", "tiempo", "red", "ocultos", "biblioteca", "asistente", "ponme", "regiones", "fuentes", "categorias", "jugando", "rapido", "ajustes")
+    private val sinTinta = setOf("formatos", "explorar", "modelos", "steam", "conocidas", "guias", "copias", "avisos", "descargas", "actividad", "red", "ocultos", "biblioteca", "asistente", "ponme", "regiones", "fuentes", "categorias", "jugando", "rapido", "ajustes")
 
     private val variasOpciones = setOf("Esperar antes de actualizar", "Sonidos", "Agrandar lo elegido", "Atenuar lo demás", "Oscurecer", "Desenfocar", "Fondo de los datos", "Vídeo de bienvenida", "Datos sobre el juego")
 
@@ -269,7 +268,7 @@ object Paginas {
                 Renglon("Inicio y formato", if (e.doble) a.formatoDoble.nombre else e.inicioEspecial.ifBlank { a.tema.nombre }, "Cómo se reparte la pantalla, qué consolas y secciones se ven, y cuántas filas y columnas.", pagina = "rejillas", verbo = "Abrir", abrir = ir(e, "rejillas")),
                 Renglon("Carátulas y logos", a.imagenJuegos.nombre, "Qué imagen lleva cada juego y cada consola, su logo, su título y sus datos.", pagina = "imagenes", verbo = "Abrir", abrir = ir(e, "imagenes")),
                 Renglon("Movimiento y sonido", perfil(a), "Transiciones, sonidos y vibración, con cuatro perfiles.", pagina = "movimiento", verbo = "Abrir", abrir = ir(e, "movimiento")),
-                Renglon("Biblioteca", if (e.buscando) "Buscando" else "${e.cuantosLocales} juegos", "Carpetas de ROMs, orden, juegos ocultos y tu tiempo.", pagina = "biblioteca", verbo = "Abrir", abrir = ir(e, "biblioteca")),
+                Renglon("Biblioteca", if (e.buscando) "Buscando" else "${e.cuantosLocales} juegos", "Carpetas de ROMs, orden y juegos ocultos.", pagina = "biblioteca", verbo = "Abrir", abrir = ir(e, "biblioteca")),
                 Renglon("Imágenes y datos", e.biblioteca.actividad ?: "", "Buscar lo que falta y de dónde se baja.", pagina = "fuentes", verbo = "Abrir", abrir = ir(e, "fuentes")),
                 Renglon("RomM", if (e.biblioteca.cuentas.romm != null) "${e.biblioteca.romm.size} juegos" else "Sin conectar", "Tu servidor de juegos y las partidas guardadas en él.", pagina = "romm", verbo = "Abrir", abrir = ir(e, "romm")),
                 Renglon("Cuentas", "", "RetroAchievements, SteamGridDB, IGDB y ScreenScraper.", pagina = "cuentas", verbo = "Abrir", abrir = ir(e, "cuentas")),
@@ -398,8 +397,7 @@ object Paginas {
                 Renglon("Copiar de una carpeta de red", e.secretos["red.direccion"].substringAfterLast('/'), "ROMs que tengas en un PC o servidor, por Samba.", abrir = { conectarRed(e) }),
                 Renglon("Orden", a.ordenJuegos.nombre, "Dentro de cada consola.", cambiar = { p -> e.cambiar { copy(ordenJuegos = ordenJuegos.gira(p, OrdenJuegos.entries)) } }),
                 Renglon("Juegos de Android", e.todas.firstOrNull { it.id == Consolas.ANDROID }?.juegos?.size?.toString() ?: "0", "Los que tienes instalados. Si falta alguno, búscalo en Apps, pulsa Y y di que es un juego.", abrir = { e.abrir(Pestana.APPS) }),
-                Renglon("Ocultos", (a.ocultos.size + a.appsOcultas.size).toString(), "Juegos y apps que has escondido.", abrir = ir(e, "ocultos")),
-                Renglon("Tu tiempo", e.diario.ultimos(7, java.time.LocalDate.now()).sumOf { it.second }.let { if (it == 0) "" else "${com.bisel.launcher.ui.duracion(it)} esta semana" }, "Cuánto juegas cada día y a qué.", abrir = ir(e, "tiempo"))
+                Renglon("Ocultos", (a.ocultos.size + a.appsOcultas.size).toString(), "Juegos y apps que has escondido.", abrir = ir(e, "ocultos"))
             )
             "red" -> red(e, v.dato)
             "ocultos" -> (a.appsOcultas.map { p -> Renglon(e.app(p)?.nombre ?: p, "App", abrir = { e.cambiar { copy(appsOcultas = appsOcultas - p) } }) } + a.ocultos.map { id -> Renglon(e.porId[id]?.titulo ?: id.substringAfter(':'), Consolas.porId(id.substringBefore(':'))?.corto ?: "", abrir = { e.cambiar { copy(ocultos = ocultos - id) } }) })
@@ -531,7 +529,6 @@ object Paginas {
             "juego" -> juego(e, v.dato)
             "partida" -> partida(e, v.dato)
             "ponme" -> ponme(e)
-            "tiempo" -> tiempo(e)
             "descargas" -> descargas(e)
             "descarga" -> descarga(e, v.dato)
             "avisos" -> avisos(e)
@@ -1320,15 +1317,6 @@ object Paginas {
         add(Renglon("Me apetece", e.ganas.nombre, cambiar = { p -> e.otra(g = e.ganas.gira(p, Ganas.entries)) }))
         val sitios = listOf<String?>(null) + e.todas.filter { k -> k.juegos.any { it.remoto == null } }.map { it.id }
         add(Renglon("De", e.todas.firstOrNull { it.id == e.deCual }?.nombre ?: "Todas las consolas", cambiar = { p -> e.otra(de = (e.deCual?.takeIf { it in sitios }).gira(p, sitios)) }))
-    }
-
-    private fun tiempo(e: Estado): List<Renglon> {
-        val hoy = java.time.LocalDate.now()
-        val lista = if (e.periodo == 0) e.ajustes.historial.entries.map { it.key to it.value.total }.filter { it.second > 0 }.sortedByDescending { it.second } else e.diario.porJuego(e.periodo, hoy)
-        val nombres = mapOf(7 to "Últimos 7 días", 30 to "Últimos 30 días", 0 to "Desde siempre")
-        return listOf(Renglon("Periodo", nombres.getValue(e.periodo), lista.sumOf { it.second }.let { if (it == 0) "" else "En total, ${com.bisel.launcher.ui.duracion(it)}." }, cambiar = { p -> e.periodo = e.periodo.gira(p, listOf(7, 30, 0)) })) +
-            lista.mapNotNull { (id, m) -> e.porId[id]?.let { j -> Renglon(j.titulo, com.bisel.launcher.ui.duracion(m), Consolas.porId(j.consola)?.nombre ?: "", juego = j, abrir = { e.abrirFicha(j) }) } }
-                .ifEmpty { listOf(Renglon("Nada todavía", "", "Se apunta solo al volver de cada juego.")) }
     }
 
     private fun partida(e: Estado, id: String): List<Renglon> {

@@ -113,7 +113,7 @@ class Igdb(private val cliente: String, private val secreto: String) : Fuente {
         val filtro = Claves.igdb[consulta.consola.id]?.let { " where platforms = ($it);" } ?: ""
         val texto = consulta.titulo.replace("\\", " ").replace("\"", " ")
         return pedir(
-            "games", "search \"$texto\"; fields name,summary,first_release_date,total_rating,cover.image_id,screenshots.image_id,artworks.image_id,genres.name," +
+            "games", "search \"$texto\"; fields id,name,summary,first_release_date,total_rating,cover.image_id,screenshots.image_id,artworks.image_id,genres.name," +
                 "involved_companies.developer,involved_companies.publisher,involved_companies.company.name,franchises.name,collections.name,game_modes.slug;$filtro limit 12;"
         )
     }
@@ -140,7 +140,14 @@ class Igdb(private val cliente: String, private val secreto: String) : Fuente {
         )
     }
 
-    override fun datos(consulta: Consulta): Datos? = Buscar.mejor(consulta.titulo, buscar(consulta).map(::leer)) { it.titulo ?: "" }
+    override fun datos(consulta: Consulta): Datos? = Buscar.mejor(consulta.titulo, buscar(consulta).map { it to leer(it) }) { it.second.titulo ?: "" }?.let { (g, d) ->
+        // Lo que dura va aparte. Si no contesta, la ficha vale igual.
+        val t = g.largo("id")?.let { n -> runCatching { pedir("game_time_to_beats", "fields hastily,normally,completely; where game_id = $n;").firstOrNull() }.getOrNull() }
+        if (t == null) d else conDuracion(d, t)
+    }
+
+    internal fun conDuracion(d: Datos, t: JsonElement): Datos =
+        d.copy(dura = Romm.minutos(t.largo("hastily")), duraExtras = Romm.minutos(t.largo("normally")), duraTodo = Romm.minutos(t.largo("completely"))).let { if (it.conDuracion) it.copy(duraDe = nombre) else it }
 
     override fun opciones(consulta: Consulta): List<Datos> = buscar(consulta).map(::leer).filter { it.portada != null }
 

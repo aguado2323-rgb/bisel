@@ -10,11 +10,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -44,8 +41,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.bisel.launcher.Leyendo
 import com.bisel.nucleo.Direccion
-import java.time.LocalDate
-import java.time.format.TextStyle as Nombre
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -130,29 +125,5 @@ fun CabeceraLector(l: Leyendo, modifier: Modifier = Modifier) {
     Row(modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Texto(l.juego.titulo, 16f, Modifier.weight(1f), peso = 600, lineas = 1)
         Texto("${l.pagina + 1} de ${l.documento.paginas}", 15f, color = c.mu, peso = 600, lineas = 1)
-    }
-}
-
-/** Minutos jugados cada día. El de hoy, con el color de acento. */
-@Composable
-fun Barras(dias: List<Pair<LocalDate, Int>>, modifier: Modifier = Modifier) {
-    val c = LocalColores.current
-    val hoy = LocalDate.now()
-    val tope = dias.maxOf { it.second }.coerceAtLeast(30)
-    val semana = dias.size == 7
-    Row(modifier, Arrangement.spacedBy(if (semana) 10.dp else 3.dp), Alignment.Bottom) {
-        dias.forEach { (d, m) ->
-            Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(6.dp, Alignment.Bottom), Alignment.CenterHorizontally) {
-                BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), Alignment.BottomCenter) {
-                    val alto = (maxHeight - 24.dp) * (m.toFloat() / tope)
-                    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
-                        if (semana && m > 0) Texto(if (m < 60) "$m" else "${m / 60}:${(m % 60).toString().padStart(2, '0')}", 13f, color = c.mu, peso = 600, lineas = 1)
-                        Box(Modifier.fillMaxWidth().height(alto).background(if (d == hoy) c.ac else c.fg.copy(alpha = .55f), esquina(if (semana) 5 else 2)))
-                    }
-                }
-                Box(Modifier.fillMaxWidth().height(2.dp).background(c.ln))
-                if (semana) Texto(d.dayOfWeek.getDisplayName(Nombre.NARROW, espanol), 13f, color = if (d == hoy) c.fg else c.mu, peso = 600, lineas = 1)
-            }
-        }
     }
 }

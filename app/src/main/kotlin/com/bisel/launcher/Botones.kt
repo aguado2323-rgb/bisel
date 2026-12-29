@@ -43,7 +43,7 @@ object Botones {
         }
         val (zona, i) = e.zonaDe(v) ?: ("" to 0)
         when (v) {
-            Vista.Inicio, is Vista.Carpeta, Vista.Pc, Vista.Streaming, Vista.Ps5, Vista.Apps, Vista.Buscar -> {
+            Vista.Inicio, is Vista.Carpeta, Vista.Pc, Vista.Streaming, Vista.Ps5, Vista.Apps, Vista.Buscar, Vista.MiTiempo -> {
                 when (zona) {
                     "" -> if (v == Vista.Inicio) e.vacio(v).let { x -> if (x.orden != null) pon(Boton.A, x.verbo, orden = e::aceptar) }
                     Z.Z_CONSOLAS, Z.Z_FICHAS -> e.carpetas.getOrNull(i)?.let { k ->
@@ -53,6 +53,7 @@ object Botones {
                         pon(Boton.Y, "Opciones", orden = e::opciones)
                     }
                     Z.Z_EQUIPOS -> e.fichasDe(v).getOrNull(i)?.let { f -> pon(Boton.A, f.verbo, orden = e::aceptar); if (f.pagina != null) pon(Boton.Y, "Opciones", orden = e::opciones) }
+                    Z.Z_PERIODOS -> if (e.miTiempo.juegos.isNotEmpty()) pon(Boton.A, "Ver los juegos", orden = e::aceptar)
                     Z.Z_APPS -> { pon(Boton.A, "Abrir", orden = e::aceptar); pon(Boton.Y, "Opciones", orden = e::opciones) }
                     Z.Z_TECLAS -> {
                         pon(Boton.A, "Escribir", orden = e::aceptar)
@@ -77,7 +78,8 @@ object Botones {
                 volver(if (v is Vista.Carpeta) "Volver" else if (v == Vista.Buscar && zona == Z.Z_ENCONTRADOS) "Teclado" else if (v == Vista.Inicio) "" else "Inicio")
                 // Dentro de una consola, en la pantalla pequeña no se ven las secciones: L1 y R1 pasan a la consola de al lado.
                 if (v is Vista.Carpeta && e.chica && e.carpetas.size > 1) { pon(Boton.L1, "") { e.otraConsola(-1) }; pon(Boton.R1, "Otra consola") { e.otraConsola(1) } }
-                if (e.filtros(v).isNotEmpty()) { pon(Boton.L2, "") { e.otroFiltro(-1) }; pon(Boton.R2, "Filtro") { e.otroFiltro(1) } } else if (zona == Z.Z_JUEGOS) letras()
+                if (v == Vista.MiTiempo) { if (zona.isNotEmpty()) { pon(Boton.L2, "") { e.otroPeriodo(-1) }; pon(Boton.R2, "Periodo") { e.otroPeriodo(1) } } }
+                else if (e.filtros(v).isNotEmpty()) { pon(Boton.L2, "") { e.otroFiltro(-1) }; pon(Boton.R2, "Filtro") { e.otroFiltro(1) } } else if (zona == Z.Z_JUEGOS) letras()
             }
             is Vista.Ficha -> {
                 val j = e.juegoDe(v)

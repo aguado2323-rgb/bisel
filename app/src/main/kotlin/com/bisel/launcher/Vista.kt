@@ -3,7 +3,7 @@ package com.bisel.launcher
 import com.bisel.nucleo.Arte
 import java.io.File
 
-enum class Pestana(val nombre: String) { JUGANDO("Jugando"), JUEGOS("Juegos"), PC("PC"), STREAMING("Streaming"), PS5("PS5"), APPS("Apps"), BUSCAR("Buscar"), AJUSTES("Ajustes") }
+enum class Pestana(val nombre: String) { JUGANDO("Jugando"), JUEGOS("Juegos"), PC("PC"), STREAMING("Streaming"), PS5("PS5"), APPS("Apps"), BUSCAR("Buscar"), TIEMPO("Mi tiempo"), AJUSTES("Ajustes") }
 
 /** Elegir un archivo o una carpeta con el explorador de Bisel. */
 class Exploracion(val titulo: String, val explicacion: String, /** Vacío: se elige una carpeta. */ val extensiones: Set<String>, val alElegir: (File) -> Unit)
@@ -26,6 +26,8 @@ sealed interface Vista {
     data object Ps5 : Vista
     data object Apps : Vista
     data object Buscar : Vista
+    /** Cuánto se juega y a qué. */
+    data object MiTiempo : Vista
     data object Escribir : Vista
 
     /** Una lista de opciones. Todas las páginas de ajustes y los menús son de este tipo. */

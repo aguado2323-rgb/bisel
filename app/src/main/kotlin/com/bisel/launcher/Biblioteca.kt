@@ -68,12 +68,13 @@ private data class FichaGuardada(
     val e: String? = null, val n: Int? = null, val l: Int? = null, val o: String? = null, val s: String? = null, val i: String? = null, val h: Int? = null, val m: String? = null,
     val ed: String? = null, val j: String? = null, val sa: String? = null, val x: String? = null, val sl: String? = null, val c: String? = null, val cp: String? = null,
     /** Con 0, de cuando una captura podía estar guardada como si fuera el hero. */
-    val v: Int = 0
+    val v: Int = 0,
+    val he: Int? = null, val ht: Int? = null, val hd: String? = null
 ) {
-    fun datos() = Datos(t, p, f, r, a, g, e, n, l, o, s, i, h, m, ed, j, sa, x, sl, c, cp)
+    fun datos() = Datos(t, p, f, r, a, g, e, n, l, o, s, i, h, m, ed, j, sa, x, sl, c, cp, he, ht, hd)
 }
 
-private fun Datos.guardada(v: Int = 1) = FichaGuardada(titulo, portada, fondo, resumen, ano, generos, empresa, nota, logros, fuente, logo, icono, dura, manual, editora, jugadores, saga, edad, salida, credito, captura, v)
+private fun Datos.guardada(v: Int = 1) = FichaGuardada(titulo, portada, fondo, resumen, ano, generos, empresa, nota, logros, fuente, logo, icono, dura, manual, editora, jugadores, saga, edad, salida, credito, captura, v, duraExtras, duraTodo, duraDe)
 
 @Serializable
 private data class RommGuardado(

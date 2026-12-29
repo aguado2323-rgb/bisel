@@ -366,6 +366,7 @@ class Estado(
             Z_CONSOLAS, Z_FICHAS -> carpetas.getOrNull(i)?.id
             Z_APPS -> appsDe(v).getOrNull(i)?.paquete
             Z_RENGLONES -> renglones(v).getOrNull(i)?.id
+            Z_JUGADOS -> miTiempo.juegos.getOrNull(i)?.first?.id
             Z_ACCIONES, Z_MAS -> juegoDe(v)?.let { j -> accionesFicha(j).getOrNull(if (zona == Z_MAS) i + 1 else i)?.clave }
             else -> null
         }
@@ -375,6 +376,7 @@ class Estado(
             if (z.nombre == Z_JUEGOS) listaJuegos(v).indexOfFirst { it.id == id }.takeIf { it >= 0 } else (0 until z.total).firstOrNull { (idDe(z.nombre, it, v) ?: it.toString()) == id }
 
         override fun entrada(v: Vista): Cursor {
+            if (v == Vista.MiTiempo) return Cursor(0, periodo.ordinal)
             if (v != Vista.Inicio || doble) return Cursor()
             // Con una pantalla se empieza en el primer juego, y no en la barra de consolas: así A juega nada más abrir.
             val z = zonas(v)
@@ -521,8 +523,9 @@ class Estado(
             Vista.Ps5 -> Pestana.PS5
             Vista.Apps -> Pestana.APPS
             Vista.Buscar -> Pestana.BUSCAR
+            Vista.MiTiempo -> Pestana.TIEMPO
             VISTA_JUEGO -> Pestana.JUGANDO
-            is Vista.Lista, Vista.Escribir, is Vista.Imagenes, is Vista.Leer, is Vista.Info, is Vista.Logros -> when (recorrido.primera) { VISTA_JUEGO -> Pestana.JUGANDO; null, is Vista.Lista -> Pestana.AJUSTES; Vista.Apps -> Pestana.APPS; Vista.Pc -> Pestana.PC; Vista.Streaming -> Pestana.STREAMING; Vista.Ps5 -> Pestana.PS5; else -> Pestana.JUEGOS }
+            is Vista.Lista, Vista.Escribir, is Vista.Imagenes, is Vista.Leer, is Vista.Info, is Vista.Logros -> when (recorrido.primera) { VISTA_JUEGO -> Pestana.JUGANDO; null, is Vista.Lista -> Pestana.AJUSTES; Vista.Apps -> Pestana.APPS; Vista.Pc -> Pestana.PC; Vista.Streaming -> Pestana.STREAMING; Vista.Ps5 -> Pestana.PS5; Vista.MiTiempo -> Pestana.TIEMPO; else -> Pestana.JUEGOS }
             else -> Pestana.JUEGOS
         }
 
@@ -676,6 +679,8 @@ class Estado(
         }
         Vista.Apps -> listOf(rejillaApps(soloApps.size, if (repartida) 4 else 3))
         Vista.Buscar -> listOf(fila(Z_ENCONTRADOS, encontrados.size), Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
+        // Con dos pantallas, las cifras van en la otra y aquí caben los juegos en lista.
+        Vista.MiTiempo -> if (!hayTiempo) emptyList() else listOf(fila(Z_PERIODOS, Periodo.entries.size), miTiempo.juegos.size.let { n -> if (repartida) Zona(Z_JUGADOS, n, 1, renglonesEn(if (chica) 5f else 6f)) else fila(Z_JUGADOS, n) })
         Vista.Escribir -> listOf(Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
         is Vista.Lista -> listOf(Zona(Z_RENGLONES, renglones(v).size, if (v == TEMAS && enDosPaneles(v)) 3 else 1, when {
             v == VISTA_JUEGO -> 5
@@ -845,6 +850,7 @@ class Estado(
             Z_FICHAS -> listaJuegos(v).firstOrNull()
             Z_PC -> juegosDe(v).getOrNull(i)
             Z_ENCONTRADOS -> encontrados.getOrNull(i)
+            Z_JUGADOS -> miTiempo.juegos.getOrNull(i)?.first
             Z_CONSOLAS -> carpetas.getOrNull(i)?.juegos?.let { js -> js.maxByOrNull { ajustes.historial[it.id]?.ultima ?: 0 } }
             else -> null
         }
@@ -863,6 +869,7 @@ class Estado(
             Z_MAS_JUGADOS -> cerca(filaMas, i)
             Z_JUEGOS -> cerca(listaJuegos(v), i, zonas(v).firstOrNull { it.nombre == zona }?.columnas ?: 1)
             Z_PC -> cerca(juegosDe(v), i)
+            Z_JUGADOS -> cerca(miTiempo.juegos.map { it.first }, i)
             // Desde una consola se entra en ella: el juego que se verá primero.
             Z_CONSOLAS -> listOfNotNull(carpetas.getOrNull(i)?.let { juegoDestacado(Vista.Carpeta(it.id)) })
             else -> cerca(juegosEstante(zona), i)
@@ -994,6 +1001,7 @@ class Estado(
     private fun alSeleccionar() {
         zonaActual()?.let { (zona, i) ->
             if (zona == Z_FICHAS && ficha != i) { ficha = i; recorrido.olvidar(Vista.Inicio, Z_JUEGOS) }
+            if (zona == Z_PERIODOS) ponerPeriodo(Periodo.entries[i])
             // Las clases de imagen cambian solas al pasar por encima, como las consolas de Vitrina.
             (vista as? Vista.Imagenes)?.let { v -> if (zona == Z_ARTES && Arte.entries[i] != v.arte) verImagenes(v.copy(arte = Arte.entries[i])) }
         }
@@ -1067,7 +1075,7 @@ class Estado(
         val n = z.indexOfFirst { it.nombre == zona }
         if (n < 0) return
         val nuevo = Cursor(n, indice)
-        val directo = !zona.startsWith("fila:") && zona !in setOf(Z_RECIENTES, Z_FAVORITOS, Z_EMPEZAR, Z_MAS_JUGADOS, Z_CONSOLAS, Z_JUEGOS, Z_FICHAS, Z_ENCONTRADOS, Z_PC)
+        val directo = !zona.startsWith("fila:") && zona !in setOf(Z_RECIENTES, Z_FAVORITOS, Z_EMPEZAR, Z_MAS_JUGADOS, Z_CONSOLAS, Z_JUEGOS, Z_FICHAS, Z_ENCONTRADOS, Z_PC, Z_PERIODOS, Z_JUGADOS)
         val repetido = cursor.ajustar(z) == nuevo
         rumbo.corre = false
         poner(nuevo)
@@ -1523,6 +1531,7 @@ class Estado(
 
     /** Lo dicen igual el mensaje, su botón, la línea de ayuda y el mando. */
     fun vacio(v: Vista = vista): SinNada = when {
+        v == Vista.MiTiempo -> SinNada("Aún no hay nada que contar", "Abre un juego desde Bisel. Al volver, aquí verás cuánto has jugado y a qué.")
         !acceso -> SinNada("Falta un permiso", "Para encontrar tus ROMs y sus carátulas, Bisel necesita acceso a los archivos.", "Dar permiso") { darAcceso() }
         buscando -> SinNada("Buscando juegos", "La primera vez puede tardar un poco.")
         v is Vista.Carpeta -> SinNada("Aquí no hay nada", "Vuelve para ver tus consolas.")
@@ -1549,7 +1558,7 @@ class Estado(
         // Escribiendo no: ahí se pulsa sin parar.
         if (zona != Z_TECLAS) pulsacion++
         when (if (zona.startsWith("fila:")) Z_JUEGOS else zona) {
-            Z_RECIENTES, Z_FAVORITOS, Z_EMPEZAR, Z_MAS_JUGADOS, Z_JUEGOS, Z_PC, Z_ENCONTRADOS -> juegoDestacado()?.let { if (juegaAlAceptar(zona, it)) jugar(it) else verFicha(it) }
+            Z_RECIENTES, Z_FAVORITOS, Z_EMPEZAR, Z_MAS_JUGADOS, Z_JUEGOS, Z_PC, Z_ENCONTRADOS, Z_JUGADOS -> juegoDestacado()?.let { if (juegaAlAceptar(zona, it)) jugar(it) else verFicha(it) }
             Z_CONSOLAS -> carpetas.getOrNull(i)?.let { filtro = Filtro.TODOS; ir(Vista.Carpeta(it.id)) }
             Z_FICHAS -> mover(if (inicioEspecial == "Índice") Direccion.DERECHA else Direccion.ABAJO)
             Z_TECLAS -> pulsar(i)
@@ -1557,6 +1566,7 @@ class Estado(
             Z_EQUIPOS -> fichasDe(vista).getOrNull(i)?.orden?.invoke()
             Z_ACCIONES, Z_MAS -> juegoFicha?.let { j -> accionesFicha(j).getOrNull(if (zona == Z_MAS) i + 1 else i)?.orden?.invoke() }
             Z_VALORES -> juegoFicha?.let { j -> valoresFicha(j).getOrNull(i)?.cambiar?.invoke(1) }
+            Z_PERIODOS -> if (miTiempo.juegos.isNotEmpty()) mover(Direccion.ABAJO)
             Z_ARTES -> if (hallazgos.isNotEmpty()) mover(Direccion.ABAJO)
             Z_OPCIONES -> hallazgos.getOrNull(i)?.let(::ponerImagen)
             Z_PIE -> (vista as? Vista.Imagenes)?.let { v -> pieImagenes(v, i) }
@@ -1686,7 +1696,7 @@ class Estado(
     fun vecinos(): List<Juego> {
         if (vista !is Vista.Ficha) return emptyList()
         val v = recorrido.anterior ?: return emptyList()
-        return when (val zona = recorrido.zonaRecordada(v)) { Z_RECIENTES -> filaReciente; Z_FAVORITOS -> filaFavoritos; Z_EMPEZAR -> filaEmpezar; Z_MAS_JUGADOS -> filaMas; Z_JUEGOS -> listaJuegos(v); Z_PC -> juegosDe(v); Z_ENCONTRADOS -> encontrados; null -> emptyList(); else -> juegosEstante(zona) }
+        return when (val zona = recorrido.zonaRecordada(v)) { Z_RECIENTES -> filaReciente; Z_FAVORITOS -> filaFavoritos; Z_EMPEZAR -> filaEmpezar; Z_MAS_JUGADOS -> filaMas; Z_JUEGOS -> listaJuegos(v); Z_PC -> juegosDe(v); Z_ENCONTRADOS -> encontrados; Z_JUGADOS -> miTiempo.juegos.map { it.first }; null -> emptyList(); else -> juegosEstante(zona) }
     }
 
     /** L1 y R1 en una ficha: el juego de al lado, sin volver a la lista. */
@@ -1831,7 +1841,7 @@ class Estado(
         if (enAsistente || vista == Vista.Escribir) return
         val direccion = if (pestanas.indexOf(p) >= pestanas.indexOf(pestana)) 1 else -1
         sonar(Toque.SECCION)
-        val v = when (p) { Pestana.JUGANDO -> VISTA_JUEGO; Pestana.JUEGOS -> Vista.Inicio; Pestana.PC -> Vista.Pc; Pestana.STREAMING -> Vista.Streaming; Pestana.PS5 -> Vista.Ps5; Pestana.APPS -> Vista.Apps; Pestana.BUSCAR -> Vista.Buscar; Pestana.AJUSTES -> AJUSTES }
+        val v = when (p) { Pestana.JUGANDO -> VISTA_JUEGO; Pestana.JUEGOS -> Vista.Inicio; Pestana.PC -> Vista.Pc; Pestana.STREAMING -> Vista.Streaming; Pestana.PS5 -> Vista.Ps5; Pestana.APPS -> Vista.Apps; Pestana.BUSCAR -> Vista.Buscar; Pestana.TIEMPO -> Vista.MiTiempo; Pestana.AJUSTES -> AJUSTES }
         if (p == Pestana.BUSCAR && !recorrido.conoce(Vista.Buscar)) return raiz(v, direccion, Cursor(1, Teclado.INICIO))
         raiz(v, direccion)
     }
@@ -2106,10 +2116,33 @@ class Estado(
 
     var diario by mutableStateOf(almacen.leerDiario())
         private set
-    /** Días que se están viendo en Tu tiempo. Cero: siempre. */
-    var periodo by mutableStateOf(7)
-    /** Lo jugado cada día, para las barras. */
-    val dias: List<Pair<java.time.LocalDate, Int>> get() = diario.ultimos(if (periodo == 30) 30 else 7, java.time.LocalDate.now())
+    /** Lo que se está viendo en Mi tiempo. */
+    var periodo by mutableStateOf(Periodo.SEMANA)
+        private set
+    private val historial by repositorio.mirar { historial }
+    private val escondidos by repositorio.mirar { ocultos }
+    val miTiempo by derivado { MiTiempo.de(periodo, diario, historial, porId, escondidos, listas.hoy) }
+    /** Se ha jugado a algo alguna vez, aunque no sea en el periodo que se mira. */
+    val hayTiempo by derivado { historial.values.any { it.total > 0 } }
+
+    /** El juego del que hablan las dos pantallas en Mi tiempo: el elegido y, mientras se elige el periodo, al que más se ha jugado. */
+    val juegoDeMiTiempo: Pair<Juego, Int>? get() = miTiempo.juegos.let { it.getOrNull(seleccion(Z_JUGADOS, Vista.MiTiempo)) ?: it.firstOrNull() }
+
+    private fun ponerPeriodo(p: Periodo) {
+        if (p == periodo) return
+        val enJuegos = zonaActual()?.first == Z_JUGADOS
+        periodo = p
+        recorrido.olvidar(Vista.MiTiempo, Z_JUGADOS)
+        poner(if (enJuegos && miTiempo.juegos.isNotEmpty()) Cursor(1) else Cursor(0, p.ordinal))
+        recorrido.dejar(Vista.MiTiempo, p.ordinal.toString(), p.ordinal, Z_PERIODOS)
+    }
+
+    /** L2 y R2 en Mi tiempo. */
+    fun otroPeriodo(paso: Int) {
+        val p = Periodo.entries.getOrNull(periodo.ordinal + paso) ?: return tope(if (paso > 0) Direccion.DERECHA else Direccion.IZQUIERDA, false)
+        sonar(Toque.SECCION)
+        ponerPeriodo(p)
+    }
 
     // Manuales y guías
 
@@ -2948,6 +2981,8 @@ class Estado(
         const val Z_PIE = "pie"
         const val Z_ENCONTRADOS = "encontrados"
         const val Z_TECLAS = "teclas"
+        const val Z_PERIODOS = "periodos"
+        const val Z_JUGADOS = "jugados"
         const val Z_RENGLONES = "renglones"
         val IMAGENES = setOf("png", "jpg", "jpeg", "webp")
         val VIDEOS = setOf("mp4", "webm", "mkv", "3gp", "mov")

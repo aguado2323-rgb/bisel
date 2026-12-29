@@ -820,6 +820,33 @@ class FasesTest {
     }
 
     @Test
+    fun cuentasDeMiTiempo() {
+        val hoy = java.time.LocalDate.of(2026, 12, 25)
+        fun hace(n: Int) = hoy.minusDays(n.toLong())
+        val d = Diario().con(hace(1), "a", 60).con(hace(2), "a", 30).con(hace(4), "b", 50).con(hace(8), "a", 20)
+        // Hoy aún no se ha jugado: la racha sigue viva desde ayer.
+        assertEquals(2, d.racha(hoy)); assertEquals(3, d.con(hoy, "b", 5).racha(hoy)); assertEquals(0, d.racha(hoy.plusDays(1)))
+        assertEquals(140, d.suma(7, hoy)); assertEquals(20, d.media(7, hoy))
+        // Se apunta desde hace nueve días: la media de un mes no se reparte entre treinta.
+        assertEquals(160 / 9, d.media(30, hoy))
+        assertNull(d.antes(7, hoy)); assertEquals(20, d.con(hace(13), "c", 0).con(hace(14), "c", 40).antes(7, hoy))
+        assertEquals(0, Diario().racha(hoy)); assertEquals(0, Diario().media(7, hoy)); assertNull(Diario().antes(7, hoy))
+    }
+
+    @Test
+    fun loQueDuraCadaJuego() {
+        fun j(t: String) = kotlinx.serialization.json.Json.parseToJsonElement(t)
+        val igdb = Igdb("", "").conDuracion(Datos(titulo = "Ico"), j("""{"hastily":21600,"normally":28800}"""))
+        assertEquals(listOf(360, 480, null, "IGDB"), listOf(igdb.dura, igdb.duraExtras, igdb.duraTodo, igdb.duraDe))
+        assertNull(Igdb("", "").conDuracion(Datos(), j("{}")).duraDe)
+        // Los de HowLongToBeat van delante y los tres juntos, sin mezclar sitios.
+        val hltb = Datos(dura = 400, duraTodo = 900, duraDe = Romm.HLTB)
+        listOf(igdb.con(hltb), hltb.con(igdb), Datos(dura = 1).con(hltb)).forEach { assertEquals(listOf(400, null, 900, Romm.HLTB), listOf(it.dura, it.duraExtras, it.duraTodo, it.duraDe)) }
+        assertEquals(7, Datos(dura = 7).con(Datos()).dura)
+        assertNull(Romm.minutos(0)); assertNull(Romm.minutos(null)); assertEquals(60, Romm.minutos(3600))
+    }
+
+    @Test
     fun regionesEIdiomas() {
         assertEquals(listOf(Region.EUROPA, Region.USA), Region.de("Juego (USA, Europe) (En,Fr).iso"))
         assertEquals(listOf(Region.ESPANA), Region.de("Juego (Spain) (Disc 1)"))
@@ -986,6 +1013,9 @@ class FasesTest {
             Textos.nombres = setOf("Solo en casa", "Abrir la puerta de Mario", "Celeste")
             Textos.poner(true)
             fun va(es: String, en: String) = assertEquals(en, Textos.de(es), es)
+            va("7 h 5 min más que los 7 días anteriores", "7 h 5 min more than the previous 7 days"); va("45 min menos que el año anterior", "45 min less than the previous year"); va("Lo mismo que los 30 días anteriores", "The same as the previous 30 days")
+            va("6 h 20 min, el 46 % de tu tiempo", "6 h 20 min, 46% of your time"); va("Con 3 h de tus otras consolas", "Including 3 h from your other consoles"); va("En 13 juegos", "Across 13 games"); va("En 1 juego", "In 1 game")
+            va("Abre un juego desde Bisel. Al volver, aquí verás cuánto has jugado y a qué.", "Open a game from Bisel. When you come back, you will see here how much you have played, and what.")
             va("Ajustes", "Settings"); va("12 juegos", "12 games"); va("1 juego", "1 game")
             va("Seguir con Ico", "Continue with Ico"); va("Jugado ayer, 2 h 5 min", "Played yesterday, 2 h 5 min"); va("Jugado el Monday, menos de 1 min", "Played on Monday, less than 1 min")
             va("Hay versión nueva de GameNative, Moonlight y 3 más", "New version of GameNative, Moonlight and 3 more")

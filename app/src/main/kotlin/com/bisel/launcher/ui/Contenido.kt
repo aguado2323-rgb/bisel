@@ -110,10 +110,12 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
         val sitio = 960f / e.escala - 80 - 74 - rincon - (if (e.oscuro) 18 else 54) - nombres - estado.pestanas.size * 23
         // A los lados de cada una y entre el dibujo y el nombre.
         val huecos = if (!grande) null else listOf(13 to 8, 10 to 8, 8 to 8, 5 to 8, 4 to 6, 3 to 6, 2 to 5).firstOrNull { (lado, medio) -> estado.pestanas.size * (lado * 2 + medio) <= sitio }
-        val conNombres = huecos != null
+        // Con ocho secciones o más, antes de quedarse en dibujos sin nombre se quitan los dibujos: un nombre se entiende solo.
+        val soloNombre = if (!grande || huecos != null) null else listOf(10, 8, 6, 5).firstOrNull { estado.pestanas.size * it * 2 <= sitio + estado.pestanas.size * 19 }
+        val conNombres = huecos != null || soloNombre != null
         // Con placa detrás, la de la sección cabe dentro sin tocar sus bordes.
         val margen = if (enPlaca) 12.dp else 9.dp
-        val (hueco, medio) = huecos ?: ((if (grande) 8 else if (estado.pestanas.size > 7) 8 else if (estado.pestanas.size > 6) 10 else 14) to 8)
+        val (hueco, medio) = huecos ?: ((soloNombre ?: if (grande) 8 else if (estado.pestanas.size > 8) 6 else if (estado.pestanas.size > 7) 8 else if (estado.pestanas.size > 6) 10 else 14) to 8)
         Lateral("L1") { estado.pestana(-1) }
         Spacer(Modifier.width(4.dp))
         estado.pestanas.forEach { p ->
@@ -125,7 +127,7 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
                     .background(if (esta) acentuada() else Color.Transparent, CircleShape).padding(horizontal = hueco.dp),
                 Arrangement.spacedBy(medio.dp), Alignment.CenterVertically
             ) {
-                Signo(simbolo(p), 19.dp, if (esta) c.ac else c.mu)
+                if (soloNombre == null) Signo(simbolo(p), 19.dp, if (esta) c.ac else c.mu)
                 if (esta || conNombres) Texto(p.nombre, 16f * (if (grande) 1f else minOf(1f, 100f / e.letra)), color = if (esta) c.fg else c.mu, peso = if (esta) 700 else 600, lineas = 1)
             }
         }
@@ -136,7 +138,7 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
 
 private fun simbolo(p: com.bisel.launcher.Pestana) = when (p) {
     com.bisel.launcher.Pestana.JUGANDO -> Icono.JUGAR; com.bisel.launcher.Pestana.JUEGOS -> Icono.MANDO; com.bisel.launcher.Pestana.PC -> Icono.MONITOR; com.bisel.launcher.Pestana.STREAMING -> Icono.ESTELA; com.bisel.launcher.Pestana.PS5 -> Icono.TORRE
-    com.bisel.launcher.Pestana.APPS -> Icono.REJILLA; com.bisel.launcher.Pestana.BUSCAR -> Icono.LUPA; com.bisel.launcher.Pestana.AJUSTES -> Icono.AJUSTES
+    com.bisel.launcher.Pestana.APPS -> Icono.REJILLA; com.bisel.launcher.Pestana.BUSCAR -> Icono.LUPA; com.bisel.launcher.Pestana.TIEMPO -> Icono.RELOJ; com.bisel.launcher.Pestana.AJUSTES -> Icono.AJUSTES
 }
 
 @Composable
@@ -198,6 +200,7 @@ fun Contenido(estado: Estado, sistema: Sistema, modifier: Modifier = Modifier, v
             Vista.Pc, Vista.Streaming, Vista.Ps5 -> Cintas(estado, v)
             Vista.Apps -> Apps(estado, sistema, estado.soloApps, Modifier.weight(1f), v)
             Vista.Buscar -> Buscar(estado)
+            Vista.MiTiempo -> if (estado.zonas(v).isEmpty()) Vacio(estado, v) else if (estado.repartida) ListaTiempo(estado, v) else TiempoUna(estado, v)
             Vista.Escribir -> Escribir(estado, estado.escritura)
             is Vista.Logros -> Logros(estado, v)
             is Vista.Imagenes -> Imagenes(estado, v)
@@ -454,10 +457,10 @@ private fun CasillaApp(app: com.bisel.launcher.AppInstalada, elegida: Boolean, m
 }
 
 /** Lo que ocupa el marco de la selección alrededor de una carátula. */
-private val MARCO = 12.dp
+internal val MARCO = 12.dp
 
 @Composable
-private fun Cinta(
+internal fun Cinta(
     estado: Estado, nombre: String, total: Int, elegido: Int, recordado: Int, activa: Boolean, alto: Dp, altoRotulo: Dp, ancho: (Int, Dp) -> Dp, celda: @Composable (Int, Boolean, Modifier) -> Unit
 ) {
     val c = LocalColores.current
