@@ -416,6 +416,9 @@ class Estado(
     /** Ajustes con una pantalla: las secciones a la izquierda y la que se está viendo, a la derecha. */
     fun enDosPaneles(v: Vista): Boolean = (!doble || sesion == null) && !enAsistente && (v == AJUSTES || Paginas.seccionDe(v) != null)
 
+    /** El ajuste desde el que se está escribiendo o eligiendo algo, o nulo si no se viene de Ajustes. */
+    val ajusteDebajo: Vista? get() = vista.let { v -> if (enAsistente || recorrido.primera != AJUSTES || v !is Vista.Lista && v != Vista.Escribir) null else detras(v).lastOrNull { enDosPaneles(it) } }
+
     /** Qué va en cada pantalla. */
     val reparto: Reparto get() = Reparto(segunda, ajustes.dosPantallas, ajustes.intercambiar, sesion?.pantalla, enDosPaneles(vista), guia != null, ajustes.menuEntero)
 

@@ -1554,6 +1554,7 @@ Está	Location
 En GameNative	In GameNative
 Hay otra	There is another
 {0} más	{0} more
+y {0} más	and {0} more
 Has jugado	You have played
 Lo último	Latest
 Tu nota: {0}	Your note: {0}
