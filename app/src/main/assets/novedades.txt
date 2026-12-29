@@ -1,5 +1,1 @@
-Mi tiempo tiene sección propia arriba, antes de Ajustes. Enseña cuánto has jugado en 7 días, 30 días, un año o desde siempre, qué días y a qué, y si es más o menos que antes.
-También cuenta tu racha, la media al día y tu mejor día. Con L2 y R2 cambias de periodo. Con dos pantallas, las cifras van en una y la lista de juegos en la otra.
-La ficha de cada juego dice lo que dura según HowLongToBeat: la historia, con extras y al 100 %. Llega con tu RomM. A los demás juegos les pone los tiempos de IGDB, si lo tienes conectado, al buscar sus datos.
-Tu tiempo ya no está en Ajustes, Biblioteca.
-Con una pantalla, las secciones de arriba se leen por su nombre, sin dibujo, para que quepan todas.
+Si tienes IGDB conectado, «Buscar datos» trae siempre lo que dura cada juego. Antes no lo hacía si otro sitio ya había dado la descripción y las imágenes.

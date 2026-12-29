@@ -76,6 +76,10 @@ private data class FichaGuardada(
 
 private fun Datos.guardada(v: Int = 1) = FichaGuardada(titulo, portada, fondo, resumen, ano, generos, empresa, nota, logros, fuente, logo, icono, dura, manual, editora, jugadores, saga, edad, salida, credito, captura, v, duraExtras, duraTodo, duraDe)
 
+/** Si merece la pena preguntar a [fuente] solo por lo que dura el juego. */
+internal fun faltaLoQueDura(fuente: String, conTexto: Boolean, hallado: Datos?, servidor: Datos?): Boolean =
+    fuente == "igdb" && conTexto && hallado?.conDuracion != true && servidor?.conDuracion != true
+
 @Serializable
 private data class RommGuardado(
     val id: Int, val consola: String, val archivo: String, val titulo: String, val tamano: Long, val varios: Boolean, val datos: FichaGuardada, val carpeta: String? = null, val codigo: String? = null
@@ -473,8 +477,11 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         fun conTexto() = !p.texto || d.let { it != null && it.bienDescrito && it.ano != null && it.generos.isNotEmpty() && it.empresa != null }
         for (f in fuentes(a, j.consola)) {
             if (f.id in rotas) { dudoso = true; continue }
-            if (conTexto() && (f.soloDatos || conImagenes())) continue
-            if (conImagenes() && f.id in soloImagenes) continue
+            // Lo que dura solo lo dicen RomM e IGDB: aunque lo demás ya esté, a IGDB se le pregunta.
+            if (!faltaLoQueDura(f.id, p.texto, d, deRomm(j)?.datos)) {
+                if (conTexto() && (f.soloDatos || conImagenes())) continue
+                if (conImagenes() && f.id in soloImagenes) continue
+            }
             val r = withContext(Dispatchers.IO) { runCatching { f.datos(consulta(j, titulo(j, a), artes)) } }
             r.onSuccess { seguidos.remove(f.id) }.onFailure { e ->
                 if (e is CancellationException) throw e
