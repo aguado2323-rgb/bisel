@@ -91,6 +91,27 @@ class NucleoTest {
         assertEquals("CD Algo", Escaner.titulo("CD Algo"))
     }
 
+    @Test fun juegosDeXbox360() {
+        val r = kotlin.io.path.createTempDirectory("x360").toFile()
+        fun nuevo(ruta: String, datos: ByteArray = ByteArray(1)) = File(r, "xbox360/$ruta").apply { parentFile.mkdirs(); writeBytes(datos) }
+        fun tienda(clase: Int, titulo: String) = java.nio.ByteBuffer.allocate(0x1800).apply {
+            put("LIVE".toByteArray()); putInt(0x344, clase); position(0x1691); put(titulo.toByteArray(Charsets.UTF_16BE))
+        }.array()
+        nuevo("Uno (Europe).iso"); nuevo("Dos/Default.xex"); nuevo("Dos/otro.xex"); nuevo("Dos/media/datos.xex")
+        nuevo("Tres/4D5307E6/00007000/ABCDEF01", tienda(0x7000, "El Tercero")); nuevo("Tres/4D5307E6/00007000/ABCDEF01.data/Data0000", tienda(0x7000, "No"))
+        nuevo("Tres/4D5307E6/00000002/EXTRA", tienda(2, "Un extra")); nuevo("LEEME"); nuevo("corto", "LIVE".toByteArray())
+        val j = Escaner.escanear(listOf(r)).associateBy { it.titulo }
+        assertEquals(setOf("Uno", "Dos", "El Tercero"), j.keys)
+        assertEquals("Dos", j.getValue("Dos").nombreArchivo)
+        val c = catalogo().associateBy { it.id }
+        val xen = Emuladores.orden(Instalado(c.getValue("xendroid"), "xendroid.compose"), j.getValue("Dos"))
+        assertEquals(mapOf<String, Any>("game_uri" to File(r, "xbox360/Dos/Default.xex").path), xen.extras)
+        assertEquals(null, xen.archivoUri)
+        val ax = Emuladores.orden(Instalado(c.getValue("ax360e"), "aenu.ax360e.free"), j.getValue("Uno"))
+        assertEquals("game_uri", ax.extraUri); assertTrue(ax.soloExtra)
+        r.deleteRecursively()
+    }
+
     @Test fun elCatalogoCubreTusConsolas() {
         val c = catalogo()
         assertEquals(c.size, c.map { it.id }.toSet().size)

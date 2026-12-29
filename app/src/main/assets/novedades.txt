@@ -1,4 +1,3 @@
-Al buscar tus juegos de PC o de streaming, Bisel va directo a ellos. Antes salían encima de lo que estabas viendo y parecía que no había ninguno.
-Encuentra los juegos que exportan GameNative, DroidDeck y Nightjar aunque su carpeta esté dentro de otra que ya habías elegido.
-«Buscar mis juegos» dice cuántos ha añadido y, si no puede leer alguno, en qué carpeta está.
-También los busca al volver de una de esas apps, si la has abierto desde Bisel.
+Xbox 360 ya es una consola más de Bisel. Los juegos que tengas en RomM salen al actualizar el catálogo, y los de la carpeta «xbox360» también.
+Se abren con XenDroid o con aX360e. Los dos son experimentales y no pueden con todos los juegos.
+Reconoce los .iso, .xex y .zar, las carpetas ya extraídas y los juegos descargados de la tienda, que no llevan extensión.

@@ -26,6 +26,7 @@ object Emuladores {
             accion = o.texto("accion") ?: "android.intent.action.VIEW",
             entrega = Entrega.valueOf((o.texto("entrega") ?: "uri").uppercase()),
             extra = o.texto("extra"),
+            soloExtra = o.si("soloExtra"),
             tipo = o.texto("tipo"),
             dosPantallas = (o["dosPantallas"] as? JsonPrimitive)?.booleanOrNull ?: false,
             nucleos = (o["nucleos"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.content } ?: emptyMap(),
@@ -76,9 +77,9 @@ object Emuladores {
 
     fun orden(instalado: Instalado, juego: Juego, almacenamiento: String = "/storage/emulated/0", leer: (String) -> String = { File(it).readText() }): Orden {
         val e = instalado.emulador
-        val ruta = juego.ruta
+        val ruta = if (juego.consola == "xbox360") JuegoXbox360.ejecutable(File(juego.ruta))?.path ?: juego.ruta else juego.ruta
         return when (e.entrega) {
-            Entrega.URI -> Orden(instalado.paquete, e.actividad, e.accion, e.fijos, ruta, e.extra, e.tipo)
+            Entrega.URI -> Orden(instalado.paquete, e.actividad, e.accion, e.fijos, ruta, e.extra, e.tipo, e.soloExtra)
             Entrega.RUTA -> Orden(instalado.paquete, e.actividad, e.accion, e.fijos + ((e.extra ?: "path") to ruta), null, null)
             Entrega.TIENDA -> {
                 val numero = JuegosPc.numero(leer(ruta)) ?: error("${juego.nombreArchivo} no contiene el número del juego")

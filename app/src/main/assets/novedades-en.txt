@@ -1,4 +1,3 @@
-When you look for your PC or streaming games, Bisel goes straight to them. They used to appear above what you were looking at, as if there were none.
-It finds the games exported by GameNative, DroidDeck and Nightjar even if their folder is inside another one you had already chosen.
-"Find my games" says how many it added and, if it cannot read some, which folder they are in.
-It also looks for them when you come back from one of those apps, if you opened it from Bisel.
+Xbox 360 is now one of Bisel's consoles. The games you have in RomM show up when the catalogue refreshes, and so do the ones in your "xbox360" folder.
+They open with XenDroid or aX360e. Both are experimental and cannot run every game.
+It recognises .iso, .xex and .zar files, extracted folders, and games downloaded from the store, which have no extension.

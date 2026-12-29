@@ -105,6 +105,9 @@ class FasesTest {
         assertEquals("snes", de("snes", "sfam"))
         assertEquals("pc", de("win"))
         assertEquals("vita", de("psvita"))
+        assertEquals("xbox360", de("xbox360"))
+        assertEquals("xbox360", de("otra", "Xbox 360"))
+        assertNull(de("xbox"))
         assertNull(de("amiga"))
     }
 
