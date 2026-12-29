@@ -210,7 +210,7 @@ private fun ayuda(v: Vista.Imagenes) = if (v.id.startsWith("android:equipo")) wh
 
 /** Páginas en las que tiene sentido enseñar una muestra de cómo queda. */
 private fun muestra(e: Estado, v: Vista): Vista? = when (v) {
-    is Vista.Lista -> when (v.id) { "aspecto", "formatos", "temas", "colores", "color", "letra", "movimiento", "fondos", "imagenes", "enpantalla", "rejillas", "cuadricula", "porConsola", "formato", "titulo", "categorias", "pestanas" -> Vista.Inicio; "consola" -> Vista.Carpeta(v.dato); else -> null }
+    is Vista.Lista -> when (v.id) { "aspecto", "formatos", "temas", "colores", "color", "letra", "movimiento", "fondos", "imagenes", "enpantalla", "rejillas", "cuadricula", "porConsola", "formato", "titulo", "categorias", "pestanas" -> Paginas.muestrario(e, v).vista; "consola" -> Vista.Carpeta(v.dato); else -> null }
     is Vista.Asistente -> if (Paginas.pasos(e).getOrNull(v.paso)?.id == "aspecto") Vista.Inicio else null
     else -> null
 }?.takeIf { e.todas.isNotEmpty() }
@@ -434,21 +434,28 @@ private fun MientrasSeAjusta(estado: Estado, sistema: Sistema, v: Vista) {
     val suya = if (dentro) secciones.firstOrNull { it.pagina == Paginas.seccionDe(v) } else secciones.getOrNull(estado.seleccion(Estado.Z_RENGLONES, v))
     val r = if (dentro) estado.renglones(v).getOrNull(estado.seleccion(Estado.Z_RENGLONES, v)) else suya
     val abre = (r?.abrir as? Paginas.Entrar)?.a?.takeIf { Paginas.seccionDe(it) != null }
-    val conMuestra = abre == null && Paginas.conMuestra(v) && estado.todas.isNotEmpty()
+    val muestra = if (Paginas.conMuestra(v) && estado.todas.isNotEmpty()) Paginas.muestrario(estado, v) else null
     val titulo = r?.titulo ?: Paginas.rotulo(estado, v).first
     val texto = r?.explicacion.orEmpty().ifEmpty { Paginas.rotulo(estado, abre ?: v).second }
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 22.dp), Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = if (muestra != null) 16.dp else 24.dp, vertical = if (muestra != null) 16.dp else 22.dp), Arrangement.spacedBy(if (muestra != null) 12.dp else 16.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-            Box(Modifier.size(56.dp).background(c.ac.copy(alpha = .18f), esquina(18)), Alignment.Center) { Signo(r?.icono ?: suya?.icono ?: com.bisel.launcher.Icono.AJUSTES, 29.dp, c.ac) }
-            Texto(titulo, if (titulo.length > 24) 23f else 27f, Modifier.weight(1f), peso = 720, alto = 1.15f, lineas = 2)
+            if (muestra == null) Box(Modifier.size(56.dp).background(c.ac.copy(alpha = .18f), esquina(18)), Alignment.Center) { Signo(r?.icono ?: suya?.icono ?: com.bisel.launcher.Icono.AJUSTES, 29.dp, c.ac) }
+            Texto(titulo, if (titulo.length > 24 || muestra != null) 23f else 27f, Modifier.weight(1f), peso = 720, alto = 1.15f, lineas = 2)
             if (dentro && r != null && r.valor.isNotEmpty()) Texto(r.valor, 19f, Modifier.widthIn(max = 190.dp), c.ac, peso = 700, lineas = 1)
         }
-        if (texto.isNotEmpty()) Texto(texto, 17f, Modifier.fillMaxWidth(), c.mu, alto = 1.35f, lineas = if (conMuestra) 2 else 4)
-        if (conMuestra) {
-            Spacer(Modifier.weight(1f))
-            Muestra(estado, sistema, Paginas.enMuestra(estado, v), Modifier.fillMaxWidth(if (estado.repartida) 1f else .92f).align(Alignment.CenterHorizontally), (v as? Vista.Lista)?.id == "movimiento", estado.repartida)
+        if (texto.isNotEmpty()) Texto(texto, if (muestra != null) 16f else 17f, Modifier.fillMaxWidth(), c.mu, alto = 1.35f, lineas = if (muestra != null) 2 else 4)
+        if (muestra != null) Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
+            EnVivo(estado, sistema, muestra, (v as? Vista.Lista)?.id == "movimiento")
         } else LoQueHay(estado.renglones(abre ?: v), if (abre == null) r else null, Modifier.weight(1f).fillMaxWidth())
     }
+}
+
+/** La vista previa de la pantalla pequeña: las dos pantallas, o en grande la única que cambia. */
+@Composable
+private fun EnVivo(estado: Estado, sistema: Sistema, m: Paginas.Muestrario, viva: Boolean) = BoxWithConstraints {
+    val arriba = !estado.repartida
+    if (m.solo) Muestra(estado, sistema, m.vista, Modifier.width(minOf(maxWidth, maxHeight * (if (arriba) 960f / 540f else 560f / 488f))), viva, solo = arriba)
+    else Muestra(estado, sistema, m.vista, Modifier.fillMaxWidth(), viva, true)
 }
 
 /** Los nombres de lo que se puede cambiar en una página, por grupos. [puesto] es en el que se está. */
@@ -881,15 +888,17 @@ fun Simbolo(modifier: Modifier) {
 
 /** El inicio en miniatura, con tus juegos y los ajustes que se están tocando. [viva]: repite la transición elegida, si las hay. */
 @Composable
-private fun Muestra(estado: Estado, sistema: Sistema, v: Vista, modifier: Modifier, viva: Boolean = false, /** Las dos pantallas, una al lado de otra. */ enFila: Boolean = false) {
+private fun Muestra(estado: Estado, sistema: Sistema, v: Vista, modifier: Modifier, viva: Boolean = false, /** Las dos pantallas, una al lado de otra. */ enFila: Boolean = false, /** Solo la de arriba o, si es falso, solo la de abajo. */ solo: Boolean? = null) {
     val a = LocalEstilo.current
     val dentro by produceState(false, viva, a.transicion, a.ritmo) { value = false; while (viva && a.ritmo.milis > 0) { delay(1_100L + a.ritmo.milis * 2); value = !value } }
     val esta = if (dentro) estado.carpetas.firstOrNull()?.let { Vista.Carpeta(it.id) } ?: v else v
     CompositionLocalProvider(LocalSentido provides { (if (dentro) 1 else -1) to false }) {
         Box(modifier.clearAndSetSemantics { }) {
-            if (enFila) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1.45f)) { Miniatura(estado, true, 960f) { Arriba(estado, sistema, esta) } }
-                Box(Modifier.weight(1f)) { Miniatura(estado, false, 560f) { Abajo(estado, sistema, false, esta) } }
+            if (solo == true) Miniatura(estado, true, 960f) { Una(estado, sistema, esta) }
+            else if (solo == false) Miniatura(estado, false, 560f) { Abajo(estado, sistema, false, esta) }
+            else if (enFila) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1.45f)) { Miniatura(estado, true, 960f) { if (estado.repartida) Arriba(estado, sistema, esta) else Una(estado, sistema, esta) } }
+                Box(Modifier.weight(1f)) { Miniatura(estado, false, 560f) { if (estado.repartida) Abajo(estado, sistema, false, esta) else Compania(estado, sistema, esta) } }
             } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!estado.repartida) Miniatura(estado, true, 960f) { Una(estado, sistema, esta) } else {
                     Miniatura(estado, true, 960f) { Arriba(estado, sistema, esta) }
@@ -1157,7 +1166,7 @@ private fun DosPaneles(estado: Estado, sistema: Sistema, v: Vista) {
                 Lista(hermanos, if (dentro) -1 else abierto, Modifier.weight(1f).fillMaxWidth().alpha(if (dentro) .72f else 1f), if (dentro) abierto else -1, estrecha = true, compacta = true) { i ->
                     if (!dentro) estado.tocar(Estado.Z_RENGLONES, i) else if (enRaiz) estado.irASeccion(i) else { estado.volver(); estado.tocar(Estado.Z_RENGLONES, i) }
                 }
-                if (dentro && muestra && !estado.repartida) Muestra(estado, sistema, Paginas.enMuestra(estado, pagina), Modifier.fillMaxWidth(.82f), (pagina as? Vista.Lista)?.id == "movimiento")
+                if (dentro && muestra && !estado.doble) Muestra(estado, sistema, Paginas.muestrario(estado, pagina).vista, Modifier.fillMaxWidth(.82f), (pagina as? Vista.Lista)?.id == "movimiento")
             }
             if (!uno || dentro) Column(Modifier.weight(1f).fillMaxHeight().alpha(if (dentro) 1f else .5f)) {
                 Row(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 12.dp), Arrangement.spacedBy(20.dp), Alignment.Bottom) {

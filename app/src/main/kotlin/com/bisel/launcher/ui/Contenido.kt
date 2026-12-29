@@ -93,7 +93,7 @@ fun cuantos(n: Int, uno: String = "juego"): String = if (n == 1) "1 $uno" else "
 @Composable
 fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.vista, enPlaca: Boolean = false) {
     val c = LocalColores.current
-    val actual = if (v == Vista.Inicio) com.bisel.launcher.Pestana.JUEGOS else estado.pestana
+    val actual = if (v == Vista.Inicio) com.bisel.launcher.Pestana.JUEGOS else if (v == estado.vista) estado.pestana else estado.pestanaDe(v) ?: if (v is Vista.Carpeta || v is Vista.Ficha) com.bisel.launcher.Pestana.JUEGOS else estado.pestana
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (v is Vista.Asistente || estado.enAsistente) {
             Texto("Configuración inicial", 16f, color = c.mu, peso = 600, lineas = 1)
