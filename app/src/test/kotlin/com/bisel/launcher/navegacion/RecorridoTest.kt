@@ -21,6 +21,8 @@ private class Casa : Contenido {
     override fun buscar(z: Zona, id: String, v: Vista) = hay[v]?.get(z.nombre)?.indexOf(id)?.takeIf { it >= 0 }
     override fun alEntrar(v: Vista) { entradas += v }
     var empieza = Cursor()
+    var muestra: Pair<Vista, Cursor>? = null
+    override fun enMuestra(v: Vista) = muestra?.takeIf { it.first == v }?.second
     override fun entrada(v: Vista) = if (v == Vista.Inicio) empieza else Cursor()
 }
 
@@ -50,6 +52,18 @@ class RecorridoTest {
         assertTrue(r.atras(siempre)); assertEquals(snes, r.vista); assertEquals("c", elegido())
         assertTrue(r.atras(siempre)); assertEquals(Vista.Inicio, r.vista); assertEquals("snes", elegido())
         assertFalse(r.atras(siempre)); assertEquals(Vista.Inicio, r.vista)
+    }
+
+    /** En Ajustes, la muestra enseña el inicio con otra cosa elegida. Al volver, el inicio está como se dejó. */
+    @Test
+    fun loQueEnsenaLaMuestraNoMueveLoElegido() {
+        r.poner(Cursor(1, 2))
+        r.entrar(Vista.Lista("imagenes"), null)
+        casa.muestra = Vista.Inicio to Cursor(0, 1)
+        assertEquals("recientes" to 1, r.zonaActual(Vista.Inicio))
+        assertEquals(-1, r.seleccion("consolas", Vista.Inicio))
+        assertTrue(r.atras(siempre))
+        assertEquals("gba", elegido())
     }
 
     /** Se filtra o llega algo nuevo mientras se está en la ficha: se vuelve al mismo juego, no al mismo puesto. */

@@ -1,5 +1,2 @@
-My time has its own section at the top, before Settings. It shows how long you have played over 7 days, 30 days, one year or all time, on which days and which games, and whether that is more or less than before.
-It also tracks your streak, your daily average and your best day. L2 and R2 change the period. With two screens, the figures go on one and the list of games on the other.
-Each game's page shows its HowLongToBeat times: story, with extras and 100%. They come with your RomM. Other games get IGDB's times, if you have it connected, when you search for their details.
-Your time is no longer in Settings, Library.
-On a single screen, the sections at the top show their names without icons, so that they all fit.
+With two screens, when you change a setting that affects the look you see below how Bisel is turning out, without leaving Settings: both screens in small, or the only one that changes in large.
+Each setting shows the part it affects: covers, a console, rows and columns or a game's page. On a single screen, the preview in Settings does the same.

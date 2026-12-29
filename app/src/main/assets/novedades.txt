@@ -1,5 +1,2 @@
-Mi tiempo tiene sección propia arriba, antes de Ajustes. Enseña cuánto has jugado en 7 días, 30 días, un año o desde siempre, qué días y a qué, y si es más o menos que antes.
-También cuenta tu racha, la media al día y tu mejor día. Con L2 y R2 cambias de periodo. Con dos pantallas, las cifras van en una y la lista de juegos en la otra.
-La ficha de cada juego dice lo que dura según HowLongToBeat: la historia, con extras y al 100 %. Llega con tu RomM. A los demás juegos les pone los tiempos de IGDB, si lo tienes conectado, al buscar sus datos.
-Tu tiempo ya no está en Ajustes, Biblioteca.
-Con una pantalla, las secciones de arriba se leen por su nombre, sin dibujo, para que quepan todas.
+Con dos pantallas, al cambiar un ajuste del aspecto ves abajo cómo va quedando Bisel, sin salir de Ajustes: las dos pantallas en pequeño, o en grande la única que cambia.
+Cada ajuste enseña la parte que toca: las carátulas, una consola, las filas y columnas o la ficha de un juego. Con una pantalla, la muestra de Ajustes hace lo mismo.
