@@ -1,2 +1,2 @@
-Without RomM, you can see how long each game takes through IGDB. Settings, Accounts, IGDB walks you through it in three steps, with a code to do them on your phone. It is free.
-With IGDB connected, Search data and Find what is missing always bring the times. Until now they did not appear if another site had already given the description and images.
+On a single screen, Search now finds consoles, apps and settings too, next to your games, and remembers your last three searches. With two screens it stays as it was.
+If you want larger covers when you open a console, turn them on in Settings, Covers and logos, Large covers. It works in Showcase, Signature and Shelves on a single screen. If you leave it alone, nothing changes.

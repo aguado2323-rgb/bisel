@@ -210,4 +210,15 @@ class NucleoTest {
             assertTrue(antes != Escaner.huella(listOf(raiz)))
         } finally { raiz.deleteRecursively() }
     }
+
+    @Test
+    fun buscarEnAjustesYConsolas() {
+        assertTrue(Buscar.casa("Logo y título", "titu"))
+        assertTrue(Buscar.casa("Logo y título", "logo y"))
+        assertTrue(Buscar.casa("PlayStation 2", "station") .not())
+        assertTrue(Buscar.casa("PlayStation 2", "playstation 2"))
+        assertTrue(Buscar.casa("Carátulas grandes", " CARATULAS "))
+        assertTrue(!Buscar.casa("Carátulas grandes", "grandes caratulas"))
+        assertTrue(!Buscar.casa("Reloj", " ") && !Buscar.casa("Reloj", "·"))
+    }
 }

@@ -128,7 +128,7 @@ object Paginas {
                 "Cada consola se ve con", "Estilo del dibujo" -> consola(true)
                 "En grande, de cada consola", "Tamaño de la consola", "Tamaño de su logo" -> consola()
                 "Cada juego se ve con", "Forma de las carátulas" -> juego(true)
-                "Título bajo la carátula" -> carpeta()
+                "Título bajo la carátula", "Carátulas grandes" -> carpeta()
                 else -> juego()
             }
             else -> Muestrario(Vista.Inicio)
@@ -224,6 +224,19 @@ object Paginas {
 
     /** Abre otra página. Es una clase para que se note en el renglón que lleva a otro sitio. */
     class Entrar(private val e: Estado, val a: Vista.Lista) : () -> Unit { override fun invoke() = e.ir(a) }
+
+    /** Donde se busca un ajuste. No están las listas de cosas tuyas, como carpetas u ocultos. */
+    private val buscables = listOf("ajustes", "aspecto", "colores", "letra", "movimiento", "fondos", "enpantalla", "rejillas", "cuadricula", "imagenes", "titulo", "biblioteca", "fuentes", "cuentas", "partidas", "alJugar", "pantallas", "sistema", "arranque")
+
+    /** Los ajustes que se llaman así. Cada uno abre su página, con él elegido, o la página a la que lleva. */
+    fun buscar(e: Estado, casa: (String) -> Boolean): List<Estado.Hallado> = buscables.flatMap { p ->
+        val v = Vista.Lista(p)
+        renglones(e, v).mapIndexedNotNull { i, r ->
+            // Los que se ordenan son cosas de una lista, no ajustes.
+            if (r.mueve || !casa(r.titulo)) null
+            else Estado.Hallado("Ajustes", p + ":" + r.id, r.titulo, rotulo(e, v).first, "Abrir", icono = r.icono ?: dibujos[r.titulo] ?: Icono.AJUSTES) { (r.abrir as? Entrar)?.invoke() ?: e.ir(v, i) }
+        }
+    }.distinctBy { it.titulo }
 
     private fun ir(e: Estado, id: String, dato: String = ""): () -> Unit = Entrar(e, Vista.Lista(id, dato))
 
@@ -770,6 +783,7 @@ object Paginas {
         buildList {
             add(Renglon("Cada juego se ve con", a.imagenJuegos.nombre, "Si a un juego le falta esa imagen, se usa su carátula.", cambiar = { p -> e.cambiar { copy(imagenJuegos = imagenJuegos.gira(p, Arte.entries)) } }))
             if (a.imagenJuegos == Arte.PORTADA) add(Renglon("Forma de las carátulas", a.forma.nombre, "La caja original cambia con cada consola: cuadrada en PS1, alta en Switch, ancha en Super Nintendo.", cambiar = { p -> e.cambiar { copy(forma = forma.gira(p, Forma.entries)) } }))
+            if (!e.doble && !e.repartida && a.tema == Tema.ESCAPARATE) add(Renglon("Carátulas grandes", siNo(a.caratulasGrandes), "Al abrir una consola se ven menos juegos a la vez, con la carátula mucho mayor. Si has elegido filas o columnas, mandan ellas.", cambiar = { e.cambiar { copy(caratulasGrandes = !caratulasGrandes) } }))
             add(Renglon("Título bajo la carátula", siNo(a.titulosVisibles), "El nombre de cada juego, debajo de su imagen.", cambiar = { e.cambiar { copy(titulosVisibles = !titulosVisibles) } }))
             add(Renglon("Encuadre del hero", a.encuadre.nombre, a.encuadre.lema + " Para uno solo, ponte encima y pulsa Y.", cambiar = { p -> e.cambiar { copy(encuadre = encuadre.gira(p, Encuadre.entries)) } }))
             add(Renglon("Si un juego no tiene hero", a.sinHero.nombre, a.sinHero.lema, cambiar = { p -> e.cambiar { copy(sinHero = sinHero.gira(p, SinHero.entries)) } }))

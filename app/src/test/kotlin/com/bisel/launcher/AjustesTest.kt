@@ -242,12 +242,12 @@ class AjustesTest {
             transicion = Transicion.CORTINA, cambioArte = CambioArte.ACERCAR, ritmo = Ritmo.LENTO, profundidad = 75, fondoAnimado = Animado.TRAMA, fondoVelo = 60, fondoDesenfoque = 20, fondoLugar = Lugar.ABAJO,
             imagenJuegos = com.bisel.nucleo.Arte.ICONO, imagenConsolas = ImagenConsola.LOGO, dibujo = com.bisel.nucleo.Dibujo.PIXELES, logos = false, pistas = false, reloj = false, bateria = false, wifi = false, bluetooth = false,
             columnasJuegos = 7, filasJuegos = 2, columnasConsolas = 3, filasConsolas = 4, desplazamiento = com.bisel.nucleo.Desplazamiento.PAGINAS, forma = Forma.ANCHA, titulosVisibles = true,
-            rejillaConsola = mapOf("ps2" to listOf(5, 3)), ocultas = setOf("nes"), ordenCategorias = listOf("gba"), ordenJuegos = OrdenJuegos.TIEMPO, pestanasOcultas = setOf(Pestana.PC)
+            rejillaConsola = mapOf("ps2" to listOf(5, 3)), ocultas = setOf("nes"), ordenCategorias = listOf("gba"), ordenJuegos = OrdenJuegos.TIEMPO, pestanasOcultas = setOf(Pestana.PC), caratulasGrandes = true
         )
         assertEquals(a, a.soloAspecto())
         assertEquals(a, Ajustes().conAspecto(Ajustes.leer(a.texto())))
         // Lo personal no viaja con un estilo, y la imagen de fondo es de esta consola.
-        assertEquals(Ajustes(), Ajustes(favoritos = setOf("a"), fondo = Fondo.IMAGEN, fondoArriba = "/x.png", raices = listOf("/r")).soloAspecto())
+        assertEquals(Ajustes(), Ajustes(favoritos = setOf("a"), fondo = Fondo.IMAGEN, fondoArriba = "/x.png", raices = listOf("/r"), busquedas = listOf("marea")).soloAspecto())
         assertEquals(Ajustes.LETRA.last, Ajustes().conAspecto(Ajustes(letra = 900)).letra)
     }
 

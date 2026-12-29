@@ -2373,3 +2373,8 @@ En la dirección escribe http://localhost, en la categoría elige Application In
 3. Copiar las dos claves	3. Copy the two keys
 Al abrir la aplicación que has registrado salen el identificador y, con New Secret, el secreto.	Opening the application you registered shows the client ID and, with New Secret, the secret.
 Bisel te da un QR para pegarlos desde el móvil.	Bisel gives you a QR code to paste them from your phone.
+Juegos, consolas, apps y ajustes	Games, consoles, apps and settings
+Últimas búsquedas	Recent searches
+Carátulas grandes	Large covers
+Al abrir una consola se ven menos juegos a la vez, con la carátula mucho mayor.	Opening a console shows fewer games at once, with much larger covers.
+Si has elegido filas o columnas, mandan ellas.	If you have set rows or columns, those take priority.
