@@ -366,6 +366,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         val quiero = artes(a)
         val hace = System.currentTimeMillis() - 10 * 86_400_000L
         val primeroRomm = a.rommPrimero
+        val conIgdb = "igdb" !in a.fuentesApagadas && cuentas.fuente("igdb") != null
         // Primero los que están en la consola.
         return juegos.sortedWith(compareBy({ it.remoto != null }, { fichas[it.id] != null })).mapNotNull { j ->
             val d = fichas[j.id]
@@ -377,7 +378,9 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
             if (primeroRomm) faltas.removeAll { it != Arte.FONDO && servidor?.de(it) != null }
             // El hero de lo que no está descargado se busca al ponerse encima: de una biblioteca entera serían miles.
             if (j.remoto != null && modo == Busqueda.NUEVOS) faltas -= Arte.FONDO
-            val texto = a.buscarTexto && toca(TEXTO) && (d?.con(servidor) ?: servidor)?.bienDescrito != true
+            val junto = d?.con(servidor) ?: servidor
+            // Lo que dura no hace buscar a todos solo: se completa cuando se pide.
+            val texto = a.buscarTexto && toca(TEXTO) && (junto?.bienDescrito != true || modo == Busqueda.FALTAN && conIgdb && !junto.conDuracion)
             Pendiente(j, faltas, texto).takeIf { faltas.isNotEmpty() || texto }
         }
     }

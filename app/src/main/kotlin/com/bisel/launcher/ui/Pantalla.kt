@@ -613,6 +613,16 @@ private fun ParaAprobar(m: com.bisel.nucleo.Romm.Companion.Emparejamiento?, lado
     }
 }
 
+/** La página del paso elegido, para abrirla en el móvil. Los pasos que se hacen en Bisel no llevan ninguna. */
+@Composable
+private fun QrDelPaso(estado: Estado, v: Vista, lado: Dp) {
+    val web = Paginas.webIgdb(estado.seleccion(Estado.Z_RENGLONES, v)) ?: return Spacer(Modifier.size(lado))
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        CodigoQr(web, Modifier.size(lado))
+        Texto(com.bisel.nucleo.Textos.tal(web.removePrefix("https://")), 14f, Modifier.width(maxOf(lado, 230.dp)), peso = 600, lineas = 2)
+    }
+}
+
 @Composable
 private fun Arriba(estado: Estado, sistema: Sistema, v: Vista) {
     val tema = LocalEstilo.current.tema
@@ -653,6 +663,7 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
                 if (v is Vista.Imagenes) Prevista(estado, v, Modifier.weight(1f).fillMaxWidth())
                 else if (v == Vista.Escribir) DesdeElMovil(estado.movil, 150.dp)
                 else if (v == Estado.APROBAR) ParaAprobar(estado.servidorRomm.emparejando, 200.dp)
+                else if (v == Estado.GUIA_IGDB) QrDelPaso(estado, v, 200.dp)
                 else if (muestra != null) Muestra(estado, sistema, muestra, Modifier.fillMaxWidth(), (v as? Vista.Lista)?.id == "movimiento", true)
                 if (d.sobre.isNotEmpty()) Texto(d.sobre, 16f, color = c.mu, peso = 600)
                 Titular(d.titulo, if (d.titulo.length > 14) 30f else 42f, lineas = 2)
@@ -670,6 +681,7 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
                 else if (v is Vista.Imagenes) Prevista(estado, v, Modifier.width(520.dp).height(400.dp))
                 else if (v == Vista.Escribir) DesdeElMovil(estado.movil, 230.dp)
                 else if (v == Estado.APROBAR) ParaAprobar(estado.servidorRomm.emparejando, 300.dp)
+                else if (v == Estado.GUIA_IGDB) QrDelPaso(estado, v, 300.dp)
             }
             Hora(estado.conRed, Modifier.padding(start = 40.dp, top = 30.dp))
             return@Box
@@ -1275,6 +1287,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
                     else if (v is Vista.Asistente) Simbolo(Modifier.padding(top = 8.dp).size(120.dp))
                     else if (v == Vista.Escribir) DesdeElMovil(estado.movil, 164.dp)
                     else if (v == Estado.APROBAR) ParaAprobar(estado.servidorRomm.emparejando, 196.dp)
+                    else if (v == Estado.GUIA_IGDB) QrDelPaso(estado, v, 196.dp)
                     else if (v is Vista.Lista && v != Estado.PONME) DeQuien(estado, sistema, v, Modifier.padding(top = 4.dp).height(214.dp).fillMaxWidth())
                     Rotulo(d, Modifier.weight(1f).fillMaxWidth(), if (muestra != null) 34f else if (v is Vista.Asistente) 46f else if (v == Vista.Escribir) 32f else 40f)
                 }

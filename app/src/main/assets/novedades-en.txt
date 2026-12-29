@@ -1,1 +1,2 @@
-With IGDB connected, “Search data” always brings a game's length. Until now it didn't if another site had already given the description and images.
+Without RomM, you can see how long each game takes through IGDB. Settings, Accounts, IGDB walks you through it in three steps, with a code to do them on your phone. It is free.
+With IGDB connected, Search data and Find what is missing always bring the times. Until now they did not appear if another site had already given the description and images.

@@ -1,1 +1,2 @@
-Si tienes IGDB conectado, «Buscar datos» trae siempre lo que dura cada juego. Antes no lo hacía si otro sitio ya había dado la descripción y las imágenes.
+Si no usas RomM, puedes ver lo que dura cada juego con IGDB. Ajustes, Cuentas, IGDB te guía en tres pasos, con un código para hacerlos desde el móvil. Es gratis.
+Con IGDB conectado, Buscar datos y Buscar lo que falta traen siempre los tiempos. Antes no salían si otro sitio ya había dado la descripción y las imágenes.
