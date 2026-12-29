@@ -29,9 +29,9 @@ adb shell "mkdir -p $R/Frontend $R/Lanzador; printf 590380 > '$R/Frontend/Into t
 falso() { adb logcat -d -s FALSO:I | sed 's/.*FALSO *: //' | tail -${1:-9} | tr '\n' ';'; adb logcat -c; }
 sin_asistente; sleep 6
 seccion() { inicio; for _ in $(seq 1 $1); do tecla $R1; done; sleep .8; }
-seccion 1; foto p01-pc 2; tecla $ABAJO; foto p02-pc-anadir 1; tecla $A; sleep 25; foto p03-pc-encontrados 2; tecla $ARRIBA; foto p04-pc-juego 3; tecla $A; foto p05-pc-ficha 3; adb logcat -c; tecla $A; sleep 6; anota "PC: $(falso)"; abrir; sleep 2
+seccion 1; foto p01-pc 2; tecla $ABAJO; foto p02-pc-anadir 1; tecla $A; sleep 25; foto p03-pc-encontrados 2; foto p04-pc-juego 3; tecla $A; foto p05-pc-ficha 3; adb logcat -c; tecla $A; sleep 6; anota "PC: $(falso)"; abrir; sleep 2
 adb shell am force-stop com.droiddeck.launcher; seccion 1; tecla $ARRIBA; veces 6 $DER; foto p06-pc-otro 2; adb logcat -c; jugar; sleep 6; anota "PC, otro: $(falso)"; abrir; sleep 2
-seccion 2; foto p10-streaming 2; tecla $DER; tecla $A; sleep 16; foto p11-pc-hallado 1; tecla $DER; tecla $A; sleep 1; escribir ana; tecla $START; sleep 1; escribir 'clave-1'; tecla $START; sleep 10; foto p12-streaming-juegos 3; tecla $ARRIBA; foto p13-streaming-juego 3
+seccion 2; foto p10-streaming 2; tecla $DER; tecla $A; sleep 16; foto p11-pc-hallado 1; tecla $DER; tecla $A; sleep 1; escribir ana; tecla $START; sleep 1; escribir 'clave-1'; tecla $START; sleep 10; foto p12-streaming-juegos 3; foto p13-streaming-juego 3
 anota "Archivos: $(adb shell ls $R/streaming | tr '\n' ' ')"; adb logcat -c; jugar; sleep 6; anota "Streaming: $(falso 11)"; abrir; sleep 2
 seccion 2; tecla $ARRIBA $ARRIBA; tecla $ABAJO; tecla $IZQ $IZQ $IZQ; foto p14-equipo 2; adb logcat -c; tecla $A; sleep 4; foto p14b-abierto 1; anota "Abrir PC: $(falso)"; abrir; sleep 1; seccion 2; tecla $ARRIBA $ARRIBA; tecla $ABAJO; tecla $IZQ $IZQ $IZQ; tecla $Y; foto p15-equipo-opciones 1.5
 # Accesos directos de Nightjar e imagen de la casilla

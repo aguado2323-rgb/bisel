@@ -1,4 +1,4 @@
-Bisel vuelve a encontrar los juegos que exportan GameNative, DroidDeck y Nightjar aunque su carpeta esté dentro de otra que ya habías elegido.
+Al buscar tus juegos de PC o de streaming, Bisel va directo a ellos. Antes salían encima de lo que estabas viendo y parecía que no había ninguno.
+Encuentra los juegos que exportan GameNative, DroidDeck y Nightjar aunque su carpeta esté dentro de otra que ya habías elegido.
 «Buscar mis juegos» dice cuántos ha añadido y, si no puede leer alguno, en qué carpeta está.
 También los busca al volver de una de esas apps, si la has abierto desde Bisel.
-Al darle el permiso de archivos, Bisel se reinicia solo para ver todas tus carpetas.

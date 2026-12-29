@@ -190,11 +190,13 @@ class Estado(
         antes = { locales }, guardar = biblioteca::guardarJuegos,
         publicar = { raices, vuelta ->
             val remotos = porId.values.filter { it.remoto != null }
+            val vacia = vista.takeIf { it.deAparatos && juegosDe(it).isEmpty() }
             listas.publicar(vuelta)
             seguirSiendo(remotos)
             if (ajustes.raices.isEmpty() && raices.isNotEmpty()) cambiar { copy(raices = raices) }
             seguirBajados()
             recolocar()
+            if (vacia != null) verLosEncontrados(vacia)
         },
         despues = {
             biblioteca.separarCapturas(locales + listas.deAndroid)
@@ -357,6 +359,12 @@ class Estado(
 
     /** Vuelve a los juegos de una sección, para que en la muestra se vea lo que se está cambiando. */
     fun aSusJuegos(v: Vista) = recorrido.verEn(v, Cursor(zonas(v).indexOfFirst { it.nombre == Z_PC }.coerceAtLeast(0)))
+
+    /** Los juegos van en la fila de encima de los botones que los buscan y desde ellos no se ve: si se está en [v], se va a ella. */
+    private fun verLosEncontrados(v: Vista) {
+        val z = zonas(v).indexOfFirst { it.nombre == Z_PC && it.total > 0 }
+        if (vista == v && z >= 0) recorrido.poner(Cursor(z))
+    }
 
     /** Se está configurando Bisel por primera vez, aunque se haya entrado en otra página desde ahí. */
     val enAsistente: Boolean get() = vista is Vista.Asistente || recorrido.primera is Vista.Asistente
@@ -1178,7 +1186,7 @@ class Estado(
                 val mas = juegosStreaming.size - antes
                 val masPc = juegosPc.size - antesPc
                 if (callado && masPc > 0) avisar(if (masPc == 1) "1 juego nuevo en PC" else "$masPc juegos nuevos en PC")
-                if (mas > 0) { avisar(if (mas == 1) "1 juego nuevo en Streaming" else "$mas juegos nuevos en Streaming"); if (vista == CLIENTE) raiz(Vista.Streaming) }
+                if (mas > 0) { avisar(if (mas == 1) "1 juego nuevo en Streaming" else "$mas juegos nuevos en Streaming"); if (vista == CLIENTE) raiz(Vista.Streaming); if (!callado) verLosEncontrados(Vista.Streaming) }
                 else if (!callado && juegosStreaming.isEmpty() && carpetas.isNotEmpty()) avisar(sinLeer(carpetas), true)
                 else if (!callado) { avisar(if (juegosStreaming.isEmpty()) "$app aún no enseña sus juegos" else "No hay juegos nuevos en $app"); if (vista != CLIENTE) ir(CLIENTE) }
             } catch (f: Exception) {
@@ -1216,6 +1224,7 @@ class Estado(
         leerTambien(hay)
         avisar("Leyendo tus juegos")
         releer()
+        verLosEncontrados(Vista.Pc)
         val mas = juegosPc.size - antes
         when {
             mas > 0 -> avisar(if (mas == 1) "1 juego nuevo en PC" else "$mas juegos nuevos en PC")
@@ -2716,10 +2725,6 @@ class Estado(
 
     /** Al arrancar espera a que Android diga que hay red. */
     private var primeraVez = true
-    /** Android no da a un proceso ya abierto todo lo que trae el permiso de archivos: hay carpetas que no se ven hasta empezar otro. */
-    private var naceSinAcceso = !sistema.accesoArchivos()
-    /** Cierra Bisel y lo abre otra vez, en ese paso de la configuración inicial. */
-    var reiniciar: ((Int) -> Unit)? = null
 
     fun actualizarSistema() {
         val modoAnterior = repartida
@@ -2729,10 +2734,6 @@ class Estado(
         if (repartida != modoAnterior && !primeraVez) repositorio.valor.let { buscarLoQueSeEnsena(Cambio(it.visible(modoAnterior), it.visible(repartida))) }
         val antes = acceso
         acceso = sistema.accesoArchivos()
-        if (acceso && naceSinAcceso) reiniciar?.let { r ->
-            naceSinAcceso = false
-            ambito.launch { repositorio.confirmar(); r((vista as? Vista.Asistente)?.paso ?: 0) }
-        }
         veBluetooth = Senales.puedeVerBluetooth(sistema.contexto)
         esInicio = sistema.esInicio()
         ambito.launch {

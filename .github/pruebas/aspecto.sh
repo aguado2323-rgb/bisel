@@ -17,11 +17,10 @@ palanca() { ev "3,$1,$2,0,0,0" "${3:-.15}"; ev "3,$1,0,0,0,0" .4; }  # 0/1 izqui
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE deny 2>/dev/null
 abrir; sleep 4; tecla $B; foto a01-hola 2
 anota "Mando: $(adb shell dumpsys input | grep -c 'Mando de prueba') apariciones; $(head -c 300 $S/mando.txt | tr '\n' ' ')"
-boton 304; foto a02-permiso; PID1=$(adb shell pidof $P); boton 304; foto a03-permiso-android 4
+boton 304; foto a02-permiso; boton 304; foto a03-permiso-android 4
 cruz abajo; foto a04-permiso-foco 1; boton 304; foto a05-permiso-dado 2
 anota "Permiso dado con el mando: $(adb shell appops get $P MANAGE_EXTERNAL_STORAGE | tr '\n' ' ')"
-boton 305; sleep 9; foto a06-vuelta 2
-anota "Proceso al dar el permiso: $PID1, después: $(adb shell pidof $P) (tiene que ser otro)"
+boton 305; sleep 3; foto a06-vuelta 2
 D=$(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity' | grep -c bisel); anota "Bisel delante tras el permiso: $D (1 es correcto)"
 adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE allow; abrir; sleep 3
 boton 315; foto a07-carpetas 5

@@ -264,7 +264,7 @@ class AccesoActivity : android.app.Activity() {
 }
 
 class PrincipalActivity : Base() {
-    private companion object { const val CONFIGURAR = 77; const val PASO = "paso" }
+    private companion object { const val CONFIGURAR = 77 }
     private val pantallas by lazy { getSystemService(DisplayManager::class.java) }
     private val alCambiar = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(id: Int) = revisar()
@@ -324,11 +324,6 @@ class PrincipalActivity : Base() {
             val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.fromParts("package", packageName, null))
             runCatching { startActivity(intent) }.recoverCatching { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
         }
-        estado.reiniciar = { paso ->
-            startActivity(Intent.makeRestartActivityTask(android.content.ComponentName(this, PrincipalActivity::class.java)).putExtra(PASO, paso))
-            Runtime.getRuntime().exit(0)
-        }
-        intent.getIntExtra(PASO, 0).let { if (it > 0 && savedInstanceState == null && !estado.ajustes.asistenteHecho) estado.raiz(Vista.Asistente(it)) }
         estado.pedirBluetooth = { requestPermissions(arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT), 6) }
         estado.pedirAvisos = { if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 5) }
         pantallas.registerDisplayListener(alCambiar, null)
