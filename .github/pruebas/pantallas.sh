@@ -56,7 +56,7 @@ abre_ajuste 7; foto p-ajuste7 1; inicio; tecla $L1; tecla $PAG $PAG $PAG; adb sh
 toca() { adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1
   local L; L=$(adb shell cat /sdcard/v.xml | tr '>' '\n' | grep "$P" | grep -iE "text=\"$1\"" | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1)
   [ -n "$L" ] || { anota "No se ve: $1"; return 1; }; set -- $(echo "$L" | tr -c '0-9\n' ' '); adb shell input -d $(cual) tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 1; }
-abre_ajuste 2; toca 'Copiar de una carpeta de red'; sleep 2; escribir '10.0.2.2/juegos'; foto p-escribir 1; mira escribir; l=$(lado); tecla $R3; tecla $SEL; sleep 1; quieto 'Escribiendo' "$l"; mira escribir2; igual 'Lo escrito sigue ahí' escribir escribir2; tecla $B
+abre_ajuste 4; toca 'Copiar de una carpeta de red'; sleep 2; escribir '10.0.2.2/juegos'; foto p-escribir 1; mira escribir; l=$(lado); tecla $R3; tecla $SEL; sleep 1; quieto 'Escribiendo' "$l"; mira escribir2; igual 'Lo escrito sigue ahí' escribir escribir2; tecla $B
 
 # Jugando: el panel de la otra pantalla, y ni R3 ni Select cierran el juego
 pon '{"ritmo":"NORMAL"}'; psp; foto p-psp 2; l=$(lado); jugar; tecla $R3; sleep 6; foto p-jugando 1; quieto 'Abriendo un juego, R3' "$l"

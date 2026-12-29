@@ -13,7 +13,7 @@ PY
 }
 ve() { adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1; adb shell cat /sdcard/v.xml | tr '>' '\n' | grep "$P"; }
 # Ajustes, Sistema (el decimocuarto) y el séptimo renglón. En la pregunta empieza elegido «Cancelar».
-empieza() { abre_ajuste 13; sleep 1; veces 6 $ABAJO; foto "r-$1-renglon" 1; tecla $A; foto "r-$1-pregunta" 1; tecla $DER; tecla $A; foto "r-$1-midiendo" 1; }
+empieza() { abre_ajuste 12; sleep 1; veces 7 $ABAJO; foto "r-$1-renglon" 1; tecla $A; foto "r-$1-pregunta" 1; tecla $DER; tecla $A; foto "r-$1-midiendo" 1; }
 dice() { ve | grep -q "$2" && anota "$1: BIEN" || anota "$1: MAL ($(ve | grep -oE 'text="[^"]{12,}"' | head -5 | tr '\n' ' '))"; }
 renglones() { ve | grep -oE 'text="[^"]*Bisel gasta[^"]*"' | sed 's/&#10;/ | /g'; }
 python3 - <<'PY'

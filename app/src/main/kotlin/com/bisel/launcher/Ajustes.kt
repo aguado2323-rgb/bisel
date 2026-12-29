@@ -104,7 +104,7 @@ enum class Encuadre(val nombre: String, val lema: String, val sesgo: Float = 0f)
 
 /** Con qué imagen y con qué forma se ven los juegos de una sección. */
 enum class ArteSeccion(val nombre: String, val lema: String, val arte: Arte? = null, val forma: Forma? = null) {
-    IGUAL("Como los demás", "Lo que esté puesto en Aspecto, Imágenes."),
+    IGUAL("Como los demás", "Lo que esté puesto en Carátulas y logos."),
     CUADRADOS("Cuadrados", "La carátula recortada en un cuadrado.", Arte.PORTADA, Forma.CUADRADA),
     CARATULAS("Carátulas", "La carátula entera, más alta que ancha.", Arte.PORTADA, Forma.ALTA),
     LOGOS("Logos", "Solo el logo de cada juego. Si le falta, su nombre escrito.", Arte.LOGO),

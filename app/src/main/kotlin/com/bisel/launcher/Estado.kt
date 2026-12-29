@@ -139,7 +139,7 @@ class Guia(val titulo: String, val pasos: List<String>)
 
 class Dialogo(val titulo: String, val texto: String, val opciones: List<Pair<String, () -> Unit>>, /** La que sale elegida. Lo que borra o sustituye algo empieza siempre en la primera, que no hace nada. */ val empieza: Int = 0)
 
-class Aviso(val texto: String, val error: Boolean, val cuando: Long = System.currentTimeMillis())
+class Aviso(val texto: String, val error: Boolean, val cuando: Long = System.currentTimeMillis(), /** De lo que habla, para ir a verlo desde la lista de avisos. */ val ver: Vista? = null)
 
 /** Lo que suena o vibra. */
 enum class Toque { MOVER, SECCION, TOPE, ACEPTAR, VOLVER, ERROR, ABRIR_MENU, CERRAR_MENU, ACTIVAR, DESACTIVAR, FAVORITO, COMPLETADO, LANZAR, BIENVENIDA, /** Acaba un recorrido. No suena: solo se nota en la mano. */ PARAR }
@@ -186,23 +186,60 @@ class Estado(
             carga.join()
             withContext(Dispatchers.IO) { descargas.limpiar() }
             ajustes.raices.ifEmpty { withContext(Dispatchers.IO) { sistema.raicesProbables().map { it.absolutePath } } }
+                .also { rs -> huellaCarpetas = withContext(Dispatchers.IO) { Escaner.huella(rs.map(::File)) } }
         },
         antes = { locales }, guardar = biblioteca::guardarJuegos,
         publicar = { raices, vuelta ->
             val remotos = porId.values.filter { it.remoto != null }
             val vacia = vista.takeIf { it.deAparatos && juegosDe(it).isEmpty() }
+            val nuevos = if (locales.isEmpty()) emptyList() else Escaner.nuevos(locales, vuelta.juegos)
             listas.publicar(vuelta)
             seguirSiendo(remotos)
             if (ajustes.raices.isEmpty() && raices.isNotEmpty()) cambiar { copy(raices = raices) }
             seguirBajados()
             recolocar()
             if (vacia != null) verLosEncontrados(vacia)
+            sinNada = nuevos.isEmpty() && motivo == Motivo.SOLA
+            contarNuevos(nuevos)
         },
         despues = {
-            biblioteca.separarCapturas(locales + listas.deAndroid)
-            if (ajustes.caratulasSolas && ajustes.asistenteHecho) completarImagenes()
+            // Nadie la ha pedido y no ha traído nada: no hay imágenes que buscar.
+            if (!sinNada)
+            {
+                biblioteca.separarCapturas(locales + listas.deAndroid)
+                if (ajustes.caratulasSolas && ajustes.asistenteHecho) completarImagenes()
+            }
         }
     )
+
+    /** Por qué se busca: decide qué se cuenta al acabar. */
+    enum class Motivo { /** La pide quien usa Bisel: se contesta siempre. */ PEDIDA, /** Bisel, por su cuenta: solo se dice lo nuevo. */ SOLA, /** Quien la pide ya lo cuenta. */ CALLADA }
+
+    private var motivo = Motivo.SOLA
+    private var sinNada = false
+    @Volatile private var huellaCarpetas: Map<String, Pair<Long, Int>>? = null
+
+    private fun contarNuevos(nuevos: List<Juego>) {
+        val por = motivo
+        motivo = Motivo.SOLA
+        if (por == Motivo.CALLADA || enAsistente) return
+        val consolas = nuevos.map { it.consola }.distinct()
+        val donde = consolas.singleOrNull()?.let { Consolas.porId(it)?.nombre }
+        when {
+            nuevos.isEmpty() -> if (por == Motivo.PEDIDA) avisar("No hay juegos nuevos")
+            nuevos.size == 1 -> avisar("Juego nuevo: ${nuevos[0].titulo}", ver = Vista.Ficha(nuevos[0].id))
+            donde != null -> avisar("${nuevos.size} juegos nuevos en $donde", ver = Vista.Carpeta(consolas[0]))
+            else -> avisar("${nuevos.size} juegos nuevos en ${consolas.size} consolas")
+        }
+    }
+
+    /** Al volver a Bisel: si alguien ha copiado o borrado algo en las carpetas, se buscan los juegos. */
+    private fun mirarCarpetas() {
+        val antes = huellaCarpetas ?: return
+        if (!acceso || !ajustes.asistenteHecho || sesion != null || escaneo.buscando) return
+        val rs = ajustes.raices
+        ambito.launch { if (withContext(Dispatchers.IO) { Escaner.huella(rs.map(::File)) } != antes && !escaneo.buscando) escanear() }
+    }
     /** Todavía no se sabe qué juegos hay. */
     val buscando: Boolean get() = listas.cargando || escaneo.buscando
     var acceso by mutableStateOf(false)
@@ -336,6 +373,13 @@ class Estado(
         // La lista se filtra una sola vez: con mil juegos, hacerlo por cada uno se nota.
         override fun buscar(z: Zona, id: String, v: Vista): Int? =
             if (z.nombre == Z_JUEGOS) listaJuegos(v).indexOfFirst { it.id == id }.takeIf { it >= 0 } else (0 until z.total).firstOrNull { (idDe(z.nombre, it, v) ?: it.toString()) == id }
+
+        override fun entrada(v: Vista): Cursor {
+            if (v != Vista.Inicio || doble) return Cursor()
+            // Con una pantalla se empieza en el primer juego, y no en la barra de consolas: así A juega nada más abrir.
+            val z = zonas(v)
+            return Cursor(z.indexOfFirst { it.nombre == Z_JUEGOS && it.total > 0 && z.first().nombre == Z_FICHAS }.coerceAtLeast(0))
+        }
 
         /** En Vitrina, qué juegos hay depende de la consola que se esté viendo. */
         override fun alEntrar(v: Vista) { if (v == Vista.Inicio && ajustes.tema == Tema.VITRINA) zonas(v).firstOrNull { it.nombre == Z_FICHAS }?.let { z -> recorrido.puesto(z, v)?.let { ficha = it } } }
@@ -1246,7 +1290,7 @@ class Estado(
 
     /** Vuelve a leer las carpetas y espera a que se vean los juegos. */
     private suspend fun releer() {
-        escanear()
+        escanear(Motivo.CALLADA)
         for (t in 1..400) { delay(150); if (!buscando) break }
     }
 
@@ -1309,7 +1353,7 @@ class Estado(
                 secretos["anfitrion.$uuid"] = clave
                 leerLosDeBisel(raiz)
                 conPc(q) { copy(uuid = uuid, huella = huella, traidos = System.currentTimeMillis()) }
-                escanear()
+                escanear(Motivo.CALLADA)
                 if (!solo) avisar("${q.nombre}: ${if (n == 1) "1 juego" else "$n juegos"}")
             } catch (e: com.bisel.nucleo.CertificadoCambiado) {
                 if (!solo) preguntar("¿Volver a confiar en ${q.nombre}?", "Su certificado no es el de la última vez. Es normal si has reinstalado Sunshine o Apollo. Si no lo has hecho, puede que no sea tu PC.", "Confiar") { conPc(q) { copy(huella = "") }; traerDePc(ajustes.equipos.indexOfFirst { !it.ps5 && it.direccion == q.direccion }) }
@@ -1403,7 +1447,7 @@ class Estado(
                 Exportados.anadir(raiz, listOf(e), locales.filter { JuegosPc.esStreaming(it.ruta) }.map { File(it.ruta) })
             }
             leerLosDeBisel(raiz)
-            escanear()
+            escanear(Motivo.CALLADA)
             avisar(if (n == 0) "${e.app} ya estaba en Streaming" else "${e.app} está ahora en Streaming")
         }
         return true
@@ -1568,7 +1612,7 @@ class Estado(
     fun abrirFicha(j: Juego) = verFicha(j)
 
     /** En Seguir jugando se juega con una pulsación. En lo demás, si así se ha elegido. */
-    fun juegaAlAceptar(zona: String, j: Juego): Boolean = j.remoto == null && (zona == Z_RECIENTES || ajustes.jugarDirecto)
+    fun juegaAlAceptar(zona: String, j: Juego): Boolean = j.remoto == null && (zona == Z_RECIENTES || ajustes.jugarDirecto || !doble && vista == Vista.Inicio && zona == Z_JUEGOS && carpetas.getOrNull(ficha)?.id == RECIENTES)
 
     /** Lo siguiente que se puede hacer con un juego: cómo se llama y lo que pasa al pulsarlo, que es siempre lo mismo que se ha dicho. */
     class Paso(val verbo: String, val detalle: String = "", /** Se juega ya, sin nada en medio. */ val juega: Boolean = false, val orden: () -> Unit)
@@ -1736,6 +1780,9 @@ class Estado(
     }
 
     /** Algo de lo que trataba esa vista puede haber desaparecido mientras tanto. */
+    /** Si lo que enseña esa vista sigue estando. */
+    fun sigueAhi(v: Vista): Boolean = existe(v)
+
     private fun existe(v: Vista): Boolean = when (v) {
         is Vista.Ficha -> v.juego in porId
         is Vista.Info -> v.juego in porId
@@ -1773,6 +1820,7 @@ class Estado(
         rapido = false
         if (enAsistente) return
         recorrido.olvidar(Vista.Inicio)
+        ficha = 0
         raiz(Vista.Inicio, -1)
     }
 
@@ -1957,6 +2005,7 @@ class Estado(
         mirarDia()
         actualizarSistema()
         sesiones.alVolver(pantalla)
+        mirarCarpetas()
     }
 
     private suspend fun esperar(listo: () -> Boolean) { withTimeoutOrNull(20_000) { while (!listo()) delay(150) } }
@@ -2746,7 +2795,7 @@ class Estado(
         if (acceso && (!antes || locales.isEmpty()) && !escaneo.buscando) escanear()
     }
 
-    fun escanear() { if (acceso) escaneo.pedir() }
+    fun escanear(por: Motivo = Motivo.SOLA) { if (!acceso) return; if (por != Motivo.SOLA || !escaneo.buscando) motivo = por; escaneo.pedir() }
 
     fun anadirCarpeta(ruta: String) {
         cambiar { copy(raices = (raices + ruta).distinct()) }
@@ -2781,7 +2830,7 @@ class Estado(
             // De otra consola no valen las rutas ni el punto en el que estaban sus partidas.
             if (f.consola == almacen.consola) f.ajustes else f.ajustes.deOtraConsola(f.consola.ifEmpty { "otra" }).copy(raices = a.raices, instaladas = a.instaladas, carpetaPartidas = a.carpetaPartidas, partidas = a.partidas)
         }
-        escanear()
+        escanear(Motivo.CALLADA)
         return "Ajustes recuperados. Los de antes están en Bisel/${copia.name}"
     }
 
@@ -2846,9 +2895,9 @@ class Estado(
 
     private fun quitarAviso() { avisoPendiente?.cancel(); aviso = null }
 
-    fun avisar(texto: String, error: Boolean = false) {
+    fun avisar(texto: String, error: Boolean = false, ver: Vista? = null) {
         Log.i("Bisel", texto)
-        val a = Aviso(texto, error)
+        val a = Aviso(texto, error, ver = ver)
         aviso = a
         avisos = (listOf(a) + avisos).take(20)
         if (error) sonar(Toque.ERROR)

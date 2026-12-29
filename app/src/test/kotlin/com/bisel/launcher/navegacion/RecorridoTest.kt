@@ -20,6 +20,8 @@ private class Casa : Contenido {
     override fun idDe(zona: String, i: Int, v: Vista) = hay[v]?.get(zona)?.getOrNull(i)
     override fun buscar(z: Zona, id: String, v: Vista) = hay[v]?.get(z.nombre)?.indexOf(id)?.takeIf { it >= 0 }
     override fun alEntrar(v: Vista) { entradas += v }
+    var empieza = Cursor()
+    override fun entrada(v: Vista) = if (v == Vista.Inicio) empieza else Cursor()
 }
 
 class RecorridoTest {
@@ -165,4 +167,13 @@ class RecorridoTest {
 
     @Test
     fun seAvisaDeCadaEntradaAntesDeMirarQueTiene() { hastaLaFichaDeC(); assertEquals(listOf(snes, Vista.Ficha("c")), casa.entradas) }
+
+    /** Al abrir no hay juegos todavía. En cuanto llegan se empieza donde toca, y después no se mueve lo elegido. */
+    @Test
+    fun seEmpiezaDondeDiceLaCasaHastaQueSeEligeAlgo() {
+        casa.empieza = Cursor(1, 0)
+        r.recolocar(); assertEquals("nes", elegido())
+        r.poner(Cursor(0, 1)); r.recolocar(); assertEquals("b", elegido())
+        r.olvidar(Vista.Inicio); r.empezar(Vista.Inicio, null, -1); assertEquals("nes", elegido())
+    }
 }

@@ -347,6 +347,11 @@ Leyendo tus juegos	Reading your games
 1 juego nuevo en PC	1 new game in PC
 {0#} juegos nuevos en PC	{0#} new games in PC
 No hay juegos nuevos	No new games
+Juego nuevo: {0}	New game: {0}
+{0#} juegos nuevos en {1#} consolas	{0#} new games on {1#} consoles
+{0#} juegos nuevos en {1}	{0#} new games on {1}
+Al volver a Bisel ya se miran las carpetas. Úsalo si falta alguno.	Folders are already checked when you come back to Bisel. Use this if one is missing.
+Además de Seguir jugando y Consolas.	Besides Continue playing and Consoles.
 Hay juegos exportados que Bisel no ha podido leer, en {0}	There are exported games that Bisel could not read, in {0}
 No se ha podido abrir {0}	{0} could not be opened
 Encendiendo {0}	Turning on {0}
@@ -622,15 +627,11 @@ Imágenes	Images
 Qué se enseña de cada juego y de cada consola.	What is shown for each game and each console.
 Logo y título	Logo and title
 Dónde va y cómo se ve sobre el arte del juego.	Where it goes and how it looks over the game's art.
-En pantalla	On screen
 Lo que se ve siempre, además de tus juegos.	What is always visible besides your games.
-Distribución	Layout
-Cuántos iconos se ven y cómo se recorren.	How many icons you see and how you move through them.
 Consola	Console
 Lo que cambies aquí solo vale para ella.	What you change here applies only to it.
 Filas del inicio	Home rows
 Las que no tengan juegos no se ven.	Rows without games are not shown.
-Categorías	Categories
 Elige qué se ve en el inicio y en qué orden.	Choose what appears on Home and in what order.
 Secciones	Sections
 Lo que aparece arriba, entre L1 y R1.	What appears at the top, between L1 and R1.
@@ -698,7 +699,6 @@ Lo que has jugado en esta consola.	What you have played on this console.
 Copias	Copies
 Al recuperar una, la partida actual también se guarda aquí.	When you restore one, the current save is also stored here.
 Se aplica al abrir el juego y al salir vuelve a como estaba.	Applied when the game opens; on exit it goes back to how it was.
-Apariencia	Look
 Tema	Theme
 Estilo	Style
 Lo que se ve	What is shown
@@ -764,7 +764,6 @@ Cuenta	Account
 Buscar versiones nuevas	Check for updates
 Versiones	Versions
 Esperar antes de actualizar	Wait before updating
-Cómo se actualizan	How they are updated
 Desde un archivo	From a file
 Cargar	Load
 Guardar la mía	Save mine
@@ -776,7 +775,6 @@ Cómo funciona	How it works
 Ayuda	Help
 Botones A y B	A and B buttons
 Mando	Controller
-Sonido y vibración	Sound and vibration
 Pantallas	Screens
 Datos sobre el juego	Performance overlay
 Encima del juego	Over the game
@@ -796,7 +794,6 @@ Ajustes de Android	Android settings
 Guardar copia de los ajustes	Save a copy of the settings
 Copia de seguridad	Backup
 Qué trae esta versión	What's new in this version
-Acerca de	About
 Avisar de versiones nuevas	Tell me about updates
 Ver su ficha	See its page
 Este juego	This game
@@ -849,13 +846,9 @@ Fondo de los datos	Data background
 Olvidar la lista cargada	Forget the loaded list
 Quitar el modelo	Remove the model
 Quitar una guía	Remove a guide
-Solo en 	Only on 
-Una consola distinta	A different console
 Tus apps	Your apps
 De dónde salen, por orden	Where they come from, in order
 Brillo	Brightness
-Tema, colores, selección, letra, transiciones, fondo de pantalla e imágenes.	Theme, colors, selection, type, transitions, wallpaper and images.
-Filas, columnas, desplazamiento, categorías y secciones.	Rows, columns, scrolling, categories and sections.
 Carpetas de ROMs, orden y juegos ocultos.	ROM folders, order and hidden games.
 De dónde salen las imágenes y las fichas.	Where images and details come from.
 Sin conectar	Not connected
@@ -962,7 +955,6 @@ Poner	Apply
 Pulsa para mostrarla u ocultarla. Izquierda la sube y derecha la baja.	Press to show or hide it. Left moves it up and right moves it down.
 Mostrar u ocultar	Show or hide
 Volver a buscar juegos	Rescan library
-Úsalo después de copiar ROMs nuevas.	Use it after copying new ROMs.
 Buscando juegos	Looking for games
 ROMs que tengas en un PC o servidor, por Samba.	ROMs on a PC or server, over Samba.
 Dentro de cada consola.	Within each console.
@@ -1459,7 +1451,6 @@ Conecta RomM para guardar las partidas en tu servidor.	Connect RomM to keep save
 Este juego no está en tu RomM con el mismo nombre de archivo.	This game is not in your RomM with the same file name.
 La carpeta de partidas que elegiste para {0} ya no está. Cámbiala en Emuladores y apps.	The saves folder you chose for {0} is gone. Change it in Emulators and apps.
 Bisel aún no sabe en qué carpeta guarda {0} este juego. Juega una vez desde aquí, guarda dentro del juego y vuelve. También puedes indicarla en Emuladores y apps.	Bisel doesn't know yet which folder {0} uses for this game. Play once from here, save inside the game and come back. You can also set it in Emulators and apps.
-{0} guarda en una carpeta protegida de Android. Puedes permitirlo en Ajustes, Partidas.	{0} saves in a folder protected by Android. You can allow it in Settings, Saves.
 No encuentro la carpeta de partidas de {0}. Si guarda en Android/data, Android no deja leerla. Si está en otro sitio, indícalo en Emuladores y apps.	I can't find the {0} saves folder. If it saves in Android/data, Android does not allow reading it. If it is elsewhere, set it in Emulators and apps.
 La partida ocupa demasiado para sincronizarla	The save is too large to sync
 No se ha podido leer la partida actual para guardar una copia	The current save could not be read to make a copy
@@ -1784,7 +1775,6 @@ La imagen ancha de cada juego. Si le falta, su carátula.	The wide image of each
 Solo el logo de cada juego. Si le falta, su nombre escrito.	Just the logo of each game. If it is missing, its name in writing.
 La carátula entera, más alta que ancha.	The whole cover, taller than wide.
 La carátula recortada en un cuadrado.	The cover cropped to a square.
-Lo que esté puesto en Aspecto, Imágenes.	Whatever is set in Appearance, Images.
 Iconos	Icons
 Heros	Heroes
 Cuadrados	Squares
@@ -2033,7 +2023,6 @@ Se cambia después en Ajustes, Pantallas y controles.	Change it later in Setting
 Puedes conectarlas más adelante en Ajustes, Cuentas.	You can connect them later in Settings, Accounts.
 Los logros de cada juego en su ficha, y los que ya has conseguido.	Each game's achievements on its page, and the ones you already have.
 Carátulas y datos sin pedirlos uno a uno. Después, en Ajustes, Imágenes y datos.	Covers and details without asking one by one. Later, in Settings, Images and data.
-El botón de inicio vuelve aquí. Después, en Ajustes, Al encender.	The home button comes back here. Later, in Settings, At startup.
 Aún no hay juegos	No games yet
 Elige la carpeta de tus ROMs o conecta RomM.	Choose your ROM folder or connect RomM.
 1 consola sin emulador	1 console without an emulator
@@ -2091,12 +2080,9 @@ El juego en grande y una fila para seguir jugando.	The game up large and a row t
 Personalizar formato	Customize format
 Lo que se ve y lo que mide cada parte de este formato.	What each part of this format shows and how big it is.
 Los demás no cambian.	The others stay as they are.
-Solo cambia este formato.	Only changes this format.
 Logos en tarjetas	Logos on tiles
 Superpone el logo en la esquina inferior izquierda del arte de cada juego cuando esté disponible.	Places the logo over the bottom left corner of each game's art when there is one.
 En este formato, el de la consola elegida.	In this format, the selected console's.
-El de los juegos se pone en Personalizar formato.	The games' logos are set in Customize format.
-El de este formato se pone en Personalizar formato.	This format's logo is set in Customize format.
 Este formato enseña siempre el nombre.	This format always shows the name.
 Vale para la ficha y las demás vistas.	Applies to the game page and other views.
 Botón de acción	Action button
@@ -2308,3 +2294,50 @@ en November	in November
 en November de {0#}	in November {0#}
 en December	in December
 en December de {0#}	in December {0#}
+Cada consola por su cuenta	Each console on its own
+Carátulas y logos	Covers and logos
+Cuántos se ven a la vez y cómo se recorren.	How many you see at once and how you move through them.
+Cómo se reparte la pantalla y qué aparece en ella.	How the screen is laid out and what appears on it.
+Cómo se reparte la pantalla, qué consolas y secciones se ven, y cuántas filas y columnas.	How the screen is laid out, which consoles and sections you see, and how many rows and columns.
+Cómo se ven	How they look
+Filas y columnas	Rows and columns
+Foto de PC y Streaming	PC and Streaming photo
+Foto de PS5	PS5 photo
+Inicio y formato	Home and format
+La consola	The device
+Lo que cambies en una solo vale para ella.	What you change on one only applies to it.
+Lo que esté puesto en Carátulas y logos.	Whatever is set in Covers and logos.
+Nombre y datos	Name and details
+Partidas guardadas	Saved games
+Qué imagen lleva cada juego y cada consola, su logo, su título y sus datos.	Which image each game and console gets, plus its logo, title and details.
+Reloj, batería y ayuda	Clock, battery and hints
+Si algo falla	If something fails
+Solo cambia este formato. Lo que comparten todos está en Carátulas y logos.	Only changes this format. What they all share is in Covers and logos.
+Tamaño y orden	Size and order
+Tema, colores, letra, fondo de pantalla y lo que se ve siempre.	Theme, colors, type, wallpaper and what is always on screen.
+Tu lista	Your list
+Versiones nuevas	New versions
+Al recorrerlos	Moving through them
+Carpetas de ROMs, orden, juegos ocultos y tu tiempo.	ROM folders, order, hidden games and your time.
+Buscar lo que falta y de dónde se baja.	Find what is missing and choose where it comes from.
+Tu servidor de juegos y las partidas guardadas en él.	Your game server and the saves stored on it.
+Reparto de pantallas y botones del mando.	Screen setup and controller buttons.
+Botones del mando y escritura desde el móvil.	Controller buttons and typing from your phone.
+Idioma, versión nueva, qué pasa al encender y copia de seguridad.	Language, new version, what happens at startup and backup.
+Reloj, wifi, Bluetooth, batería, ayuda de botones y la mosca.	Clock, Wi-Fi, Bluetooth, battery, button hints and the badge.
+Elige un archivo de estilo guardado antes. Solo cambia cómo se ve Bisel.	Pick a style file saved before. It only changes how Bisel looks.
+Cuántos juegos y consolas se ven a la vez, y cómo se recorren.	How many games and consoles you see at once, and how you move through them.
+1 distinta	1 different
+{0} distintas	{0} different
+Imágenes, emulador, filas y columnas propias. También con Y sobre la consola.	Its own images, emulator, rows and columns. Also with Y on the console.
+Imágenes, emulador, filas y columnas propias.	Its own images, emulator, rows and columns.
+Todavía no hay consolas	No consoles yet
+Aparecen al añadir juegos.	They appear when you add games.
+Lo que se ve detrás al ponerte sobre ella. Para elegir su imagen o ponerle un modelo 3D, pulsa Y encima.	What you see behind when you are on it. To pick its image or give it a 3D model, press Y on it.
+De Bisel y de las demás apps. Se mira dos veces al día y se dice con la mosca.	For Bisel and the other apps. It checks twice a day and tells you with the badge.
+Arranca en Bisel	Starts in Bisel
+Usar Bisel como inicio, el vídeo de bienvenida y repetir la configuración inicial.	Use Bisel as home, the welcome video and repeating the first setup.
+En este formato, el de la consola elegida. El de los juegos se pone en Inicio y formato, Personalizar formato.	In this format, the selected console's. The games' logo is set in Home and format, Customize format.
+Vale para la ficha y las demás vistas. El de este formato se pone en Inicio y formato, Personalizar formato.	Applies to the game's page and other views. This format's is set in Home and format, Customize format.
+El botón de inicio vuelve aquí. Después, en Ajustes, Sistema, Al encender.	The home button comes back here. Later, in Settings, System, At startup.
+{0} guarda en una carpeta protegida de Android. Puedes permitirlo en Ajustes, RomM, Partidas guardadas.	{0} saves in a folder protected by Android. You can allow it in Settings, RomM, Saved games.
