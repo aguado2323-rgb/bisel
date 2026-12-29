@@ -354,6 +354,18 @@ class Estado(
     private inner class Lugares : Contenido {
         override fun zonas(v: Vista): List<Zona> = this@Estado.zonas(v)
 
+        override fun enMuestra(v: Vista): Cursor? {
+            val m = muestrario ?: return null
+            if (v != m.vista || m.zonas.isEmpty()) return null
+            val z = zonas(v)
+            val n = z.indexOfFirst { it.total > 0 && (it.nombre in m.zonas || Z_JUEGOS in m.zonas && it.nombre.startsWith("fila:")) }
+            if (n < 0) return null
+            val puesto = recorrido.puesto(z[n], v) ?: 0
+            // Seguir jugando y Favoritos están entre las consolas, pero no tienen ni foto ni logo.
+            val esConsola = { i: Int -> carpetas.getOrNull(i)?.let { Consolas.porId(it.id) } != null }
+            return Cursor(n, if (z[n].nombre != Z_CONSOLAS || esConsola(puesto)) puesto else carpetas.indices.firstOrNull(esConsola) ?: puesto)
+        }
+
         override fun idDe(zona: String, i: Int, v: Vista): String? = if (zona.startsWith("fila:")) juegosEstante(zona).getOrNull(i)?.id else when (zona) {
             Z_RECIENTES -> filaReciente.getOrNull(i)?.id
             Z_FAVORITOS -> filaFavoritos.getOrNull(i)?.id
@@ -640,6 +652,10 @@ class Estado(
         private set
 
     private val propios by derivado { Paginas.renglones(this, vista) }
+
+    /** Lo que se ve en la muestra mientras se cambia un ajuste. Nulo si no se está en una página con muestra. */
+    val muestrario by derivado { ajusteEnMuestra?.let { Paginas.muestrario(this, it) } }
+    private val ajusteEnMuestra: Vista? get() = if (Paginas.conMuestra(vista)) vista else ajusteDebajo?.takeIf { Paginas.conMuestra(it) }
 
     fun renglones(v: Vista = vista): List<Renglon> = if (v == vista) propios else Paginas.renglones(this, v)
 

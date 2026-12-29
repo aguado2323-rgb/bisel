@@ -31,6 +31,9 @@ interface Contenido {
     /** Dónde se empieza en una vista de la que no se recuerda nada. */
     fun entrada(v: Vista): Cursor = Cursor()
 
+    /** Dónde se enseña una vista que ahora mismo solo sale en la muestra de Ajustes. Nulo: como se dejó. */
+    fun enMuestra(v: Vista): Cursor? = null
+
     /** Se va a esa vista y todavía no se ha mirado qué tiene. */
     fun alEntrar(v: Vista)
 }
@@ -127,7 +130,7 @@ class Recorrido(empieza: Vista, private val contenido: Contenido) {
     }
 
     /** Dónde está lo elegido en una vista, aunque no sea la de ahora. */
-    fun cursorDe(v: Vista): Cursor = if (v == vista) cursor else idas[v] ?: recordado(v)
+    fun cursorDe(v: Vista): Cursor = if (v == vista) cursor else contenido.enMuestra(v) ?: idas[v] ?: recordado(v)
 
     /** La zona en la que se está y el puesto. Nulo si no hay nada que elegir. */
     fun zonaActual(v: Vista = vista): Pair<String, Int>? {

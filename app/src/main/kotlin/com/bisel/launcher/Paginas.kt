@@ -85,13 +85,55 @@ object Paginas {
     fun seccionDe(v: Vista): String? = (v as? Vista.Lista)?.let { secciones[it.id] }
 
     /** Páginas en las que se ve cómo va quedando el inicio. */
-    fun conMuestra(v: Vista): Boolean = v is Vista.Lista && (v.id == "titulo" || v.id != "datosFicha" && secciones[v.id] in listOf("aspecto", "rejillas", "imagenes", "movimiento"))
+    fun conMuestra(v: Vista): Boolean = v is Vista.Lista && secciones[v.id] in listOf("aspecto", "rejillas", "imagenes", "movimiento")
 
-    /** Lo que enseña esa muestra: el inicio o la sección que se está cambiando. */
-    fun enMuestra(e: Estado, v: Vista): Vista = if (v is Vista.Lista && v.id == "seccion") e.vistaDe(Pestana.valueOf(v.dato))
-        // En Vitrina, un juego: es donde se ven la carátula y el logo que se están cambiando.
-        else if (v is Vista.Lista && v.id == "titulo" && e.ajustes.tema == Tema.VITRINA) e.carpetas.firstOrNull { it.juegos.isNotEmpty() }?.let { Vista.Carpeta(it.id) } ?: Vista.Inicio
-        else Vista.Inicio
+    /** Una vista de Bisel en pequeño. [zonas]: lo que sale elegido en ella, o como se dejó. [solo]: con dos pantallas, basta la que lleva las listas. */
+    class Muestrario(val vista: Vista, val zonas: List<String> = emptyList(), val solo: Boolean = false)
+
+    /** Lo que enseña la muestra: la parte de Bisel que cambia el ajuste elegido o, si abre otra página, la que cambia esa. */
+    fun muestrario(e: Estado, v: Vista): Muestrario {
+        if (v !is Vista.Lista) return Muestrario(Vista.Inicio)
+        val r = e.renglones(v).getOrNull(e.seleccion(Estado.Z_RENGLONES, v))
+        val abre = (r?.abrir as? Entrar)?.a?.takeIf { it.id == "consola" || conMuestra(it) }
+        return muestrario(e, abre ?: v, if (abre == null) r?.id.orEmpty() else "")
+    }
+
+    private fun muestrario(e: Estado, v: Vista.Lista, ajuste: String): Muestrario {
+        val a = e.ajustes
+        val menu = !e.repartida
+        // La consola con más juegos de aquellas en las que juegas: es donde mejor se ven las filas y las carátulas.
+        fun laMejor() = e.carpetas.filter { it.id != Estado.FAVORITOS && it.juegos.isNotEmpty() }.let { l ->
+            val juega = a.historial.keys.mapNotNullTo(HashSet()) { e.porId[it]?.consola }
+            (l.filter { it.id in juega }.ifEmpty { l }).maxByOrNull { it.juegos.size }
+        }
+        fun carpeta(id: String? = null, solo: Boolean = true) =
+            Muestrario((if (id != null) e.carpetas.firstOrNull { it.id == id } else laMejor())?.let { Vista.Carpeta(it.id) } ?: Vista.Inicio, solo = solo)
+        // En Cartel, Panorámico y Tipográfico el inicio son solo consolas: los juegos se ven al abrir una.
+        fun juego(solo: Boolean = false) = if (e.inicioEspecial.isEmpty() && a.tema != Tema.ESCAPARATE) carpeta(solo = solo)
+            else Muestrario(Vista.Inicio, listOf(Estado.Z_RECIENTES, Estado.Z_FAVORITOS, Estado.Z_JUEGOS), solo)
+        fun consola(solo: Boolean = false) = Muestrario(Vista.Inicio, listOf(Estado.Z_CONSOLAS, Estado.Z_FICHAS), solo)
+        return when (v.id) {
+            "seccion" -> Muestrario(e.vistaDe(Pestana.valueOf(v.dato)), solo = true)
+            "consola" -> carpeta(v.dato)
+            "porConsola" -> carpeta()
+            "categorias" -> consola(true)
+            "cuadricula" -> if ("onsolas" in ajuste) consola(true) else carpeta()
+            "rejillas" -> if (ajuste == "Logos en tarjetas") carpeta() else Muestrario(Vista.Inicio)
+            "pestanas", "filasInicio" -> Muestrario(Vista.Inicio, solo = true)
+            "formato" -> if (e.inicioEspecial == "Signature" && "onsola" in ajuste) consola(true) else juego(true)
+            "enpantalla", "mosca" -> Muestrario(Vista.Inicio, solo = menu)
+            "titulo" -> juego()
+            "datosFicha" -> (a.historial.filterKeys { it in e.porId }.maxByOrNull { it.value.ultima }?.let { e.porId[it.key] } ?: e.carpetas.firstNotNullOfOrNull { it.juegos.firstOrNull() })?.let { Muestrario(Vista.Ficha(it.id), solo = menu) } ?: Muestrario(Vista.Inicio)
+            "imagenes" -> when (ajuste) {
+                "Cada consola se ve con", "Estilo del dibujo" -> consola(true)
+                "En grande, de cada consola", "Tamaño de la consola", "Tamaño de su logo" -> consola()
+                "Cada juego se ve con", "Forma de las carátulas" -> juego(true)
+                "Título bajo la carátula" -> carpeta()
+                else -> juego()
+            }
+            else -> Muestrario(Vista.Inicio)
+        }
+    }
 
     /** Título grande y texto de cada página. */
     fun rotulo(e: Estado, v: Vista): Pair<String, String> = when (v) {
