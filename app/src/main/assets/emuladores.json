@@ -19,6 +19,9 @@
     { "id": "armsx3", "nombre": "ARMSX3", "consolas": ["ps3"], "paquetes": ["com.armsx3", "com.armsx3.play"], "actividad": "com.armsx2.BootSplashActivity", "accion": "android.intent.action.MAIN", "entrega": "ruta", "extra": "path",
       "origenes": { "com.armsx3": { "url": "https://github.com/ARMSX2/ARMSX3" } },
       "partidas": { "rutas": ["Android/data/{paquete}/files/config/dev_hdd0/home/00000001/savedata"], "cola": "dev_hdd0/home/00000001/savedata", "carpetas": ["{codigo}*"], "codigo": "sony" } },
+    { "id": "xendroid", "nombre": "XenDroid", "consolas": ["xbox360"], "paquetes": ["xendroid.compose", "xendroid.compose.fork"], "actividad": "xendroid.compose.EmulatorHostActivity", "accion": "xendroid.intent.action.xendroid", "entrega": "ruta", "extra": "game_uri",
+      "origenes": { "xendroid.compose": { "que": "Xbox 360, experimental", "url": "https://github.com/rfandango/XenDroid" } } },
+    { "id": "ax360e", "nombre": "aX360e", "consolas": ["xbox360"], "paquetes": ["aenu.ax360e", "aenu.ax360e.free"], "actividad": "aenu.ax360e.EmulatorActivity", "accion": "aenu.intent.action.AX360E", "entrega": "uri", "extra": "game_uri", "soloExtra": true },
     { "id": "armsx2", "nombre": "ARMSX2", "consolas": ["ps2"], "paquetes": ["com.armsx2", "com.armsx2.*"], "actividad": "com.armsx2.MainActivity", "entrega": "uri",
       "origenes": {
         "com.armsx2": { "url": "https://github.com/ARMSX2/ARMSX2" },
@@ -92,7 +95,6 @@
     "io.github.gopher64.gopher64": { "nombre": "Gopher64", "grupo": "emulador", "que": "Nintendo 64", "url": "https://github.com/gopher64/gopher64" },
     "com.rfandango.haku_x": { "nombre": "hakuX", "grupo": "emulador", "que": "Xbox", "url": "https://github.com/rfandango/hakuX" },
     "com.izzy2lost.x1box": { "nombre": "X1 Box", "grupo": "emulador", "que": "Xbox", "url": "https://github.com/izzy2lost/xemu" },
-    "xendroid.compose": { "nombre": "XenDroid", "grupo": "emulador", "que": "Xbox 360, experimental", "url": "https://github.com/rfandango/XenDroid" },
     "org.scummvm.scummvm": { "nombre": "ScummVM", "grupo": "emulador", "que": "Aventuras gráficas clásicas", "url": "https://www.scummvm.org/downloads/", "tipo": "web", "apk": "android-arm64-v8a\\.apk$", "version": "scummvm-(\\d+(?:\\.\\d+)+)-android" },
     "io.wip.pico8": { "nombre": "Pico8 Android", "grupo": "emulador", "que": "PICO-8", "url": "https://github.com/Macs75/pico8-android" },
     "io.navivani.swiff": { "nombre": "Swiff", "grupo": "emulador", "que": "Juegos Flash", "url": "https://github.com/NaviVani-dev/Swiff" },

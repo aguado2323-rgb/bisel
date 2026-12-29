@@ -43,12 +43,12 @@ interface Fuente {
 /** Números con los que cada sitio llama a cada consola. */
 internal object Claves {
     val screenscraper = mapOf(
-        "switch" to 225, "ps3" to 59, "ps2" to 58, "psx" to 57, "psp" to 61, "vita" to 62, "3ds" to 17, "nds" to 15, "gba" to 12, "gbc" to 10, "gb" to 9,
+        "switch" to 225, "ps3" to 59, "xbox360" to 33, "ps2" to 58, "psx" to 57, "psp" to 61, "vita" to 62, "3ds" to 17, "nds" to 15, "gba" to 12, "gbc" to 10, "gb" to 9,
         "wiiu" to 18, "wii" to 16, "gc" to 13, "n64" to 14, "snes" to 4, "nes" to 3, "dreamcast" to 23, "saturn" to 22, "megadrive" to 1, "mastersystem" to 2,
         "gamegear" to 21, "arcade" to 75, "pc" to 138, "android" to 63
     )
     val igdb = mapOf(
-        "switch" to 130, "switch2" to 508, "ps3" to 9, "ps2" to 8, "psx" to 7, "psp" to 38, "vita" to 46, "3ds" to 37, "nds" to 20, "gba" to 24, "gbc" to 22, "gb" to 33,
+        "switch" to 130, "switch2" to 508, "ps3" to 9, "xbox360" to 12, "ps2" to 8, "psx" to 7, "psp" to 38, "vita" to 46, "3ds" to 37, "nds" to 20, "gba" to 24, "gbc" to 22, "gb" to 33,
         "wiiu" to 41, "wii" to 5, "gc" to 21, "n64" to 4, "snes" to 19, "nes" to 18, "dreamcast" to 23, "saturn" to 32, "megadrive" to 29, "mastersystem" to 64,
         "gamegear" to 35, "arcade" to 52, "pc" to 6, "android" to 34
     )

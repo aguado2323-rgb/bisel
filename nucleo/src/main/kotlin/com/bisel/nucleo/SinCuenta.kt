@@ -23,7 +23,7 @@ class Wikipedia(private val leer: (String) -> JsonElement = { Red.exigir(it, esp
 
     /** Años en los que salieron juegos de cada consola: distingue un original de su nueva versión. */
     private val anos = mapOf(
-        "ps2" to 2000..2014, "psx" to 1994..2006, "psp" to 2004..2015, "ps3" to 2006..2020, "vita" to 2011..2024, "switch" to 2010..2040, "3ds" to 2011..2023, "nds" to 2004..2015, "gba" to 2001..2010, "gbc" to 1998..2003, "gb" to 1989..2001,
+        "ps2" to 2000..2014, "psx" to 1994..2006, "psp" to 2004..2015, "ps3" to 2006..2020, "xbox360" to 2005..2018, "vita" to 2011..2024, "switch" to 2010..2040, "3ds" to 2011..2023, "nds" to 2004..2015, "gba" to 2001..2010, "gbc" to 1998..2003, "gb" to 1989..2001,
         "wiiu" to 2012..2020, "wii" to 2006..2020, "gc" to 2001..2008, "n64" to 1996..2003, "snes" to 1990..2000, "nes" to 1983..1995, "dreamcast" to 1998..2008, "saturn" to 1994..2000, "megadrive" to 1988..1998, "mastersystem" to 1985..1998, "gamegear" to 1990..1998
     )
 

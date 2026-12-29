@@ -127,8 +127,12 @@ object Escaner {
             when {
                 f.isDirectory && esIgnorada(f) -> Unit
                 f.isDirectory && consola.id == "ps3" && esJuegoPs3(f) -> carpetasJuego += f
+                f.isDirectory && consola.id == "xbox360" && JuegoXbox360.ejecutable(f) != null -> carpetasJuego += f
+                // Los trozos de un juego de la tienda: ya cuenta el archivo que los nombra.
+                f.isDirectory && consola.id == "xbox360" && f.extension.equals("data", true) -> Unit
                 f.isDirectory -> if (profundidad > 1) reunir(p, f, consola, profundidad - 1, archivos, carpetasJuego)
                 f.extension.lowercase() in consola.extensiones -> archivos += f
+                consola.id == "xbox360" && '.' !in f.name && JuegoXbox360.esJuego(f) -> archivos += f
             }
         }
     }
@@ -166,7 +170,7 @@ object Escaner {
 
     private fun juego(consola: Consola, archivo: File, discos: List<File>) = Juego(
         id = identificador(consola.id, archivo.name),
-        titulo = titulo(if (archivo.isDirectory) archivo.name.removeSuffix(".ps3") else archivo.nameWithoutExtension),
+        titulo = (if (consola.id == "xbox360" && archivo.isFile && '.' !in archivo.name) JuegoXbox360.titulo(archivo) else null) ?: titulo(if (archivo.isDirectory) archivo.name.removeSuffix(".ps3") else archivo.nameWithoutExtension),
         consola = consola.id,
         ruta = archivo.absolutePath,
         discos = discos.map { it.absolutePath }

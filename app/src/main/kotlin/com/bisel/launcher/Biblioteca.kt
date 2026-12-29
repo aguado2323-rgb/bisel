@@ -225,7 +225,11 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
 
     /** El juego del servidor que corresponde a uno local, por nombre de archivo o de carpeta. */
     fun deRomm(j: Juego): JuegoRomm? = j.remoto ?: porArchivo[j.consola + ":" + j.nombreArchivo.lowercase()]
-        ?: porArchivo[j.consola + ":" + j.ruta.substringBeforeLast('/').substringAfterLast('/').lowercase()]
+        ?: carpetas(j).firstNotNullOfOrNull { porArchivo[j.consola + ":" + it.lowercase()] }
+
+    /** La carpeta de un juego. Lo descargado de la tienda de Xbox 360 va varias más abajo de la que lleva su nombre. */
+    private fun carpetas(j: Juego): Sequence<String> = j.ruta.split('/').dropLast(1).asReversed().asSequence()
+        .take(if (j.consola == "xbox360") 4 else 1).takeWhile { j.consola != "xbox360" || Consolas.porCarpeta(it)?.id != j.consola }
 
     private var porArchivo: Map<String, JuegoRomm> = emptyMap()
         get() {

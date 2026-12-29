@@ -138,6 +138,7 @@ Uso Bisel en mi propia AYN Thor. Las vistas de una pantalla están pensadas para
 | PlayStation | ARMSX1, DuckStation, RetroArch |
 | PlayStation 2 | ARMSX2 |
 | PlayStation 3 | ARMSX3 |
+| Xbox 360 | XenDroid, aX360e |
 | PSP | PPSSPP, RetroArch |
 | Nintendo 3DS | Azahar |
 | Nintendo DS | WatermelonDS, melonDS, RetroArch |
