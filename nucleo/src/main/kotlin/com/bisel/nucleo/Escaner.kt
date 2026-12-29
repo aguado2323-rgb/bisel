@@ -1,6 +1,7 @@
 package com.bisel.nucleo
 
 import java.io.File
+import java.text.Normalizer
 
 /** Recorre las carpetas de ROMs y agrupa los juegos por consola. */
 object Escaner {
@@ -184,7 +185,27 @@ object Escaner {
         return articuloFinal.matchEntire(texto)?.let { m -> m.groupValues[2] + " " + m.groupValues[1] + m.groupValues[3] } ?: texto
     }
 
-    fun claveOrden(titulo: String): String = titulo.lowercase().removePrefix("the ").removePrefix("el ").removePrefix("la ")
+    private val cifras = Regex("""\d+""")
+    private val tildes = Regex("""\p{Mn}+""")
+
+    /** Con qué se ordena un título: sin artículo ni tildes, y con los números por lo que valen, así el 2 va antes que el 10. */
+    fun claveOrden(titulo: String): String {
+        val t = titulo.lowercase().removePrefix("the ").removePrefix("el ").removePrefix("la ")
+        val llano = if (t.all { it.code < 128 }) t else Normalizer.normalize(t, Normalizer.Form.NFD).replace(tildes, "")
+        return if (llano.none { it in '0'..'9' }) llano else cifras.replace(llano) { it.value.trimStart('0').padStart(8, '0') }
+    }
+
+    /** Los que hay ahora y antes no. Un archivo que solo ha cambiado de carpeta conserva su identificador, y no es nuevo. */
+    fun nuevos(antes: List<Juego>, ahora: List<Juego>): List<Juego> { val tenia = antes.mapTo(HashSet()) { it.id }; return ahora.filter { it.id !in tenia } }
+
+    /** Cómo están las carpetas elegidas y las de dentro. Si es igual que antes, nadie ha copiado ni borrado juegos: mirarlo cuesta mucho menos que buscarlos. */
+    fun huella(raices: List<File>): Map<String, Pair<Long, Int>> = buildMap {
+        for (r in raices) {
+            val dentro = r.listFiles() ?: continue
+            put(r.path, r.lastModified() to dentro.size)
+            if (Consolas.porCarpeta(r.name) == null) dentro.filter { it.isDirectory && !esIgnorada(it) }.forEach { put(it.path, it.lastModified() to (it.list()?.size ?: -1)) }
+        }
+    }
 
     /** Actualizaciones y contenido descargable de Switch: no son juegos aparte. */
     fun esContenidoExtra(nombre: String): Boolean {

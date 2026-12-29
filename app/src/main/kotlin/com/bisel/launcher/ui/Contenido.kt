@@ -255,7 +255,7 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
                 Box(m.marco(i == sel, 12, true).background(if (activa && i == sel) c.bg else Color.Transparent, esquina(9)).background(if (activa) acentuada() else Color.Transparent, esquina(9)).toque(k.nombre, activa, null) { estado.tocar(Estado.Z_FICHAS, i) }.padding(horizontal = 11.dp), Alignment.Center) {
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (Caratulas.conIcono(k.id)) DibujoConsola(Consolas.porId(k.id)!!, Arte.ICONO, Modifier.size(24.dp))
-                        Texto(k.corto, 15f, color = if (i == sel && LocalEstilo.current.marca == com.bisel.launcher.Marca.RELLENO && !activa) c.so else c.fg, peso = if (activa) 700 else 600, lineas = 1)
+                        Texto(if (k.id == Estado.RECIENTES && !estado.doble) k.nombre else k.corto, 15f, color = if (i == sel && LocalEstilo.current.marca == com.bisel.launcher.Marca.RELLENO && !activa) c.so else c.fg, peso = if (activa) 700 else 600, lineas = 1)
                     }
                 }
             }

@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -114,7 +115,9 @@ internal fun jugado(estado: Estado, juego: Juego): String {
 }
 
 /** "2004, Rockstar North, Acción" con lo que se sepa. */
-private fun credito(d: Datos?): String = listOfNotNull(d?.ano?.toString(), d?.empresa, d?.generos?.firstOrNull()?.let { com.bisel.nucleo.Generos.mostrar(it) }).joinToString(", ")
+private fun credito(d: Datos?, /** Lo que ya se lee en otro sitio. */ menos: Set<DatoFicha> = emptySet()): String = listOfNotNull(
+    d?.ano?.toString()?.takeIf { DatoFicha.ANO !in menos }, d?.empresa?.takeIf { DatoFicha.ESTUDIO !in menos }, d?.generos?.firstOrNull()?.takeIf { DatoFicha.GENERO !in menos }?.let { com.bisel.nucleo.Generos.mostrar(it) }
+).joinToString(", ")
 
 /** Lo que enseña la parte de arriba: un juego, una consola o el nombre de la sección. */
 private class Destacado(
@@ -897,7 +900,9 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
                     // A sangre. El arte se retira por la izquierda, donde está el título, y por abajo, donde están los botones.
                     // En claro, un arte oscuro a medio borrar ensucia el blanco: empieza más a la derecha y de golpe.
                     val lado = if (LocalEstilo.current.oscuro) arrayOf(0f to Color.Transparent, .16f to Color.Black.copy(alpha = .16f), .66f to Color.Black) else arrayOf(.44f to Color.Transparent, .76f to Color.Black)
-                    ArteGrande(d, Modifier.fillMaxSize().fundido(*lado).fundido(0f to Color.Black, (if (conArte(x)) .5f else .4f) to Color.Black, (if (conArte(x)) .9f else .76f) to Color.Transparent, vertical = true), foco = .68f)
+                    // En las listas, el dibujo de una consola cabe entero encima de ellas, sin secciones ni casillas por delante.
+                    val hueco = if (conArte(x) || estado.doble) null else if (x == Vista.Inicio && estado.inicioEspecial == "Signature") DpSize(360.dp, 215.dp) else DpSize(300.dp, 128.dp)
+                    CompositionLocalProvider(LocalHueco provides hueco) { ArteGrande(d, Modifier.fillMaxSize().fundido(*lado).fundido(0f to Color.Black, (if (conArte(x)) .5f else .4f) to Color.Black, (if (conArte(x)) .9f else .76f) to Color.Transparent, vertical = true), foco = .68f) }
                     // En la ficha hay texto seguido: necesita un fondo tranquilo aunque el arte sea muy claro.
                     // En la pantalla estrecha la descripción llega de lado a lado: si la hay, el velo también, y el arte queda libre arriba.
                     if (conArte(x) && !LocalGrande.current && d.resumen.isNotEmpty()) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, .14f to c.bg.copy(alpha = .3f), .26f to c.bg.copy(alpha = .78f), 1f to c.bg.copy(alpha = .84f))))
@@ -1060,7 +1065,7 @@ private fun FichaUna(estado: Estado, v: Vista.Ficha, d: Destacado) {
     Column(Modifier.fillMaxSize(), Arrangement.Bottom) {
         // Lo que ocupa una descarga se sabe antes de pedirla, quepa o no en el botón.
         val suelto = lista.first().let { if (cabeDetalle(it)) "" else it.detalle }
-        Texto(listOf(d.sobre, suelto, d.pie.takeIf { !it.startsWith("Nota: ") } ?: "").filter { it.isNotEmpty() }.joinToString("  ·  "), 16f, Modifier.llega(0, 6, 18.dp), color = c.mu, peso = 600, lineas = 1)
+        Texto(listOf(d.sobre, suelto, credito(estado.datos(j), if (estado.doble) emptySet() else estado.ajustes.datosFicha), if (j.discos.size > 1) "${j.discos.size} discos" else "").filter { it.isNotEmpty() }.joinToString("  ·  "), 16f, Modifier.llega(0, 6, 18.dp), color = c.mu, peso = 600, lineas = 1)
         Titulo(d, if (d.titulo.length > 26) 38f else 50f, 2, 400.dp, if (estado.ajustes.lineasResumen > 3) 78.dp else 100.dp, Modifier.llega(1, 6, 18.dp).padding(top = 6.dp))
         val nota = estado.ajustes.notas[j.id]
         val fallo = j.remoto?.let { estado.descargas.de(it)?.fallo }

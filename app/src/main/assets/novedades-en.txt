@@ -1,3 +1,5 @@
-Xbox 360 is now one of Bisel's consoles. The games you have in RomM show up when the catalogue refreshes, and so do the ones in your "xbox360" folder.
-They open with XenDroid or aX360e. Both are experimental and cannot run every game.
-It recognises .iso, .xex and .zar files, extracted folders, and games downloaded from the store, which have no extension.
+When you copy new games, Bisel finds them as you come back and tells you. In Notifications, inside the quick menu, you can go straight to them.
+Titles are sorted by their number (2, 3, 10), and accents no longer send them to the end.
+On a single screen, Immersive, Carousel, Display case and Index start on your last game: A plays as soon as you open Bisel.
+Also on a single screen, console drawings no longer sit behind the sections, and a game's page does not repeat its year, studio or genre.
+On games without a cover, the console name is no longer cut off.

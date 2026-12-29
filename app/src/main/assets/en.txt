@@ -347,6 +347,11 @@ Leyendo tus juegos	Reading your games
 1 juego nuevo en PC	1 new game in PC
 {0#} juegos nuevos en PC	{0#} new games in PC
 No hay juegos nuevos	No new games
+Juego nuevo: {0}	New game: {0}
+{0#} juegos nuevos en {1#} consolas	{0#} new games on {1#} consoles
+{0#} juegos nuevos en {1}	{0#} new games on {1}
+Al volver a Bisel ya se miran las carpetas. Úsalo si falta alguno.	Folders are already checked when you come back to Bisel. Use this if one is missing.
+Además de Seguir jugando y Consolas.	Besides Continue playing and Consoles.
 Hay juegos exportados que Bisel no ha podido leer, en {0}	There are exported games that Bisel could not read, in {0}
 No se ha podido abrir {0}	{0} could not be opened
 Encendiendo {0}	Turning on {0}
@@ -962,7 +967,6 @@ Poner	Apply
 Pulsa para mostrarla u ocultarla. Izquierda la sube y derecha la baja.	Press to show or hide it. Left moves it up and right moves it down.
 Mostrar u ocultar	Show or hide
 Volver a buscar juegos	Rescan library
-Úsalo después de copiar ROMs nuevas.	Use it after copying new ROMs.
 Buscando juegos	Looking for games
 ROMs que tengas en un PC o servidor, por Samba.	ROMs on a PC or server, over Samba.
 Dentro de cada consola.	Within each console.

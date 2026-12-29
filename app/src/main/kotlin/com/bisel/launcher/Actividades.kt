@@ -84,7 +84,7 @@ class BiselApp : Application(), coil.ImageLoaderFactory {
             Sincronia(SitioAndroid(sistema), { cuentas.romm }, biblioteca::deRomm, temporales), Actualizador(this, ambito), ambito
         )
         mando = Mando(estado, RelojAndroid)
-        estado.descargas = Descargas(ambito, { cuentas.deRomm }, temporales, ServicioDescargas.vigia(this), alTerminar = { estado.avisar("${it.titulo} ya está en la consola"); estado.completado() }, alAcabar = { estado.escanear() })
+        estado.descargas = Descargas(ambito, { cuentas.deRomm }, temporales, ServicioDescargas.vigia(this), alTerminar = { estado.avisar("${it.titulo} ya está en la consola"); estado.completado() }, alAcabar = { estado.escanear(Estado.Motivo.CALLADA) })
         estado.descargas.alMoverse = estado::recolocar
         estado.medidor = Medidor(this, ambito).apply { descarga = { estado.descargas.cola.firstOrNull { it.fallo == null }?.porcentaje }; desde = { estado.sesion?.inicio } }
         runCatching { assets.open("en.txt").bufferedReader().useLines { com.bisel.nucleo.Textos.cargar(it) } }

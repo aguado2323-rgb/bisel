@@ -54,6 +54,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.runtime.Composable
@@ -129,6 +130,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -171,6 +173,11 @@ val LocalEstilo = staticCompositionLocalOf { Estilo.de(Ajustes(), Superficie(arr
 val LocalLengua = staticCompositionLocalOf { false }
 /** Se está dibujando en la pantalla grande, de 960 puntos, y no en la pequeña. */
 val LocalGrande = staticCompositionLocalOf { true }
+
+/** Lo que mide el sitio libre para el dibujo de una consola, arriba a la derecha. Nulo: va detrás de todo. */
+val LocalHueco = staticCompositionLocalOf<DpSize?> { null }
+
+private fun BoxScope.enHueco(h: DpSize) = Modifier.align(Alignment.TopEnd).padding(top = 68.dp, end = 40.dp).size(h)
 
 /** Lo que llevan las letras alrededor cuando detrás hay una imagen, para leerse también donde es más clara. */
 private val CERCO = 6.dp
@@ -582,7 +589,7 @@ internal fun ArteDe(q: Cuadro, modifier: Modifier, contentScale: ContentScale = 
                 val t = LocalAjustes.current.consolaTamano / 100f
                 val ancha = maxWidth > 700.dp
                 val baja = maxHeight < 200.dp
-                ConsolaGrande(q.consola, Modifier.align(BiasAlignment(if (ancha) q.lado * .92f else 0f, 0f)).padding(bottom = maxHeight * if (t > 1.1f) .1f else .22f).width(maxWidth * ((if (ancha) .46f else .7f) * t).coerceAtMost(1f)).height(maxHeight * (.72f * t).coerceAtMost(if (t > 1.1f) .9f else .78f)), quieta = baja)
+                LocalHueco.current?.let { h -> ConsolaGrande(q.consola, enHueco(h), quieta = baja) } ?: ConsolaGrande(q.consola, Modifier.align(BiasAlignment(if (ancha) q.lado * .92f else 0f, 0f)).padding(bottom = maxHeight * if (t > 1.1f) .1f else .22f).width(maxWidth * ((if (ancha) .46f else .7f) * t).coerceAtMost(1f)).height(maxHeight * (.72f * t).coerceAtMost(if (t > 1.1f) .9f else .78f)), quieta = baja)
             }
         }
     } else if (q.juego != null) {
@@ -610,7 +617,7 @@ internal fun ArteDe(q: Cuadro, modifier: Modifier, contentScale: ContentScale = 
 @Composable
 fun BoxScope.SinArte(juego: Juego) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val lado = minOf(maxHeight * .52f, 300.dp)
-    val donde = Modifier.align(if (maxWidth > 700.dp) Alignment.CenterEnd else Alignment.Center).padding(end = if (maxWidth > 700.dp) 96.dp else 0.dp, bottom = maxHeight * .14f).size(lado)
+    val donde = LocalHueco.current?.let { enHueco(it) } ?: Modifier.align(if (maxWidth > 700.dp) Alignment.CenterEnd else Alignment.Center).padding(end = if (maxWidth > 700.dp) 96.dp else 0.dp, bottom = maxHeight * .14f).size(lado)
     if (juego.consola == Consolas.ANDROID) {
         IconoPaquete(juego.ruta, donde)
     } else Consolas.porId(juego.consola)?.let { DibujoConsola(it, Arte.PORTADA, donde, foto = true) }
@@ -814,9 +821,17 @@ fun BoxScope.PortadaEscrita(juego: Juego, corto: String) {
             Texto(juego.titulo.split(' ', '-', ':').filter { it.firstOrNull()?.isLetterOrDigit() == true }.take(2).joinToString("") { it.take(1).uppercase() }, this@BoxWithConstraints.maxWidth.value * .42f, peso = 750, alto = 1f, lineas = 1)
         }
         val tam = (maxWidth.value / 7.2f).coerceIn(11f, 24f)
-        Column(Modifier.fillMaxSize().padding((tam * .7f).dp), verticalArrangement = Arrangement.SpaceBetween) {
+        // El título manda: si no queda sitio para la consola, no se escribe, en vez de cortarse por la mitad.
+        Layout({
             Texto(juego.titulo, tam, peso = 700, alto = 1.1f, juntar = -.01f, lineas = 6)
             Texto(corto, (tam * .75f).coerceAtLeast(11f), color = c.mu, peso = 600, lineas = 1)
+        }, Modifier.fillMaxSize().padding((tam * .7f).dp)) { piezas, hueco ->
+            val sueltas = hueco.copy(minWidth = 0, minHeight = 0)
+            val (titulo, consola) = piezas.map { it.measure(sueltas) }
+            layout(hueco.maxWidth, hueco.maxHeight) {
+                titulo.place(0, 0)
+                if (titulo.height + consola.height <= hueco.maxHeight) consola.place(0, hueco.maxHeight - consola.height)
+            }
         }
     }
 }

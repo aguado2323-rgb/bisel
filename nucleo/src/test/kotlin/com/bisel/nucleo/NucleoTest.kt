@@ -186,4 +186,28 @@ class NucleoTest {
             assertEquals(n, vistos.size, "$flujo $col x $fil con $n")
         }
     }
+
+    @Test
+    fun losTitulosVanPorNumeroYSinTildes() {
+        val titulos = listOf("Zelda", "Yakuza 10", "Órbita", "Yakuza 2", "The Orden", "Yakuza 0", "Año 007", "Año 8", "Pilotos")
+        assertEquals(listOf("Año 007", "Año 8", "Órbita", "The Orden", "Pilotos", "Yakuza 0", "Yakuza 2", "Yakuza 10", "Zelda"), titulos.sortedBy(Escaner::claveOrden))
+    }
+
+    @Test
+    fun soloEsNuevoLoQueNoEstaba() {
+        fun j(id: String, ruta: String) = Juego(id, id, "psp", ruta)
+        assertEquals(listOf("c"), Escaner.nuevos(listOf(j("a", "/1/a"), j("b", "/1/b")), listOf(j("a", "/2/a"), j("c", "/1/c"))).map { it.id })
+    }
+
+    @Test
+    fun copiarUnJuegoCambiaLaHuella() {
+        val raiz = java.nio.file.Files.createTempDirectory("huella").toFile()
+        try {
+            val psp = java.io.File(raiz, "psp").apply { mkdirs() }
+            val antes = Escaner.huella(listOf(raiz))
+            assertEquals(antes, Escaner.huella(listOf(raiz)))
+            java.io.File(psp, "Uno.iso").writeText("x")
+            assertTrue(antes != Escaner.huella(listOf(raiz)))
+        } finally { raiz.deleteRecursively() }
+    }
 }

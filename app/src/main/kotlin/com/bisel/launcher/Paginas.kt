@@ -349,7 +349,7 @@ object Paginas {
             "laapp" -> laApp(e, v.dato)
             "filasInicio" -> FilaInicio.entries.map { f -> Renglon(f.nombre, siNo(f in a.filasInicio), f.lema, cambiar = { e.cambiar { copy(filasInicio = if (f in filasInicio) filasInicio - f else filasInicio + f) } }) }
             "rejillas" -> listOfNotNull(
-                Renglon("Filas del inicio", "${a.filasInicio.size + 2}", "Además de Seguir jugando y Consolas. En el tema Escaparate.", abrir = ir(e, "filasInicio")).takeIf { e.repartida || a.tema == Tema.ESCAPARATE && rejillaLibre },
+                Renglon("Filas del inicio", "${a.filasInicio.size + 2}", if (e.repartida) "Además de Seguir jugando y Consolas. En el tema Escaparate." else "Además de Seguir jugando y Consolas.", abrir = ir(e, "filasInicio")).takeIf { e.repartida || a.tema == Tema.ESCAPARATE && rejillaLibre },
                 Renglon("Filtros en cada consola", siNo(a.filtros), "Todos, jugados, favoritos y sin empezar, con L2 y R2.", cambiar = { e.cambiar { copy(filtros = !filtros) } }).takeIf { rejillaLibre && (e.repartida || a.tema != Tema.VITRINA) },
                 Renglon("Los juegos se ven en", a.vistaJuegos.nombre, "En horizontal, las carátulas se pasan hacia los lados. La lista lleva el icono de cada juego. Para una sola consola, ponte encima y pulsa Y.", cambiar = { p -> e.cambiar { copy(vistaJuegos = vistaJuegos.gira(p, VistaJuegos.entries), vistaConsola = emptyMap()) } }).takeIf { a.tema != Tema.CARTEL && a.tema != Tema.TIPOGRAFICO }?.takeIf { rejillaLibre },
                 Renglon("Columnas de juegos", auto(a.columnasJuegos), columnas, cambiar = { p -> e.cambiar { copy(columnasJuegos = vuelta(columnasJuegos, p)) } }).takeIf { rejillaLibre && permiteColumnas },
@@ -405,7 +405,7 @@ object Paginas {
                 Renglon(p.nombre, if (oculta) "Oculta" else "Visible", cambiar = { e.cambiar { copy(pestanasOcultas = if (oculta) pestanasOcultas - p else pestanasOcultas + p) } })
             }
             "biblioteca" -> listOf(
-                Renglon("Volver a buscar juegos", if (e.buscando) "Buscando" else "${e.cuantosLocales} juegos", "Úsalo después de copiar ROMs nuevas.", verbo = "Buscar", abrir = { e.escanear(); e.avisar("Buscando juegos") }),
+                Renglon("Volver a buscar juegos", if (e.buscando) "Buscando" else "${e.cuantosLocales} juegos", "Al volver a Bisel ya se miran las carpetas. Úsalo si falta alguno.", verbo = "Buscar", abrir = { e.avisar("Buscando juegos"); e.escanear(Estado.Motivo.PEDIDA) }),
                 Renglon("Añadir carpeta", abrir = { e.elegirCarpetaDeRoms() })
             ) + a.raices.map { r -> Renglon(lugar(r), "Quitar", r, verbo = "Quitar", abrir = { quitarCarpeta(e, r) }) } + listOf(
                 Renglon("Copiar de una carpeta de red", e.secretos["red.direccion"].substringAfterLast('/'), "ROMs que tengas en un PC o servidor, por Samba.", abrir = { conectarRed(e) }),
@@ -1122,7 +1122,7 @@ object Paginas {
         val raiz = e.ajustes.raices.firstOrNull() ?: Biblioteca.publica.absolutePath.also { r -> e.cambiar { copy(raices = listOf(r)) } }
         e.volver()
         val con = e.emuladores("pc").let { l -> l.firstOrNull { it.paquete == e.ajustes.emuladorConsola["pc"] } ?: l.firstOrNull() }
-        e.probar("Añadiendo ${s.titulo}", { com.bisel.nucleo.JuegosPc.crear(File(raiz, "steam"), s.titulo, s.app); "${s.titulo} está ahora en PC" + (con?.let { ". Se abre con ${e.nombre(it)}" } ?: "") }) { e.escanear() }
+        e.probar("Añadiendo ${s.titulo}", { com.bisel.nucleo.JuegosPc.crear(File(raiz, "steam"), s.titulo, s.app); "${s.titulo} está ahora en PC" + (con?.let { ". Se abre con ${e.nombre(it)}" } ?: "") }) { e.escanear(Estado.Motivo.CALLADA) }
     }
 
     // Menús de un juego
@@ -1296,7 +1296,7 @@ object Paginas {
     }
 
     private fun avisos(e: Estado): List<Renglon> = e.avisos.map { a ->
-        Renglon(a.texto, java.time.Instant.ofEpochMilli(a.cuando).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("H:mm")), a.texto, id = a.cuando.toString())
+        Renglon(a.texto, java.time.Instant.ofEpochMilli(a.cuando).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("H:mm")), a.texto, id = a.cuando.toString(), verbo = "Ver", abrir = a.ver?.takeIf(e::sigueAhi)?.let { v -> { e.ir(v) } })
     }.ifEmpty { listOf(Renglon("Sin avisos")) }
 
     /** Por dónde ibas, para cuando lo retomes dentro de un mes. */
