@@ -1405,34 +1405,21 @@ Tarjeta	Card
 ¿Quitar esta carpeta de Bisel?	Remove this folder from Bisel?
 {0}. Sus juegos dejarán de verse aquí. No se borra ningún archivo.	{0}. Its games will no longer appear here. No file is deleted.
 Hola	Hello
-Vamos a dejar Bisel a tu gusto. Son un par de minutos y todo se puede cambiar después en Ajustes.	Let's set Bisel up the way you like. It takes a couple of minutes and everything can be changed later in Settings.
-Tus archivos	Your files
 Bisel necesita acceso a los archivos para encontrar tus ROMs, sus carátulas y las partidas.	Bisel needs file access to find your ROMs, their covers and your saves.
 Elige la carpeta que contiene tus consolas. Cada subcarpeta (ps2, switch, 3ds) será una categoría.	Choose the folder that contains your consoles. Each subfolder (ps2, switch, 3ds) becomes a category.
 Tu servidor	Your server
 Si usas RomM, verás también los juegos que no has descargado, con sus carátulas.	If you use RomM, you will also see the games you have not downloaded, with their covers.
 Tus emuladores	Your emulators
-Con qué se abre cada consola. Cambia con izquierda y derecha.	What each console opens with. Change it with left and right.
 Tu estilo	Your style
-Prueba temas y colores. La muestra enseña tus juegos con cada cambio.	Try themes and colors. The preview shows your games with each change.
-Arriba se ve el arte del juego y abajo están las listas. Select las intercambia.	The game's art is on top and the lists are below. Select swaps them.
 Logros y carátulas	Achievements and covers
-Son opcionales. Sin cuentas, Bisel usa RomM y las miniaturas de Libretro.	They are optional. Without accounts, Bisel uses RomM and Libretro's thumbnails.
-Con Bisel como inicio, la consola arranca aquí con un vídeo corto.	With Bisel as Home, the console starts here with a short video.
 Listo	All set
 A abre lo elegido y Start, el menú rápido. Si mantienes Start, juegas sin pasar por la ficha. L1 y R1 cambian de sección.	A opens the selected item and Start opens the quick menu. Hold Start to play without going through the game's page. L1 and R1 change section.
 Saltar todo	Skip all
-Acceso a los archivos	File access
-Concedido	Granted
 En la pantalla de Android baja hasta el interruptor, púlsalo con A y vuelve con B.	On the Android screen, go down to the switch, press it with A and come back with B.
 Añadir otra	Add another
-No uso RomM	I don't use RomM
 Falta emulador	Emulator missing
 El color de lo que destaca.	The color of what stands out.
-En Ajustes, Aspecto, hay mucho más para tocar.	There is much more to adjust in Settings, Appearance.
 Conectado	Connected
-Imprescindible para las carátulas de Switch si no usas RomM.	Essential for Switch covers if you don't use RomM.
-Buscar imágenes al añadir juegos	Search images when games are added
 Entrar en Bisel	Enter Bisel
 Falta el emulador.	The emulator is missing.
 {0} guarda todos los juegos en la misma tarjeta de memoria. Copiarla pisaría las partidas de otros juegos, así que Bisel no la toca.	{0} keeps all games on the same memory card. Copying it would overwrite the saves of other games, so Bisel leaves it alone.
@@ -2007,13 +1994,7 @@ Todas las descargas	All downloads
 {0#} sin emulador	{0#} without emulator
 Sin él no se ven tus ROMs. El inicio te lo volverá a ofrecer.	Without it your ROMs do not appear. Home will offer it again.
 La que tiene dentro una carpeta por consola, en la memoria o en la tarjeta.	The one with a folder for each console inside, in storage or on the card.
-Si tus juegos están en RomM, no hace falta. Se elige cuando quieras en Ajustes, Biblioteca.	Not needed if your games are in RomM. You can choose it any time in Settings, Library.
-Puedes conectarlo más adelante en Ajustes, RomM.	You can connect it later in Settings, RomM.
 Sin emulador, los juegos de esa consola se ven pero no se abren. Después, en Ajustes, Emuladores y apps.	Without an emulator, that console's games appear but do not open. Later, in Settings, Emulators and apps.
-Se cambia después en Ajustes, Pantallas y controles.	Change it later in Settings, Screens and controls.
-Puedes conectarlas más adelante en Ajustes, Cuentas.	You can connect them later in Settings, Accounts.
-Los logros de cada juego en su ficha, y los que ya has conseguido.	Each game's achievements on its page, and the ones you already have.
-Carátulas y datos sin pedirlos uno a uno. Después, en Ajustes, Imágenes y datos.	Covers and details without asking one by one. Later, in Settings, Images and data.
 Aún no hay juegos	No games yet
 Elige la carpeta de tus ROMs o conecta RomM.	Choose your ROM folder or connect RomM.
 1 consola sin emulador	1 console without an emulator
@@ -2201,8 +2182,6 @@ Jugados  {0#}	Played  {0#}
 Favoritos  {0#}	Favorites  {0#}
 Sin empezar  {0#}	Not started  {0#}
 En la consola  {0#}	On the console  {0#}
-Instalar apps	Install apps
-Marca los emuladores y las apps que quieras tener.	Mark the emulators and apps you want.
 Bisel los baja de donde los publica cada proyecto.	Bisel downloads them from where each project publishes them.
 Instalar emuladores y apps	Install emulators and apps
 Marca las que quieras.	Mark the ones you want.
@@ -2212,7 +2191,6 @@ Instalar 1 app	Install 1 app
 Instalar {0} apps	Install {0} apps
 Android te pedirá que confirmes cada una.	Android will ask you to confirm each one.
 La instalación continúa mientras terminas.	Installation continues while you finish.
-También se puede después, en Ajustes, Emuladores y apps.	You can also do it later in Settings, Emulators and apps.
 Nada marcado	Nothing marked
 Marcar	Mark
 Para tus juegos	For your games
@@ -2378,3 +2356,32 @@ Juegos, consolas, apps y ajustes	Games, consoles, apps and settings
 Carátulas grandes	Large covers
 Al abrir una consola se ven menos juegos a la vez, con la carátula mucho mayor.	Opening a console shows fewer games at once, with much larger covers.
 Si has elegido filas o columnas, mandan ellas.	If you have set rows or columns, those take priority.
+Son cinco pasos cortos.	Five short steps.
+Todo se puede cambiar después en Ajustes.	You can change everything later in Settings.
+Elige la carpeta que contiene tus consolas.	Choose the folder that contains your consoles.
+Cada subcarpeta (ps2, switch, 3ds) será una categoría.	Each subfolder (ps2, switch, 3ds) becomes a category.
+Qué más usas	What else you use
+Cada uno tiene su propia sección arriba.	Each one has its own section at the top.
+Bisel solo enseñará las que uses.	Bisel will only show the ones you use.
+Bisel está buscando tus juegos.	Bisel is looking for your games.
+Tus consolas irán saliendo aquí.	Your consoles will appear here.
+Uno recomendado para cada consola que tienes.	One recommended for each console you have.
+Select intercambia las dos pantallas.	Select swaps the two screens.
+Instalar el recomendado	Install the recommended one
+Instalar los {0#} recomendados	Install the {0#} recommended
+Se elige cuando quieras en Ajustes, Biblioteca.	You can choose it any time in Settings, Library.
+Se cambia después en Ajustes, Inicio y formato, Secciones.	Change it later in Settings, Home and format, Sections.
+Los de Steam y otras tiendas, ejecutados en esta consola.	From Steam and other stores, running on this console.
+Los juegos de tu PC, encendido y en tu red.	The games on your PC, switched on and on your network.
+Tu PS5 a distancia, con PXPlay.	Your PS5 remotely, with PXPlay.
+Ver todos los emuladores y apps	See all emulators and apps
+La lista entera, para marcar los que quieras.	The full list, to mark the ones you want.
+Temas, colores y letra.	Themes, colors and text.
+También después, en Ajustes, Aspecto.	Also later, in Settings, Appearance.
+Cuentas opcionales, como RetroAchievements o SteamGridDB.	Optional accounts, such as RetroAchievements or SteamGridDB.
+También después, en Ajustes, Cuentas.	Also later, in Settings, Accounts.
+Ya instalado.	Already installed.
+Bisel no conoce ninguno que pueda instalar.	Bisel does not know one it can install.
+Recomendado.	Recommended.
+Dentro de RetroArch hay que descargar una vez su núcleo, {0}.	Inside RetroArch, you need to download its core once: {0}.
+Recomendado para {0}	Recommended for {0}

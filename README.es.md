@@ -13,7 +13,7 @@ Gratis y de código abierto, para consolas portátiles Android. Hecho pensando e
 
 Bisel junta en un solo sitio tus ROMs, los juegos de Android, el catálogo de [RomM](https://romm.app), los juegos de PC y el streaming, y todo se maneja con el mando. No tiene anuncios ni estadísticas de uso, y no hay que crear ninguna cuenta de Bisel. **No incluye juegos, BIOS ni emuladores.**
 
-También te puede servir para configurar una consola desde cero. En la configuración inicial marcas en una lista los emuladores y las apps que quieras, y Bisel baja cada uno de su propio proyecto y los instala uno detrás de otro. Android te pide confirmar cada instalación.
+También te puede servir para configurar una consola desde cero. En la configuración inicial, Bisel propone un emulador para cada consola de la que tengas juegos, baja cada uno de su propio proyecto y los instala uno detrás de otro. Puedes cambiar cualquiera o marcar más en la lista entera. Android te pide confirmar cada instalación.
 
 Es un proyecto personal y todavía es una versión temprana. Si lo pruebas, me encantará [saber qué te parece](../../issues/new/choose), para bien o para mal.
 
@@ -22,7 +22,7 @@ Es un proyecto personal y todavía es una versión temprana. Si lo pruebas, me e
 Hace falta Android 13 o posterior.
 
 1. Descarga el APK de la [última versión](../../releases/latest). Las siguientes se instalan desde Ajustes, Sistema, Actualizar Bisel.
-2. Ábrelo y sigue la configuración inicial: permiso de archivos, carpeta de ROMs, RomM, emuladores, estilo y cuentas. Todo se puede saltar y cambiar después.
+2. Ábrelo y sigue la configuración inicial: tus juegos, qué usas (PC, streaming, PS5) y los emuladores recomendados. Son cinco pasos. Todo se puede saltar y cambiar después.
 3. Ponlo como inicio si quieres que la consola arranque ahí. En la Thor hace falta para que las dos pantallas arranquen a la vez.
 
 Las versiones publicadas se llaman `com.bisel.launcher` y van firmadas con una clave privada. Las anteriores eran la edición de pruebas, `com.bisel.launcher.pruebas`, firmada con una clave pública. Si la tienes, [pásate a la nueva](docs/FIRMA.md#pasar-de-la-edición-de-pruebas).

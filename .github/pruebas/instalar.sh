@@ -8,10 +8,11 @@ adb shell am force-stop $P; adb shell pm clear $P >/dev/null; adb shell appops s
 abrir; sleep 4; esta; tecla $B; sleep 2
 # Recién encendido, el Android virtual puede no resolver aún los nombres: sin eso no se prueba la instalación.
 for _ in $(seq 1 30); do D=$(adb shell ping -c1 -W1 api.github.com 2>/dev/null | grep -oE "\([0-9.]+\)" | head -1); [ -n "$D" ] && [[ "$D" != "(127."* ]] && break; sleep 3; done; anota "api.github.com: $D"
-veces 1 $START; sleep 1; tecla $START; sleep 1; tecla $START; sleep 1; tecla $START; foto i01-lista 2
+# Hola, juegos y qué se usa; en los emuladores, el último renglón abre la lista entera.
+foto i00-hola 1; tecla $START; foto i00-juegos 1; tecla $START; foto i00-usos 1; tecla $START; foto i00-emuladores 2; veces 20 $ABAJO; tecla $A; foto i01-lista 2
 marca "Driver Driver"; foto i02-una 1; marca SleepManager; foto i03-dos 1
 adb shell cat /data/data/$P/shared_prefs/*.xml | grep -q 'com.med.sleepmanager' && anota 'Marcadas guardadas: BIEN' || anota 'Marcadas guardadas: MAL'
-tecla $START; foto i04-bajando 3
+veces 90 $ARRIBA; tecla $A; foto i04-bajando 3
 hay() { adb shell pm list packages "$1" | grep -q "$1"; }
 for n in 1 2; do
   for _ in $(seq 1 60); do B=$(boton 'packageinstaller"' '(install|instalar)'); [ -n "$B" ] && break; sleep 2; done
@@ -23,6 +24,6 @@ for n in 1 2; do
 done
 for _ in $(seq 1 20); do hay com.ubercharged.driverdriver && hay com.med.sleepmanager && break; sleep 2; done; foto i06-puestas 2
 hay com.ubercharged.driverdriver && hay com.med.sleepmanager && anota 'Las dos instaladas: BIEN' || anota "Instaladas: MAL ($(adb shell pm list packages | grep -E 'driverdriver|com.med.sleepmanager' | tr '\n' ' '))"
-tecla $PAG $PAG $PAG $PAG $PAG $PAG; tecla $START; foto i07-emuladores 2
+tecla $B; foto i07-emuladores 2
 anota "$(adb logcat -d -s Bisel:I | tail -4 | cut -c1-200)"
 fallos 1

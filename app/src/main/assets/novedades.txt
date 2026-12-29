@@ -1,2 +1,5 @@
 Con una sola pantalla, Buscar encuentra también consolas, apps y ajustes, junto a los juegos, y recuerda tus tres últimas búsquedas. Con dos pantallas sigue como estaba.
 Si quieres las carátulas más grandes al abrir una consola, actívalas en Ajustes, Carátulas y logos, Carátulas grandes. Es para Escaparate, Signature y Estantería con una sola pantalla. Si no lo tocas, no cambia nada.
+La configuración inicial pasa de diez pasos a cinco.
+Bisel propone un emulador para cada consola que encuentra y los instala todos con un botón. También puedes cambiar cualquiera por otro. En Ajustes, Emuladores y apps, Instalar emuladores y apps, los recomendados salen los primeros.
+Al empezar te pregunta si usas juegos de PC, streaming o PS5, y solo enseña esas secciones. Si ya tenías Bisel configurado, no cambia nada.
