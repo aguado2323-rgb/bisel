@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
@@ -250,8 +251,9 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
                 Papel.LISTAS -> Abajo(estado, sistema, ancha, estado.vista)
                 Papel.PASOS -> Pasos(estado.guia!!)
                 Papel.TODO -> if (estado.repartida) Una(estado, sistema, estado.vista) else { Una(estado, sistema, estado.baseDe(estado.vista)); Hoja(estado, sistema, estado.vista) }
-                Papel.MUESTRA -> MientrasSeAjusta(estado, sistema, estado.vista)
-                Papel.COMPANIA -> Compania(estado, sistema, estado.vista)
+                // Lo que se cambia en «Pantalla de abajo» se ve en ella misma.
+                Papel.MUESTRA -> if (estado.repartida || (estado.vista as? Vista.Lista)?.id != "abajo") MientrasSeAjusta(estado, sistema, estado.vista) else Compania(estado, sistema, estado.vista)
+                Papel.COMPANIA -> estado.ajusteDebajo.let { if (it != null) MientrasSeAjusta(estado, sistema, it) else Compania(estado, sistema, estado.vista) }
                 Papel.ARTE -> Arriba(estado, sistema, estado.baseDe(estado.vista))
                 Papel.NINGUNO -> Unit
             }
@@ -421,29 +423,59 @@ private fun CabeceraVuelta(estado: Estado, v: Vista) {
     }
 }
 
-/** Lo que enseña la pantalla pequeña mientras se tocan los ajustes en la grande: qué se está cambiando y cómo queda. */
+/**
+ * Lo que enseña la pantalla pequeña mientras se tocan los ajustes en la grande. Al pasar por algo que lleva a otra página, qué es
+ * y qué se puede cambiar dentro; sobre un ajuste, para qué sirve y cómo queda.
+ */
 @Composable
 private fun MientrasSeAjusta(estado: Estado, sistema: Sistema, v: Vista) {
     val c = LocalColores.current
     val dentro = v != Estado.AJUSTES
     val secciones = estado.renglones(Estado.AJUSTES)
     val suya = if (dentro) secciones.firstOrNull { it.pagina == Paginas.seccionDe(v) } else secciones.getOrNull(estado.seleccion(Estado.Z_RENGLONES, v))
-    val pagina = if (dentro) v else suya?.pagina?.let { Vista.Lista(it) } ?: v
-    val r = if (dentro) estado.renglones(v).getOrNull(estado.seleccion(Estado.Z_RENGLONES, v)) else null
-    val conMuestra = Paginas.conMuestra(pagina) && estado.todas.isNotEmpty()
-    val titulo = r?.titulo ?: suya?.titulo ?: Paginas.rotulo(estado, pagina).first
-    val texto = r?.explicacion.orEmpty().ifEmpty { Paginas.rotulo(estado, pagina).second }
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 22.dp), if (conMuestra) Arrangement.spacedBy(18.dp) else Arrangement.spacedBy(18.dp, Alignment.CenterVertically), if (conMuestra) Alignment.Start else Alignment.CenterHorizontally) {
-        if (!conMuestra) Box(Modifier.size(132.dp).background(c.ac.copy(alpha = .18f), esquina(40)), Alignment.Center) { Signo(suya?.icono ?: com.bisel.launcher.Icono.AJUSTES, 66.dp, c.ac) }
-        Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), if (conMuestra) Alignment.Start else Alignment.CenterHorizontally) {
-            Row(Modifier.fillMaxWidth(), if (conMuestra) Arrangement.spacedBy(16.dp) else Arrangement.Center, Alignment.Bottom) {
-                Texto(titulo, if (titulo.length > 24) 23f else 27f, if (conMuestra) Modifier.weight(1f) else Modifier, peso = 720, alto = 1.15f, lineas = 2, alinear = if (conMuestra) TextAlign.Start else TextAlign.Center)
-                if (conMuestra && r != null && r.valor.isNotEmpty()) Texto(r.valor, 19f, Modifier.widthIn(max = 210.dp), c.ac, peso = 700, lineas = 1)
-            }
-            if (texto.isNotEmpty()) Texto(texto, 16f, Modifier.widthIn(max = 470.dp), c.mu, alto = 1.35f, lineas = if (conMuestra) 2 else 4, alinear = if (conMuestra) TextAlign.Start else TextAlign.Center)
+    val r = if (dentro) estado.renglones(v).getOrNull(estado.seleccion(Estado.Z_RENGLONES, v)) else suya
+    val abre = (r?.abrir as? Paginas.Entrar)?.a?.takeIf { Paginas.seccionDe(it) != null }
+    val conMuestra = abre == null && Paginas.conMuestra(v) && estado.todas.isNotEmpty()
+    val titulo = r?.titulo ?: Paginas.rotulo(estado, v).first
+    val texto = r?.explicacion.orEmpty().ifEmpty { Paginas.rotulo(estado, abre ?: v).second }
+    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 22.dp), Arrangement.spacedBy(16.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+            Box(Modifier.size(56.dp).background(c.ac.copy(alpha = .18f), esquina(18)), Alignment.Center) { Signo(r?.icono ?: suya?.icono ?: com.bisel.launcher.Icono.AJUSTES, 29.dp, c.ac) }
+            Texto(titulo, if (titulo.length > 24) 23f else 27f, Modifier.weight(1f), peso = 720, alto = 1.15f, lineas = 2)
+            if (dentro && r != null && r.valor.isNotEmpty()) Texto(r.valor, 19f, Modifier.widthIn(max = 190.dp), c.ac, peso = 700, lineas = 1)
         }
-        if (conMuestra) Spacer(Modifier.weight(1f))
-        if (conMuestra) Muestra(estado, sistema, Paginas.enMuestra(estado, pagina), Modifier.fillMaxWidth(), (pagina as? Vista.Lista)?.id == "movimiento", true)
+        if (texto.isNotEmpty()) Texto(texto, 17f, Modifier.fillMaxWidth(), c.mu, alto = 1.35f, lineas = if (conMuestra) 2 else 4)
+        if (conMuestra) {
+            Spacer(Modifier.weight(1f))
+            Muestra(estado, sistema, Paginas.enMuestra(estado, v), Modifier.fillMaxWidth(if (estado.repartida) 1f else .92f).align(Alignment.CenterHorizontally), (v as? Vista.Lista)?.id == "movimiento", estado.repartida)
+        } else LoQueHay(estado.renglones(abre ?: v), if (abre == null) r else null, Modifier.weight(1f).fillMaxWidth())
+    }
+}
+
+/** Los nombres de lo que se puede cambiar en una página, por grupos. [puesto] es en el que se está. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun LoQueHay(lista: List<com.bisel.launcher.Renglon>, puesto: com.bisel.launcher.Renglon?, modifier: Modifier) {
+    val c = LocalColores.current
+    val tope = 16
+    val grupos = remember(lista) {
+        val g = mutableListOf<Pair<String, MutableList<com.bisel.launcher.Renglon>>>()
+        lista.take(tope).forEach { r -> if (r.grupo != null || g.isEmpty()) g += (r.grupo ?: "") to mutableListOf(r) else g.last().second += r }
+        g
+    }
+    Column(modifier.clipToBounds(), Arrangement.spacedBy(12.dp)) {
+        grupos.forEach { (nombre, suyos) ->
+            Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+                if (nombre.isNotEmpty()) Texto(nombre, 14f, color = c.mu, peso = 650, lineas = 1)
+                androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) {
+                    suyos.forEach { r ->
+                        val este = puesto != null && r.id == puesto.id
+                        Box(Modifier.background(if (este) c.ac else c.s2, esquina(12)).padding(horizontal = 11.dp, vertical = 6.dp)) { Texto(r.titulo, 15f, color = if (este) c.ao else c.fg, peso = 600, lineas = 1) }
+                    }
+                }
+            }
+        }
+        if (lista.size > tope) Texto("y ${lista.size - tope} más", 14f, color = c.mu, peso = 600, lineas = 1)
     }
 }
 

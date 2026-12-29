@@ -7,7 +7,7 @@ enum class Papel {
     /** La única que hay, o la grande en Ajustes: lleva todo. */ TODO,
     /** Donde se elige. */ LISTAS,
     /** El arte y los datos de lo elegido. */ ARTE,
-    /** Cómo queda lo que se está ajustando en la otra. */ MUESTRA,
+    /** Qué se puede cambiar en lo que se está ajustando en la otra, y cómo queda. */ MUESTRA,
     /** Los pasos que se están dando en otra app. */ PASOS,
     /** El arte y los datos, con el menú entero en la otra. */ COMPANIA,
     /** Nada: Bisel no se ve en ella. */ NINGUNO
@@ -36,7 +36,7 @@ data class Reparto(
         juego != null && doble && juego != pantalla -> Papel.LISTAS
         pasos && doble && pantalla != PRINCIPAL -> Papel.PASOS
         !doble -> if (principal) Papel.TODO else Papel.NINGUNO
-        entero -> if (principal) Papel.TODO else Papel.COMPANIA
+        entero -> if (principal) Papel.TODO else if (ajustes) Papel.MUESTRA else Papel.COMPANIA
         ajustes -> if (principal) Papel.TODO else Papel.MUESTRA
         principal != cambiadas -> Papel.ARTE
         else -> Papel.LISTAS
