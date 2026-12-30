@@ -1,2 +1,3 @@
 En PC, Streaming y PS5, con dos pantallas y el menú arriba, los datos del juego salen solo en la pantalla de abajo, junto con su descripción. Arriba quedan el logo, más grande, y tus juegos.
 Lo que elijas en Pantalla de abajo, dentro de Ajustes, vale ya también para esos juegos.
+Palabras más claras en los ajustes: imagen ancha en vez de hero, recorte en vez de encuadre y aviso de actividad en vez de mosca.

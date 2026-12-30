@@ -1,2 +1,3 @@
 In PC, Streaming and PS5, with two screens and the menu on top, a game's details now show only on the bottom screen, along with its description. The top keeps the logo, now larger, and your games.
 What you choose in Bottom screen, in Settings, now applies to those games too.
+Clearer words in Settings: wide image instead of hero, crop instead of framing, and activity notice instead of badge.
