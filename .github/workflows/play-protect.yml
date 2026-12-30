@@ -15,7 +15,15 @@ concurrency:
 jobs:
   probar:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Cada variante en un Android recién creado: así el veredicto de una no pesa en la siguiente.
+        variante: [igual, sinpermiso, sinpermiso+sincodigo, sinpermiso+sincodigo+minimo, igual+otronombre, sinpermiso+sincodigo+otronombre]
+        clave: [nueva]
+        include:
+          - { variante: sinpermiso+sincodigo, clave: pruebas }
     env:
       BISEL_CAPTURAS: "1"
     steps:
@@ -25,27 +33,17 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - name: Publicadas
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Variante
         run: |
           mkdir -p /tmp/apks
-          for v in 61 75; do gh release download v0.3.$v -p '*.apk' -D /tmp/pub$v; cp /tmp/pub$v/*.apk /tmp/apks/a-publicada-0.3.$v.apk; done
-      - name: Variantes con la clave de pruebas
-        run: |
+          python3 .github/pruebas/variante.py '${{ matrix.variante }}'
           chmod +x gradlew
-          M=app/src/main/AndroidManifest.xml
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          hacer() {
-            GITHUB_RUN_NUMBER=76 ./gradlew :app:assembleRelease > build.log 2>&1 || { tail -40 build.log; exit 1; }
-            "$BT/apksigner" sign --ks app/pruebas.jks --ks-pass pass:biselpruebas --ks-key-alias pruebas --key-pass pass:biselpruebas --out /tmp/apks/$1.apk app/build/outputs/apk/release/app-release-unsigned.apk
-            echo "== $1"; "$BT/aapt2" dump permissions /tmp/apks/$1.apk | grep -E "INSTALL|UPDATE_PACK|DELETE" || echo "sin permisos de instalar"
-            git checkout -q $M
-          }
-          hacer b-igual
-          sed -i '/UPDATE_PACKAGES_WITHOUT_USER_ACTION/d' $M; hacer c-sin-callado
-          sed -i '/UPDATE_PACKAGES_WITHOUT_USER_ACTION/d;/REQUEST_INSTALL_PACKAGES/d' $M; hacer d-sin-instalar
-          sed -i '/UPDATE_PACKAGES_WITHOUT_USER_ACTION/d;/REQUEST_INSTALL_PACKAGES/d;/REQUEST_DELETE_PACKAGES/d' $M; hacer e-sin-instalar-ni-borrar
+          GITHUB_RUN_NUMBER=76 ./gradlew --no-daemon :app:assembleRelease > build.log 2>&1 || { grep -E "^e: |wrong" -A4 build.log | head -40; exit 1; }
+          cp app/pruebas.jks /tmp/k.jks
+          [ '${{ matrix.clave }}' = pruebas ] || { rm /tmp/k.jks; keytool -genkeypair -keystore /tmp/k.jks -storepass biselpruebas -keypass biselpruebas -alias pruebas -keyalg RSA -keysize 2048 -validity 900 -dname CN=Diagnostico; }
+          "$BT/apksigner" sign --ks /tmp/k.jks --ks-pass pass:biselpruebas --ks-key-alias pruebas --key-pass pass:biselpruebas --out '/tmp/apks/${{ matrix.variante }}--${{ matrix.clave }}.apk' app/build/outputs/apk/release/app-release-unsigned.apk
+          "$BT/aapt2" dump permissions /tmp/apks/*.apk
       - name: Permitir KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

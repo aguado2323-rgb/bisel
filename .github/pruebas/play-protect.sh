@@ -9,7 +9,7 @@ sleep 60
 adb shell dumpsys package com.android.vending | grep -m1 versionName
 adb shell dumpsys package com.google.android.gms | grep -m1 versionName
 textos() { adb shell uiautomator dump /sdcard/v.xml > /dev/null 2>&1; adb shell cat /sdcard/v.xml 2>/dev/null | grep -oE 'text="[^"]+"' | sort -u | tr '\n' ' '; }
-for vuelta in 1 2 3; do
+for vuelta in 1 2; do
   for f in /tmp/apks/*.apk; do
     n=$(basename $f .apk)
     echo "######## vuelta $vuelta: $n"
@@ -21,9 +21,9 @@ for vuelta in 1 2 3; do
       t=$(textos); echo "  [$((s*7)) s] $t"
       if grep -qiE "blocked|harmful|unsafe|Got it" <<< "$t"; then adb shell input keyevent 4; fi
     done
-    wait $p; echo "  RESULTADO: $(tr '\n' ' ' < /tmp/res.txt)"
+    wait $p; echo "  AL ACABAR: $(textos)"; echo "  RESULTADO: $(tr '\n' ' ' < /tmp/res.txt)"
     adb logcat -d | grep -iE "VerifyApps|verdict|PlayProtect" | grep -viE "token" | cut -c1-260 | tail -25
-    adb uninstall com.bisel.launcher > /dev/null 2>&1; adb uninstall com.bisel.launcher.pruebas > /dev/null 2>&1
+    adb shell input keyevent 3; adb uninstall com.bisel.launcher.diagnostico > /dev/null 2>&1; adb uninstall com.bisel.launcher > /dev/null 2>&1; adb uninstall com.bisel.launcher.pruebas > /dev/null 2>&1
     sleep 3
   done
 done
