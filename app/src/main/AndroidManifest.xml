@@ -113,7 +113,7 @@
         </receiver>
 
         <provider
-            android:name="androidx.core.content.FileProvider"
+            android:name=".Prestados"
             android:authorities="${applicationId}.archivos"
             android:exported="false"
             android:grantUriPermissions="true">
