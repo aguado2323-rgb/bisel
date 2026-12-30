@@ -1222,6 +1222,7 @@ object Paginas {
             val hay = if (j.remoto == null) e.emuladores(j) else emptyList()
             e.emulador(j)?.takeIf { hay.isNotEmpty() }?.let { puesto -> add(Renglon("Jugar con", e.nombre(puesto), when (puesto.paquete) { a.emuladorJuego[id] -> "Solo en este juego."; a.emuladorConsola[j.consola] -> "El habitual de ${Consolas.porId(j.consola)?.nombre}."; else -> "El primero de los instalados." }, cambiar = { d -> e.cambiar { copy(emuladorJuego = emuladorJuego + (id to puesto.gira(d, hay).paquete)) } })) }
             if (e.seguir(j)) add(Renglon("Empezar de nuevo", "", "Cierra la partida que hay abierta y arranca el juego desde el principio.", verbo = "Empezar", abrir = { e.jugar(j, true) }))
+            if (hay.isNotEmpty() && !android) add(Renglon("No arranca", "", "Lo que suele faltar y lo que puedes probar.", verbo = "Ver", abrir = ir(e, "falta", id)))
             if (!e.vieneDeFicha) add(Renglon("Ver su ficha", "", "Datos, logros y partida.", verbo = "Abrir", abrir = { e.abrirFicha(j) }))
             add(Renglon("Favorito", siNo(id in a.favoritos), cambiar = { e.cambiar { copy(favoritos = if (id in favoritos) favoritos - id else favoritos + id) }; e.compartirPronto() }))
             if (!android) add(Renglon("Buscar sus datos", "", "Imágenes, descripción y ficha otra vez, con tus regiones y tu idioma.", verbo = "Buscar", abrir = { e.buscarDatos(j) }))
@@ -1239,7 +1240,6 @@ object Paginas {
                 if (Consola.disponible) add(Renglon("Rendimiento", a.perfiles[id]?.rendimiento?.let { Consola.rendimientos.getOrNull(it) } ?: "Sin cambios", abrir = ir(e, "perfil", id)))
                 add(Renglon("Desinstalar", "", "Android pide confirmación.", abrir = { e.sistema.desinstalar(j.ruta) }))
             } else if (j.remoto == null && j.consola != "ps5") {
-                if (e.emulador(j) != null) add(Renglon("No arranca", "", "Lo que suele faltar y lo que puedes probar.", verbo = "Ver", abrir = ir(e, "falta", id)))
                 add(Renglon("Emulador para toda la consola", e.emulador(j)?.let(e::nombre) ?: "", "Usa el emulador de este juego en todos los de ${Consolas.porId(j.consola)?.nombre}.", abrir = { e.emulador(j)?.let { i -> e.cambiar { copy(emuladorConsola = emuladorConsola + (j.consola to i.paquete), emuladorJuego = emuladorJuego - id) }; e.avisar("${e.nombre(i)} es ahora el habitual") } }))
                 if (Consola.disponible) add(Renglon("Rendimiento", a.perfiles[id]?.rendimiento?.let { Consola.rendimientos.getOrNull(it) } ?: "Sin cambios", abrir = ir(e, "perfil", id)))
                 if (e.biblioteca.cuentas.romm == null) add(Renglon("Partida", "", "Conecta RomM para guardarla en tu servidor.", abrir = ir(e, "romm")))
