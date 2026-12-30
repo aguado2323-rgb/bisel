@@ -148,7 +148,7 @@ fun BoxScope.Hoja(estado: Estado, sistema: com.bisel.launcher.Sistema, v: Vista)
                 val sel = estado.seleccion(Estado.Z_RENGLONES, x)
                 val lista = estado.renglones(x)
                 Cambio(x, Modifier.weight(1f).fillMaxWidth()) { y ->
-                    Lista(estado.renglones(y), estado.seleccion(Estado.Z_RENGLONES, y), Modifier.fillMaxSize().let { if (y == estado.vista) it.cede(estado.golpe) else it }, alCambiar = estado::tocarValor) { i -> estado.tocar(Estado.Z_RENGLONES, i) }
+                    Lista(estado.renglones(y), estado.seleccion(Estado.Z_RENGLONES, y), Modifier.fillMaxSize().let { if (y == estado.vista) it.cede(estado.golpe) else it }, alCambiar = estado::tocarValor, alDesplegar = if (Paginas.enGrupos(y)) estado::irAlGrupo else null) { i -> estado.tocar(Estado.Z_RENGLONES, i) }
                 }
                 Explica(lista.getOrNull(sel)?.explicacion.orEmpty(), Modifier.fillMaxWidth().height(52.dp).padding(start = 4.dp))
                 Pistas(estado, Modifier.height(38.dp).padding(start = 4.dp), x)

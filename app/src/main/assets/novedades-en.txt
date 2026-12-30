@@ -1,1 +1,5 @@
 The icon-only section bar now comes to dual-screen consoles too: you only see the name of the section you're in, and the game you have open fits in green without taking room from the others. If you'd rather see every name, turn them on in Settings, Home and format, Sections.
+A game's page starts with just the essentials: which game it is, what it is about, how far you are and Play. The rest is further down or, with two screens, always in view on the lower one.
+Game options come in three groups: Play, How it looks and File. Only the one you are in opens, and with two screens L1 and R1 move between them.
+With one screen, Appearance, Covers and logos, and Format show the most used settings first. The rest is under More, and search finds it too. Formats you are not using show a picture as you go past them.
+Consoles with fewer than 13 games no longer have filters, and with one screen their covers are larger.

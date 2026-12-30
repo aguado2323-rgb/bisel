@@ -138,6 +138,7 @@ object Botones {
             is Vista.Lista -> {
                 val r = e.renglones(v).getOrNull(i)
                 if (r != null && (r.abrir != null || r.cambiar != null)) pon(Boton.A, r.verbo ?: if (r.abrir != null) "Elegir" else "Cambiar", orden = e::aceptar)
+                if (Paginas.enGrupos(v)) { pon(Boton.L1, "") { e.otroGrupo(-1) }; pon(Boton.R1, "Otro grupo") { e.otroGrupo(1) } }
                 if (v == Z.PONME) {
                     pon(Boton.X, "Otro") { e.otra() }
                     e.juegoDe(v)?.let { j -> e.paso(j).let { p -> pon(Boton.JUGAR, if (r?.verbo == p.verbo) "" else p.verbo, j.id, p.orden) } }

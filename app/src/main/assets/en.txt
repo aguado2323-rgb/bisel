@@ -2431,3 +2431,15 @@ Juego descifrado	Decrypted game
 El emulador no abre los juegos tal como salen del cartucho: hay que descifrarlos antes.	The emulator does not open games as they come off the cartridge: they have to be decrypted first.
 Claves de Wii U	Wii U keys
 Los juegos en WUD y WUX necesitan su clave en el archivo keys.txt del emulador.	WUD and WUX games need their key in the emulator's keys.txt file.
+Opciones de	Options for
+Todos los demás	All the others
+Ver todos	See all
+{0#} más	{0#} more
+{0#} ajustes	{0#} settings
+Lo que más se toca	Most used
+Más de este juego	More about this game
+Llevas {0} de unas {1}	{0} played of about {1}
+Otro grupo	Next group
+Cómo se reparte la pantalla.	How the screen is laid out.
+Salen a partir de 13 juegos.	Shown from 13 games up.
+Para empezar	To start with

@@ -386,7 +386,7 @@ class Estado(
             Z_APPS -> appsDe(v).getOrNull(i)?.paquete
             Z_RENGLONES -> renglones(v).getOrNull(i)?.id
             Z_JUGADOS -> miTiempo.juegos.getOrNull(i)?.first?.id
-            Z_ACCIONES, Z_MAS -> juegoDe(v)?.let { j -> accionesFicha(j).getOrNull(if (zona == Z_MAS) i + 1 else i)?.clave }
+            Z_ACCIONES, Z_PREMIO, Z_MAS -> juegoDe(v)?.let { j -> botonesDe(zona, j).getOrNull(i)?.clave }
             else -> null
         }
 
@@ -413,12 +413,20 @@ class Estado(
     private fun poner(c: Cursor) = recorrido.poner(c)
     fun recolocar() = recorrido.recolocar()
 
+    /** La página larga que se ha desplegado, con una pantalla. Al salir de ella se pliega. */
+    var desplegada by mutableStateOf<String?>(null)
+        private set
+
+    /** [aqui]: se está en ella. Lo elegido pasa a lo primero que estaba guardado, que ocupa el puesto de «Más». */
+    fun desplegar(id: String, aqui: Boolean = true) { desplegada = id; if (aqui) poner(cursor) }
+
     /** Todo cambio de vista pasa por aquí: lo que solo tenía sentido en la de antes se cierra. */
     private fun <T> cambiandoDeVista(f: Recorrido.() -> T): T {
         if (vista is Vista.Leer) guardarLectura()
         return recorrido.f().also {
             if (vista != Vista.Escribir) cerrarEscritura()
             if (vista != APROBAR) servidorRomm.dejar()
+            desplegada?.let { d -> if ((detras(vista) + vista).none { it == Vista.Lista(d) }) desplegada = null }
         }
     }
 
@@ -500,7 +508,10 @@ class Estado(
 
     /** Los filtros que dejarían algo a la vista y no lo dejarían todo, con cuántos juegos. */
     fun filtros(v: Vista): List<Pair<Filtro, Int>> =
-        if (v !is Vista.Carpeta || !ajustes.filtros || v.categoria == RECIENTES) emptyList() else listas.filtros(v.categoria, filtroEn(v))
+        if (v !is Vista.Carpeta || !ajustes.filtros || v.categoria == RECIENTES || filtroEn(v) == Filtro.TODOS && pocos(v.categoria)) emptyList() else listas.filtros(v.categoria, filtroEn(v))
+
+    /** Con tan pocos juegos se ven todos de un vistazo: no hace falta filtrarlos. */
+    private fun pocos(categoria: String?): Boolean = todas.firstOrNull { it.id == categoria }?.let { it.juegos.size <= POCOS } == true
 
     private fun filtroEn(v: Vista) = if (v is Vista.Carpeta && v.categoria == filtroDe) filtro else Filtro.TODOS
 
@@ -712,10 +723,15 @@ class Estado(
         }
         is Vista.Carpeta -> listOf(rejillaJuegos(listaJuegos(v).size, v.categoria))
         is Vista.Ficha -> juegoDe(v)?.let { j ->
-            val n = accionesFicha(j).size
-            // Con una pantalla, los botones van en fila y el emulador se cambia en Opciones. Con dos hay sitio para todo.
-            if (!repartida) listOf(Zona(Z_ACCIONES, n, n))
-            else listOf(Zona(Z_ACCIONES, 1, 1), Zona(Z_MAS, n - 1, if (n > 5) 3 else (n - 1).coerceAtLeast(1), if (n > 5) 2 else 1), Zona(Z_VALORES, valoresFicha(j).size, 1, valoresFicha(j).size.coerceAtLeast(1)))
+            // Con el menú arriba, lo demás se lee en la pantalla de abajo: aquí van todos los botones, en fila.
+            if (doble && !repartida) accionesFicha(j).size.let { listOf(Zona(Z_ACCIONES, it, it)) }
+            // Primero, jugar. Lo demás va debajo: en la otra pantalla o, si solo hay una, en la segunda parte de la ficha.
+            else {
+                val n = botonesDe(Z_MAS, j).size
+                val filas = if (repartida && n > 4) 2 else 1
+                val valores = if (repartida) valoresFicha(j).size else 0
+                listOf(Zona(Z_ACCIONES, 1, 1), Zona(Z_PREMIO, if (premio(j) != null) 1 else 0, 1), Zona(Z_MAS, n, if (filas > 1) 3 else n.coerceAtLeast(1), filas), Zona(Z_VALORES, valores, 1, valores.coerceAtLeast(1)))
+            }
         } ?: emptyList()
         is Vista.Logros -> listOf(Zona(Z_LOGROS, biblioteca.progreso[v.juego]?.logros?.size ?: 0, 1, 6))
         is Vista.Imagenes -> {
@@ -884,6 +900,8 @@ class Estado(
         // Hasta doce, una fila y asoma la siguiente; con más, dos.
         if (enGrande(categoria)) return (if (total <= 12) (if (ancha || total <= 4) 4 else (4.2f / forma).roundToInt().coerceIn(3, 7)) to 1 else (if (ancha) 5 else (5f / forma).roundToInt().coerceIn(4, 8)) to 2).alTamano()
             .let { (c, f) -> Zona(Z_JUEGOS, total, c, f, ajustes.desplazamiento) }
+        // Pocos juegos y una pantalla: una sola fila, y las carátulas se reparten el ancho.
+        if (!doble && ajustes.tema == Tema.ESCAPARATE && total in 1..minOf(c, POCOS) && columnas == c && (propia?.getOrNull(1) ?: ajustes.filasJuegos) <= 0) return Zona(Z_JUEGOS, total, total.coerceAtLeast(minOf(c, if (ancha) 4 else 7)), 1, ajustes.desplazamiento)
         // Dos o tres juegos en la pantalla pequeña: una sola fila, con las carátulas grandes.
         if (chica && ajustes.tema == Tema.ESCAPARATE && forma <= 1f && total in 1..3 && columnas == c && (propia?.getOrNull(1) ?: ajustes.filasJuegos) <= 0) return Zona(Z_JUEGOS, total, 3, 1, ajustes.desplazamiento)
         return Zona(Z_JUEGOS, total, columnas, (propia?.getOrNull(1) ?: ajustes.filasJuegos).siNo(if (columnas == c) f else filasPara(columnas, if (ajustes.tema == Tema.PANORAMICO) 1.9f else forma)), ajustes.desplazamiento)
@@ -1631,7 +1649,7 @@ class Estado(
             Z_ULTIMAS -> ultimasBusquedas.getOrNull(i)?.let(::repetirBusqueda)
             Z_APPS -> appsDe(vista).getOrNull(i)?.let(::abrirApp)
             Z_EQUIPOS -> fichasDe(vista).getOrNull(i)?.orden?.invoke()
-            Z_ACCIONES, Z_MAS -> juegoFicha?.let { j -> accionesFicha(j).getOrNull(if (zona == Z_MAS) i + 1 else i)?.orden?.invoke() }
+            Z_ACCIONES, Z_PREMIO, Z_MAS -> juegoFicha?.let { j -> botonesDe(zona, j).getOrNull(i)?.orden?.invoke() }
             Z_VALORES -> juegoFicha?.let { j -> valoresFicha(j).getOrNull(i)?.cambiar?.invoke(1) }
             Z_PERIODOS -> if (miTiempo.juegos.isNotEmpty()) mover(Direccion.ABAJO)
             Z_ARTES -> if (hallazgos.isNotEmpty()) mover(Direccion.ABAJO)
@@ -1838,6 +1856,25 @@ class Estado(
         if (guiasDe(j).isNotEmpty() && size < 6) add(AccionFicha("Manual") { abrirGuias(j) })
         add(AccionFicha("Opciones") { ir(Vista.Lista("juego", j.id)) })
     }
+
+    /** Los logros que se llevan de los que hay. Nulo si no se sabe o si los botones van todos juntos. */
+    fun premio(j: Juego): Pair<Int, Int>? = if (doble && !repartida || !biblioteca.admiteLogros(j)) null else biblioteca.progreso[j.id]?.takeIf { it.logros.isNotEmpty() }?.let { it.conseguidos to it.logros.size }
+
+    /** Los botones de cada parte de la ficha. */
+    fun botonesDe(zona: String, j: Juego): List<AccionFicha> = accionesFicha(j).let { l ->
+        if (doble && !repartida) return l
+        when (zona) {
+            Z_ACCIONES -> l.take(1)
+            Z_PREMIO -> l.filter { it.clave == "Logros" }
+            else -> l.drop(1).let { x -> if (premio(j) != null) x.filter { it.clave != "Logros" } else x }
+        }
+    }
+
+    /** Se ve la primera parte de la ficha: qué juego es y jugar. */
+    fun enJugar(v: Vista): Boolean = seleccion(Z_ACCIONES, v) >= 0
+
+    /** Con el dedo, de una parte de la ficha a la otra. */
+    fun otraParte() { zonas().indexOfFirst { it.nombre == if (enJugar(vista)) Z_MAS else Z_ACCIONES }.let { if (it >= 0) { sonar(Toque.MOVER); poner(Cursor(it)) } } }
 
     fun abrirGuias(j: Juego) { guiasDe(j).singleOrNull()?.let { leer(j, it) } ?: ir(Vista.Lista("guias", j.id)) }
 
@@ -3008,6 +3045,19 @@ class Estado(
     /** El formato con dos pantallas. Toca un perfil u otro según cuál sea, y no el que se esté viendo. */
     internal fun ponerFormato(f: FormatoDoble) = guardarCambio { conFormatoDoble(f) }
 
+    /** Desde Ajustes se vuelve a los primeros. Lo elegido sigue en el que se acaba de poner. */
+    internal fun ponerFormatoUna(nombre: String) { desplegada = null; guardarCambio { conFormatoUna(nombre) } }
+
+    /** L1 y R1 en una lista por grupos: al primero del siguiente. */
+    fun otroGrupo(paso: Int) {
+        val g = Paginas.gruposDe(renglones())
+        val n = g.indexOfFirst { cursor.indice in it.de until it.hasta } + paso
+        if (n !in g.indices) return tope(if (paso > 0) Direccion.ABAJO else Direccion.ARRIBA, false)
+        irAlGrupo(g[n].de)
+    }
+
+    fun irAlGrupo(renglon: Int) { sonar(Toque.SECCION); poner(Cursor(0, renglon)) }
+
     fun ponerMenuEntero(si: Boolean) = guardarCambio { conMenuEntero(si) }
 
     // Las copias completas restauran los dos perfiles; un cambio normal solo edita el visible.
@@ -3056,6 +3106,8 @@ class Estado(
         val GUIA_IGDB: Vista = Vista.Lista("guiaIgdb")
         val BISEL: Vista = Vista.Lista("bisel")
         /** Menús de un juego, de una consola o de una app. */
+        /** Hasta estos juegos, una consola va sin filtros. */
+        private const val POCOS = 12
         private val HOJAS = setOf("juego", "consola", "laapp", "partida", "guias", "quitarguia", "copias", "perfil", "modelo", "descarga", "falta")
         const val RECIENTES = Listas.RECIENTES
         const val FAVORITOS = Listas.FAVORITOS
@@ -3077,6 +3129,7 @@ class Estado(
         const val Z_ACCIONES = "acciones"
         const val Z_VALORES = "valores"
         const val Z_MAS = "mas"
+        const val Z_PREMIO = "premio"
         const val Z_LOGROS = "logros"
         const val Z_ARTES = "artes"
         const val Z_OPCIONES = "opciones"

@@ -814,6 +814,15 @@ private fun Apps(estado: Estado, sistema: Sistema, lista: List<com.bisel.launche
 private fun ColumnScope.Renglones(estado: Estado, v: Vista) {
     val sel = estado.seleccion(Estado.Z_RENGLONES, v)
     val lista = estado.renglones(v)
+    // Arriba están los grupos: aquí, solo el elegido.
+    if (estado.repartida && Paginas.enGrupos(v)) {
+        val g = Paginas.gruposDe(lista).firstOrNull { sel in it.de until it.hasta } ?: return
+        androidx.compose.runtime.key(g.nombre) {
+            val suyos = remember(lista, g.de) { lista.subList(g.de, g.hasta) }
+            Lista(suyos, sel - g.de, Modifier.weight(1f).fillMaxWidth(), sinNombres = true, alCambiar = { i, p -> estado.tocarValor(g.de + i, p) }) { i -> estado.tocar(Estado.Z_RENGLONES, g.de + i) }
+        }
+        return Explica(lista.getOrNull(sel)?.explicacion.orEmpty(), Modifier.fillMaxWidth().height(48.dp).padding(start = 4.dp))
+    }
     if (estado.repartida && v is Vista.Lista && v != Estado.AJUSTES && (estado.enHoja(v) || Paginas.seccionDe(v) != null)) {
         Column(Modifier.padding(start = 4.dp, bottom = 8.dp), Arrangement.spacedBy(1.dp)) {
             Migas(estado.camino(v))
@@ -1152,31 +1161,48 @@ fun BotonFicha(a: Estado.AccionFicha, elegido: Boolean, principal: Boolean, modi
     }
 }
 
-/** La ficha con dos pantallas: arriba el arte y de qué va; aquí jugar, los datos y, debajo, lo que se puede cambiar. */
+/** Cuántos logros se llevan. Se abre como un botón. */
+@Composable
+fun BotonLogros(estado: Estado, v: Vista.Ficha, modifier: Modifier = Modifier) {
+    val c = LocalColores.current
+    val (van, hay) = estado.juegoDe(v)?.let(estado::premio) ?: return
+    val esta = estado.seleccion(Estado.Z_PREMIO, v) == 0
+    Column(modifier.fillMaxWidth().height(62.dp).marco(esta, 14, true).redondo(10).background(c.s1).toque(leido("Logros", "$van de $hay"), esta) { estado.tocar(Estado.Z_PREMIO, 0) }.padding(horizontal = 14.dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            Signo(Icono.TROFEO, 18.dp, c.ac)
+            Texto("Logros", 16f, Modifier.weight(1f), peso = 650, alto = 1.2f, lineas = 1)
+            Texto("$van de $hay", 15f, color = c.mu, peso = 600, alto = 1.2f, lineas = 1)
+        }
+        Box(Modifier.fillMaxWidth().height(4.dp).background(c.ln, esquina(2))) { if (van > 0) Box(Modifier.fillMaxWidth(van.toFloat() / hay).fillMaxHeight().background(c.ac, esquina(2))) }
+    }
+}
+
+/** La ficha con dos pantallas: arriba, qué juego es y jugar; aquí, a la vez, todo lo demás. Jugando a otro arriba, también jugar. */
 @Composable
 private fun ColumnScope.Ficha(estado: Estado, v: Vista.Ficha) {
     val c = LocalColores.current
     val juego = estado.juegoDe(v) ?: return
-    val lista = estado.accionesFicha(juego)
-    val r = juego.remoto
-    val fallo = r?.let { estado.descargas.de(it) }?.fallo
-    val primera = lista.first()
-    Row(Modifier.fillMaxWidth().height(60.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-        BotonFicha(primera, estado.seleccion(Estado.Z_ACCIONES, v) == 0, true, Modifier.llega(0, 6, 18.dp).widthIn(min = 168.dp, max = 300.dp)) { estado.tocar(Estado.Z_ACCIONES, 0) }
-        Column(Modifier.weight(1f).llega(1, 6, 18.dp), Arrangement.spacedBy(1.dp)) {
-            Texto(primera.detalle.ifEmpty { Consolas.porId(juego.consola)?.nombre ?: "" }, 17f, peso = 650, alto = 1.2f, lineas = 1)
-            Texto(fallo ?: if (r != null) "Está en tu RomM" else if (primera.detalle.isEmpty()) "" else Consolas.porId(juego.consola)?.nombre ?: "", 15f, color = if (fallo != null) c.gr else c.mu, alto = 1.25f, lineas = 2)
+    if (estado.sesion != null) {
+        val primera = estado.botonesDe(Estado.Z_ACCIONES, juego).first()
+        Row(Modifier.fillMaxWidth().height(60.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+            BotonFicha(primera, estado.enJugar(v), true, Modifier.llega(0, 6, 18.dp).widthIn(min = 168.dp, max = 300.dp)) { estado.tocar(Estado.Z_ACCIONES, 0) }
+            Column(Modifier.weight(1f).llega(1, 6, 18.dp), Arrangement.spacedBy(1.dp)) {
+                Texto(primera.detalle.ifEmpty { Consolas.porId(juego.consola)?.nombre ?: "" }, 17f, peso = 650, alto = 1.2f, lineas = 1)
+                Texto(juego.remoto?.let { estado.descargas.de(it)?.fallo } ?: if (primera.detalle.isEmpty()) "" else Consolas.porId(juego.consola)?.nombre ?: "", 15f, color = c.mu, alto = 1.25f, lineas = 2)
+            }
         }
     }
-    // En la pantalla grande sobra sitio entre los datos y los botones: ahí se lee la descripción mejor que encima del arte, en la pequeña.
-    Column(Modifier.weight(1f).fillMaxWidth().padding(start = 6.dp, top = 16.dp, end = 6.dp, bottom = 10.dp), Arrangement.spacedBy(14.dp)) {
-        DatosFicha(estado, juego, Modifier.llega(2, 6, 18.dp).fillMaxWidth())
-        val texto = if (LocalGrande.current && com.bisel.launcher.DatoFicha.DESCRIPCION in estado.ajustes.datosFicha) estado.datos(juego)?.resumen.orEmpty() else ""
-        if (texto.isNotEmpty()) Texto(texto.replace("\n\n", " "), 17f, Modifier.weight(1f, false).llega(3, 6, 18.dp), c.fg.copy(alpha = .92f), alto = 1.42f, lineas = estado.ajustes.lineasResumen)
+    Column(Modifier.weight(1f).fillMaxWidth().padding(start = 6.dp, top = 8.dp, end = 6.dp, bottom = 10.dp), Arrangement.spacedBy(14.dp)) {
+        val texto = if (com.bisel.launcher.DatoFicha.DESCRIPCION in estado.ajustes.datosFicha) estado.datos(juego)?.resumen.orEmpty() else ""
+        if (texto.isNotEmpty()) Texto(texto.replace("\n\n", " "), 17f, Modifier.weight(1f, false).llega(1, 6, 18.dp), c.fg.copy(alpha = .92f), alto = 1.4f, lineas = estado.ajustes.lineasResumen + 1)
+        estado.ajustes.notas[juego.id]?.let { Texto("Nota: $it", 16f, Modifier.llega(2, 6, 18.dp), c.fg.copy(alpha = .9f), 600, alto = 1.35f, lineas = 2) }
+        DatosFicha(estado, juego, Modifier.llega(2, 6, 18.dp).fillMaxWidth(), if (estado.sesion == null) yaDichos(estado, juego) else emptySet())
     }
+    if (estado.premio(juego) != null) BotonLogros(estado, v, Modifier.llega(3, 6, 18.dp).padding(bottom = 4.dp))
     val mas = estado.zonas(v).de(Estado.Z_MAS)
+    val botones = estado.botonesDe(Estado.Z_MAS, juego)
     if (mas != null) Rejilla(mas, estado.seleccion(Estado.Z_MAS, v), 2.dp, Modifier.llega(4, 6, 18.dp).fillMaxWidth().height(54.dp * mas.filas), junta = true) { i, m ->
-        lista.getOrNull(i + 1)?.let { a -> BotonFicha(a, i == estado.seleccion(Estado.Z_MAS, v), false, m) { estado.tocar(Estado.Z_MAS, i) } }
+        botones.getOrNull(i)?.let { a -> BotonFicha(a, i == estado.seleccion(Estado.Z_MAS, v), false, m) { estado.tocar(Estado.Z_MAS, i) } }
     }
     val sel = estado.seleccion(Estado.Z_VALORES, v)
     val valores = estado.valoresFicha(juego)
