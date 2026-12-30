@@ -9,12 +9,12 @@ sleep 60
 adb shell dumpsys package com.android.vending | grep -m1 versionName
 adb shell dumpsys package com.google.android.gms | grep -m1 versionName
 textos() { adb shell uiautomator dump /sdcard/v.xml > /dev/null 2>&1; adb shell cat /sdcard/v.xml 2>/dev/null | grep -oE 'text="[^"]+"' | sort -u | tr '\n' ' '; }
-for vuelta in 1 2; do
+for vuelta in 1 2 3; do
   for f in /tmp/apks/*.apk; do
     n=$(basename $f .apk)
     echo "######## vuelta $vuelta: $n"
     adb logcat -c
-    timeout 120 adb install -r $f > /tmp/res.txt 2>&1 &
+    timeout 120 adb install --no-incremental -r $f > /tmp/res.txt 2>&1 &
     p=$!
     for s in 1 2 3 4 5 6 7 8; do
       sleep 7; kill -0 $p 2>/dev/null || break
