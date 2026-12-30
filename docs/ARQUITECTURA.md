@@ -310,6 +310,14 @@ Cambiar las pantallas de sitio no toca el recorrido: hay una sola selección, se
 | Jugando | La que queda libre | El juego |
 | Pasos en otra app | La grande | La pequeña, con los pasos |
 
+### De primeras, menos
+
+Nada de esto cambia el recorrido, que sigue siendo una lista de zonas con un cursor.
+
+- **Ficha.** `ACCIONES` es solo jugar. Debajo van `PREMIO` (los logros, si se saben), `MAS` y `VALORES`. Con una pantalla, `Estado.enJugar` decide cuál de las dos partes se dibuja; con dos, la primera va arriba y la segunda abajo, a la vez. Con el menú entero arriba los botones siguen en una fila, porque la compañía de abajo ya lleva la descripción y los datos. Jugando arriba, jugar baja con las listas.
+- **Opciones de un juego.** `Paginas.gruposDe` parte la lista por sus títulos. Con una pantalla, `Lista` pliega los grupos en los que no está el cursor; con dos, abajo se ve solo el actual y `GruposArriba` los enseña todos.
+- **Páginas largas de Ajustes** (`Paginas.LARGAS`), solo con una pantalla: `partir` separa lo que más se toca y lo guarda detrás de «Más». `Estado.desplegada` dice cuál está abierta y se olvida al salir. El buscador mira la página entera.
+
 ### Cambios que se notan
 
 Ninguno a propósito. Lo recordado de cada vista tiene ahora un tope de 400, para que una sesión larga no lo haga crecer sin fin.
