@@ -1,5 +1,3 @@
-Con una sola pantalla, Buscar encuentra también consolas, apps y ajustes, junto a los juegos, y recuerda tus tres últimas búsquedas. Con dos pantallas sigue como estaba.
-Si quieres las carátulas más grandes al abrir una consola, actívalas en Ajustes, Carátulas y logos, Carátulas grandes. Es para Escaparate, Signature y Estantería con una sola pantalla. Si no lo tocas, no cambia nada.
-La configuración inicial pasa de diez pasos a cinco.
-Bisel propone un emulador para cada consola que encuentra y los instala todos con un botón. También puedes cambiar cualquiera por otro. En Ajustes, Emuladores y apps, Instalar emuladores y apps, los recomendados salen los primeros.
-Al empezar te pregunta si usas juegos de PC, streaming o PS5, y solo enseña esas secciones. Si ya tenías Bisel configurado, no cambia nada.
+Si sales a Bisel con un juego abierto, en las consolas AYN lo ves el primero en la barra de secciones, en verde. Llega a él con L1 y pulsa A para seguir donde estabas. También puedes pausarlo o cerrarlo, ahí o con Y sobre el juego. La pausa está en pruebas.
+Con una pantalla, la barra de secciones enseña solo iconos y el nombre de la sección en la que estás. Si prefieres todos los nombres, actívalos en Ajustes, Inicio y formato, Secciones.
+Si un juego se cierra nada más abrirse, Bisel te pregunta qué hacer: reintentar, probar con otro emulador o ver qué puede faltar, como la BIOS. Si se queda en negro, tienes lo mismo con Y, No arranca.

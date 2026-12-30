@@ -107,21 +107,26 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
         val grande = LocalGrande.current
         // Se mide de verdad: lo que ocupa la esquina, en su caso más ancho, y los nombres en negrita.
         val rincon = (if (a.reloj) anchoDe(listOf("23:59"), 16f, 600) + 12 else 0f) + (if (a.wifi) 24 else 0) + (if (a.bluetooth) 25 else 0) + (if (a.bateria) anchoDe(listOf("100 %"), 15f, 500) + 31 else 0f)
-        val nombres = anchoDe(estado.pestanas.map { com.bisel.nucleo.Textos.de(it.nombre) }, 16f, 700)
+        // El juego que sigue abierto va el primero, en verde y con su propio nombre.
+        val abierto = (estado.sesion?.juego ?: estado.quedado)?.takeIf { com.bisel.launcher.Pestana.JUGANDO in estado.pestanas }
+        // Con una pantalla solo se lee el nombre de la sección en la que se está, salvo que se quieran todos.
+        val soloDibujos = grande && !estado.doble && !a.nombresBarra
+        val nombres = anchoDe(estado.pestanas.map { if (it == com.bisel.launcher.Pestana.JUGANDO && abierto != null) "" else com.bisel.nucleo.Textos.de(it.nombre) }, 16f, 700) + (if (abierto != null) minOf(anchoDe(listOf(abierto.titulo), 16f, 700), 190f) + 14f else 0f)
         // En claro, la barra y el reloj llevan placa, que también ocupa.
         val sitio = 960f / e.escala - 80 - 74 - rincon - (if (e.oscuro) 18 else 54) - nombres - estado.pestanas.size * 23
         // A los lados de cada una y entre el dibujo y el nombre.
-        val huecos = if (!grande) null else listOf(13 to 8, 10 to 8, 8 to 8, 5 to 8, 4 to 6, 3 to 6, 2 to 5).firstOrNull { (lado, medio) -> estado.pestanas.size * (lado * 2 + medio) <= sitio }
+        val huecos = if (!grande || soloDibujos) null else listOf(13 to 8, 10 to 8, 8 to 8, 5 to 8, 4 to 6, 3 to 6, 2 to 5).firstOrNull { (lado, medio) -> estado.pestanas.size * (lado * 2 + medio) <= sitio }
         // Con ocho secciones o más, antes de quedarse en dibujos sin nombre se quitan los dibujos: un nombre se entiende solo.
-        val soloNombre = if (!grande || huecos != null) null else listOf(10, 8, 6, 5).firstOrNull { estado.pestanas.size * it * 2 <= sitio + estado.pestanas.size * 19 }
+        val soloNombre = if (!grande || soloDibujos || huecos != null) null else listOf(10, 8, 6, 5).firstOrNull { estado.pestanas.size * it * 2 <= sitio + estado.pestanas.size * 19 }
         val conNombres = huecos != null || soloNombre != null
         // Con placa detrás, la de la sección cabe dentro sin tocar sus bordes.
         val margen = if (enPlaca) 12.dp else 9.dp
-        val (hueco, medio) = huecos ?: ((soloNombre ?: if (grande) 8 else if (estado.pestanas.size > 8) 6 else if (estado.pestanas.size > 7) 8 else if (estado.pestanas.size > 6) 10 else 14) to 8)
+        val (hueco, medio) = huecos ?: ((soloNombre ?: if (soloDibujos) (if (estado.pestanas.size * 45 + (if (abierto != null) 200 else 0) <= 960f / e.escala - 80 - 74 - rincon - 110) 13 else 8) else if (grande) 8 else if (estado.pestanas.size > 8) 6 else if (estado.pestanas.size > 7) 8 else if (estado.pestanas.size > 6) 10 else 14) to 8)
         Lateral("L1") { estado.pestana(-1) }
         Spacer(Modifier.width(4.dp))
         estado.pestanas.forEach { p ->
             val esta = actual == p
+            if (p == com.bisel.launcher.Pestana.JUGANDO && abierto != null) return@forEach JuegoEnBarra(abierto.titulo, estado.pausado, esta, margen) { estado.abrir(p) }
             // La sección en la que se está lleva su placa, su nombre y el color de acento. Las demás, solo el dibujo si no caben.
             Row(
                 // Se puede tocar toda la altura de la barra, no solo la placa.
@@ -135,6 +140,48 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
         }
         Spacer(Modifier.width(2.dp))
         Lateral("R1") { estado.pestana(1) }
+    }
+}
+
+/** El juego que sigue abierto. En la pantalla pequeña no cabe siempre su nombre: sale al llegar a él. */
+@Composable
+private fun JuegoEnBarra(titulo: String, pausado: Boolean, esta: Boolean, margen: androidx.compose.ui.unit.Dp, alTocar: () -> Unit) {
+    val c = LocalColores.current
+    val grande = LocalGrande.current
+    val tono = if (pausado) c.espera else c.vivo
+    Row(
+        Modifier.height(56.dp).toque(titulo, esta, alTocar = alTocar).padding(horizontal = 2.dp, vertical = margen).background(if (esta) tono else tono.copy(alpha = .2f), CircleShape).padding(horizontal = if (grande) 13.dp else 9.dp),
+        Arrangement.spacedBy(7.dp), Alignment.CenterVertically
+    ) {
+        Signo(if (pausado) Icono.PAUSA else Icono.JUGAR, 17.dp, if (esta) c.bg else tono)
+        if (grande || esta) Texto(com.bisel.nucleo.Textos.tal(titulo), 16f * (if (grande) 1f else minOf(1f, 100f / LocalEstilo.current.letra)), Modifier.widthIn(max = if (grande) 190.dp else 96.dp), color = if (esta) c.bg else c.fg, peso = 700, lineas = 1)
+    }
+}
+
+/** La página del juego que sigue abierto, con una pantalla: encima de su arte, lo que se puede hacer con él. */
+@Composable
+internal fun PaginaDelAbierto(estado: Estado, v: Vista, modifier: Modifier) {
+    val c = LocalColores.current
+    val juego = estado.quedado ?: return
+    val sel = estado.seleccion(Estado.Z_RENGLONES, v)
+    val hoy = estado.minutosDeHoy(juego)
+    Column(modifier.padding(start = 4.dp, bottom = 30.dp), Arrangement.spacedBy(10.dp, Alignment.Bottom)) {
+        Texto(if (estado.pausado) "En pausa" else "Abierto ahora", 17f, color = if (estado.pausado) c.espera else c.vivo, peso = 700, lineas = 1)
+        Titular(juego.titulo, if (juego.titulo.length > 24) 42f else 58f, lineas = 2)
+        Texto(if (hoy > 0) "Hoy llevas ${duracion(hoy)}" else jugado(estado, juego), 18f, color = c.fg, peso = 550, lineas = 1)
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier, Arrangement.spacedBy(10.dp)) {
+            estado.renglones(v).forEachIndexed { i, r ->
+                val t = if (r.principal) c.ao else c.fg
+                Row(
+                    Modifier.height(60.dp).marco(i == sel, 30, true).redondo(27).background(if (r.principal) c.ac else c.s2).toque(r.titulo, i == sel) { estado.tocar(Estado.Z_RENGLONES, i) }.padding(horizontal = 22.dp),
+                    Arrangement.spacedBy(10.dp), Alignment.CenterVertically
+                ) {
+                    r.icono?.let { Signo(it, 18.dp, t) }
+                    Texto(r.titulo, 18f, color = t, peso = 700, lineas = 1)
+                }
+            }
+        }
     }
 }
 
@@ -563,9 +610,23 @@ fun Portada(juego: Juego, elegida: Boolean, modifier: Modifier, conTitulo: Boole
                     else -> ImagenJuego(juego, a.imagenJuegos, Modifier.fillMaxSize().redondo(7).alpha(apagado)) { PortadaEscrita(juego, corto(juego)) }
                 }
                 if (juego.remoto != null) Bajar(Modifier.align(Alignment.BottomEnd).padding(6.dp))
+                LocalAbierto.current?.takeIf { it.first == juego.id }?.let { (_, pausado) -> BoxWithConstraints(Modifier.fillMaxSize()) { SelloAbierto(pausado, maxWidth > 78.dp * (LocalEstilo.current.letra.coerceAtLeast(100) / 100f), Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp)) } }
             }
         }
         if (conTitulo) Texto(juego.titulo, 15f, Modifier.padding(horizontal = 6.dp), if (elegida) LocalColores.current.fg else LocalColores.current.mu, peso = 600, alto = 1.25f, lineas = 1, alinear = TextAlign.Center)
+    }
+}
+
+/** El juego que sigue abierto y si está en pausa, para marcar su carátula. Nulo donde no se marca. */
+internal val LocalAbierto = androidx.compose.runtime.compositionLocalOf<Pair<String, Boolean>?> { null }
+
+/** Marca del juego que sigue abierto. Con palabra si cabe, para que no dependa solo del color. */
+@Composable
+private fun SelloAbierto(pausado: Boolean, conTexto: Boolean, modifier: Modifier = Modifier) {
+    val c = LocalColores.current
+    Row(modifier.background(c.bg.copy(alpha = .9f), CircleShape).padding(horizontal = if (conTexto) 7.dp else 6.dp, vertical = if (conTexto) 4.dp else 6.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+        if (pausado) Signo(Icono.PAUSA, 9.dp, c.espera) else Box(Modifier.size(8.dp).background(c.vivo, CircleShape))
+        if (conTexto) Texto(if (pausado) "En pausa" else "Abierto", 13f, color = c.fg, peso = 700, alto = 1.1f, lineas = 1)
     }
 }
 

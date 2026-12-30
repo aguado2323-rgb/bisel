@@ -142,7 +142,7 @@ object Botones {
                     pon(Boton.X, "Otro") { e.otra() }
                     e.juegoDe(v)?.let { j -> e.paso(j).let { p -> pon(Boton.JUGAR, if (r?.verbo == p.verbo) "" else p.verbo, j.id, p.orden) } }
                 }
-                if (v == Z.VISTA_JUEGO) { if (Consola.disponible) pon(Boton.B, "Volver al juego", orden = e::volverAlJuego) } else volver()
+                if (v == Z.VISTA_JUEGO && e.sesion != null) { if (Consola.disponible) pon(Boton.B, "Volver al juego", orden = e::volverAlJuego) } else volver(if (v == Z.VISTA_JUEGO) "Inicio" else "Volver")
             }
         }
     }

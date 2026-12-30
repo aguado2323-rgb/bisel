@@ -249,6 +249,9 @@ class Estado(
     val sesion: Sesion? get() = sesiones.abierta
     /** Se juega en una pantalla y Bisel se ve en la otra. */
     val acompana: Boolean get() = sesion != null && doble
+
+    /** El juego que sigue abierto detrás de Bisel, ya sin sesión. Solo en las consolas de AYN, que son las que dejan saberlo. */
+    val quedado: Juego? get() = if (sesion != null) null else sesiones.quedado?.let { porId[it.juego] }
     var aviso by mutableStateOf<Aviso?>(null)
         private set
     /** Los últimos, para el menú rápido. */
@@ -530,7 +533,7 @@ class Estado(
 
     fun appsDe(v: Vista) = when (v) { Vista.Pc -> appsPc; Vista.Streaming -> appsStreaming; Vista.Ps5 -> appsPs5; else -> soloApps }
 
-    val pestanas by derivado { Pestana.entries.filter { if (it == Pestana.JUGANDO) acompana && conPanel else it == Pestana.JUEGOS || it == Pestana.AJUSTES || it !in pestanasOcultas } }
+    val pestanas by derivado { Pestana.entries.filter { if (it == Pestana.JUGANDO) acompana && conPanel || quedado != null else it == Pestana.JUEGOS || it == Pestana.AJUSTES || it !in pestanasOcultas } }
 
     val pestana: Pestana
         get() = if (vista != VISTA_JUEGO && Paginas.seccionDe(vista) != null) Pestana.AJUSTES else when (vista) {
@@ -649,7 +652,7 @@ class Estado(
     }
 
     /** El juego sigue abierto en su emulador, o lo estaba la última vez que Bisel lo vio. */
-    fun seguir(j: Juego): Boolean = j.remoto == null && emulador(j)?.let { sesiones.ultimo(it.paquete) == j.id } == true
+    fun seguir(j: Juego): Boolean = j.remoto == null && j.consola == Consolas.ANDROID && quedado?.id == j.id || j.remoto == null && emulador(j)?.let { sesiones.ultimo(it.paquete) == j.id } == true
 
     override fun terminarEscritura() {
         if (vista == Vista.Buscar) { CaminoBuscar.resultados(zonas())?.let(::poner) ?: sonar(Toque.TOPE); return }
@@ -733,6 +736,8 @@ class Estado(
         // Con dos pantallas, las cifras van en la otra y aquí caben los juegos en lista.
         Vista.MiTiempo -> if (!hayTiempo) emptyList() else listOf(fila(Z_PERIODOS, Periodo.entries.size), miTiempo.juegos.size.let { n -> if (repartida) Zona(Z_JUGADOS, n, 1, renglonesEn(if (chica) 5f else 6f)) else fila(Z_JUGADOS, n) })
         Vista.Escribir -> listOf(Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
+        // Con una pantalla y el juego detrás de Bisel, lo que se puede hacer con él va en botones, en fila.
+        VISTA_JUEGO.takeIf { quedado != null && !repartida } -> renglones(v).size.let { listOf(Zona(Z_RENGLONES, it, it.coerceAtLeast(1))) }
         is Vista.Lista -> listOf(Zona(Z_RENGLONES, renglones(v).size, if (v == TEMAS && enDosPaneles(v)) 3 else 1, when {
             v == VISTA_JUEGO -> 5
             v == PONME -> if (repartida) 7 else 6
@@ -1845,7 +1850,7 @@ class Estado(
     }
 
     /** Primera vez: vale para toda la consola. Si se elige otro después, solo cambia ese juego. */
-    private fun elegirEmulador(juego: Juego, i: Instalado) = cambiar {
+    fun elegirEmulador(juego: Juego, i: Instalado) = cambiar {
         val clave = claveEmulador(juego)
         if (dueno(juego) == null && (emuladorConsola[clave] == null || emuladorConsola[clave] == i.paquete)) {
             copy(emuladorConsola = emuladorConsola + (clave to i.paquete), emuladorJuego = emuladorJuego - juego.id)
@@ -1905,7 +1910,8 @@ class Estado(
         sonar(Toque.SECCION)
         val v = when (p) { Pestana.JUGANDO -> VISTA_JUEGO; Pestana.JUEGOS -> Vista.Inicio; Pestana.PC -> Vista.Pc; Pestana.STREAMING -> Vista.Streaming; Pestana.PS5 -> Vista.Ps5; Pestana.APPS -> Vista.Apps; Pestana.BUSCAR -> Vista.Buscar; Pestana.TIEMPO -> Vista.MiTiempo; Pestana.AJUSTES -> AJUSTES }
         if (p == Pestana.BUSCAR && !recorrido.conoce(Vista.Buscar)) return raiz(v, direccion, Cursor(1, Teclado.INICIO))
-        raiz(v, direccion)
+        // Siempre en «Seguir jugando»: con el cursor donde se dejó, A podría cerrar el juego.
+        raiz(v, direccion, if (p == Pestana.JUGANDO && quedado != null) Cursor() else null)
     }
 
     fun pestana(paso: Int) = pestanas.let { p -> abrir(p[(p.indexOf(pestana).coerceAtLeast(0) + paso).mod(p.size)]) }
@@ -1985,13 +1991,13 @@ class Estado(
     private val quieto: Boolean get() = ajustes.ritmo == Ritmo.NINGUNO || ajustes.reducido || sistema.sinAnimaciones
 
     /** [seguro]: ya se ha preguntado si se puede cerrar lo que hubiera abierto. */
-    fun jugar(juego: Juego, deNuevo: Boolean = false, seguro: Boolean = false) {
+    fun jugar(juego: Juego, deNuevo: Boolean = false, seguro: Boolean = false, /** El emulador en el que ya está abierto, aunque ahora se haya elegido otro. */ en: Instalado? = null) {
         if (juego.consola == "ps5") return jugarPs5(juego)
         // Desde una lista, lo que no está en la consola se enseña antes de descargarlo.
         if (juego.remoto != null && vista !is Vista.Ficha && vista !is Vista.Info) return verFicha(juego)
         if (juego.remoto != null) { descargas.de(juego.remoto!!)?.takeIf { it.fallo == null }?.let { verDescarga(it.id) } ?: descargar(juego); return }
         val suApp = if (juego.consola == Consolas.ANDROID) app(juego.ruta) ?: return avisar("${juego.titulo} ya no está instalado") else null
-        val i = emulador(juego)
+        val i = en ?: emulador(juego)
         if (i == null && suApp == null) {
             return paso(juego).orden()
         }
@@ -2010,10 +2016,23 @@ class Estado(
         cruce = if (doble && !quieto) com.bisel.launcher.ui.Cruce.abrir(juego, pantalla) else null
         com.bisel.launcher.ui.Recuerdo.cruzado = cruce != null
         val cruza = cruce != null
-        sesiones.abrir(Pedido(juego, i, suApp, pantalla, !deNuevo && seguir(juego), ajustes.perfiles[juego.id] ?: ajustes.perfiles["consola:" + juego.consola], quieto) { preparado ->
+        sesiones.abrir(Pedido(juego, i, suApp, pantalla, !deNuevo && (en != null || seguir(juego)), ajustes.perfiles[juego.id] ?: ajustes.perfiles["consola:" + juego.consola], quieto) { preparado ->
             (if (quieto) Ritmo.NINGUNO else ajustes.ritmo).faltaParaLanzar(preparado, cruza).also { Log.i("Bisel", "Abrir: preparado en $preparado ms, a la vista $it ms más") }
         })
     }
+
+    /** Vuelve al juego que se había dejado abierto. */
+    fun volverAlAbierto() {
+        val q = sesiones.quedado ?: return
+        val j = quedado ?: return
+        jugar(j, en = emuladores(j).firstOrNull { it.paquete == q.paquete })
+    }
+
+    /** Qué hacer con un juego que no arranca: probar otra vez, con otro emulador, o ver qué puede faltarle. */
+    private fun ofrecerSalida(j: Juego) = preguntar(Dialogo(
+        "¿No ha arrancado?", "${j.titulo} se ha cerrado nada más abrirse.",
+        listOfNotNull("Reintentar" to { jugar(j, true, true) }, ("Otro emulador" to { ir(Vista.Lista("juego", j.id)) }).takeIf { emuladores(j).size > 1 }, ("Qué puede faltar" to { ir(Vista.Lista("falta", j.id)) }).takeIf { emulador(j) != null })
+    ))
 
     private fun descargar(j: Juego) {
         val r = j.remoto ?: return
@@ -2097,7 +2116,7 @@ class Estado(
         override fun abierto(s: Sesion, p: Pedido) {
             mirarGuias(s.juego)
             if (ajustes.menuEntero) recolocar()
-            if (doble && ajustes.panelJuego) { raiz(VISTA_JUEGO); leerControles() }
+            if (doble && ajustes.panelJuego) { raiz(VISTA_JUEGO); leerControles() } else if (pestana == Pestana.JUGANDO) raiz(Vista.Inicio, -1)
             if (ajustes.encima != Encima.NO) sistema.encima(true)
             cambiar { copy(historial = historial + (s.juego.id to (historial[s.juego.id] ?: Registro(0, 0)).copy(ultima = s.inicio))) }
         }
@@ -2114,6 +2133,15 @@ class Estado(
             if (ajustes.menuEntero) recolocar()
             if (pestana == Pestana.JUGANDO || vista == VISTA_JUEGO) { raiz(Vista.Inicio, -1); verFicha(s.juego) } else (vista as? Vista.Ficha)?.let { if (it.juego == s.juego.id) poner(Cursor()) }
         }
+
+        override fun noArranca(s: SesionGuardada) {
+            val j = porId[s.juego] ?: return
+            if (dialogo != null || sesiones.ocupada || sesion != null) return
+            sonar(Toque.ERROR)
+            ofrecerSalida(j)
+        }
+
+        override fun yaNoSigue() { if (pestana == Pestana.JUGANDO) raiz(Vista.Inicio, -1) }
 
         override fun vuelve(juego: String, pantalla: Int) {
             if (quieto) return
@@ -2174,6 +2202,9 @@ class Estado(
         val todos = lista.map { j -> val h = ajustes.historial[j.id]; val d = datos(j); Candidato(j.id, h?.total ?: 0, h?.ultima ?: 0, d?.dura, j.id in ajustes.favoritos, d?.generos ?: emptyList()) }
         propuesta = Elegir.proponer(todos, r, g, System.currentTimeMillis(), propuestos)?.also { propuestos += it.id; if (propuestos.size >= todos.size) propuestos.clear() }
     }
+
+    /** Lo que se ha jugado hoy a [j]. */
+    fun minutosDeHoy(j: Juego): Int = diario.dias[LocalDate.now().toString()]?.get(j.id) ?: 0
 
     // Diario
 
@@ -2251,7 +2282,7 @@ class Estado(
 
     // Controles de la consola
 
-    val pausado: Boolean get() = sesiones.pausada
+    val pausado: Boolean get() = if (sesion != null) sesiones.pausada else sesiones.quedado?.pausado == true
 
     fun pausar() = sesiones.pausar { if (!it) avisar("La consola no ha querido pausar el juego") }
 
@@ -2289,8 +2320,8 @@ class Estado(
     }
 
     fun cerrarJuego() {
-        val s = sesion ?: return
-        preguntar("¿Cerrar ${s.juego.titulo}?", "Lo que no hayas guardado dentro del juego se perderá.", "Cerrar el juego") {
+        val j = sesion?.juego ?: quedado ?: return
+        preguntar("¿Cerrar ${j.titulo}?", "Lo que no hayas guardado dentro del juego se perderá.", "Cerrar el juego") {
             sesiones.terminar { if (!it) avisar("Android no deja cerrarlo desde aquí", true) }
         }
     }
@@ -3025,7 +3056,7 @@ class Estado(
         val GUIA_IGDB: Vista = Vista.Lista("guiaIgdb")
         val BISEL: Vista = Vista.Lista("bisel")
         /** Menús de un juego, de una consola o de una app. */
-        private val HOJAS = setOf("juego", "consola", "laapp", "partida", "guias", "quitarguia", "copias", "perfil", "modelo", "descarga")
+        private val HOJAS = setOf("juego", "consola", "laapp", "partida", "guias", "quitarguia", "copias", "perfil", "modelo", "descarga", "falta")
         const val RECIENTES = Listas.RECIENTES
         const val FAVORITOS = Listas.FAVORITOS
         const val Z_RECIENTES = "recientes"
