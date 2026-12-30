@@ -396,8 +396,8 @@ class Estado(
 
         override fun entrada(v: Vista): Cursor {
             if (v == Vista.MiTiempo) return Cursor(0, periodo.ordinal)
-            if (v != Vista.Inicio || doble) return Cursor()
-            // Con una pantalla se empieza en el primer juego, y no en la barra de consolas: así A juega nada más abrir.
+            if (v != Vista.Inicio) return Cursor()
+            // Se empieza en el primer juego, y no en la barra de consolas: así A juega nada más abrir.
             val z = zonas(v)
             return Cursor(z.indexOfFirst { it.nombre == Z_JUEGOS && it.total > 0 && z.first().nombre == Z_FICHAS }.coerceAtLeast(0))
         }
@@ -861,7 +861,13 @@ class Estado(
     }
 
     /** En esa consola las carátulas van en grande. Las filas y columnas elegidas a mano mandan más. */
-    fun enGrande(categoria: String?): Boolean = ajustes.caratulasGrandes && !doble && !repartida && ajustes.tema == Tema.ESCAPARATE &&
+    fun enGrande(categoria: String?): Boolean = ajustes.caratulasGrandes && aSuAire(categoria)
+
+    /** Se ve una sola fila de carátulas grandes, y debajo tiene que asomar la siguiente. */
+    fun asoma(categoria: String?, z: Zona): Boolean = z.filas == 1 && z.total > z.columnas && (enGrande(categoria) || repartida && z.total <= POCOS && aSuAire(categoria))
+
+    /** Las carátulas de esa consola se reparten solas: nadie ha elegido filas ni columnas. */
+    fun aSuAire(categoria: String?): Boolean = ajustes.tema == Tema.ESCAPARATE &&
         ajustes.vistaDe(categoria) == VistaJuegos.CUADRICULA && ajustes.columnasJuegos <= 0 && ajustes.filasJuegos <= 0 && ajustes.rejillaConsola[categoria].let { it == null || it.all { n -> n <= 0 } }
 
     private fun rejillaJuegos(total: Int, categoria: String?): Zona {
@@ -895,11 +901,17 @@ class Estado(
             return Zona(Z_JUEGOS, total, visibles, lineas.siNo(automaticas).coerceAtMost(3), ajustes.desplazamiento)
         }
         val columnas = (propia?.getOrNull(0) ?: ajustes.columnasJuegos).siNo(c)
+        // En la pantalla de las listas, con el arte en la otra, sobra alto: lo que manda es el ancho. Con una fila, asoma la siguiente.
+        if (repartida && aSuAire(categoria) && total > 0) {
+            val grande = enGrande(categoria)
+            if (chica && (grande || total in 4..POCOS)) return (if (ancha) 2 to 2 else if (forma <= .9f) 3 to 1 else if (grande) 2 to 1 else 3 to 2).alTamano().let { (c, f) -> Zona(Z_JUEGOS, total, c, f, ajustes.desplazamiento) }
+            if (!chica && (grande || total <= POCOS)) return (if (ancha) (if (grande) 3 else 4) to 2 else if (forma <= .9f) (if (grande || total <= 4) 4 else 5) to 1 else if (grande) 3 to 1 else 5 to 2).alTamano().let { (c, f) -> Zona(Z_JUEGOS, total, c, f, ajustes.desplazamiento) }
+        }
         // Hasta doce, una fila y asoma la siguiente; con más, dos.
         if (enGrande(categoria)) return (if (total <= 12) (if (ancha || total <= 4) 4 else (4.2f / forma).roundToInt().coerceIn(3, 7)) to 1 else (if (ancha) 5 else (5f / forma).roundToInt().coerceIn(4, 8)) to 2).alTamano()
             .let { (c, f) -> Zona(Z_JUEGOS, total, c, f, ajustes.desplazamiento) }
-        // Pocos juegos y una pantalla: una sola fila, y las carátulas se reparten el ancho.
-        if (!doble && ajustes.tema == Tema.ESCAPARATE && total in 1..minOf(c, POCOS) && columnas == c && (propia?.getOrNull(1) ?: ajustes.filasJuegos) <= 0) return Zona(Z_JUEGOS, total, total.coerceAtLeast(minOf(c, if (ancha) 4 else 7)), 1, ajustes.desplazamiento)
+        // Pocos juegos: una sola fila, y las carátulas se reparten el ancho.
+        if (!repartida && ajustes.tema == Tema.ESCAPARATE && total in 1..minOf(c, POCOS) && columnas == c && (propia?.getOrNull(1) ?: ajustes.filasJuegos) <= 0) return Zona(Z_JUEGOS, total, total.coerceAtLeast(minOf(c, if (ancha) 4 else 7)), 1, ajustes.desplazamiento)
         // Dos o tres juegos en la pantalla pequeña: una sola fila, con las carátulas grandes.
         if (chica && ajustes.tema == Tema.ESCAPARATE && forma <= 1f && total in 1..3 && columnas == c && (propia?.getOrNull(1) ?: ajustes.filasJuegos) <= 0) return Zona(Z_JUEGOS, total, 3, 1, ajustes.desplazamiento)
         return Zona(Z_JUEGOS, total, columnas, (propia?.getOrNull(1) ?: ajustes.filasJuegos).siNo(if (columnas == c) f else filasPara(columnas, if (ajustes.tema == Tema.PANORAMICO) 1.9f else forma)), ajustes.desplazamiento)
@@ -1709,7 +1721,7 @@ class Estado(
     fun abrirFicha(j: Juego) = verFicha(j)
 
     /** En Seguir jugando se juega con una pulsación. En lo demás, si así se ha elegido. */
-    fun juegaAlAceptar(zona: String, j: Juego): Boolean = j.remoto == null && (zona == Z_RECIENTES || ajustes.jugarDirecto || !doble && vista == Vista.Inicio && zona == Z_JUEGOS && carpetas.getOrNull(ficha)?.id == RECIENTES)
+    fun juegaAlAceptar(zona: String, j: Juego): Boolean = j.remoto == null && (zona == Z_RECIENTES || ajustes.jugarDirecto || vista == Vista.Inicio && zona == Z_JUEGOS && carpetas.getOrNull(ficha)?.id == RECIENTES)
 
     /** Lo siguiente que se puede hacer con un juego: cómo se llama y lo que pasa al pulsarlo, que es siempre lo mismo que se ha dicho. */
     class Paso(val verbo: String, val detalle: String = "", /** Se juega ya, sin nada en medio. */ val juega: Boolean = false, val orden: () -> Unit)

@@ -1,4 +1,6 @@
 Search is now the same with one and two screens: on the Thor it also finds consoles, apps and settings, and keeps your latest searches.
+Large covers, the Open mark on the cover of the running game, and starting on your last game, which A opens, are now shared too.
+With two screens, consoles with fewer than 13 games show larger covers.
 In PC, Streaming and PS5, with two screens and the menu on top, a game's details now show only on the bottom screen, along with its description. The top keeps the logo, now larger, and your games.
 What you choose in Bottom screen, in Settings, now applies to those games too.
 Clearer words in Settings: wide image instead of hero, crop instead of framing, and activity notice instead of badge.

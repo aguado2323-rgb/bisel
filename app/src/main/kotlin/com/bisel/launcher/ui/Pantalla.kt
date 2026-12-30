@@ -245,7 +245,7 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
         CompositionLocalProvider(
             LocalDensity provides Density(constraints.maxWidth / (if (ancha) 960f else 560f) * estilo.escala, estilo.letra / 100f),
             LocalEstilo provides estilo, LocalColores provides estilo.colores, LocalAjustes provides ajustes, LocalDatos provides estado::datos, LocalPedirHero provides estado::pedirHero,
-            LocalIcono provides { p -> estado.app(p)?.let(sistema::icono) }, LocalSentido provides remember(estado) { { estado.sentido to estado.lateral } }, LocalGrande provides ancha, LocalAbierto provides estado.quedado?.takeIf { !doble }?.let { it.id to estado.pausado }, LocalLengua provides estado.enIngles,
+            LocalIcono provides { p -> estado.app(p)?.let(sistema::icono) }, LocalSentido provides remember(estado) { { estado.sentido to estado.lateral } }, LocalGrande provides ancha, LocalAbierto provides (estado.sesion?.juego ?: estado.quedado)?.let { it.id to estado.pausado }, LocalLengua provides estado.enIngles,
             LocalPulso provides recordarPulso(estilo.ritmo) { estado.pulsacion }, LocalLugares provides lugares, LocalRumbo provides estado.rumbo
         ) {
             if (!estado.video) FondoPantalla(estado.sesion != null, estado.sesion == null && !estado.sistema.ahorro())

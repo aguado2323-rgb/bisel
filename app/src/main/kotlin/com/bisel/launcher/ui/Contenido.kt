@@ -346,8 +346,8 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
         val sel = estado.seleccion(Estado.Z_JUEGOS, v)
         val lista = estado.listaJuegos(v)
         val enLista = estado.ajustes.enLista((v as? Vista.Carpeta)?.categoria ?: estado.carpetas.getOrNull(estado.ficha)?.id)
-        // En grande y con una sola fila a la vista, asoma la siguiente.
-        val asoma = v is Vista.Carpeta && z.filas == 1 && z.total > z.columnas && estado.enGrande(v.categoria)
+        // Con una sola fila a la vista, asoma la siguiente.
+        val asoma = v is Vista.Carpeta && estado.asoma(v.categoria, z)
         Rejilla(z, sel, if (enLista) 3.dp else 6.dp, Modifier.weight(1f).fillMaxWidth(), asoma = if (asoma) 128.dp else 0.dp) { i, m ->
             lista.getOrNull(i)?.let { j ->
                 val toque = { estado.tocar(Estado.Z_JUEGOS, i) }
