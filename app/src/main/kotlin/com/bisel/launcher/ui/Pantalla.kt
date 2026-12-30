@@ -192,7 +192,10 @@ private fun destacado(e: Estado, v: Vista): Destacado {
             Destacado(x?.nombre ?: e.pestana.nombre, if (j != null) "App" else "", juego = j)
         }
         // Arriba nunca se queda vacío: mientras se escribe, el arte del primer resultado.
-        Vista.Buscar -> e.encontrados.firstOrNull()?.takeIf { e.repartida && e.busqueda.isNotBlank() }?.let(::de) ?: Destacado("Buscar", detalle = if (e.busqueda.isBlank()) "En todos tus juegos, también los de RomM." else cuantos(e.encontrados.size, "resultado"))
+        Vista.Buscar -> e.hallados.getOrNull(e.seleccion(Estado.Z_HALLADOS, v))?.let { h ->
+            val k = h.consola?.let { Consolas.porId(it.id) }
+            if (k == null) Destacado(h.titulo, h.clase, detalle = h.detalle.takeIf { h.app == null && it != h.clase }.orEmpty()) else Destacado(h.titulo, detalle = h.detalle, esCategoria = true, consola = k, propia = true)
+        } ?: e.encontrados.firstOrNull()?.takeIf { e.repartida && e.busqueda.isNotBlank() }?.let(::de) ?: Destacado("Buscar", detalle = if (e.busqueda.isBlank()) "Juegos, consolas, apps y ajustes" else cuantos(e.encontrados.size + e.hallados.size, "resultado"))
         Vista.Escribir -> Destacado(e.campo.first, detalle = e.campo.second)
         else -> Destacado("Bisel", detalle = if (e.buscando) "Buscando juegos" else "")
     }
@@ -242,7 +245,7 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
         CompositionLocalProvider(
             LocalDensity provides Density(constraints.maxWidth / (if (ancha) 960f else 560f) * estilo.escala, estilo.letra / 100f),
             LocalEstilo provides estilo, LocalColores provides estilo.colores, LocalAjustes provides ajustes, LocalDatos provides estado::datos, LocalPedirHero provides estado::pedirHero,
-            LocalIcono provides { p -> estado.app(p)?.let(sistema::icono) }, LocalSentido provides remember(estado) { { estado.sentido to estado.lateral } }, LocalGrande provides ancha, LocalAbierto provides estado.quedado?.takeIf { !doble }?.let { it.id to estado.pausado }, LocalLengua provides estado.enIngles,
+            LocalIcono provides { p -> estado.app(p)?.let(sistema::icono) }, LocalSentido provides remember(estado) { { estado.sentido to estado.lateral } }, LocalGrande provides ancha, LocalAbierto provides (estado.sesion?.juego ?: estado.quedado)?.let { it.id to estado.pausado }, LocalLengua provides estado.enIngles,
             LocalPulso provides recordarPulso(estilo.ritmo) { estado.pulsacion }, LocalLugares provides lugares, LocalRumbo provides estado.rumbo
         ) {
             if (!estado.video) FondoPantalla(estado.sesion != null, estado.sesion == null && !estado.sistema.ahorro())
@@ -869,8 +872,8 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun Compania(estado: Estado, sistema: Sistema, v: Vista) {
-    // Una app o un aparato no tienen ni descripción ni datos: se ven como con el reparto de siempre.
-    if (v == Vista.Apps || v.deAparatos) {
+    // Una app o un aparato no tienen ni descripción ni datos: se ven como con el reparto de siempre. Sus juegos, como los de Juegos.
+    if (v == Vista.Apps || v.deAparatos && estado.juegoDestacado(v) == null) {
         // La hora y lo demás ya están arriba, con el menú.
         val ajustes = LocalAjustes.current
         return CompositionLocalProvider(LocalAjustes provides remember(ajustes) { ajustes.copy(reloj = false, bateria = false, wifi = false, bluetooth = false) }) { ArribaDe(estado, sistema, v) }
@@ -1449,10 +1452,10 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
             Rotulo(d, Modifier.weight(1f).fillMaxHeight(), 38f)
             Contenido(estado, sistema, Modifier.width(540.dp).fillMaxHeight(), v)
         }
-        v == Vista.Buscar && estado.buscaTodo -> Contenido(estado, sistema, Modifier.fillMaxSize(), v)
+        v == Vista.Buscar -> Contenido(estado, sistema, Modifier.fillMaxSize(), v)
         v != Vista.Inicio && v !is Vista.Carpeta && !v.deAparatos -> {
             val muestra = muestra(estado, v)
-            val lado = if (muestra != null) 380.dp else if (v == Vista.Buscar || v == Vista.Escribir) 270.dp else 300.dp
+            val lado = if (muestra != null) 380.dp else if (v == Vista.Escribir) 270.dp else 300.dp
             Row(Modifier.fillMaxSize(), Arrangement.spacedBy(44.dp)) {
                 Column(Modifier.width(lado).fillMaxHeight()) {
                     if (muestra != null) Muestra(estado, sistema, muestra, Modifier.fillMaxWidth().padding(top = 4.dp), (v as? Vista.Lista)?.id == "movimiento")
@@ -1544,7 +1547,8 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
         }
         tema == Tema.ESCAPARATE -> Column(Modifier.fillMaxSize()) {
             // El rótulo tiene un sitio fijo: al pasar de un juego a otro no sube ni baja nada.
-            Rotulo(d, Modifier.llega(0, 6, 18.dp).asoma(d.titulo).fillMaxHeight(if (estado.enCintas && v !is Vista.Carpeta) .34f else .32f).fillMaxWidth(.65f), 40f, altoLogo = 62.dp, fijo = true, datos = resumen(estado, d))
+            val abajo = datosAbajo(estado, v)
+            Rotulo(d, Modifier.llega(0, 6, 18.dp).asoma(d.titulo).fillMaxHeight(if (estado.enCintas && v !is Vista.Carpeta) .34f else .32f).fillMaxWidth(.65f), if (abajo) 48f else 40f, altoLogo = if (abajo) 104.dp else 62.dp, fijo = true, datos = if (abajo) emptyList() else resumen(estado, d), conDatos = !abajo)
             Contenido(estado, sistema, Modifier.weight(1f).fillMaxWidth(), v)
         }
         tema == Tema.PANORAMICO -> Column(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp)) {
@@ -1597,16 +1601,19 @@ private fun DeQuien(estado: Estado, sistema: Sistema, v: Vista.Lista, modifier: 
 @Composable
 private fun aireDeLetra(): Float = (LocalEstilo.current.letra - 100).coerceAtLeast(0) / 100f
 
+/** En PC, Streaming y PS5, con el menú arriba, los datos del juego se leen en la otra pantalla: arriba no se repiten. */
+private fun datosAbajo(e: Estado, v: Vista): Boolean = v.deAparatos && e.doble && !e.repartida && e.juegoDestacado(v) != null && e.ajustes.abajo.datos.any { it != DatoFicha.DESCRIPCION }
+
 /** [fijo]: cada línea tiene su hueco aunque falte, para que el título no cambie de altura al moverse. */
 @Composable
-private fun Rotulo(d: Destacado, modifier: Modifier, tam: Float, resumen: String = "", altoLogo: Dp = 110.dp, fijo: Boolean = false, datos: List<DatoSuelto> = emptyList()) {
+private fun Rotulo(d: Destacado, modifier: Modifier, tam: Float, resumen: String = "", altoLogo: Dp = 110.dp, fijo: Boolean = false, datos: List<DatoSuelto> = emptyList(), conDatos: Boolean = true) {
     val c = LocalColores.current
     if (fijo) return Column(modifier) {
         val aire = aireDeLetra()
         Texto(if (d.esCategoria) " " else d.sobre, 16f, Modifier.height(24.dp + 14.dp * aire), c.mu, peso = 600, lineas = 1)
         Box(Modifier.height(altoLogo).fillMaxWidth(), Alignment.CenterStart) { Titulo(d, if (d.titulo.length > 24) tam * .72f else tam, 2, 320.dp, altoLogo - 6.dp, tope = 1.1f) }
         if (datos.isNotEmpty()) Row(Modifier.padding(top = 8.dp).height(46.dp + 22.dp * aire), Arrangement.spacedBy(26.dp)) { datos.take(4).forEach { UnDato(it) } }
-        else Texto(listOf(d.detalle, d.pie).filter { it.isNotEmpty() }.joinToString("  ·  "), 16f, Modifier.padding(top = 9.dp).height(24.dp + 14.dp * aire), c.fg.copy(alpha = .86f), lineas = 1)
+        else if (conDatos) Texto(listOf(d.detalle, d.pie).filter { it.isNotEmpty() }.joinToString("  ·  "), 16f, Modifier.padding(top = 9.dp).height(24.dp + 14.dp * aire), c.fg.copy(alpha = .86f), lineas = 1)
     }
     BoxWithConstraints(modifier) {
         val ancho = if (constraints.hasBoundedWidth) minOf(maxWidth, 430.dp) else 430.dp

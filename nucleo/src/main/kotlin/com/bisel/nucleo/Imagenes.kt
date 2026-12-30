@@ -4,7 +4,7 @@ import kotlinx.serialization.json.JsonElement
 
 /** Para qué sirve una imagen. Es igual para los juegos que para las consolas. */
 enum class Arte(val nombre: String, /** Subcarpeta, con los mismos nombres que usa ES-DE. */ val carpeta: String) {
-    PORTADA("Carátula", "covers"), FONDO("Hero", "fanart"), LOGO("Logo", "marquees"), ICONO("Icono", "icons")
+    PORTADA("Carátula", "covers"), FONDO("Imagen ancha", "fanart"), LOGO("Logo", "marquees"), ICONO("Icono", "icons")
 }
 
 /** Se añade al nombre del sitio cuando la imagen es una captura y no arte. */

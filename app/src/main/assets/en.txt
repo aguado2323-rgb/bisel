@@ -666,7 +666,7 @@ Regiones preferidas	Preferred regions
 Con varias ediciones, se usan la carátula, el nombre y la fecha de la primera que exista. Izquierda y derecha cambian el orden.	With several editions, the cover, name and date of the first one that exists are used. Left and right change the order.
 Qué se ve de cada juego	What is shown for each game
 Lo que elijas sale en su ficha, si se sabe. En Datos está siempre todo.	What you choose appears on its page, if known. Data always has everything.
-La mosca	The badge
+Aviso de actividad	Activity notice
 Un aviso pequeño en una esquina mientras Bisel hace algo.	A small notice in a corner while Bisel is doing something.
 Imágenes hechas por la comunidad para Cocoon, iiSU y otros.	Images made by the community for Cocoon, iiSU and others.
 Modelo 3D	3D model
@@ -725,7 +725,7 @@ Dónde	Where
 Cómo	How
 Ayuda de botones	Button hints
 Siempre a la vista	Always visible
-Enseñar la mosca	Show the badge
+Enseñar el aviso de actividad	Show the activity notice
 Aviso	Notice
 De qué avisa	What it tells you about
 Elegir un archivo	Choose a file
@@ -903,7 +903,7 @@ Se ve cuando está encendido, y con un punto a cada lado si hay algo conectado.	
 Notar los mandos Bluetooth	Detect Bluetooth controllers
 Sin él, Bisel solo nota los auriculares y los altavoces. Android lo llama dispositivos cercanos.	Without it, Bisel only detects headphones and speakers. Android calls it nearby devices.
 El aviso pequeño que dice qué está haciendo Bisel y cuánto le falta.	The small notice that says what Bisel is doing and how much is left.
-Aunque la quites, todo sigue estando en Start, Actividad.	Even if you remove it, everything is still under Start, Activity.
+Aunque lo quites, todo sigue estando en Start, Actividad.	Even if you remove it, everything is still under Start, Activity.
 A tu gusto	Custom
 Un punto de partida. Debajo se quita o se pone cada dato.	A starting point. Below, each item can be added or removed.
 Gráfica de fotogramas	Frame graph
@@ -995,7 +995,6 @@ No se puede seguir	Cannot be followed
 Viene de {0}, que no deja bajar apps desde fuera. Busca si el proyecto publica en GitHub o en F-Droid.	It comes from {0}, which does not allow downloading apps from outside. See if the project publishes on GitHub or F-Droid.
 {0} días	{0} days
 Ignora lo publicado hace menos de esos días, por si sale con fallos.	Ignores anything published within that many days, in case it has bugs.
-Bisel mira dos veces al día y lo dice con la mosca.	Bisel checks twice a day and tells you with the badge.
 Un .json que tengas en la consola: en Descargas, en la tarjeta o donde lo hayas copiado.	A .json on the console: in Downloads, on the card or wherever you copied it.
 Un JSON en GitHub, en un gist o en tu servidor. Si añades apps a la lista, Bisel se entera solo.	A JSON on GitHub, in a gist or on your server. If you add apps to the list, Bisel finds out by itself.
 Crea Bisel/apps.json con todo lo que sigue Bisel, para llevarlo a otra consola.	Creates Bisel/apps.json with everything Bisel follows, to take to another console.
@@ -1121,10 +1120,10 @@ Desenfocar la pequeña	Blur the small screen
 Si a un juego le falta esa imagen, se usa su carátula.	If a game lacks that image, its cover is used.
 Forma de las carátulas	Cover shape
 La caja original cambia con cada consola: cuadrada en PS1, alta en Switch, ancha en Super Nintendo.	The original box changes with each console: square on PS1, tall on Switch, wide on Super Nintendo.
-Encuadre del hero	Hero framing
-Encuadre	Framing
+Recorte de la imagen ancha	Wide image crop
+Recorte	Crop
  Para uno solo, ponte encima y pulsa Y.	 For a single one, go to it and press Y.
-Si un juego no tiene hero	If a game has no hero
+Si un juego no tiene imagen ancha	If a game has no wide image
 Para cambiar la de una sola, ponte encima y pulsa Y.	To change a single one, go to it and press Y.
 Lo que se ve detrás al ponerte sobre ella. Si le pones un modelo 3D, sale girando.	What is shown behind when you are on it. If you set a 3D model, it spins.
 Estilo del dibujo	Drawing style
@@ -1475,7 +1474,6 @@ Juegos de PS5	PS5 games
 Añadir juegos	Add games
 Tus PC	Your PCs
 Tu PS5	Your PS5
-Título o iniciales	Title or initials
 Empieza a escribir. Con las iniciales también vale: gta, mgs, ff10.	Start typing. Initials work too: gta, mgs, ff10.
 No hay ningún juego que se llame así.	No game has that name.
 Consultando logros	Checking achievements
@@ -1517,7 +1515,6 @@ Jugado {0}, {1}	Played {0}, {1}
 Nota: {0}	Note: {0}
 Último: {0}	Last: {0}
 Paso {0} de {1}	Step {0} of {1}
-En todos tus juegos, también los de RomM.	In all your games, RomM's too.
 La foto o el dibujo de su casilla en el inicio.	The photo or drawing of its tile on Home.
 La que se ve en las rejillas.	The one shown in grids.
 La imagen ancha que se ve detrás o arriba.	The wide image shown behind or on top.
@@ -1754,7 +1751,7 @@ Solo el logo de cada juego. Si le falta, su nombre escrito.	Just the logo of eac
 La carátula entera, más alta que ancha.	The whole cover, taller than wide.
 La carátula recortada en un cuadrado.	The cover cropped to a square.
 Iconos	Icons
-Heros	Heroes
+Imágenes anchas	Wide images
 Cuadrados	Squares
 Imagen de los juegos	Game artwork
 Vuelve al reparto automático.	Goes back to the automatic layout.
@@ -1843,7 +1840,7 @@ Claro. Cartuchos, mandos, discos y monedas.	Light. Cartridges, controllers, disc
 Foto en grande	Large photo
 La de la consola, en PC, Streaming y PS5. Sin ella queda solo el nombre.	The console’s, in PC, Streaming and PS5. Without it only the name is left.
 Cambiar esa foto	Change that photo
-También la de su casilla en el inicio. Hero la llena a pantalla completa.	Also the one on its Home tile. Hero fills the whole screen with it.
+También la de su casilla en el inicio. Imagen ancha la llena a pantalla completa.	Also the one on its Home tile. Wide image fills the whole screen with it.
 Tamaño de la interfaz	Interface size
 Tamaño en la pequeña	Size on the small one
 Encoge o agranda todo lo de la pantalla grande: textos, menús y carátulas.	Shrinks or enlarges everything on the large screen: text, menus and covers.
@@ -1862,7 +1859,7 @@ Bisel ha pulsado en el widget, pero no ha pasado nada. Puede que lo que abre el 
 Bisel pulsa en el widget de PXPlay por ti.	Bisel presses the PXPlay widget for you.
 Buscar ahora	Search now
 Cargando el widget	Loading the widget
-Carátula llena su casilla, Icono cambia solo el dibujo y Hero es lo que se ve en grande. De un archivo tuyo, buscada por nombre o vacía.	Cover fills its tile, Icon changes only the drawing, and Hero is what you see full size. From your own file, searched by name, or left empty.
+Carátula llena su casilla, Icono cambia solo el dibujo e Imagen ancha es lo que se ve en grande. De un archivo tuyo, buscada por nombre o vacía.	Cover fills its tile, Icon changes only the drawing, and Wide image is what you see full size. From your own file, searched by name, or left empty.
 Cómo se llama en Bisel.	What Bisel calls it.
 Cómo se ve y qué parte pulsa Bisel para abrirlo.	How it looks and which part Bisel presses to open it.
 Dejar vacía	Leave empty
@@ -1941,7 +1938,6 @@ Tarjeta › {0}	Card › {0}
 Mayús	Shift
 Pegar	Paste
 Enviar a la consola	Send to the console
-Para un hero a pantalla completa, ponte sobre la consola, pulsa Y, entra en Imágenes y elige Hero. Ahí se puede buscar con otras palabras.	For a full-screen hero, go to the console, press Y, open Images and choose Hero. You can search there with other words.
 Tamaño de la carátula	Cover size
 Al 100 % ocupa todo el alto de la pantalla.	At 100% it takes up the full height of the screen.
 Has jugado {0}	You have played {0}
@@ -2158,7 +2154,8 @@ La imagen ancha del juego, a toda la pantalla.	The game's wide image, filling th
 Entera, con el título y los datos al lado.	In full, with the title and details next to it.
 Captura	Screenshot
 Una pantalla del juego.	A screenshot of the game.
-Si no hay, su hero.	If there is none, its hero image.
+Imagen ancha	Wide image
+Si no hay, su imagen ancha.	If there is none, its wide image.
 En horizontal	Sideways
 En horizontal, las carátulas se pasan hacia los lados.	Sideways, you move through the covers left and right.
 Ver en horizontal	Show sideways
@@ -2292,7 +2289,7 @@ Tu servidor de juegos y las partidas guardadas en él.	Your game server and the 
 Reparto de pantallas y botones del mando.	Screen setup and controller buttons.
 Botones del mando y escritura desde el móvil.	Controller buttons and typing from your phone.
 Idioma, versión nueva, qué pasa al encender y copia de seguridad.	Language, new version, what happens at startup and backup.
-Reloj, wifi, Bluetooth, batería, ayuda de botones y la mosca.	Clock, Wi-Fi, Bluetooth, battery, button hints and the badge.
+Reloj, wifi, Bluetooth, batería, ayuda de botones y el aviso de actividad.	Clock, Wi-Fi, Bluetooth, battery, button hints and the activity notice.
 Elige un archivo de estilo guardado antes. Solo cambia cómo se ve Bisel.	Pick a style file saved before. It only changes how Bisel looks.
 Cuántos juegos y consolas se ven a la vez, y cómo se recorren.	How many games and consoles you see at once, and how you move through them.
 1 distinta	1 different
@@ -2302,7 +2299,7 @@ Imágenes, emulador, filas y columnas propias.	Its own images, emulator, rows an
 Todavía no hay consolas	No consoles yet
 Aparecen al añadir juegos.	They appear when you add games.
 Lo que se ve detrás al ponerte sobre ella. Para elegir su imagen o ponerle un modelo 3D, pulsa Y encima.	What you see behind when you are on it. To pick its image or give it a 3D model, press Y on it.
-De Bisel y de las demás apps. Se mira dos veces al día y se dice con la mosca.	For Bisel and the other apps. It checks twice a day and tells you with the badge.
+De Bisel y de las demás apps. Se mira dos veces al día y se dice con el aviso de actividad.	For Bisel and the other apps. It checks twice a day and tells you with the activity notice.
 Arranca en Bisel	Starts in Bisel
 Usar Bisel como inicio, el vídeo de bienvenida y repetir la configuración inicial.	Use Bisel as home, the welcome video and repeating the first setup.
 En este formato, el de la consola elegida. El de los juegos se pone en Inicio y formato, Personalizar formato.	In this format, the selected console's. The games' logo is set in Home and format, Customize format.

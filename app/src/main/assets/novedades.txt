@@ -1,5 +1,6 @@
-La barra de secciones con solo iconos llega también a las consolas de dos pantallas: solo se lee el nombre de la sección en la que estás, y el juego que tengas abierto cabe en verde sin quitar sitio a las demás. Si prefieres todos los nombres, actívalos en Ajustes, Inicio y formato, Secciones.
-La ficha de un juego empieza por lo justo: qué juego es, de qué va, cuánto llevas y Jugar. Lo demás está al bajar o, con dos pantallas, en la de abajo, siempre a la vista.
-Las opciones de un juego van en tres grupos: Jugar, Cómo se ve y Archivo. Solo se abre aquel en el que estás, y con dos pantallas L1 y R1 pasan de uno a otro.
-Con una pantalla, Aspecto, Carátulas y logos y Formato enseñan primero lo que más se toca. Lo demás sigue en Más, y el buscador también lo encuentra. Los formatos que no tienes puestos se ven en un dibujo al pasar por ellos.
-Las consolas con menos de 13 juegos ya no llevan filtros, y con una pantalla sus carátulas se ven más grandes.
+El buscador es el mismo con una y con dos pantallas: en la Thor encuentra ya también consolas, apps y ajustes, y guarda tus últimas búsquedas.
+También son comunes las Carátulas grandes, la marca Abierto en la carátula del juego en marcha y empezar en el último juego, que se abre con A.
+Con dos pantallas, las consolas con menos de 13 juegos enseñan sus carátulas más grandes.
+En PC, Streaming y PS5, con dos pantallas y el menú arriba, los datos del juego salen solo en la pantalla de abajo, junto con su descripción. Arriba quedan el logo, más grande, y tus juegos.
+Lo que elijas en Pantalla de abajo, dentro de Ajustes, vale ya también para esos juegos.
+Palabras más claras en los ajustes: imagen ancha en vez de hero, recorte en vez de encuadre y aviso de actividad en vez de mosca.

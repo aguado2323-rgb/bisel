@@ -108,7 +108,7 @@ enum class ArteSeccion(val nombre: String, val lema: String, val arte: Arte? = n
     CUADRADOS("Cuadrados", "La carátula recortada en un cuadrado.", Arte.PORTADA, Forma.CUADRADA),
     CARATULAS("Carátulas", "La carátula entera, más alta que ancha.", Arte.PORTADA, Forma.ALTA),
     LOGOS("Logos", "Solo el logo de cada juego. Si le falta, su nombre escrito.", Arte.LOGO),
-    HEROS("Heros", "La imagen ancha de cada juego. Si le falta, su carátula.", Arte.FONDO),
+    HEROS("Imágenes anchas", "La imagen ancha de cada juego. Si le falta, su carátula.", Arte.FONDO),
     ICONOS("Iconos", "El icono de cada juego. Si le falta, su carátula.", Arte.ICONO, Forma.CUADRADA)
 }
 

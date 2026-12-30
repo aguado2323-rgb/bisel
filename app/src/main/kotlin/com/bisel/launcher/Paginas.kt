@@ -223,7 +223,7 @@ object Paginas {
             "ps5" -> "PS5" to "La PS5 tiene que tener activado el uso a distancia."
             "regiones" -> "Regiones preferidas" to "Con varias ediciones, se usan la carátula, el nombre y la fecha de la primera que exista. Izquierda y derecha cambian el orden."
             "datosFicha" -> "Qué se ve de cada juego" to "Lo que elijas sale en su ficha, si se sabe. En Datos está siempre todo."
-            "mosca" -> "La mosca" to "Un aviso pequeño en una esquina mientras Bisel hace algo."
+            "mosca" -> "Aviso de actividad" to "Un aviso pequeño en una esquina mientras Bisel hace algo."
             "paquete" -> "Cargar un paquete" to "Imágenes hechas por la comunidad para Cocoon, iiSU y otros."
             "modelo" -> "Modelo 3D" to (Consolas.porId(v.dato)?.nombre ?: "")
             "modelos" -> "Elige un modelo" to "Los más valorados, primero."
@@ -311,7 +311,7 @@ object Paginas {
         "abajo" to mapOf("Imagen" to "Qué se ve", "Descripción" to "Datos", "Volver a los valores de serie" to "Empezar de nuevo"),
         "titulo" to mapOf("Logo en lugar del título" to "Qué se ve", "Dónde" to "Cómo"),
         "enpantalla" to mapOf("Ayuda de botones" to "Siempre a la vista"),
-        "mosca" to mapOf("Enseñar la mosca" to "Aviso", "Imágenes y datos" to "De qué avisa"),
+        "mosca" to mapOf("Enseñar el aviso de actividad" to "Aviso", "Imágenes y datos" to "De qué avisa"),
         "paquete" to mapOf("Elegir un archivo" to "Reconocer solo", "Todo son fondos" to "Decir qué contiene", "Quitar los sonidos del tema" to "Sonidos"),
         "fondos" to mapOf("Fondo distinto en cada pantalla" to "Dos pantallas", "Fondo" to "Fondo", "Fondo de la pequeña" to "Pantalla pequeña"),
         "rejillas" to mapOf("Formato" to "Formato", "Consolas que se ven" to "Qué aparece", "Filas y columnas" to "Tamaño y orden", "PC" to "PC, Streaming y PS5"),
@@ -400,7 +400,7 @@ object Paginas {
                 Renglon("Color y selección", a.acento.nombre, "Acento, color y forma de lo elegido, y esquinas.", abrir = ir(e, "colores")),
                 Renglon("Texto y tamaño", "${a.interfaz} %", "Lo que mide la interfaz, y el tamaño, tipo y grosor de la letra.", abrir = ir(e, "letra")),
                 Renglon("Fondo de pantalla", a.fondo.nombre, "Liso, con el arte del juego, una imagen o vídeo tuyos, animado o el de Android.", abrir = ir(e, "fondos")),
-                Renglon("Reloj, batería y ayuda", "", "Reloj, wifi, Bluetooth, batería, ayuda de botones y la mosca.", abrir = ir(e, "enpantalla")),
+                Renglon("Reloj, batería y ayuda", "", "Reloj, wifi, Bluetooth, batería, ayuda de botones y el aviso de actividad.", abrir = ir(e, "enpantalla")),
                 Renglon("Guardar este estilo", "", "Crea un archivo en la carpeta Bisel que puedes copiar a otra consola o compartir.", abrir = { guardarEstilo(e) }),
                 Renglon("Cargar un estilo", "", "Elige un archivo de estilo guardado antes. Solo cambia cómo se ve Bisel.", abrir = { e.elegirArchivo("estilo") }),
                 Renglon("Volver al aspecto original", "", "Deja el aspecto y la distribución como el primer día.", verbo = "Restablecer", abrir = { e.preguntar("¿Volver al aspecto original?", "El de ahora se guarda antes en Bisel, estilos, por si quieres recuperarlo.", "Volver al original") { escribirEstilo(e, "antes-del-original"); e.cambiar { conAspecto(Ajustes()) }; e.avisar("Aspecto original") } })
@@ -433,9 +433,9 @@ object Paginas {
                 Renglon("Bluetooth", siNo(a.bluetooth), "Se ve cuando está encendido, y con un punto a cada lado si hay algo conectado.", cambiar = { e.cambiar { copy(bluetooth = !bluetooth) } }),
                 Renglon("Notar los mandos Bluetooth", "Dar permiso", "Sin él, Bisel solo nota los auriculares y los altavoces. Android lo llama dispositivos cercanos.", verbo = "Dar permiso", abrir = { e.pedirBluetooth() }).takeIf { a.bluetooth && !e.veBluetooth },
                 Renglon("Batería", siNo(a.bateria), cambiar = { e.cambiar { copy(bateria = !bateria) } }),
-                Renglon("La mosca", if (a.mosca) "Sí" else "No", "El aviso pequeño que dice qué está haciendo Bisel y cuánto le falta.", abrir = ir(e, "mosca"))
+                Renglon("Aviso de actividad", if (a.mosca) "Sí" else "No", "El aviso pequeño que dice qué está haciendo Bisel y cuánto le falta.", abrir = ir(e, "mosca"))
             )
-            "mosca" -> listOf(Renglon("Enseñar la mosca", siNo(a.mosca), "Aunque la quites, todo sigue estando en Start, Actividad.", cambiar = { e.cambiar { copy(mosca = !mosca) } })) +
+            "mosca" -> listOf(Renglon("Enseñar el aviso de actividad", siNo(a.mosca), "Aunque lo quites, todo sigue estando en Start, Actividad.", cambiar = { e.cambiar { copy(mosca = !mosca) } })) +
                 if (!a.mosca) emptyList() else Cosa.entries.map { c -> Renglon(c.nombre, siNo(c in a.moscaCosas), c.lema, cambiar = { e.cambiar { copy(moscaCosas = if (c in moscaCosas) moscaCosas - c else moscaCosas + c) } }) }
             "jugando" -> jugando(e)
             "alJugar" -> alJugar(e)
@@ -553,7 +553,7 @@ object Paginas {
                         e.avisar(if (preguntadas > 0 && respondidas == 0) "Ningún proyecto ha respondido. Revisa la conexión." else (if (hay == 0) "Todo está al día" else "$hay por actualizar") + if (respondidas < preguntadas) ". ${preguntadas - respondidas} sin datos" else "")
                     }
                 }))
-                add(Renglon("Avisar de versiones nuevas", siNo(a.avisarNovedades), "De Bisel y de las demás apps. Se mira dos veces al día y se dice con la mosca.", cambiar = { e.cambiar { copy(avisarNovedades = !avisarNovedades) } }))
+                add(Renglon("Avisar de versiones nuevas", siNo(a.avisarNovedades), "De Bisel y de las demás apps. Se mira dos veces al día y se dice con el aviso de actividad.", cambiar = { e.cambiar { copy(avisarNovedades = !avisarNovedades) } }))
                 add(Renglon("Esperar antes de actualizar", if (a.espera == 0) "No" else "${a.espera} días", "Ignora lo publicado hace menos de esos días, por si sale con fallos.", cambiar = { p -> e.cambiar { copy(espera = espera.gira(p, listOf(0, 3, 7, 14))) } }))
                 add(Renglon("Lista de apps en JSON", if (a.importadas.isEmpty()) "" else "${a.importadas.size} apps", "Carga desde un archivo o una dirección las apps que quieras seguir, o guarda las tuyas.", abrir = ir(e, "listaApps")))
             } + e.actualizador.apps.filter { it.version != null || e.actualizador.enMarcha(it.paquete) }.map { g ->
@@ -843,10 +843,10 @@ object Paginas {
         buildList {
             add(Renglon("Cada juego se ve con", a.imagenJuegos.nombre, "Si a un juego le falta esa imagen, se usa su carátula.", cambiar = { p -> e.cambiar { copy(imagenJuegos = imagenJuegos.gira(p, Arte.entries)) } }))
             if (a.imagenJuegos == Arte.PORTADA) add(Renglon("Forma de las carátulas", a.forma.nombre, "La caja original cambia con cada consola: cuadrada en PS1, alta en Switch, ancha en Super Nintendo.", cambiar = { p -> e.cambiar { copy(forma = forma.gira(p, Forma.entries)) } }))
-            if (!e.doble && !e.repartida && a.tema == Tema.ESCAPARATE) add(Renglon("Carátulas grandes", siNo(a.caratulasGrandes), "Al abrir una consola se ven menos juegos a la vez, con la carátula mucho mayor. Si has elegido filas o columnas, mandan ellas.", cambiar = { e.cambiar { copy(caratulasGrandes = !caratulasGrandes) } }))
+            if (a.tema == Tema.ESCAPARATE) add(Renglon("Carátulas grandes", siNo(a.caratulasGrandes), "Al abrir una consola se ven menos juegos a la vez, con la carátula mucho mayor. Si has elegido filas o columnas, mandan ellas.", cambiar = { e.cambiar { copy(caratulasGrandes = !caratulasGrandes) } }))
             add(Renglon("Título bajo la carátula", siNo(a.titulosVisibles), "El nombre de cada juego, debajo de su imagen.", cambiar = { e.cambiar { copy(titulosVisibles = !titulosVisibles) } }))
-            add(Renglon("Encuadre del hero", a.encuadre.nombre, a.encuadre.lema + " Para uno solo, ponte encima y pulsa Y.", cambiar = { p -> e.cambiar { copy(encuadre = encuadre.gira(p, Encuadre.entries)) } }))
-            add(Renglon("Si un juego no tiene hero", a.sinHero.nombre, a.sinHero.lema, cambiar = { p -> e.cambiar { copy(sinHero = sinHero.gira(p, SinHero.entries)) } }))
+            add(Renglon("Recorte de la imagen ancha", a.encuadre.nombre, a.encuadre.lema + " Para uno solo, ponte encima y pulsa Y.", cambiar = { p -> e.cambiar { copy(encuadre = encuadre.gira(p, Encuadre.entries)) } }))
+            add(Renglon("Si un juego no tiene imagen ancha", a.sinHero.nombre, a.sinHero.lema, cambiar = { p -> e.cambiar { copy(sinHero = sinHero.gira(p, SinHero.entries)) } }))
             add(Renglon("Cada consola se ve con", a.imagenConsolas.nombre, "Para cambiar la de una sola, ponte encima y pulsa Y.", cambiar = { p -> e.cambiar { copy(imagenConsolas = imagenConsolas.gira(p, ImagenConsola.entries)) } }))
             if (a.imagenConsolas == ImagenConsola.DIBUJO) add(Renglon("Estilo del dibujo", a.dibujo.nombre, "Son los iconos libres de RetroArch.", cambiar = { p -> e.cambiar { copy(dibujo = dibujo.gira(p, Dibujo.entries)) } }))
             add(Renglon("En grande, de cada consola", a.fondoConsolas.nombre, "Lo que se ve detrás al ponerte sobre ella. Para elegir su imagen o ponerle un modelo 3D, pulsa Y encima.", cambiar = { p -> e.cambiar { copy(fondoConsolas = fondoConsolas.gira(p, FondoConsola.entries)) } }))
@@ -1193,7 +1193,7 @@ object Paginas {
 
     /** La foto grande de PC, Streaming y PS5: quitarla o poner otra. */
     private fun fotoGrande(e: Estado): List<Renglon> = listOf(Renglon("Foto en grande", siNo(e.ajustes.fotoAparatos), "La de la consola, en PC, Streaming y PS5. Sin ella queda solo el nombre.", cambiar = { e.cambiar { copy(fotoAparatos = !fotoAparatos) } })) +
-        if (!e.ajustes.fotoAparatos) emptyList() else listOf("pc" to "Foto de PC y Streaming", "ps5" to "Foto de PS5").map { (k, n) -> Renglon(n, "", "También la de su casilla en el inicio. Hero la llena a pantalla completa.", id = "fotoDe$k", verbo = "Elegir", abrir = { e.abrirImagenes(k) }) }
+        if (!e.ajustes.fotoAparatos) emptyList() else listOf("pc" to "Foto de PC y Streaming", "ps5" to "Foto de PS5").map { (k, n) -> Renglon(n, "", "También la de su casilla en el inicio. Imagen ancha la llena a pantalla completa.", id = "fotoDe$k", verbo = "Elegir", abrir = { e.abrirImagenes(k) }) }
 
     private fun delCliente(e: Estado): List<Renglon> = buildList {
         val app = e.cliente?.let(e::nombre) ?: "Nightjar"
@@ -1242,7 +1242,7 @@ object Paginas {
                 if (q.usuario.isNotEmpty()) add(Renglon("Usuario y contraseña", q.usuario, "Los de la página de Sunshine o Apollo de ese PC.", abrir = { cambiar { copy(usuario = "") }; e.traerDePc(i) }))
             }
             val n = dibujosEquipo.indexOfFirst { it.first == q.icono }.coerceAtLeast(0)
-            add(Renglon("Imagen", "", "Carátula llena su casilla, Icono cambia solo el dibujo y Hero es lo que se ve en grande. De un archivo tuyo, buscada por nombre o vacía.", verbo = "Elegir", abrir = { e.abrirImagenes(i) }))
+            add(Renglon("Imagen", "", "Carátula llena su casilla, Icono cambia solo el dibujo e Imagen ancha es lo que se ve en grande. De un archivo tuyo, buscada por nombre o vacía.", verbo = "Elegir", abrir = { e.abrirImagenes(i) }))
             add(Renglon("Dibujo", dibujosEquipo[n].second, "Si no le has puesto imagen. Sin icono, queda solo el nombre.", cambiar = { d -> cambiar { copy(icono = dibujosEquipo[(n + d).mod(dibujosEquipo.size)].first) } }))
             add(Renglon("Nombre", q.nombre, abrir = { e.escribir("Nombre", "Cómo se llama en Bisel.", q.nombre) { t -> if (t.isNotEmpty()) cambiar { copy(nombre = t) } } }))
             add(Renglon("Comprobar si está encendido", q.direccion, abrir = { e.probar("Preguntando a ${q.nombre}", { "${q.nombre}: ${Equipos.estado(q.equipo).nombre.lowercase()}" }) }))
@@ -1293,7 +1293,7 @@ object Paginas {
             }
             grupo("Cómo se ve") {
                 add(Renglon("Imágenes", "", "Carátula, fondo, logo e icono, a elegir entre lo que ofrecen tus fuentes o un archivo tuyo.", abrir = { e.abrirImagenes(j) }))
-                add(Renglon("Encuadre", a.encuadres[id]?.nombre ?: "Como los demás", a.encuadres[id]?.lema ?: "Qué parte se ve cuando la imagen no cabe entera.", cambiar = { p ->
+                add(Renglon("Recorte", a.encuadres[id]?.nombre ?: "Como los demás", a.encuadres[id]?.lema ?: "Qué parte se ve cuando la imagen no cabe entera.", cambiar = { p ->
                     val todos = listOf<Encuadre?>(null) + Encuadre.entries
                     val n = todos[(todos.indexOf(a.encuadres[id]) + p).mod(todos.size)]
                     e.cambiar { copy(encuadres = if (n == null) encuadres - id else encuadres + (id to n)) }
