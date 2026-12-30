@@ -1,5 +1,3 @@
-On a single screen, Search now finds consoles, apps and settings too, next to your games, and remembers your last three searches. With two screens it stays as it was.
-If you want larger covers when you open a console, turn them on in Settings, Covers and logos, Large covers. It works in Showcase, Signature and Shelves on a single screen. If you leave it alone, nothing changes.
-The first setup goes from ten steps to five.
-Bisel suggests an emulator for each console it finds and installs them all with one button. You can also swap any of them for another. In Settings, Emulators and apps, Install emulators and apps, the recommended ones come first.
-When you start, it asks whether you use PC games, streaming or PS5, and only shows those sections. If you had already set up Bisel, nothing changes.
+If you go back to Bisel with a game open, on AYN consoles you'll see it first in the section bar, in green. Reach it with L1 and press A to carry on where you were. You can also pause or close it, there or with Y on the game. Pausing is still being tested.
+On a single screen, the section bar shows only icons and the name of the section you're in. If you'd rather see every name, turn them on in Settings, Home and format, Sections.
+If a game closes as soon as it opens, Bisel asks what to do: retry, try another emulator or see what may be missing, such as the BIOS. If it stays black, you'll find the same under Y, It won't start.

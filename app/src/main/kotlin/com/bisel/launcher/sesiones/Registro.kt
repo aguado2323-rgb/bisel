@@ -26,10 +26,24 @@ data class SesionGuardada(
     val fin: Long = 0, val minutos: Int = 0
 )
 
+/** El juego que se dejó abierto al volver a Bisel. Su tiempo ya está contado. */
+@Serializable
+data class Quedado(
+    val juego: String, val paquete: String, val pantalla: Int, /** Tras apagar la consola no queda nada abierto. */ val encendido: Int = 0,
+    /** Congelado desde Bisel. */ val pausado: Boolean = false
+)
+
 /** La sesión que hay que cerrar, en el disco. Se consulta al volver de cada juego, y con las fotos puede ser grande: se lee una vez. */
 class RegistroDeSesion(private val archivo: File) {
     private var deMemoria: SesionGuardada? = null
     private var leida = false
+
+    private val delQuedado = File(archivo.path.removeSuffix(".json") + "-abierto.json")
+
+    /** Aparte de la sesión: puede quedar uno abierto cuando ya no hay ninguna que cerrar. [cual] se pregunta al escribir: vale siempre el último. */
+    @Synchronized fun quedar(cual: () -> Quedado?) { val q = cual(); runCatching { if (q == null) delQuedado.delete() else Archivos.escribir(delQuedado) { it.writeText(Ajustes.json.encodeToString(q)) } } }
+
+    @Synchronized fun quedado(): Quedado? = runCatching { Ajustes.json.decodeFromString<Quedado>(delQuedado.readText()) }.getOrNull()
 
     @Synchronized fun recordar(s: SesionGuardada) { deMemoria = s; leida = true; runCatching { Archivos.escribir(archivo) { it.writeText(Ajustes.json.encodeToString(s)) } } }
 

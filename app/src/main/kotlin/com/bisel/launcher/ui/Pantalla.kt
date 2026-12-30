@@ -148,6 +148,7 @@ private fun destacado(e: Estado, v: Vista): Destacado {
         return Destacado(j.titulo, consola?.nombre ?: "", consola?.corto ?: "", if (v == Estado.PONME) e.propuesta?.motivo ?: "" else jugado(e, j), pie, j, resumen = d?.resumen ?: "")
     }
     if (v == Estado.PONME) e.juegoDe(v)?.let { return de(it) }
+    if (v == Estado.VISTA_JUEGO) e.quedado?.let { return de(it) }
     e.categoriaDestacada(v)?.let { k ->
         val j = e.juegoDestacado(v)
         val ultimo = j?.takeIf { e.ajustes.historial.containsKey(it.id) }
@@ -240,7 +241,7 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
         CompositionLocalProvider(
             LocalDensity provides Density(constraints.maxWidth / (if (ancha) 960f else 560f) * estilo.escala, estilo.letra / 100f),
             LocalEstilo provides estilo, LocalColores provides estilo.colores, LocalAjustes provides ajustes, LocalDatos provides estado::datos, LocalPedirHero provides estado::pedirHero,
-            LocalIcono provides { p -> estado.app(p)?.let(sistema::icono) }, LocalSentido provides remember(estado) { { estado.sentido to estado.lateral } }, LocalGrande provides ancha, LocalLengua provides estado.enIngles,
+            LocalIcono provides { p -> estado.app(p)?.let(sistema::icono) }, LocalSentido provides remember(estado) { { estado.sentido to estado.lateral } }, LocalGrande provides ancha, LocalAbierto provides estado.quedado?.takeIf { !doble }?.let { it.id to estado.pausado }, LocalLengua provides estado.enIngles,
             LocalPulso provides recordarPulso(estilo.ritmo) { estado.pulsacion }, LocalLugares provides lugares, LocalRumbo provides estado.rumbo
         ) {
             if (!estado.video) FondoPantalla(estado.sesion != null, estado.sesion == null && !estado.sistema.ahorro())
@@ -947,7 +948,7 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
     fun enJuegos(x: Vista) = x == Vista.Inicio || x is Vista.Carpeta || x.deAparatos
     fun conArte(x: Vista) = x is Vista.Ficha || x == Estado.PONME
     // El arte a sangre y, encima, las secciones y las listas.
-    fun sobreArte(x: Vista) = enJuegos(x) && tema == Tema.ESCAPARATE || x == Vista.MiTiempo
+    fun sobreArte(x: Vista) = enJuegos(x) && tema == Tema.ESCAPARATE || x == Vista.MiTiempo || x == Estado.VISTA_JUEGO && estado.quedado != null
     fun ficha(x: Vista) = conArte(x) || x is Vista.Info || x is Vista.Leer || x is Vista.Logros || x is Vista.Imagenes
     val conFondo = LocalEstilo.current.fondo.hay
     Box(Modifier.fillMaxSize()) {
@@ -1260,6 +1261,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
     when {
         v is Vista.Leer || v is Vista.Info -> Contenido(estado, sistema, Modifier.fillMaxSize(), v)
         v is Vista.Ficha -> Box(if (v == estado.vista) Modifier.fillMaxSize().cede(estado.golpe) else Modifier.fillMaxSize()) { FichaUna(estado, v, d) }
+        v == Estado.VISTA_JUEGO && estado.quedado != null -> PaginaDelAbierto(estado, v, Modifier.fillMaxSize())
         estado.enDosPaneles(v) -> DosPaneles(estado, sistema, v)
         // Sobre el arte del juego propuesto, la lista lleva su propia placa.
         v == Estado.PONME -> Row(Modifier.fillMaxSize().padding(bottom = 8.dp), Arrangement.spacedBy(44.dp)) {

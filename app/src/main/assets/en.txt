@@ -2385,3 +2385,49 @@ Bisel no conoce ninguno que pueda instalar.	Bisel does not know one it can insta
 Recomendado.	Recommended.
 Dentro de RetroArch hay que descargar una vez su núcleo, {0}.	Inside RetroArch, you need to download its core once: {0}.
 Recomendado para {0}	Recommended for {0}
+Abierto ahora	Open now
+Abierto	Open
+Hoy llevas {0}	{0} so far today
+Quitar la pausa	Unpause
+Pausar	Pause
+Vuelve al juego tal como lo dejaste.	Go back to the game just as you left it.
+Mientras estés en Bisel, deja de gastar y de calentar. En pruebas.	While you are in Bisel, it stops using power and heating up. Being tested.
+¿No ha arrancado?	Didn't it start?
+{0} se ha cerrado nada más abrirse.	{0} closed as soon as it opened.
+Qué puede faltar	What may be missing
+No arranca	It won't start
+Lo que suele faltar y lo que puedes probar.	What is usually missing and what you can try.
+Lo abre otra vez desde el principio.	Opens it again from the beginning.
+Prueba con otro: puede que a ese no le falte nada.	Try another one: it may have everything it needs.
+El archivo	The file
+No está	Not there
+Comprimido	Compressed
+Casi ningún emulador abre estos juegos dentro de un {0}. Descomprímelo en la misma carpeta.	Hardly any emulator opens these games inside a {0}. Unpack it in the same folder.
+Imprescindible	Required
+Puede faltar	May be missing
+Núcleo de RetroArch	RetroArch core
+Hay que descargarlo una vez, dentro de RetroArch.	Download it once, inside RetroArch.
+Sin juego. Ahí se ponen la BIOS, las claves y los permisos, y suele decir qué falla.	Without a game. That is where you set the BIOS, keys and permissions, and it usually says what is wrong.
+Ver todos los nombres	Show all names
+Si no, solo se ve el de la sección en la que estás.	Otherwise, only the section you are in shows its name.
+Claves de la Switch	Switch keys
+El archivo prod.keys de tu consola, que se carga dentro del emulador. Algunos juegos piden también el firmware.	The prod.keys file from your console, loaded inside the emulator. Some games also need the firmware.
+Claves de la consola	Console keys
+Se cargan dentro del emulador, con el firmware.	Loaded inside the emulator, along with the firmware.
+Firmware de PS3	PS3 firmware
+Firmware de PS Vita	PS Vita firmware
+Se instala una vez, dentro del emulador.	Install it once, inside the emulator.
+BIOS de PS2	PS2 BIOS
+Se elige una vez, dentro del emulador.	Choose it once, inside the emulator.
+BIOS de PlayStation	PlayStation BIOS
+Muchos emuladores no abren nada sin ella. Se elige una vez, dentro del emulador.	Many emulators open nothing without it. Choose it once, inside the emulator.
+BIOS de Saturn	Saturn BIOS
+Muchos juegos no abren sin ella. Va en la carpeta system de RetroArch.	Many games will not open without it. It goes in RetroArch's system folder.
+BIOS de Dreamcast	Dreamcast BIOS
+Casi todos van sin ella, pero no todos.	Almost all games run without it, but not every one.
+Archivos del juego	Game files
+Muchos necesitan además la BIOS de su placa, como neogeo.zip, en la misma carpeta. Y el juego tiene que ser de la versión que pide el núcleo.	Many also need their board's BIOS, such as neogeo.zip, in the same folder. The game must also match the version the core expects.
+Juego descifrado	Decrypted game
+El emulador no abre los juegos tal como salen del cartucho: hay que descifrarlos antes.	The emulator does not open games as they come off the cartridge: they have to be decrypted first.
+Claves de Wii U	Wii U keys
+Los juegos en WUD y WUX necesitan su clave en el archivo keys.txt del emulador.	WUD and WUX games need their key in the emulator's keys.txt file.

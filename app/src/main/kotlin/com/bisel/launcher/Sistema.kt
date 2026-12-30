@@ -136,6 +136,9 @@ class Sistema(val contexto: Context) {
     /** Android tiene quitadas las animaciones, y eso para también las de Bisel. */
     val sinAnimaciones: Boolean get() = Settings.Global.getFloat(contexto.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
+    /** La pantalla está encendida: si no, lo que tapa a Bisel es el reposo. */
+    val encendida: Boolean get() = contexto.getSystemService(android.os.PowerManager::class.java).isInteractive
+
     /** Cuántas veces se ha encendido la consola. */
     fun encendidos(): Int = Settings.Global.getInt(contexto.contentResolver, Settings.Global.BOOT_COUNT, 0)
 

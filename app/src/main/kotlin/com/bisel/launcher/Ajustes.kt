@@ -419,6 +419,8 @@ data class Ajustes(
     val ordenCategorias: List<String> = emptyList(),
     val ordenJuegos: OrdenJuegos = OrdenJuegos.TITULO,
     val pestanasOcultas: Set<Pestana> = emptySet(),
+    /** Con una pantalla, los nombres de todas las secciones. Si no, solo el de la que está abierta. */
+    val nombresBarra: Boolean = false,
     val filasInicio: Set<FilaInicio> = setOf(FilaInicio.FAVORITOS, FilaInicio.EMPEZAR),
     /** Las pestañas para ver solo una parte de los juegos de una consola. */
     val filtros: Boolean = true,

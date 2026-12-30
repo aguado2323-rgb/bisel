@@ -56,6 +56,8 @@ class SesionesTest {
         var mueve = true
         var alMover: () -> Unit = {}
         var discoBien = true
+        var sigue: Boolean? = null
+        var encendida = true
         /** En el disco. */
         var guardado = mapOf<String, Pair<Long, Int>>()
         fun registro() = RegistroDeSesion(File(carpeta, "sesion.json"))
@@ -75,6 +77,10 @@ class SesionesTest {
         override fun lanzar(p: Pedido): Result<Unit> = m.rechaza?.let { Result.failure(it) } ?: Result.success(Unit).also { m.lanzados += p.juego.id }
         override fun cerrar(paquete: String) = true
         override fun congelar(paquete: String, si: Boolean) = true.also { m.pedidas += "congelar $si" }
+        override fun sigue(paquete: String) = m.sigue
+        override fun encendida() = m.encendida
+        override fun noArranca(s: SesionGuardada) { dicho += "no arranca" }
+        override fun yaNoSigue() { dicho += "ya no sigue" }
         override fun mover(paquete: String, pantalla: Int): Boolean { m.alMover(); return m.mueve }
         override fun poner(p: Perfil) = m.perfil.also { m.perfil = p }
 
@@ -259,5 +265,57 @@ class SesionesTest {
         File(carpeta, "sesion.json").writeText("""{"juego":"ps2:a","pantalla":0,"inicio":${hora - 1},"paquete":"com.falso","encendido":1,"despierta":0,"fotos":{"/p":{"a":[1,2]}},"anterior":{"rendimiento":0,"ventilador":4}}""")
         perfil = fuerte; hilo.pasar(3 * minuto); val x = Bisel(this); x.sesiones.alVolver(0); hilo.pasar(10); assertEquals(3, x.minutos(a)); assertEquals(normal, perfil)
         x.pedir(a); hilo.pasar(10); assertFalse(File(carpeta, "sesion.json").readText().let { "\"fin\"" in it || "\"minutos\"" in it }); assertTrue(Ajustes.json.configuration.ignoreUnknownKeys)
+    }
+
+    // El juego que se queda abierto detrás de Bisel
+
+    private fun Mundo.volverConElJuegoAbierto(): Bisel { sigue = true; return Bisel(this).also { it.jugar(a); hilo.pasar(5 * minuto); it.sesiones.alVolver(0); hilo.pasar(1_000) } }
+
+    @Test fun alVolverSeSabeSiSigueAbierto() = probar {
+        val x = volverConElJuegoAbierto(); assertNull(x.sesiones.abierta); assertEquals("ps2:a", x.sesiones.quedado!!.juego); assertEquals(5, x.minutos(a))
+        // Se cierra por su cuenta mientras se está en otra app.
+        x.sesiones.alSalir(0); hilo.pasar(minuto); sigue = false; x.sesiones.alVolver(0); hilo.pasar(500); assertNull(x.sesiones.quedado); assertEquals("ya no sigue", x.dicho.last())
+    }
+
+    /** Sin el servicio de AYN no se promete nada. */
+    @Test fun siNoSePuedeSaberNoSeDice() = probar { val x = Bisel(this).also { it.jugar(a) }; x.sesiones.alVolver(0); hilo.pasar(2_000); assertNull(x.sesiones.quedado) }
+
+    @Test fun elQueSigueSePausaYSeCierra() = probar {
+        val x = volverConElJuegoAbierto(); var hecho: Boolean? = null
+        x.sesiones.pausar { hecho = it }; hilo.pasar(10); assertEquals(true, hecho); assertTrue(x.sesiones.quedado!!.pausado); assertEquals("congelar true", pedidas.last())
+        x.sesiones.terminar { hecho = it }; hilo.pasar(10); assertNull(x.sesiones.quedado); assertNull(x.sesiones.ultimo("com.falso")); assertNull(registro().quedado())
+    }
+
+    /** En reposo sigue en pausa. Al irse a otra app, no: nadie sabría por qué no responde. */
+    @Test fun enPausaSoloMientrasSeVeBisel() = probar {
+        val x = volverConElJuegoAbierto(); x.sesiones.pausar {}; hilo.pasar(10)
+        encendida = false; x.sesiones.alSalir(0); hilo.pasar(1_000); assertTrue(x.sesiones.quedado!!.pausado)
+        encendida = true; x.sesiones.alVolver(0); hilo.pasar(1_000); assertTrue(x.sesiones.quedado!!.pausado)
+        x.sesiones.alSalir(0); hilo.pasar(1_000); assertFalse(x.sesiones.quedado!!.pausado); assertEquals("congelar false", pedidas.last())
+    }
+
+    @Test fun seguirReanudaYAlVolverSigueAhi() = probar {
+        val x = volverConElJuegoAbierto(); x.sesiones.pausar {}; hilo.pasar(10); assertTrue(x.pedir(a, seguir = true)); hilo.pasar(10)
+        assertEquals("congelar false", pedidas.last()); assertNull(x.sesiones.quedado); assertFalse("ya no sigue" in x.dicho)
+        // Una ojeada de un segundo: ni es una partida ni es que no haya arrancado.
+        x.sesiones.alSalir(0); hilo.pasar(1_000); x.sesiones.alVolver(0); hilo.pasar(4_000)
+        assertEquals("ps2:a", x.sesiones.quedado!!.juego); assertFalse("no arranca" in x.dicho); assertEquals(5, x.minutos(a))
+    }
+
+    @Test fun abrirOtroNoDejaElPrimeroCongelado() = probar {
+        val x = volverConElJuegoAbierto(); x.sesiones.pausar {}; hilo.pasar(10); x.jugar(b, paquete = "com.otro")
+        assertEquals(listOf("congelar true", "congelar false"), pedidas); assertNull(x.sesiones.quedado); assertEquals("B", x.sesiones.abierta!!.juego.titulo)
+    }
+
+    /** Android mata a Bisel, o se actualiza, con un juego detrás. */
+    @Test fun elQueSigueSobreviveABisel() = probar {
+        volverConElJuegoAbierto().sesiones.pausar {}; hilo.pasar(10)
+        val y = Bisel(this); y.sesiones.alVolver(0); hilo.pasar(500); assertEquals(Quedado("ps2:a", "com.falso", 0, 1, true), y.sesiones.quedado); assertEquals("ps2:a", y.sesiones.ultimo("com.falso"))
+        encendido = 2; val z = Bisel(this); z.sesiones.alVolver(0); hilo.pasar(500); assertNull(z.sesiones.quedado)
+    }
+
+    @Test fun siNoArrancaSeDice() = probar {
+        val x = Bisel(this); x.pedir(a); hilo.pasar(10); x.sesiones.alSalir(0); hilo.pasar(500); x.sesiones.alVolver(0); hilo.pasar(3_000); assertEquals("no arranca", x.dicho.last()); assertNull(x.sesiones.quedado)
+        val y = Bisel(this).also { it.jugar(a) }; y.sesiones.alVolver(0); hilo.pasar(2_000); assertFalse("no arranca" in y.dicho)
     }
 }

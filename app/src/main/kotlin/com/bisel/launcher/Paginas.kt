@@ -20,6 +20,7 @@ import com.bisel.nucleo.Romm
 import com.bisel.nucleo.Steam
 import com.bisel.nucleo.SteamGridDb
 import com.bisel.nucleo.Consulta
+import com.bisel.nucleo.Requisitos
 import com.bisel.nucleo.RetroLogros
 import com.bisel.nucleo.Textos
 import com.bisel.samba.Samba
@@ -148,7 +149,7 @@ object Paginas {
             "temas" -> "Temas" to "Fondo, colores, letra y formas de una vez. El formato no cambia, y lo que no te guste se retoca después."
             "letra" -> "Texto y tamaño" to "Lo que mide todo y el tipo de letra."
             "movimiento" -> "Movimiento y sonido" to "La muestra repite la transición elegida."
-            "jugando" -> (e.sesion?.juego?.titulo ?: "Jugando") to ""
+            "jugando" -> ((e.sesion?.juego ?: e.quedado)?.titulo ?: "Jugando") to ""
             "alJugar" -> "Al jugar" to if (e.doble) "Datos sobre el juego y panel en la otra pantalla." else "Datos sobre el juego."
             "datosJuego" -> "Datos" to "Los que no conozca tu consola no se enseñan."
             "consolaAyn" -> "Controles de la consola" to "Los mismos que en el asistente de AYN. En pruebas."
@@ -201,6 +202,7 @@ object Paginas {
             "arranque" -> "Al encender" to "Qué pasa cuando arranca la consola."
             "sistema" -> "Sistema" to ""
             "apoyar" -> "Apoyar Bisel" to "Bisel es gratis y lo seguirá siendo. No cambia nada si no aportas."
+            "falta" -> (e.porId[v.dato]?.titulo ?: "Juego") to "Qué puede faltar"
             "juego" -> (e.porId[v.dato]?.titulo ?: "Juego") to "Más opciones"
             "partida" -> (e.porId[v.dato]?.titulo ?: "Juego") to "Partida guardada"
             "guias", "quitarguia" -> (e.porId[v.dato]?.titulo ?: "Juego") to "Manual y guías"
@@ -304,7 +306,7 @@ object Paginas {
         val vistos = HashSet<String>()
         l.forEachIndexed { i, r ->
             r.grupo = if (r.grupo != null) r.grupo else suyos[r.titulo]?.takeIf { vistos.add(it) } ?: if (id == "apps" && i > 0 && r.abrir is Entrar && (r.abrir as Entrar).a.id == "app") "Tus apps".takeIf { vistos.add(it) } else if (id == "fuentes" && r.mueve) "De dónde salen, por orden".takeIf { vistos.add(it) } else null
-            if (id in conDibujo) r.icono = dibujos[r.titulo] ?: if (r.titulo.startsWith("Brillo")) Icono.BRILLO else null
+            if (id in conDibujo) r.icono = r.icono ?: dibujos[r.titulo] ?: if (r.titulo.startsWith("Brillo")) Icono.BRILLO else null
             r.entra = r.titulo in entran && r.abrir != null || id == "explorar" && r.valor == "Abrir" || r.verbo == "Abrir" && r.abrir != null && id != "laapp"
             r.grave = r.titulo in graves
             r.varias = r.titulo in variasOpciones
@@ -314,7 +316,7 @@ object Paginas {
     }
 
     /** Dentro del panel de opciones el nombre del juego ya está arriba: aquí, el de la página. */
-    fun nombreEnHoja(v: Vista): String? = when ((v as? Vista.Lista)?.id) { "partida" -> "Partida"; "guias" -> "Manual y guías"; "quitarguia" -> "Quitar una guía"; "copias" -> "Copias"; "perfil" -> "Rendimiento"; "modelo" -> "Modelo 3D"; "descarga" -> "Descarga"; else -> null }
+    fun nombreEnHoja(v: Vista): String? = when ((v as? Vista.Lista)?.id) { "partida" -> "Partida"; "guias" -> "Manual y guías"; "falta" -> "Qué puede faltar"; "quitarguia" -> "Quitar una guía"; "copias" -> "Copias"; "perfil" -> "Rendimiento"; "modelo" -> "Modelo 3D"; "descarga" -> "Descarga"; else -> null }
 
     private fun lista(e: Estado, v: Vista.Lista): List<Renglon> {
         val a = e.ajustes
@@ -445,7 +447,7 @@ object Paginas {
             "pestanas" -> Pestana.entries.filter { it != Pestana.JUEGOS && it != Pestana.AJUSTES && it != Pestana.JUGANDO }.map { p ->
                 val oculta = p in a.pestanasOcultas
                 Renglon(p.nombre, if (oculta) "Oculta" else "Visible", cambiar = { e.cambiar { copy(pestanasOcultas = if (oculta) pestanasOcultas - p else pestanasOcultas + p) } })
-            }
+            } + listOfNotNull(Renglon("Ver todos los nombres", siNo(a.nombresBarra), "Si no, solo se ve el de la sección en la que estás.", cambiar = { e.cambiar { copy(nombresBarra = !nombresBarra) } }).takeIf { !e.doble })
             "biblioteca" -> listOf(
                 Renglon("Volver a buscar juegos", if (e.buscando) "Buscando" else "${e.cuantosLocales} juegos", "Al volver a Bisel ya se miran las carpetas. Úsalo si falta alguno.", verbo = "Buscar", abrir = { e.avisar("Buscando juegos"); e.escanear(Estado.Motivo.PEDIDA) }),
                 Renglon("Añadir carpeta", abrir = { e.elegirCarpetaDeRoms() })
@@ -590,6 +592,7 @@ object Paginas {
             "descarga" -> descarga(e, v.dato)
             "avisos" -> avisos(e)
             "guias" -> guias(e, v.dato)
+            "falta" -> falta(e, v.dato)
             "quitarguia" -> e.porId[v.dato]?.let { j -> val raiz = Guias.propias(j).path; e.guiasDe(j).filter { it.path.startsWith(raiz) }.map { f -> Renglon(Guias.nombre(j, f), "", "Se borra la copia de Bisel.", verbo = "Quitar", abrir = { e.preguntar("¿Quitar ${Guias.nombre(j, f)}?", "Se borra el archivo de la carpeta de Bisel.", "Quitar") { e.quitarGuia(j, f) } }) } }.orEmpty().ifEmpty { listOf(Renglon("No queda ninguna")) }
             "copias" -> e.porId[v.dato]?.let { j -> e.infoPartida?.takeIf { it.juego == j.id }?.copias.orEmpty().map { c -> if (c.danada) Renglon(e.sincronia.fecha(c.fecha), "Dañada", "No se puede leer, así que no se puede recuperar. Bisel no la borra.", id = c.archivo.name) else Renglon(e.sincronia.fecha(c.fecha), "", id = c.archivo.name, verbo = "Recuperar", abrir = { e.preguntar("¿Recuperar esta copia?", "Sustituye la partida de ahora, que también se guarda como copia.", "Recuperar") { e.recuperarCopia(j, c.archivo); e.volver() } }) } }.orEmpty()
                 .ifEmpty { listOf(Renglon("Todavía no hay copias", "", "Se crean solas antes de sustituir una partida.")) }
@@ -835,9 +838,18 @@ object Paginas {
         }
     }
 
+    /** Lo que se puede hacer con el juego que sigue abierto detrás de Bisel. [enPagina]: en la suya, donde solo está él. */
+    private fun elAbierto(e: Estado, enPagina: Boolean = false): List<Renglon> = listOfNotNull(
+        Renglon("Seguir jugando", "", "Vuelve al juego tal como lo dejaste.", verbo = "Seguir", principal = enPagina, abrir = { e.volverAlAbierto() }).also { it.icono = Icono.JUGAR },
+        // En la página, izquierda y derecha pasan de un botón a otro: aquí no puede ser un interruptor.
+        if (enPagina) Renglon(if (e.pausado) "Quitar la pausa" else "Pausar", "", "Mientras estés en Bisel, deja de gastar y de calentar. En pruebas.", verbo = if (e.pausado) "Quitar la pausa" else "Pausar", id = "pausar", abrir = { e.pausar() }).also { it.icono = Icono.PAUSA }
+        else Renglon("Pausar el juego", siNo(e.pausado), "Mientras estés en Bisel, deja de gastar y de calentar. En pruebas.", cambiar = { e.pausar() }).also { it.icono = Icono.PAUSA },
+        Renglon(if (enPagina) "Cerrar" else "Cerrar el juego", "", "Guarda antes la partida dentro del juego.", verbo = "Cerrar", id = "Cerrar el juego", abrir = { e.cerrarJuego() }).also { it.icono = Icono.EQUIS }
+    )
+
     /** Lo que se puede hacer desde la pantalla libre sin dejar el juego. */
     private fun jugando(e: Estado): List<Renglon> {
-        val s = e.sesion ?: return emptyList()
+        val s = e.sesion ?: return if (e.quedado != null) elAbierto(e, true) else emptyList()
         return buildList {
             add(volumen(e))
             if (Consola.disponible) addAll(controles(e).filter { it.cambiar != null })
@@ -1206,6 +1218,7 @@ object Paginas {
         val a = e.ajustes
         return buildList {
             val android = j.consola == Consolas.ANDROID
+            if (e.quedado?.id == id) addAll(elAbierto(e).onEachIndexed { n, r -> if (n == 0) r.grupo = if (e.pausado) "En pausa" else "Abierto ahora" })
             val hay = if (j.remoto == null) e.emuladores(j) else emptyList()
             e.emulador(j)?.takeIf { hay.isNotEmpty() }?.let { puesto -> add(Renglon("Jugar con", e.nombre(puesto), when (puesto.paquete) { a.emuladorJuego[id] -> "Solo en este juego."; a.emuladorConsola[j.consola] -> "El habitual de ${Consolas.porId(j.consola)?.nombre}."; else -> "El primero de los instalados." }, cambiar = { d -> e.cambiar { copy(emuladorJuego = emuladorJuego + (id to puesto.gira(d, hay).paquete)) } })) }
             if (e.seguir(j)) add(Renglon("Empezar de nuevo", "", "Cierra la partida que hay abierta y arranca el juego desde el principio.", verbo = "Empezar", abrir = { e.jugar(j, true) }))
@@ -1226,6 +1239,7 @@ object Paginas {
                 if (Consola.disponible) add(Renglon("Rendimiento", a.perfiles[id]?.rendimiento?.let { Consola.rendimientos.getOrNull(it) } ?: "Sin cambios", abrir = ir(e, "perfil", id)))
                 add(Renglon("Desinstalar", "", "Android pide confirmación.", abrir = { e.sistema.desinstalar(j.ruta) }))
             } else if (j.remoto == null && j.consola != "ps5") {
+                if (e.emulador(j) != null) add(Renglon("No arranca", "", "Lo que suele faltar y lo que puedes probar.", verbo = "Ver", abrir = ir(e, "falta", id)))
                 add(Renglon("Emulador para toda la consola", e.emulador(j)?.let(e::nombre) ?: "", "Usa el emulador de este juego en todos los de ${Consolas.porId(j.consola)?.nombre}.", abrir = { e.emulador(j)?.let { i -> e.cambiar { copy(emuladorConsola = emuladorConsola + (j.consola to i.paquete), emuladorJuego = emuladorJuego - id) }; e.avisar("${e.nombre(i)} es ahora el habitual") } }))
                 if (Consola.disponible) add(Renglon("Rendimiento", a.perfiles[id]?.rendimiento?.let { Consola.rendimientos.getOrNull(it) } ?: "Sin cambios", abrir = ir(e, "perfil", id)))
                 if (e.biblioteca.cuentas.romm == null) add(Renglon("Partida", "", "Conecta RomM para guardarla en tu servidor.", abrir = ir(e, "romm")))
@@ -1236,6 +1250,24 @@ object Paginas {
             if (e.deWidget(j)) add(Renglon("Widget de PXPlay", "", "Cómo se ve y qué parte pulsa Bisel para abrirlo.", abrir = ir(e, "widgetPs5", id)))
             if (e.deWidget(j)) add(Renglon("Quitar de Bisel", "", "El juego sigue en tu PS5 y en PXPlay.", verbo = "Quitar", abrir = { e.quitarPs5(j) }))
             else if (!android) add(Renglon("Archivo", j.ruta.substringAfterLast('/'), j.ruta))
+        }
+    }
+
+    /** Un juego que no arranca: lo que Bisel puede comprobar y lo que suele faltar. */
+    private fun falta(e: Estado, id: String): List<Renglon> {
+        val j = e.porId[id] ?: return emptyList()
+        val i = e.emulador(j) ?: return emptyList()
+        val hay = e.emuladores(j)
+        val nombre = e.nombre(i)
+        return buildList {
+            add(Renglon("Reintentar", "", "Lo abre otra vez desde el principio.", principal = true, abrir = { e.jugar(j, true) }))
+            if (hay.size > 1) add(Renglon("Jugar con", nombre, "Prueba con otro: puede que a ese no le falte nada.", cambiar = { d -> e.elegirEmulador(j, i.gira(d, hay)) }))
+            val f = File(j.ruta)
+            if (j.ruta.startsWith("/") && !f.exists()) add(Renglon("El archivo", "No está", j.ruta))
+            else if (Requisitos.comprimido(j.consola, j.ruta)) add(Renglon("El archivo", "Comprimido", "Casi ningún emulador abre estos juegos dentro de un ${f.extension.uppercase()}. Descomprímelo en la misma carpeta."))
+            Requisitos.de(j.consola)?.let { add(Renglon(it.nombre, if (it.siempre) "Imprescindible" else "Puede faltar", it.explicacion)) }
+            e.primeraVuelta.nucleo(j.consola, i.paquete)?.let { add(Renglon("Núcleo de RetroArch", it, "Hay que descargarlo una vez, dentro de RetroArch.")) }
+            e.app(i.paquete)?.let { a -> add(Renglon("Abrir $nombre", "", "Sin juego. Ahí se ponen la BIOS, las claves y los permisos, y suele decir qué falla.", verbo = "Abrir", abrir = { e.abrirApp(a) })) }
         }
     }
 

@@ -43,6 +43,10 @@ interface Aparato {
     /** Falso si Android no deja. */
     fun cerrar(paquete: String): Boolean
     fun congelar(paquete: String, si: Boolean): Boolean
+    /** Queda algo abierto de esa app a lo que se pueda volver. Nulo si aquí no se puede saber. */
+    fun sigue(paquete: String): Boolean?
+    /** La pantalla está encendida. */
+    fun encendida(): Boolean
     fun mover(paquete: String, pantalla: Int): Boolean
     /** Pone ese perfil y devuelve el que había. Nulo si en esta consola no se puede. */
     fun poner(p: Perfil): Perfil?
@@ -56,6 +60,10 @@ interface Casa {
     fun noAbre(p: Pedido, porque: Throwable)
     /** Ya no hay juego abierto. */
     fun dejado(s: Sesion)
+    /** El emulador se ha cerrado nada más abrirse. */
+    fun noArranca(s: SesionGuardada)
+    /** El juego que se había dejado abierto ya no lo está. */
+    fun yaNoSigue()
     /** Se vuelve de jugar a esa pantalla. Se llama antes de dibujar nada. */
     fun vuelve(juego: String, pantalla: Int)
     /** Suma el tiempo al historial y al diario. */
@@ -89,6 +97,13 @@ class Sesiones(
     /** El juego está congelado: no gasta procesador ni gráfica hasta que se reanude. */
     var pausada by mutableStateOf(false)
         private set
+
+    /** El juego que sigue abierto detrás de Bisel. Solo donde se puede saber de verdad: en las consolas de AYN. */
+    var quedado by mutableStateOf<Quedado?>(null)
+        private set
+    /** La última comprobación que se ha pedido: las de antes ya no cuentan. */
+    private var mirada = 0
+    private var mirando = false
 
     /** El último juego abierto con cada emulador, por paquete. Volver a él no lo reinicia. */
     private var ultimos by mutableStateOf<Map<String, String>>(emptyMap())
@@ -126,9 +141,46 @@ class Sesiones(
 
     /** El último juego que se abrió con ese emulador. */
     fun ultimo(paquete: String): String? = ultimos[paquete]
-    fun olvidarUltimo(paquete: String) { ultimos = ultimos - paquete }
+    fun olvidarUltimo(paquete: String) { ultimos = ultimos - paquete; if (quedado?.paquete == paquete) quedar(null) }
 
     private fun destapar(j: Juego, espera: Long) { ambito.launch { delay(espera); if (abriendo?.id == j.id) abriendo = null } }
+
+    // Lo que sigue abierto
+
+    private fun quedar(q: Quedado?) {
+        mirada++
+        mirando = false
+        if (q == quedado) return
+        val habia = quedado != null
+        quedado = q
+        // Aunque Bisel se haya cerrado mientras tanto, abrir otro juego con el mismo emulador avisa de que este se cierra.
+        if (q != null) ultimos = ultimos + (q.paquete to q.juego)
+        ambito.launch(disco) { registro.quedar { quedado } }
+        if (q == null && habia && abierta == null) casa.yaNoSigue()
+    }
+
+    /** Mira si [q] sigue abierto. Solo al volver a Bisel: nada lo vigila mientras tanto. */
+    private fun comprobar(espera: Long, q: suspend () -> Quedado?) {
+        val esta = ++mirada
+        mirando = true
+        ambito.launch {
+            delay(espera)
+            val este = q()
+            val sigue = este != null && withContext(disco) { este.encendido == aparato.encendido() && aparato.sigue(este.paquete) == true }
+            if (esta == mirada) mirando = false
+            if (esta == mirada && !ocupada && abierta == null) quedar(este.takeIf { sigue })
+        }
+    }
+
+    /** Un juego congelado no se entera de nada: si se llega a él por fuera de Bisel, parecería colgado. Al dejar Bisel por otra cosa, sigue. */
+    private fun soltarAlSalir() {
+        if (quedado?.pausado != true) return
+        ambito.launch {
+            delay(600)
+            val q = quedado?.takeIf { it.pausado && it.pantalla !in delante && !ocupada } ?: return@launch
+            if (withContext(disco) { aparato.encendida() && aparato.congelar(q.paquete, false) } && quedado == q) quedar(q.copy(pausado = false))
+        }
+    }
 
     // Abrir
 
@@ -158,6 +210,8 @@ class Sesiones(
     private suspend fun preparar(p: Pedido, empezado: Long): Result<Unit> {
         // Si había otro juego abierto, su tiempo y su partida se guardan antes.
         pendiente()?.let { cerrar(it) }
+        // El que se había quedado en pausa no puede seguir congelado sin que nadie lo recuerde.
+        quedado?.takeIf { it.pausado }?.let { q -> withContext(disco) { aparato.congelar(q.paquete, false) }; quedar(q.copy(pausado = false)) }
         val s = withContext(disco) {
             // Un juego congelado no se movería al volver a él.
             if (p.seguir) aparato.congelar(p.paquete, false)
@@ -179,6 +233,7 @@ class Sesiones(
             val a = Sesion(p.juego, p.pantalla, s.inicio, p.paquete)
             abierta = a
             pausada = false
+            quedar(null)
             if (p.instalado != null) ultimos = ultimos + (p.paquete to p.juego.id)
             casa.abierto(a, p)
         }
@@ -216,6 +271,7 @@ class Sesiones(
     fun alSalir(pantalla: Int) {
         salida = aparato.hora()
         delante -= pantalla
+        soltarAlSalir()
         // Bisel aún se ve mientras el emulador termina de entrar: si el arte se quitara ya, la lista asomaría un instante.
         if (pantalla == abierta?.pantalla) abriendo?.let { destapar(it, 600) }
     }
@@ -224,7 +280,7 @@ class Sesiones(
     fun alVolver(pantalla: Int) {
         delante += pantalla
         if (!ocupada) abriendo = null
-        val s = pendiente() ?: return run { abierta?.takeIf { it.pantalla == pantalla && it.inicio != moviendo }?.let { dejar() } }
+        val s = pendiente() ?: return run { abierta?.takeIf { it.pantalla == pantalla && it.inicio != moviendo }?.let { dejar() } ?: run { if (!ocupada && abierta == null && !mirando) comprobar(300) { quedado ?: withContext(disco) { registro.quedado() } } } }
         // Aún no se ha lanzado, está cambiando de pantalla o ya se está cerrando.
         if (s.inicio == sinLanzar || s.inicio == moviendo || s.inicio == volviendo || s.inicio in cierres) return
         // La pantalla en la que se abrió puede haber dejado de existir.
@@ -255,6 +311,7 @@ class Sesiones(
         cierres[s.inicio] = libre
         try {
             if (abierta?.inicio == s.inicio) dejar()
+            if (avisa || !jugada && s.seguida) comprobar(700) { Quedado(s.juego, s.paquete, s.pantalla, s.encendido) }
             val apuntado = if (jugada) contar(s, avisa) else { if (!s.seguida) olvidarUltimo(s.paquete); true }
             s.anterior?.let { withContext(disco) { aparato.poner(it) } }
             libre.complete(Unit)
@@ -265,7 +322,7 @@ class Sesiones(
             cierres -= s.inicio
             libre.complete(Unit)
         }
-        if (jugada) casa.cerrada()
+        if (jugada) casa.cerrada() else if (!s.seguida) casa.noArranca(s)
     }
 
     /** Suma lo jugado una sola vez. Falso si no se sabe si ha llegado al disco. */
@@ -300,7 +357,7 @@ class Sesiones(
 
     /** [alAcabar] recibe si la consola ha querido. */
     fun pausar(alAcabar: (Boolean) -> Unit) {
-        val s = abierta ?: return
+        val s = abierta ?: return pausarQuedado(alAcabar)
         val quiero = !pausada
         ambito.launch {
             val hecho = withContext(disco) { aparato.congelar(s.paquete, quiero) }
@@ -309,13 +366,33 @@ class Sesiones(
         }
     }
 
+    private fun pausarQuedado(alAcabar: (Boolean) -> Unit) {
+        val q = quedado ?: return
+        ambito.launch {
+            val hecho = withContext(disco) { aparato.congelar(q.paquete, !q.pausado) }
+            if (hecho && quedado == q) quedar(q.copy(pausado = !q.pausado))
+            // Se ha empezado a abrir otra cosa o se ha dejado Bisel mientras se congelaba.
+            else if (hecho && !q.pausado) withContext(disco) { aparato.congelar(q.paquete, false) }
+            alAcabar(hecho)
+        }
+    }
+
     fun terminar(alAcabar: (Boolean) -> Unit) {
-        val s = abierta ?: return
+        val s = abierta ?: return terminarQuedado(alAcabar)
         ambito.launch {
             if (!withContext(disco) { aparato.cerrar(s.paquete) }) return@launch alAcabar(false)
             olvidarUltimo(s.paquete)
             pendiente()?.let { cerrar(it) } ?: dejar()
             alAcabar(true)
+        }
+    }
+
+    private fun terminarQuedado(alAcabar: (Boolean) -> Unit) {
+        val q = quedado ?: return
+        ambito.launch {
+            val hecho = withContext(disco) { aparato.cerrar(q.paquete) }
+            if (hecho) olvidarUltimo(q.paquete)
+            alAcabar(hecho)
         }
     }
 

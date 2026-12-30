@@ -224,6 +224,17 @@ La identidad de una sesión es el momento en que empezó, y no cambia.
 
 Cerrar dos veces la misma no hace nada la segunda. Si se abre otro juego mientras se cierra el anterior, se espera a que la consola esté como estaba, para no guardar como normal el perfil del primero.
 
+### El juego que sigue abierto
+
+Volver a Bisel cierra la sesión y cuenta su tiempo, pero el juego puede seguir detrás. Eso es `Sesiones.quedado`, aparte de la sesión, y se guarda en `sesion-abierto.json`.
+
+- Se mira al volver de jugar y cada vez que Bisel vuelve a verse. Entre medias nada lo vigila.
+- Sigue abierto si el emulador tiene procesos y además una tarea en `am stack list`: Android guarda los procesos un rato después de cerrar el juego. Sin el servicio de AYN no se sabe, y no se dice nada.
+- En pausa solo está mientras se ve Bisel o la consola duerme. Al irse a otra app, o al abrir otro juego, se reanuda: congelado parecería colgado.
+- Lo que Bisel no puede saber: si se ha salido del juego al menú del propio emulador, cuenta como abierto.
+
+Si una sesión nueva dura menos de tres segundos, `Casa.noArranca` pregunta qué hacer. Volver un momento a un juego que ya estaba abierto no cuenta como fallo.
+
 ### El tiempo se cuenta una vez
 
 1. Se escribe en `sesion.json` cuándo se volvió y cuántos minutos fueron.
