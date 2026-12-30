@@ -1474,7 +1474,6 @@ Juegos de PS5	PS5 games
 Añadir juegos	Add games
 Tus PC	Your PCs
 Tu PS5	Your PS5
-Título o iniciales	Title or initials
 Empieza a escribir. Con las iniciales también vale: gta, mgs, ff10.	Start typing. Initials work too: gta, mgs, ff10.
 No hay ningún juego que se llame así.	No game has that name.
 Consultando logros	Checking achievements
@@ -1516,7 +1515,6 @@ Jugado {0}, {1}	Played {0}, {1}
 Nota: {0}	Note: {0}
 Último: {0}	Last: {0}
 Paso {0} de {1}	Step {0} of {1}
-En todos tus juegos, también los de RomM.	In all your games, RomM's too.
 La foto o el dibujo de su casilla en el inicio.	The photo or drawing of its tile on Home.
 La que se ve en las rejillas.	The one shown in grids.
 La imagen ancha que se ve detrás o arriba.	The wide image shown behind or on top.

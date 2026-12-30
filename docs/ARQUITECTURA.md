@@ -316,6 +316,7 @@ Nada de esto cambia el recorrido, que sigue siendo una lista de zonas con un cur
 
 - **Ficha.** `ACCIONES` es solo jugar. Debajo van `PREMIO` (los logros, si se saben), `MAS` y `VALORES`. Con una pantalla, `Estado.enJugar` decide cuál de las dos partes se dibuja; con dos, la primera va arriba y la segunda abajo, a la vez. Con el menú entero arriba los botones siguen en una fila, porque la compañía de abajo ya lleva la descripción y los datos. Jugando arriba, jugar baja con las listas.
 - **Opciones de un juego.** `Paginas.gruposDe` parte la lista por sus títulos. Con una pantalla, `Lista` pliega los grupos en los que no está el cursor; con dos, abajo se ve solo el actual y `GruposArriba` los enseña todos.
+- **Buscar** (`Estado.encontrados`, `Estado.hallados`): juegos, consolas, apps y ajustes, lo mismo con una y con dos pantallas. Solo cambia el dibujo: `BuscarTodo` con el teclado a un lado y, con las listas en una pantalla y el arte en la otra, `BuscarApilado` con el teclado debajo. Los pasos de cruceta de los dos están en `CaminoBuscar`.
 - **Páginas largas de Ajustes** (`Paginas.LARGAS`), solo con una pantalla: `partir` separa lo que más se toca y lo guarda detrás de «Más». `Estado.desplegada` dice cuál está abierta y se olvida al salir. El buscador mira la página entera.
 
 ### Cambios que se notan

@@ -52,8 +52,27 @@ class CaminoBuscarTest {
         assertNull(va(zonas(0, 4, 0), Cursor(2, 0), ARRIBA))
         assertNull(va(zonas(2, 0, 0), Cursor(0, 0), ABAJO))
         assertNull(CaminoBuscar.resultados(zonas(0, 0, 3)))
-        // Con dos pantallas solo están las dos primeras.
-        assertEquals(Cursor(0, 0), CaminoBuscar.resultados(zonas(2, 0, 0).take(2)))
-        assertNull(CaminoBuscar.resultados(zonas(0, 0, 0).take(2)))
+    }
+
+    /** Con el arte en la otra pantalla, los resultados van encima del teclado: los juegos y, a su derecha, lo demás. */
+    @Test
+    fun conElTecladoDebajoSeSubeALosResultados() {
+        fun va(z: List<Zona>, desde: Cursor, d: Direccion) = CaminoBuscar.apilado(d, z, desde) { if (it == 1) 24 else 0 }
+        val z = zonas(3, 2, 0)
+        assertEquals(Cursor(0, 0), va(z, Cursor(1, 2), ARRIBA))
+        assertEquals(Cursor(2, 0), va(z, Cursor(1, 7), ARRIBA))
+        assertNull(va(z, Cursor(1, 9), DERECHA))
+        assertEquals(Cursor(2, 0), va(z, Cursor(0, 2), DERECHA))
+        assertEquals(Cursor(0, 0), va(z, Cursor(2, 1), IZQUIERDA))
+        assertEquals(Cursor(2, 1), va(z, Cursor(2, 0), ABAJO))
+        assertEquals(Cursor(1, 24), va(z, Cursor(2, 1), ABAJO))
+        assertEquals(Cursor(1, 24), va(z, Cursor(0, 1), ABAJO))
+        assertEquals(Cursor(0, 0), va(zonas(3, 0, 0), Cursor(1, 9), ARRIBA))
+        assertEquals(Cursor(2, 0), va(zonas(0, 3, 0), Cursor(1, 0), ARRIBA))
+        assertEquals(Cursor(1, 24), va(zonas(0, 3, 0), Cursor(2, 0), IZQUIERDA))
+        // Sin nada escrito, ahí están las últimas.
+        assertEquals(Cursor(3, 2), va(zonas(0, 0, 3), Cursor(1, 9), ARRIBA))
+        assertEquals(Cursor(1, 24), va(zonas(0, 0, 3), Cursor(3, 1), ABAJO))
+        assertNull(va(zonas(0, 0, 0), Cursor(1, 3), ARRIBA))
     }
 }

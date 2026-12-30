@@ -248,7 +248,7 @@ fun Contenido(estado: Estado, sistema: Sistema, modifier: Modifier = Modifier, v
             is Vista.Ficha -> Ficha(estado, v)
             Vista.Pc, Vista.Streaming, Vista.Ps5 -> Cintas(estado, v)
             Vista.Apps -> Apps(estado, sistema, estado.soloApps, Modifier.weight(1f), v)
-            Vista.Buscar -> if (estado.buscaTodo) BuscarTodo(estado, sistema) else Buscar(estado)
+            Vista.Buscar -> if (estado.repartida) BuscarApilado(estado, sistema) else BuscarTodo(estado, sistema)
             Vista.MiTiempo -> if (estado.zonas(v).isEmpty()) Vacio(estado, v) else if (estado.repartida) ListaTiempo(estado, v) else TiempoUna(estado, v)
             Vista.Escribir -> Escribir(estado, estado.escritura)
             is Vista.Logros -> Logros(estado, v)
@@ -884,7 +884,7 @@ private fun ColumnScope.Escribir(estado: Estado, campo: com.bisel.launcher.naveg
 }
 
 /**
- * Con una pantalla: a la izquierda se escribe y a la derecha sale todo lo que coincide, por clases. El orden es el de
+ * Con el menú entero en una pantalla: a la izquierda se escribe y a la derecha sale todo lo que coincide, por clases. El orden es el de
  * [com.bisel.launcher.navegacion.CaminoBuscar].
  */
 @Composable
@@ -904,16 +904,7 @@ private fun ColumnScope.BuscarTodo(estado: Estado, sistema: Sistema) {
             Column(Modifier.width(lado).fillMaxHeight().verticalScroll(s, false), Arrangement.spacedBy(10.dp)) {
                 Campo(estado.busqueda, false, "Juegos, consolas, apps y ajustes")
                 Teclas(estado, Vista.Buscar)
-                if (ultimas.isNotEmpty()) {
-                    Titulillo("Últimas búsquedas")
-                    Row(Modifier.fillMaxWidth().height(40.dp), Arrangement.spacedBy(8.dp)) {
-                        repeat(Estado.BUSQUEDAS) { i ->
-                            val t = ultimas.getOrNull(i)
-                            if (t == null) Spacer(Modifier.weight(1f))
-                            else Box(Modifier.weight(1f).fillMaxHeight().fila(i == enUltimas, 20, c.s1).toque(t, i == enUltimas) { estado.tocar(Estado.Z_ULTIMAS, i) }.padding(horizontal = 14.dp), Alignment.Center) { Texto(com.bisel.nucleo.Textos.tal(t), 15f, color = tintaFila(i == enUltimas), peso = 600, lineas = 1) }
-                        }
-                    }
-                }
+                if (ultimas.isNotEmpty()) { Titulillo("Últimas búsquedas"); Ultimas(estado, ultimas, enUltimas) }
             }
             if (estado.busqueda.isBlank()) Texto("Empieza a escribir. Con las iniciales también vale: gta, mgs, ff10.", 16f, Modifier.weight(1f).padding(top = 14.dp), c.mu)
             else if (juegos == null && hallados.isEmpty()) Texto("Sin coincidencias · X borra", 16f, Modifier.weight(1f).padding(top = 14.dp), c.mu)
@@ -942,33 +933,70 @@ private fun Encontrado(estado: Estado, sistema: Sistema, juegos: Zona?, hallados
             if (i == 0 || hallados[i - 1].clase != h.clase) Box(Modifier.padding(top = if (i == 0 && juegos == null) 0.dp else 6.dp)) { titulillo(h.clase) }
             val vista = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
             LaunchedEffect(i == sel) { if (i == sel && i > 0) vista.bringIntoView() }
-            val tinta = tintaFila(i == sel)
-            Row(Modifier.bringIntoViewRequester(vista).fillMaxWidth().height(46.dp).fila(i == sel, 10, c.s1).toque(h.titulo, i == sel) { estado.tocar(Estado.Z_HALLADOS, i) }.padding(horizontal = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                Box(Modifier.size(32.dp), Alignment.Center) {
-                    val suya = h.consola?.let { Consolas.porId(it.id) }
-                    if (suya != null) DibujoConsola(suya, Arte.PORTADA, Modifier.fillMaxSize())
-                    else if (h.app != null) IconoApp(sistema, h.app, Modifier.fillMaxSize())
-                    else Signo(h.icono ?: Icono.CARPETA, 20.dp, if (i == sel) tinta else c.mu)
-                }
-                Texto(h.titulo, 16f, Modifier.weight(1f), tinta, peso = 650, lineas = 1)
-                // En la pantalla estrecha, lo que tiene que leerse es el nombre.
-                if (LocalGrande.current) Texto(h.detalle, 14f, color = if (i == sel) tinta.copy(alpha = .75f) else c.mu, lineas = 1)
-            }
+            Coincide(estado, sistema, h, i, i == sel, Modifier.bringIntoViewRequester(vista).height(46.dp), LocalGrande.current)
         }
     }
 }
 
+/** Una consola, una app o un ajuste que coincide. En lo estrecho, lo que tiene que leerse es el nombre. */
 @Composable
-private fun ColumnScope.Buscar(estado: Estado) {
+private fun Coincide(estado: Estado, sistema: Sistema, h: Estado.Hallado, i: Int, elegido: Boolean, modifier: Modifier, conDetalle: Boolean) {
     val c = LocalColores.current
-    Campo(estado.busqueda, false, "Título o iniciales")
-    Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), Alignment.CenterStart) {
-        val z = estado.zonas(Vista.Buscar).de(Estado.Z_ENCONTRADOS)
-        if (z != null) {
-            val sel = estado.seleccion(Estado.Z_ENCONTRADOS, Vista.Buscar)
-            BoxWithConstraints { Fila(z, sel, maxHeight) { i, m -> estado.encontrados.getOrNull(i)?.let { Portada(it, i == sel, m, conTitulo = false) { estado.tocar(Estado.Z_ENCONTRADOS, i) } } } }
-        } else {
-            Texto(if (estado.busqueda.isBlank()) "Empieza a escribir. Con las iniciales también vale: gta, mgs, ff10." else "Sin coincidencias · X borra", 16f, color = c.mu)
+    val tinta = tintaFila(elegido)
+    Row(modifier.fillMaxWidth().fila(elegido, 10, c.s1).toque(h.titulo, elegido) { estado.tocar(Estado.Z_HALLADOS, i) }.padding(horizontal = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Box(Modifier.size(32.dp), Alignment.Center) {
+            val suya = h.consola?.let { Consolas.porId(it.id) }
+            if (suya != null) DibujoConsola(suya, Arte.PORTADA, Modifier.fillMaxSize())
+            else if (h.app != null) IconoApp(sistema, h.app, Modifier.fillMaxSize())
+            else Signo(h.icono ?: Icono.CARPETA, 20.dp, if (elegido) tinta else c.mu)
+        }
+        Texto(h.titulo, 16f, Modifier.weight(1f), tinta, peso = 650, lineas = 1)
+        if (conDetalle) Texto(h.detalle, 14f, color = if (elegido) tinta.copy(alpha = .75f) else c.mu, lineas = 1)
+    }
+}
+
+@Composable
+private fun Ultimas(estado: Estado, ultimas: List<String>, sel: Int) {
+    val c = LocalColores.current
+    Row(Modifier.fillMaxWidth().height(40.dp), Arrangement.spacedBy(8.dp)) {
+        repeat(Estado.BUSQUEDAS) { i ->
+            val t = ultimas.getOrNull(i)
+            if (t == null) Spacer(Modifier.weight(1f))
+            else Box(Modifier.weight(1f).fillMaxHeight().fila(i == sel, 20, c.s1).toque(t, i == sel) { estado.tocar(Estado.Z_ULTIMAS, i) }.padding(horizontal = 14.dp), Alignment.Center) { Texto(com.bisel.nucleo.Textos.tal(t), 15f, color = tintaFila(i == sel), peso = 600, lineas = 1) }
+        }
+    }
+}
+
+/** Lo mismo cuando el arte va en la otra pantalla: el teclado, abajo, y lo que coincide, entre él y lo escrito. */
+@Composable
+private fun ColumnScope.BuscarApilado(estado: Estado, sistema: Sistema) {
+    val c = LocalColores.current
+    val juegos = estado.zonas(Vista.Buscar).de(Estado.Z_ENCONTRADOS)
+    val hallados = estado.hallados
+    val ultimas = estado.ultimasBusquedas
+    Campo(estado.busqueda, false, "Juegos, consolas, apps y ajustes")
+    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), Alignment.CenterStart) {
+        val alto = maxHeight
+        if (estado.busqueda.isBlank() && ultimas.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Texto("Últimas búsquedas", 15f, Modifier.padding(start = 2.dp), c.mu, peso = 600, lineas = 1)
+            Ultimas(estado, ultimas, estado.seleccion(Estado.Z_ULTIMAS, Vista.Buscar))
+        }
+        else if (juegos == null && hallados.isEmpty()) Texto(if (estado.busqueda.isBlank()) "Empieza a escribir. Con las iniciales también vale: gta, mgs, ff10." else "Sin coincidencias · X borra", 16f, color = c.mu)
+        else Row(Modifier.fillMaxSize(), Arrangement.spacedBy(14.dp)) {
+            if (juegos != null) Box(Modifier.weight(1f).fillMaxHeight()) {
+                val sel = estado.seleccion(Estado.Z_ENCONTRADOS, Vista.Buscar)
+                Fila(juegos, sel, alto) { i, m -> estado.encontrados.getOrNull(i)?.let { Portada(it, i == sel, m, conTitulo = false) { estado.tocar(Estado.Z_ENCONTRADOS, i) } } }
+            }
+            if (hallados.isNotEmpty()) {
+                val sel = estado.seleccion(Estado.Z_HALLADOS, Vista.Buscar)
+                val s = rememberLazyListState()
+                val caben = (alto / 42.dp).toInt().coerceAtLeast(2)
+                val fila = (alto - 4.dp * (caben - 1)) / caben
+                LaunchedEffect(estado.busqueda, sel) { s.animateScrollToItem((sel - caben + 1).coerceAtLeast(0)) }
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f).fillMaxHeight(), s, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    items(hallados.size) { i -> hallados.getOrNull(i)?.let { Coincide(estado, sistema, it, i, i == sel, Modifier.height(fila), juegos == null) } }
+                }
+            }
         }
     }
     Teclas(estado, Vista.Buscar)

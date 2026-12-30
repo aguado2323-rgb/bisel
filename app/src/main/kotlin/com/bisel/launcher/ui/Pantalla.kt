@@ -192,7 +192,10 @@ private fun destacado(e: Estado, v: Vista): Destacado {
             Destacado(x?.nombre ?: e.pestana.nombre, if (j != null) "App" else "", juego = j)
         }
         // Arriba nunca se queda vacío: mientras se escribe, el arte del primer resultado.
-        Vista.Buscar -> e.encontrados.firstOrNull()?.takeIf { e.repartida && e.busqueda.isNotBlank() }?.let(::de) ?: Destacado("Buscar", detalle = if (e.busqueda.isBlank()) "En todos tus juegos, también los de RomM." else cuantos(e.encontrados.size, "resultado"))
+        Vista.Buscar -> e.hallados.getOrNull(e.seleccion(Estado.Z_HALLADOS, v))?.let { h ->
+            val k = h.consola?.let { Consolas.porId(it.id) }
+            if (k == null) Destacado(h.titulo, h.clase, detalle = h.detalle.takeIf { h.app == null && it != h.clase }.orEmpty()) else Destacado(h.titulo, detalle = h.detalle, esCategoria = true, consola = k, propia = true)
+        } ?: e.encontrados.firstOrNull()?.takeIf { e.repartida && e.busqueda.isNotBlank() }?.let(::de) ?: Destacado("Buscar", detalle = if (e.busqueda.isBlank()) "Juegos, consolas, apps y ajustes" else cuantos(e.encontrados.size + e.hallados.size, "resultado"))
         Vista.Escribir -> Destacado(e.campo.first, detalle = e.campo.second)
         else -> Destacado("Bisel", detalle = if (e.buscando) "Buscando juegos" else "")
     }
@@ -1449,10 +1452,10 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
             Rotulo(d, Modifier.weight(1f).fillMaxHeight(), 38f)
             Contenido(estado, sistema, Modifier.width(540.dp).fillMaxHeight(), v)
         }
-        v == Vista.Buscar && estado.buscaTodo -> Contenido(estado, sistema, Modifier.fillMaxSize(), v)
+        v == Vista.Buscar -> Contenido(estado, sistema, Modifier.fillMaxSize(), v)
         v != Vista.Inicio && v !is Vista.Carpeta && !v.deAparatos -> {
             val muestra = muestra(estado, v)
-            val lado = if (muestra != null) 380.dp else if (v == Vista.Buscar || v == Vista.Escribir) 270.dp else 300.dp
+            val lado = if (muestra != null) 380.dp else if (v == Vista.Escribir) 270.dp else 300.dp
             Row(Modifier.fillMaxSize(), Arrangement.spacedBy(44.dp)) {
                 Column(Modifier.width(lado).fillMaxHeight()) {
                     if (muestra != null) Muestra(estado, sistema, muestra, Modifier.fillMaxWidth().padding(top = 4.dp), (v as? Vista.Lista)?.id == "movimiento")

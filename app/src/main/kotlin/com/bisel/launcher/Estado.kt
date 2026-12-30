@@ -555,7 +555,7 @@ class Estado(
             Vista.Buscar -> Pestana.BUSCAR
             Vista.MiTiempo -> Pestana.TIEMPO
             VISTA_JUEGO -> Pestana.JUGANDO
-            is Vista.Lista, Vista.Escribir, is Vista.Imagenes, is Vista.Leer, is Vista.Info, is Vista.Logros -> when (recorrido.primera) { VISTA_JUEGO -> Pestana.JUGANDO; null, is Vista.Lista -> Pestana.AJUSTES; Vista.Apps -> Pestana.APPS; Vista.Pc -> Pestana.PC; Vista.Streaming -> Pestana.STREAMING; Vista.Ps5 -> Pestana.PS5; Vista.MiTiempo -> Pestana.TIEMPO; Vista.Buscar -> if (buscaTodo) Pestana.BUSCAR else Pestana.JUEGOS; else -> Pestana.JUEGOS }
+            is Vista.Lista, Vista.Escribir, is Vista.Imagenes, is Vista.Leer, is Vista.Info, is Vista.Logros -> when (recorrido.primera) { VISTA_JUEGO -> Pestana.JUGANDO; null, is Vista.Lista -> Pestana.AJUSTES; Vista.Apps -> Pestana.APPS; Vista.Pc -> Pestana.PC; Vista.Streaming -> Pestana.STREAMING; Vista.Ps5 -> Pestana.PS5; Vista.MiTiempo -> Pestana.TIEMPO; Vista.Buscar -> if (Pestana.BUSCAR in pestanas) Pestana.BUSCAR else Pestana.JUEGOS; else -> Pestana.JUEGOS }
             else -> Pestana.JUEGOS
         }
 
@@ -571,15 +571,12 @@ class Estado(
 
     val encontrados by derivado { listas.buscar(busqueda) }
 
-    /** Con una pantalla se buscan también consolas, apps y ajustes, y a un lado del teclado. Con dos, todo sigue como estaba. */
-    val buscaTodo: Boolean get() = !doble
-
     /** Algo que no es un juego y coincide con lo que se busca. */
     class Hallado(val clase: String, val id: String, val titulo: String, val detalle: String, val verbo: String, val consola: Categoria? = null, val app: AppInstalada? = null, val icono: Icono? = null, val abrir: () -> Unit)
 
     val hallados by derivado {
         val q = busqueda
-        if (!buscaTodo || q.isBlank()) return@derivado emptyList<Hallado>()
+        if (q.isBlank()) return@derivado emptyList<Hallado>()
         // En inglés se busca lo que se lee, y el nombre en español también vale.
         fun casa(t: String) = Buscar.casa(t, q) || Textos.ingles && Buscar.casa(Textos.de(t), q)
         val consolas = categoriasVisibles.filter { it.id != RECIENTES && (casa(it.nombre) || casa(it.corto) || casa(it.id)) }.take(3)
@@ -588,12 +585,12 @@ class Estado(
         consolas + suyas + Paginas.buscar(this, ::casa).take(6)
     }
 
-    val ultimasBusquedas: List<String> get() = if (buscaTodo) ajustes.busquedas.take(BUSQUEDAS) else emptyList()
+    val ultimasBusquedas: List<String> get() = ajustes.busquedas.take(BUSQUEDAS)
 
     /** Se guarda lo que sirvió para encontrar algo. Una letra suelta no dice nada. */
     private fun recordarBusqueda() {
         val t = busqueda.trim()
-        if (!buscaTodo || t.length < 2 || ajustes.busquedas.firstOrNull() == t) return
+        if (t.length < 2 || ajustes.busquedas.firstOrNull() == t) return
         cambiar { copy(busquedas = (listOf(t) + busquedas.filter { !it.equals(t, true) }).take(BUSQUEDAS)) }
     }
 
@@ -747,8 +744,9 @@ class Estado(
             (if (s.aparatosAntes) listOf(equipos, juegos) else listOf(juegos, equipos)) + fila(Z_APPS, if (s.apps) appsDe(v).size else 0)
         }
         Vista.Apps -> listOf(rejillaApps(soloApps.size, if (repartida) 4 else 3))
-        Vista.Buscar -> listOf(fila(Z_ENCONTRADOS, encontrados.size), Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS)) +
-            if (buscaTodo) listOf(Zona(Z_HALLADOS, hallados.size, 1, hallados.size.coerceAtLeast(1)), Zona(Z_ULTIMAS, ultimasBusquedas.size, BUSQUEDAS)) else emptyList()
+        Vista.Buscar -> listOf(fila(Z_ENCONTRADOS, encontrados.size), Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS),
+            // Con las listas en una pantalla y el arte en la otra, las últimas dejan su sitio a lo que se encuentra.
+            Zona(Z_HALLADOS, hallados.size, 1, hallados.size.coerceAtLeast(1)), Zona(Z_ULTIMAS, if (repartida && busqueda.isNotBlank()) 0 else ultimasBusquedas.size, BUSQUEDAS))
         // Con dos pantallas, las cifras van en la otra y aquí caben los juegos en lista.
         Vista.MiTiempo -> if (!hayTiempo) emptyList() else listOf(fila(Z_PERIODOS, Periodo.entries.size), miTiempo.juegos.size.let { n -> if (repartida) Zona(Z_JUGADOS, n, 1, renglonesEn(if (chica) 5f else 6f)) else fila(Z_JUGADOS, n) })
         Vista.Escribir -> listOf(Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
@@ -1014,7 +1012,8 @@ class Estado(
                 d == Direccion.DERECHA || d == Direccion.IZQUIERDA -> null
                 else -> recorrido.paso(d)?.takeIf { it.zona == antes.zona }
             }
-        } else if (vista == Vista.Buscar && buscaTodo) CaminoBuscar.paso(d, z, antes, recorrido.puesto(z[CaminoBuscar.TECLADO]) ?: Teclado.INICIO)
+        } else if (vista == Vista.Buscar && repartida) CaminoBuscar.apilado(d, z, antes) { recorrido.puesto(z[it]) ?: if (it == CaminoBuscar.TECLADO) Teclado.INICIO else 0 }
+        else if (vista == Vista.Buscar) CaminoBuscar.paso(d, z, antes, recorrido.puesto(z[CaminoBuscar.TECLADO]) ?: Teclado.INICIO)
         else recorrido.paso(d)
         if (ahora == null && vista == TEMAS && d == Direccion.IZQUIERDA && recorrido.anterior != null) { if (!repetida) volver(); return }
         if (ahora == null) return tope(d, repetida)
