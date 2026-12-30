@@ -447,7 +447,7 @@ object Paginas {
             "pestanas" -> Pestana.entries.filter { it != Pestana.JUEGOS && it != Pestana.AJUSTES && it != Pestana.JUGANDO }.map { p ->
                 val oculta = p in a.pestanasOcultas
                 Renglon(p.nombre, if (oculta) "Oculta" else "Visible", cambiar = { e.cambiar { copy(pestanasOcultas = if (oculta) pestanasOcultas - p else pestanasOcultas + p) } })
-            } + listOfNotNull(Renglon("Ver todos los nombres", siNo(a.nombresBarra), "Si no, solo se ve el de la sección en la que estás.", cambiar = { e.cambiar { copy(nombresBarra = !nombresBarra) } }).takeIf { !e.doble })
+            } + listOf(Renglon("Ver todos los nombres", siNo(a.nombresBarra), "Si no, solo se ve el de la sección en la que estás.", cambiar = { e.cambiar { copy(nombresBarra = !nombresBarra) } }))
             "biblioteca" -> listOf(
                 Renglon("Volver a buscar juegos", if (e.buscando) "Buscando" else "${e.cuantosLocales} juegos", "Al volver a Bisel ya se miran las carpetas. Úsalo si falta alguno.", verbo = "Buscar", abrir = { e.avisar("Buscando juegos"); e.escanear(Estado.Motivo.PEDIDA) }),
                 Renglon("Añadir carpeta", abrir = { e.elegirCarpetaDeRoms() })

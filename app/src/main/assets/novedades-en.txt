@@ -1,3 +1,1 @@
-If you go back to Bisel with a game open, on AYN consoles you'll see it first in the section bar, in green. Reach it with L1 and press A to carry on where you were. You can also pause or close it, there or with Y on the game. Pausing is still being tested.
-On a single screen, the section bar shows only icons and the name of the section you're in. If you'd rather see every name, turn them on in Settings, Home and format, Sections.
-If a game closes as soon as it opens, Bisel asks what to do: retry, try another emulator or see what may be missing, such as the BIOS. If it stays black, you'll find the same under Y, It won't start.
+The icon-only section bar now comes to dual-screen consoles too: you only see the name of the section you're in, and the game you have open fits in green without taking room from the others. If you'd rather see every name, turn them on in Settings, Home and format, Sections.

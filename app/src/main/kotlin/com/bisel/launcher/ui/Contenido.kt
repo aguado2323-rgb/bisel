@@ -109,8 +109,8 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
         val rincon = (if (a.reloj) anchoDe(listOf("23:59"), 16f, 600) + 12 else 0f) + (if (a.wifi) 24 else 0) + (if (a.bluetooth) 25 else 0) + (if (a.bateria) anchoDe(listOf("100 %"), 15f, 500) + 31 else 0f)
         // El juego que sigue abierto va el primero, en verde y con su propio nombre.
         val abierto = (estado.sesion?.juego ?: estado.quedado)?.takeIf { com.bisel.launcher.Pestana.JUGANDO in estado.pestanas }
-        // Con una pantalla solo se lee el nombre de la sección en la que se está, salvo que se quieran todos.
-        val soloDibujos = grande && !estado.doble && !a.nombresBarra
+        // Solo se lee el nombre de la sección en la que se está, salvo que se quieran todos.
+        val soloDibujos = grande && !a.nombresBarra
         val nombres = anchoDe(estado.pestanas.map { if (it == com.bisel.launcher.Pestana.JUGANDO && abierto != null) "" else com.bisel.nucleo.Textos.de(it.nombre) }, 16f, 700) + (if (abierto != null) minOf(anchoDe(listOf(abierto.titulo), 16f, 700), 190f) + 14f else 0f)
         // En claro, la barra y el reloj llevan placa, que también ocupa.
         val sitio = 960f / e.escala - 80 - 74 - rincon - (if (e.oscuro) 18 else 54) - nombres - estado.pestanas.size * 23

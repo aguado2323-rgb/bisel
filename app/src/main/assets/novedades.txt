@@ -1,3 +1,1 @@
-Si sales a Bisel con un juego abierto, en las consolas AYN lo ves el primero en la barra de secciones, en verde. Llega a él con L1 y pulsa A para seguir donde estabas. También puedes pausarlo o cerrarlo, ahí o con Y sobre el juego. La pausa está en pruebas.
-Con una pantalla, la barra de secciones enseña solo iconos y el nombre de la sección en la que estás. Si prefieres todos los nombres, actívalos en Ajustes, Inicio y formato, Secciones.
-Si un juego se cierra nada más abrirse, Bisel te pregunta qué hacer: reintentar, probar con otro emulador o ver qué puede faltar, como la BIOS. Si se queda en negro, tienes lo mismo con Y, No arranca.
+La barra de secciones con solo iconos llega también a las consolas de dos pantallas: solo se lee el nombre de la sección en la que estás, y el juego que tengas abierto cabe en verde sin quitar sitio a las demás. Si prefieres todos los nombres, actívalos en Ajustes, Inicio y formato, Secciones.
