@@ -869,8 +869,8 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun Compania(estado: Estado, sistema: Sistema, v: Vista) {
-    // Una app o un aparato no tienen ni descripción ni datos: se ven como con el reparto de siempre.
-    if (v == Vista.Apps || v.deAparatos) {
+    // Una app o un aparato no tienen ni descripción ni datos: se ven como con el reparto de siempre. Sus juegos, como los de Juegos.
+    if (v == Vista.Apps || v.deAparatos && estado.juegoDestacado(v) == null) {
         // La hora y lo demás ya están arriba, con el menú.
         val ajustes = LocalAjustes.current
         return CompositionLocalProvider(LocalAjustes provides remember(ajustes) { ajustes.copy(reloj = false, bateria = false, wifi = false, bluetooth = false) }) { ArribaDe(estado, sistema, v) }
@@ -1544,7 +1544,8 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
         }
         tema == Tema.ESCAPARATE -> Column(Modifier.fillMaxSize()) {
             // El rótulo tiene un sitio fijo: al pasar de un juego a otro no sube ni baja nada.
-            Rotulo(d, Modifier.llega(0, 6, 18.dp).asoma(d.titulo).fillMaxHeight(if (estado.enCintas && v !is Vista.Carpeta) .34f else .32f).fillMaxWidth(.65f), 40f, altoLogo = 62.dp, fijo = true, datos = resumen(estado, d))
+            val abajo = datosAbajo(estado, v)
+            Rotulo(d, Modifier.llega(0, 6, 18.dp).asoma(d.titulo).fillMaxHeight(if (estado.enCintas && v !is Vista.Carpeta) .34f else .32f).fillMaxWidth(.65f), if (abajo) 48f else 40f, altoLogo = if (abajo) 104.dp else 62.dp, fijo = true, datos = if (abajo) emptyList() else resumen(estado, d), conDatos = !abajo)
             Contenido(estado, sistema, Modifier.weight(1f).fillMaxWidth(), v)
         }
         tema == Tema.PANORAMICO -> Column(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp)) {
@@ -1597,16 +1598,19 @@ private fun DeQuien(estado: Estado, sistema: Sistema, v: Vista.Lista, modifier: 
 @Composable
 private fun aireDeLetra(): Float = (LocalEstilo.current.letra - 100).coerceAtLeast(0) / 100f
 
+/** En PC, Streaming y PS5, con el menú arriba, los datos del juego se leen en la otra pantalla: arriba no se repiten. */
+private fun datosAbajo(e: Estado, v: Vista): Boolean = v.deAparatos && e.doble && !e.repartida && e.juegoDestacado(v) != null && e.ajustes.abajo.datos.any { it != DatoFicha.DESCRIPCION }
+
 /** [fijo]: cada línea tiene su hueco aunque falte, para que el título no cambie de altura al moverse. */
 @Composable
-private fun Rotulo(d: Destacado, modifier: Modifier, tam: Float, resumen: String = "", altoLogo: Dp = 110.dp, fijo: Boolean = false, datos: List<DatoSuelto> = emptyList()) {
+private fun Rotulo(d: Destacado, modifier: Modifier, tam: Float, resumen: String = "", altoLogo: Dp = 110.dp, fijo: Boolean = false, datos: List<DatoSuelto> = emptyList(), conDatos: Boolean = true) {
     val c = LocalColores.current
     if (fijo) return Column(modifier) {
         val aire = aireDeLetra()
         Texto(if (d.esCategoria) " " else d.sobre, 16f, Modifier.height(24.dp + 14.dp * aire), c.mu, peso = 600, lineas = 1)
         Box(Modifier.height(altoLogo).fillMaxWidth(), Alignment.CenterStart) { Titulo(d, if (d.titulo.length > 24) tam * .72f else tam, 2, 320.dp, altoLogo - 6.dp, tope = 1.1f) }
         if (datos.isNotEmpty()) Row(Modifier.padding(top = 8.dp).height(46.dp + 22.dp * aire), Arrangement.spacedBy(26.dp)) { datos.take(4).forEach { UnDato(it) } }
-        else Texto(listOf(d.detalle, d.pie).filter { it.isNotEmpty() }.joinToString("  ·  "), 16f, Modifier.padding(top = 9.dp).height(24.dp + 14.dp * aire), c.fg.copy(alpha = .86f), lineas = 1)
+        else if (conDatos) Texto(listOf(d.detalle, d.pie).filter { it.isNotEmpty() }.joinToString("  ·  "), 16f, Modifier.padding(top = 9.dp).height(24.dp + 14.dp * aire), c.fg.copy(alpha = .86f), lineas = 1)
     }
     BoxWithConstraints(modifier) {
         val ancho = if (constraints.hasBoundedWidth) minOf(maxWidth, 430.dp) else 430.dp
