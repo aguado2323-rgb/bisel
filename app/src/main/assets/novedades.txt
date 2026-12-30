@@ -1,6 +1,1 @@
-El buscador es el mismo con una y con dos pantallas: en la Thor encuentra ya también consolas, apps y ajustes, y guarda tus últimas búsquedas.
-También son comunes las Carátulas grandes, la marca Abierto en la carátula del juego en marcha y empezar en el último juego, que se abre con A.
-Con dos pantallas, las consolas con menos de 13 juegos enseñan sus carátulas más grandes.
-En PC, Streaming y PS5, con dos pantallas y el menú arriba, los datos del juego salen solo en la pantalla de abajo, junto con su descripción. Arriba quedan el logo, más grande, y tus juegos.
-Lo que elijas en Pantalla de abajo, dentro de Ajustes, vale ya también para esos juegos.
-Palabras más claras en los ajustes: imagen ancha en vez de hero, recorte en vez de encuadre y aviso de actividad en vez de mosca.
+Eden Nightly vuelve a abrir los juegos que le manda Bisel. Desde mediados de diciembre pide un dato más de cada juego y, como no lo recibía, decía que no había ningún juego ejecutable.
