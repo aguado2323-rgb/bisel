@@ -30,7 +30,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p /tmp/apks
-          for v in 60 61 75; do gh release download v0.3.$v -p '*.apk' -D /tmp/pub$v; cp /tmp/pub$v/*.apk /tmp/apks/a-publicada-0.3.$v.apk; done
+          for v in 61 75; do gh release download v0.3.$v -p '*.apk' -D /tmp/pub$v; cp /tmp/pub$v/*.apk /tmp/apks/a-publicada-0.3.$v.apk; done
       - name: Variantes con la clave de pruebas
         run: |
           chmod +x gradlew
