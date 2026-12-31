@@ -171,7 +171,7 @@ Archivo variable, siempre con `Texto` o `Titular`, que ya aplican tamaño, groso
 - Blanco pleno solo en texto, foco y avisos.
 - No uses `keepScreenOn`: que Android apague la pantalla.
 - En el panel del juego, justo debajo de las medidas y siempre a la vista: «Atenuar» la deja al 40 % y todo se sigue usando. «Apagar pantalla» la pone en `#000000`, sin dibujar ni medir nada, y vuelve al tocarla. Al salir del juego vuelve sola.
-- Panel de la Thor durante el juego **(nuevo)**: tras 5 minutos sin tocarlo, bajarlo al 40 % de brillo. Es lo que más tiempo pasa fijo.
+- Panel de la Thor durante el juego **(nuevo)**: tras 5 minutos sin tocarlo, oscurecerlo al 40 %. Es lo que más tiempo pasa fijo.
 
 ## 11. Textos
 

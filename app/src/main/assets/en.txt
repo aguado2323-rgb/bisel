@@ -1154,10 +1154,8 @@ Con el juego en una pantalla, la otra enseña datos, controles y logros.	With th
 Lleva los mandos al panel	Moves the controls to the panel
 Sin cambiar	Unchanged
 Durante un juego pasa los botones de una pantalla a otra. En pruebas: si usas otro asistente, él también lo recibe.	During a game it moves the buttons from one screen to the other. Experimental: if you use another assistant, it receives it too.
-Rendimiento, ventilador, hercios, carga, gatillos y brillo de cada pantalla.	Performance, fan, hertz, charging, triggers and brightness of each screen.
+Rendimiento, ventilador, hercios, carga y gatillos.	Performance, fan, hertz, charging and triggers.
 Preguntando a la consola	Asking the console
-Brillo de arriba	Top brightness
-Brillo de abajo	Bottom brightness
 Volumen de abajo	Bottom volume
 Se guarda en la carpeta de capturas de Android.	Saved in Android's screenshots folder.
 Pasar el juego a la otra pantalla	Move the game to the other screen
@@ -1325,9 +1323,6 @@ PDF o texto. También se pueden leer en la pantalla libre mientras juegas.	PDF o
 Deja de verse en Bisel. El archivo no se toca.	It no longer appears in Bisel. The file is not touched.
 Quitar de Bisel	Remove from Bisel
 El juego sigue en tu PS5 y en PXPlay.	The game stays on your PS5 and in PXPlay.
-Android tiene que dejar a Bisel cambiar ajustes del sistema.	Android must allow Bisel to change system settings.
-El suyo	System
-Mientras se vea Bisel en ella.	While Bisel is shown on it.
 También con Select.	Also with Select.
 En marcha	Running
 Nada	Nothing

@@ -40,14 +40,13 @@ object Consola {
         Control("carga80", "Cargar solo al 80 %", "Alarga la vida de la batería.", listOf("percent_80_charge_limit"), siNo)
     )
 
-    private const val BRILLO_ABAJO = "sub_screen_brightness"
     private const val VOLUMEN_ABAJO = "secondary_screen_volume_level"
     private const val VOLUMEN_ABAJO_OIDO = "secondary_screen_volume_level_for_headphones"
 
-    /** Valor de cada control que tiene esta consola, más el brillo y el volumen de la segunda pantalla. */
+    /** Valor de cada control que tiene esta consola, más el volumen de la segunda pantalla. */
     fun estado(): Map<String, String> {
         if (!disponible) return emptyMap()
-        val claves = controles.flatMap { it.claves } + listOf("screen_brightness", BRILLO_ABAJO, VOLUMEN_ABAJO)
+        val claves = controles.flatMap { it.claves } + VOLUMEN_ABAJO
         val r = ejecutar("for k in ${claves.joinToString(" ")}; do echo \"${'$'}k ${'$'}(settings get system ${'$'}k)\"; done") ?: return emptyMap()
         return r.lines().mapNotNull { l -> l.trim().split(' ', limit = 2).takeIf { it.size == 2 && it[1] != "null" && it[1].isNotEmpty() }?.let { it[0] to it[1] } }.toMap()
     }
@@ -57,10 +56,6 @@ object Consola {
     fun poner(c: Control, valor: String, estado: Map<String, String>) {
         c.claves.filter { it in estado || c.id == "hercios" }.forEach { ejecutar("settings put system $it $valor") }
     }
-
-    fun brillo(estado: Map<String, String>, abajo: Boolean): Int? = estado[if (abajo) BRILLO_ABAJO else "screen_brightness"]?.toIntOrNull()?.let { (it * 100 + 127) / 255 }
-
-    fun ponerBrillo(tanto: Int, abajo: Boolean) { ejecutar("settings put system ${if (abajo) BRILLO_ABAJO else "screen_brightness"} ${(tanto.coerceIn(1, 100) * 255 + 50) / 100}") }
 
     fun volumenAbajo(estado: Map<String, String>): Int? = estado[VOLUMEN_ABAJO]?.toIntOrNull()?.let { (it * 100 + 7) / 15 }
 

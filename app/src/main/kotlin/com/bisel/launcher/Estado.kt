@@ -1569,12 +1569,7 @@ class Estado(
         return true
     }
 
-    // Pantallas y brillo
-
-    var brillo by mutableStateOf(0)
-        private set
-
-    fun ponerBrillo(v: Int) { sistema.brillo.poner(v); brillo = sistema.brillo.leer() }
+    // Pantallas
 
     /**
      * El stick derecho apretado, que sirve en cualquier sitio, con las mismas condiciones que Select: detrás de una
@@ -2427,7 +2422,7 @@ class Estado(
 
     fun ponerVolumenDeAbajo(v: Int) { ambito.launch { withContext(Dispatchers.IO) { sistema.ponerVolumenDeAbajo(v) }; leerVolumenDeAbajo() } }
 
-    fun leerControles() { volumen = sistema.volumen; brillo = sistema.brillo.leer(); if (Consola.disponible) ambito.launch { controles = withContext(Dispatchers.IO) { Consola.estado() } } }
+    fun leerControles() { volumen = sistema.volumen; if (Consola.disponible) ambito.launch { controles = withContext(Dispatchers.IO) { Consola.estado() } } }
 
     /** Cambia algo de la consola y vuelve a leerlo, por si no lo ha aceptado. */
     fun controlar(tarea: () -> Unit) { ambito.launch { withContext(Dispatchers.IO) { runCatching(tarea) }; controles = withContext(Dispatchers.IO) { Consola.estado() } } }

@@ -28,7 +28,6 @@ data class AppInstalada(val paquete: String, val actividad: String, val nombre: 
 /** Lo que el launcher le pide a Android: apps, pantallas, almacenamiento y arranque de juegos. */
 class Sistema(val contexto: Context) {
     private val pm = contexto.packageManager
-    val brillo = Brillo(contexto)
 
     /** Cómo se llama la consola, para que se reconozca en la lista de aparatos de RomM. */
     val modelo: String = listOf(Build.MANUFACTURER, Build.MODEL).filter { it.isNotBlank() }.let { (if (it.size == 2 && it[1].startsWith(it[0], true)) it[1] else it.joinToString(" ")) }.ifEmpty { "Android" }
@@ -149,9 +148,6 @@ class Sistema(val contexto: Context) {
         if (conPaquete) intent.data = Uri.fromParts("package", contexto.packageName, null)
         contexto.startActivity(intent)
     }
-
-    /** La página de Android donde se le deja cambiar el brillo. */
-    fun pedirAjustes() = abrir(Settings.ACTION_MANAGE_WRITE_SETTINGS, true)
 
     fun puedeEncima(): Boolean = Settings.canDrawOverlays(contexto)
 

@@ -515,8 +515,6 @@ data class Ajustes(
     val botonAyn: Boolean = false,
     // PC, streaming y PS5
     val juegosPs5: List<JuegoPs5> = emptyList(),
-    /** Brillo de la segunda pantalla cuando la consola no deja cambiar el suyo. Cero, el que tenga. */
-    val brilloSegunda: Int = 0,
     val equipos: List<EquipoGuardado> = emptyList(),
     // Arranque
     val bienvenida: Bienvenida = Bienvenida.SONIDO,

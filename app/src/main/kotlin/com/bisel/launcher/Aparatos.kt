@@ -372,16 +372,3 @@ class Widgets(private val app: Context) {
         return Pulsado.VACIO
     }
 }
-
-/** Brillo de cada pantalla. Con el servicio de AYN, el de verdad; sin él, el de Android y, en la segunda pantalla, solo mientras se ve Bisel. */
-class Brillo(private val contexto: Context) {
-    val permitido: Boolean get() = Settings.System.canWrite(contexto)
-
-    fun leer(): Int = (Settings.System.getInt(contexto.contentResolver, Settings.System.SCREEN_BRIGHTNESS, 128) * 100 + 127) / 255
-
-    fun poner(tanto: Int) {
-        val c = contexto.contentResolver
-        Settings.System.putInt(c, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
-        Settings.System.putInt(c, Settings.System.SCREEN_BRIGHTNESS, (tanto.coerceIn(1, 100) * 255 + 50) / 100)
-    }
-}

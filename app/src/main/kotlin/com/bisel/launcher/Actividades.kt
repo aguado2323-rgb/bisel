@@ -202,9 +202,6 @@ abstract class Base : ComponentActivity() {
     private fun Todo(principal: Boolean) {
         val fondo = estado.ajustes.para(principal || !estado.doble).fondo
         LaunchedEffect(fondo) { aplicarFondo() }
-        // Sin el servicio de AYN, el brillo de la segunda pantalla solo se puede pedir para la ventana.
-        val brillo = if (miPantalla == Display.DEFAULT_DISPLAY) 0 else estado.ajustes.brilloSegunda
-        LaunchedEffect(brillo) { window.attributes = window.attributes.apply { screenBrightness = if (brillo == 0) WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE else brillo / 100f } }
         val video = estado.video
         LaunchedEffect(video) { if (!video) ocultarBarras() }
         Pantalla(estado, app.sistema, principal = principal, pantalla = miPantalla)
