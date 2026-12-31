@@ -541,6 +541,12 @@ data class Ajustes(
         historial = historial.mapValues { (_, r) -> Registro(r.ultima, 0, r.otras + (cual to r.minutos)) }
     )
 
+    /** Lo elegido en un juego es solo suyo, aunque coincida con el habitual: si este cambia después, el juego sigue con el que se le puso. */
+    fun conEmulador(juego: String, paquete: String) = copy(emuladorJuego = emuladorJuego + (juego to paquete))
+
+    /** El de toda una consola. No toca los juegos que ya tienen uno propio. */
+    fun conEmuladorHabitual(consola: String, paquete: String) = copy(emuladorConsola = emuladorConsola + (consola to paquete))
+
     /** El tema puesto. Si después se le cambia el fondo, deja de serlo. */
     val conTema: Lamina? get() = lamina.takeIf { fondo == Fondo.LAMINA && fondoPequena == null }
 
