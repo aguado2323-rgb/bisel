@@ -24,7 +24,9 @@ lee; sale 'Tras cerrarse Bisel' 'Apagar pantalla'; foto n09-tras-cerrarse 1
 adb shell input -d 0 keyevent 4; sleep 5; foto n10-vuelta 1
 
 # El emulador, abierto como una app más
-inicio; tecla $R1 $R1 $R1 $R1; sleep 2; foto n11-apps 1; tecla $A; sleep 6; foto n12-emulador-suelto 1
+# El primero de Apps es Ajustes: Peanuts está tres filas más abajo, en la tercera columna.
+inicio; tecla $R1 $R1 $R1 $R1; sleep 2; tecla $ABAJO; tecla $ABAJO; tecla $ABAJO; tecla $DER; tecla $DER; sleep 1; foto n11-apps 1; tecla $A; sleep 6; foto n12-emulador-suelto 1
+adb shell dumpsys activity activities | grep ResumedActivity | grep -q peanuts && anota "Peanuts, delante: BIEN" || anota "Peanuts, delante: MAL"
 lee; sale 'El emulador por su cuenta' 'Apagar pantalla'
 adb shell input -d 0 keyevent 4; sleep 5; foto n13-vuelta 1
 adb logcat -d -s Bisel:I | grep 'Ya estaba delante' | sed 's/.*Bisel *: //' | tee -a $S/comprobaciones-$PARTE.txt
