@@ -264,7 +264,14 @@ class Estado(
     override var video by mutableStateOf(false)
     private var bienvenidaSonada = false
 
-    fun verBienvenida() { bienvenidaSonada = false; video = true }
+    var paseBienvenida by mutableStateOf(PaseBienvenida())
+        private set
+
+    fun verBienvenida() {
+        bienvenidaSonada = false
+        paseBienvenida = PaseBienvenida()
+        video = true
+    }
 
     /** Suena una vez por cada vez que se enseña, aunque la pantalla se vuelva a crear por medio. */
     fun sonarBienvenida() {
@@ -3286,4 +3293,10 @@ object Teclado {
     const val INICIO = 24
 
     fun tecla(modo: Int, i: Int): String = if (i >= 40) pie[i - 40] else when (modo) { 1 -> letras[i].uppercase(); 2 -> signos.getOrElse(i) { "." }; else -> letras[i] }
+}
+
+/** Un pase compartido por ambas actividades. No retiene las vistas ni los reproductores. */
+class PaseBienvenida {
+    val inferiorLista = kotlinx.coroutines.CompletableDeferred<Unit>()
+    val inicioDoble = kotlinx.coroutines.CompletableDeferred<Boolean>()
 }

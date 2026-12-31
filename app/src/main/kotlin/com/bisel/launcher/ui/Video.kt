@@ -21,12 +21,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.viewinterop.AndroidView
 import com.bisel.launcher.Biblioteca
+import com.bisel.launcher.PaseBienvenida
 import com.bisel.launcher.R
 import java.io.File
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Cuándo se forma la B en el vídeo de Bisel. Ahí empieza su firma sonora. */
-private const val LOGO = 1_900
+private const val LOGO = 2_950
 
 /**
  * Vídeo de bienvenida. La pantalla principal lleva el sonido; la segunda, su propia imagen. Si algo
@@ -34,11 +36,29 @@ private const val LOGO = 1_900
  */
 @Composable
 fun Video(
-    principal: Boolean, callado: Boolean,
+    principal: Boolean, doble: Boolean, pase: PaseBienvenida, callado: Boolean,
     /** Los sonidos de la interfaz están a cero: el de Bisel no suena, el de cada cual sí. */ sinInterfaz: Boolean,
     /** Hace sonar la firma. Nula si no se ha podido cargar: entonces el vídeo conserva su sonido. */ firma: (() -> Unit)?,
     alAcabar: () -> Unit
 ) {
+    val propio = remember { File(Biblioteca.publica, "bienvenida.mp4").takeIf { it.canRead() } }
+    // El vídeo personal solo se proyecta arriba. La pantalla inferior se mantiene negra.
+    if (!principal && (propio != null || !doble)) {
+        Box(Modifier.fillMaxSize().background(Color.Black).toque("Saltar") { alAcabar() })
+        return
+    }
+    val dos = remember { doble && propio == null }
+    var usarDoble by remember { mutableStateOf<Boolean?>(if (principal && dos) null else dos) }
+    if (usarDoble == null) {
+        Box(Modifier.fillMaxSize().background(Color.Black).toque("Saltar") { alAcabar() })
+        LaunchedEffect(pase) {
+            // Si Android tarda en abrir la secundaria, mostrar la animación completa arriba.
+            val lista = withTimeoutOrNull(500L) { pase.inferiorLista.await() } != null
+            if (!lista) pase.inicioDoble.complete(false)
+            usarDoble = lista
+        }
+        return
+    }
     val caja = remember { arrayOfNulls<MediaPlayer>(1) }
     // Pase lo que pase, el vídeo se acaba: a los 15 segundos o, si es propio y más largo, al terminar (un minuto como mucho).
     var limite by remember { mutableLongStateOf(15_000L) }
@@ -49,6 +69,11 @@ fun Video(
         while ((runCatching { caja[0]?.currentPosition }.getOrNull() ?: return@LaunchedEffect) < LOGO) delay(10)
         firma?.invoke()
     }
+    var preparada by remember { mutableStateOf(false) }
+    if (!principal && preparada) LaunchedEffect(pase) {
+        pase.inferiorLista.complete(Unit)
+        if (pase.inicioDoble.await()) runCatching { caja[0]?.start() }
+    }
     DisposableEffect(Unit) { onDispose { caja[0]?.release(); caja[0] = null } }
     Box(Modifier.fillMaxSize().background(Color.Black).toque("Saltar") { alAcabar() }) {
         AndroidView(
@@ -57,8 +82,12 @@ fun Video(
                 lienzo.apply {
                     surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                         override fun onSurfaceTextureAvailable(s: SurfaceTexture, ancho: Int, alto: Int) {
-                            val propio = File(Biblioteca.publica, "bienvenida.mp4").takeIf { principal && it.canRead() }
-                            val origen = propio?.let(Uri::fromFile) ?: Uri.parse("android.resource://${contexto.packageName}/" + if (principal) R.raw.bienvenida else R.raw.bienvenida_abajo)
+                            val recurso = when {
+                                !principal -> R.raw.bienvenida_abajo
+                                usarDoble == true -> R.raw.bienvenida
+                                else -> R.raw.bienvenida_solo
+                            }
+                            val origen = propio?.let(Uri::fromFile) ?: Uri.parse("android.resource://${contexto.packageName}/$recurso")
                             runCatching {
                                 caja[0] = MediaPlayer().apply {
                                     setDataSource(contexto, origen)
@@ -66,7 +95,14 @@ fun Video(
                                     val suena = principal && propio == null && firma != null
                                     if (!principal || suena || callado || propio == null && sinInterfaz) setVolume(0f, 0f)
                                     setOnVideoSizeChangedListener { _, w, h -> if (w > 0 && h > 0) encajar(lienzo, ancho, alto, w, h) }
-                                    setOnPreparedListener { if (principal) limite = (it.duration + 2_000L).coerceIn(15_000L, 60_000L); it.start(); conFirma = suena }
+                                    setOnPreparedListener {
+                                        if (principal) {
+                                            limite = (it.duration + 2_000L).coerceIn(15_000L, 60_000L)
+                                            it.start()
+                                            pase.inicioDoble.complete(usarDoble == true)
+                                            conFirma = suena
+                                        } else preparada = true
+                                    }
                                     setOnCompletionListener { if (principal) alAcabar() }
                                     setOnErrorListener { _, _, _ -> if (principal) alAcabar(); true }
                                     prepareAsync()
