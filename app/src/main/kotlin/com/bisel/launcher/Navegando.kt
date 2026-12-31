@@ -37,8 +37,11 @@ class Navegando(val juego: Juego, private val inicio: String) {
     private var web: WebView? = null
     private var cerrada = false
 
-    /** Las páginas donde se abrió algo con el mando. Para la web, ahí nadie ha tocado nada, y al volver se las saltaría. */
-    private val pulsadas = mutableSetOf<String>()
+    /** Las páginas donde se abrió algo con el mando, por orden. La web cree que ahí nadie ha tocado nada y al volver se las saltaría. */
+    private val abiertas = mutableListOf<String>()
+
+    /** Se ha vuelto cargando otra vez la página: lo que queda detrás es de donde se viene, y B no debe llevar ahí. */
+    private var olvidar = false
 
     /** La página, para ponerla en pantalla. Es la misma al volver de leer, para seguir donde se estaba. Nula si la consola no trae con qué verla. */
     @SuppressLint("SetJavaScriptEnabled")
@@ -69,12 +72,18 @@ class Navegando(val juego: Juego, private val inicio: String) {
 
     fun atras(): Boolean {
         val w = web ?: return false
+        while (abiertas.isNotEmpty() && abiertas.last() == w.url) abiertas.removeAt(abiertas.lastIndex)
+        val de = abiertas.lastOrNull()
         val visto = w.copyBackForwardList()
         val anterior = visto.currentIndex.takeIf { it > 0 }?.let { visto.getItemAtIndex(it - 1).url }
+        traza { "atras de=$de anterior=$anterior ${visto.currentIndex}/${visto.size} uno=${w.canGoBackOrForward(-1)} normal=${w.canGoBack()}" }
         when {
-            anterior != null && anterior in pulsadas && w.canGoBackOrForward(-1) -> w.goBackOrForward(-1)
-            w.canGoBack() -> w.goBack()
-            else -> return false
+            w.canGoBack() && (de == null || anterior != de) -> w.goBack()
+            de == null -> return false
+            else -> {
+                abiertas.removeAt(abiertas.lastIndex)
+                if (anterior == de && w.canGoBackOrForward(-1)) w.goBackOrForward(-1) else { olvidar = true; w.loadUrl(de) }
+            }
         }
         return true
     }
@@ -86,7 +95,7 @@ class Navegando(val juego: Juego, private val inicio: String) {
 
     fun saltar(paso: Int, alAcabar: (Boolean) -> Unit) = pedir("bisel.saltar($paso)") { alAcabar(it == "true") }
 
-    fun pulsar(alAcabar: (Boolean) -> Unit) = web?.url.let { en -> pedir("bisel.pulsar()") { if (it == "true" && en != null) pulsadas += en; alAcabar(it == "true") } }
+    fun pulsar(alAcabar: (Boolean) -> Unit) = web?.url.let { en -> pedir("bisel.pulsar()") { if (it == "true" && en != null) abiertas += en; alAcabar(it == "true") } }
 
     fun mirar() = pedir("bisel.hay()") { conTexto = it == "true" }
 
@@ -96,11 +105,13 @@ class Navegando(val juego: Juego, private val inicio: String) {
     private fun pedir(orden: String, alAcabar: (String?) -> Unit) {
         val w = web ?: return alAcabar(null)
         w.evaluateJavascript("$GUION;$orden") {
-            // Para verlo en la consola: adb shell setprop log.tag.BiselWeb DEBUG
-            if (Log.isLoggable(TRAZA, Log.DEBUG)) Log.d(TRAZA, "$orden ${it?.take(60)}")
+            traza { "$orden ${it?.take(60)}" }
             alAcabar(it)
         }
     }
+
+    /** Para verlo en la consola: adb shell setprop log.tag.BiselWeb DEBUG */
+    private inline fun traza(que: () -> String) { if (Log.isLoggable(TRAZA, Log.DEBUG)) Log.d(TRAZA, que()) }
 
     private inner class Cliente : WebViewClient() {
         override fun shouldOverrideUrlLoading(w: WebView, p: WebResourceRequest): Boolean = p.url.scheme?.lowercase().let { it != "https" && it != "http" }
@@ -111,7 +122,7 @@ class Navegando(val juego: Juego, private val inicio: String) {
 
         override fun onPageCommitVisible(w: WebView, url: String?) { cargando = false; titulo = w.title.orEmpty(); mirar() }
 
-        override fun onPageFinished(w: WebView, url: String?) { cargando = false; titulo = w.title.orEmpty(); mirar() }
+        override fun onPageFinished(w: WebView, url: String?) { if (olvidar) { olvidar = false; w.clearHistory() }; cargando = false; titulo = w.title.orEmpty(); mirar() }
 
         override fun onReceivedError(w: WebView, p: WebResourceRequest, e: WebResourceError) { if (p.isForMainFrame) { cargando = false; fallo = true } }
 
