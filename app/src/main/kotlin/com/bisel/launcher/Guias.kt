@@ -46,7 +46,7 @@ class Documento(val archivo: File) : Closeable {
     private fun leerTexto(): List<String> {
         val datos = archivo.inputStream().use { it.readNBytes(12_000_000) }
         val texto = runCatching { Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(datos)).toString() }.getOrElse { String(datos, Charsets.ISO_8859_1) }
-        return texto.replace("\r\n", "\n").replace("\t", "    ").lines().chunked(90).map { it.joinToString("\n") }.ifEmpty { listOf("") }
+        return com.bisel.nucleo.TextoGuia.paginas(texto)
     }
 
     fun texto(n: Int): String = hojas.getOrElse(n) { "" }
@@ -113,8 +113,30 @@ class Leyendo(val juego: Juego, val documento: Documento, desde: Lectura) {
         return true
     }
 
+    /** Una pantalla más, dejando a la vista un poco de lo anterior. Al final de la página, la siguiente. */
+    fun pantalla(paso: Int): Boolean {
+        val sobra = vecesAlto - 1f
+        if (sobra <= .02f || (if (paso > 0) alto >= .999f else alto <= .001f)) return pasar(paso).also { if (it && paso < 0) alto = 1f }
+        alto = (alto + paso * .85f / sobra).coerceIn(0f, 1f)
+        return true
+    }
+
+    fun alFinal() { alto = 1f }
+
+    /** Con el dedo, la página va con él. [parte]: qué parte de la pantalla ha recorrido. Falso si ya no hay más. */
+    fun arrastrar(parte: Float): Boolean {
+        val sobra = vecesAlto - 1f
+        if (sobra <= .02f) return false
+        val n = (alto + parte / sobra).coerceIn(0f, 1f)
+        if (n == alto) return false
+        alto = n
+        return true
+    }
+
     fun ampliar(paso: Int): Boolean {
-        val n = TAMANOS[(TAMANOS.indexOf(tamano) + paso).coerceIn(TAMANOS.indices)]
+        // El texto se ajusta siempre al ancho: por debajo de tres cuartos no se leería.
+        val l = if (documento.esTexto) TAMANOS.filter { it >= 75 } else TAMANOS
+        val n = l[(l.indexOf(tamano.coerceAtLeast(l.first())) + paso).coerceIn(l.indices)]
         if (n == tamano) return false
         tamano = n
         return true

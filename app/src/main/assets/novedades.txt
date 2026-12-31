@@ -1,5 +1,7 @@
-Mientras juegas en la pantalla de arriba, la de abajo muestra siempre el panel del juego. Antes podía quedarse en la consola o en el icono del emulador si volvías al juego sin pasar por Bisel, si abrías el emulador por su cuenta o si Android cerraba Bisel mientras jugabas.
-Dos botones nuevos en ese panel: Atenuar baja la luz de la pantalla y Apagar pantalla la deja en negro. Tócala y vuelve.
-Los juegos y emuladores que usan las dos pantallas siguen igual.
-Buscar el manual de un juego ya funciona sin RomM ni cuenta: Bisel mira también en las listas oficiales de Nintendo e Internet Archive. Elige el que esté en tu idioma; si no, en inglés.
-En Manual y guías hay un botón nuevo, Buscar guías, que abre GameFAQs en el navegador con el nombre del juego.
+Nueva animación de bienvenida. Con dos pantallas, la luz nace abajo y sube hasta formar la B arriba.
+Buscar guías abre GameFAQs dentro de Bisel, sin pasar por el navegador. Cuando des con una guía, pulsa Leer solo el texto y desaparece la página que la rodea.
+Al buscar guías, GameFAQs puede pedirte que marques que eres una persona. Toca la casilla en la pantalla y sigue.
+Esa guía se guarda con el juego. La próxima vez está en Manual y guías, la primera de la lista, por donde la dejaste y también sin conexión.
+Las guías de texto se leen con letra grande que se ajusta al ancho de la pantalla. Los mapas y las tablas siguen cuadrando. Con el dedo, la página va contigo.
+Mientras lees se puede volver, pasar de página y cambiar la letra tocando la pantalla, sin quitarle el mando al juego.
+Arreglado: con un solo manual guardado, Manual y guías lo abría de golpe y no dejaba llegar a las guías.

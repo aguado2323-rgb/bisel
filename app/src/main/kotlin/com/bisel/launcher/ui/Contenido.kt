@@ -254,6 +254,7 @@ fun Contenido(estado: Estado, sistema: Sistema, modifier: Modifier = Modifier, v
             is Vista.Logros -> Logros(estado, v)
             is Vista.Imagenes -> Imagenes(estado, v)
             is Vista.Leer -> estado.leyendo?.let { Lector(it, Modifier.weight(1f).fillMaxWidth()) }
+            is Vista.Navegar -> estado.navegando?.let { Pagina(estado, it, v == estado.vista, Modifier.weight(1f).fillMaxWidth()) }
             is Vista.Info -> Info(estado, v, Modifier.weight(1f).fillMaxWidth())
             is Vista.Lista, is Vista.Asistente -> Renglones(estado, v)
         }

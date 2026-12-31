@@ -74,7 +74,7 @@ The console page changes with the format too:
 
 - An overlay with the figures you choose: frame rate, 1 % low, frame times, processor and graphics load and temperature, memory, battery, power draw, fan and network.
 - A panel on the other screen with those figures, volume, console controls, achievements, the manual and your notes.
-- Manuals and guides in PDF or text. Bisel looks for the manual in your RomM, ScreenScraper, Nintendo and the Internet Archive, and remembers your page.
+- Manuals and guides in PDF or text. Bisel looks for the manual in your RomM, ScreenScraper, Nintendo and the Internet Archive, and remembers your page. You can also look for a guide on GameFAQs without leaving Bisel, read just its text and keep it with the game.
 - Your RetroAchievements progress and what you still have to unlock.
 - On AYN consoles, performance and fan profiles per game, pause, and a screenshot of both screens.
 

@@ -10,7 +10,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
@@ -39,8 +42,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.bisel.launcher.Leyendo
 import com.bisel.nucleo.Direccion
+import com.bisel.nucleo.TextoGuia
+import com.bisel.nucleo.Textos
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -71,18 +77,7 @@ fun Lector(l: Leyendo, modifier: Modifier = Modifier) {
                 }
             }
         if (l.documento.esTexto) {
-            // Las guías clásicas están escritas a 80 columnas: la letra se ajusta para que quepan.
-            val an = w * maxOf(l.tamano, 75) / 100f
-            val margen = with(densidad) { 14.dp.toPx() }
-            val letra = with(densidad) { ((an - margen * 2) / 80f / .6f).toSp() }
-            var altoTexto by remember(l.pagina, l.tamano) { mutableFloatStateOf(0f) }
-            fun Modifier.puestaTexto() = graphicsLayer { translationX = if (an > w) -(an - w) * lado else (w - an) / 2; translationY = if (altoTexto > h) -(altoTexto - h) * alto else 0f }
-            Box(tacto) {
-                BasicText(
-                    l.documento.texto(l.pagina), Modifier.suelta().puestaTexto().width(with(densidad) { an.toDp() }).onSizeChanged { medir(an, it.height.toFloat()); altoTexto = it.height.toFloat() }.padding(14.dp),
-                    style = TextStyle(color = c.fg, fontSize = letra, lineHeight = letra * 1.3f, fontFamily = FontFamily.Monospace), softWrap = true
-                )
-            }
+            TextoLector(l, w, h, alto)
         } else {
             val hojas = remember(l) { mutableStateMapOf<Pair<Int, Int>, Bitmap>() }
             val forma = hojas.entries.firstOrNull { it.key.first == l.pagina }?.value?.let { it.width.toFloat() / it.height } ?: .7f
@@ -118,12 +113,49 @@ private suspend fun SnapshotStateMap<Pair<Int, Int>, Bitmap>.pedir(l: Leyendo, p
     withContext(Dispatchers.Default) { l.documento.dibujar(pagina, ancho) }?.let { put(pagina to ancho, it) }
 }
 
-/** Línea de encima del lector: qué se lee y por qué página se va. */
+/** Una guía de texto, sin nada más: párrafos con la letra de Bisel, y los mapas y tablas tal como se dibujaron. */
 @Composable
-fun CabeceraLector(l: Leyendo, modifier: Modifier = Modifier) {
+private fun TextoLector(l: Leyendo, w: Float, h: Float, suave: Float) {
     val c = LocalColores.current
-    Row(modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Texto(l.juego.titulo, 16f, Modifier.weight(1f), peso = 600, lineas = 1)
-        Texto("${l.pagina + 1} de ${l.documento.paginas}", 15f, color = c.mu, peso = 600, lineas = 1)
+    val densidad = LocalDensity.current
+    val grande = LocalGrande.current
+    // Un renglón demasiado largo cuesta de seguir.
+    val hoja = with(densidad) { minOf(w, 760.dp.toPx()) }
+    val util = with(densidad) { hoja - 28.dp.toPx() }
+    val letra = (17f * maxOf(l.tamano, 75) / 100f).coerceAtLeast(14f)
+    val bloques = remember(l, l.pagina) { TextoGuia.bloques(l.documento.texto(l.pagina)) }
+    var altoTexto by remember(l, l.pagina, l.tamano) { mutableFloatStateOf(0f) }
+    // Con el dedo la página va pegada a él; con el mando, llega con suavidad.
+    var conDedo by remember(l) { mutableStateOf(false) }
+    val tacto = Modifier.fillMaxSize()
+        .pointerInput(l) { detectTapGestures { p -> conDedo = false; l.pantalla(if (p.x < size.width / 3f) -1 else 1) } }
+        .pointerInput(l) {
+            var y = 0f; var x = 0f; var deMas = 0f; var hecho = false
+            detectDragGestures(onDragStart = { y = 0f; x = 0f; deMas = 0f; hecho = false; conDedo = true }, onDragEnd = { conDedo = false }, onDragCancel = { conDedo = false }) { _, d ->
+                y += d.y; x += d.x
+                if (hecho) return@detectDragGestures
+                if (l.arrastrar(-d.y / size.height)) deMas = 0f else deMas += d.y
+                // Al llegar al final hay que seguir tirando para pasar de página: una vez por gesto.
+                if (abs(deMas) > size.height * .16f) { hecho = l.pasar(if (deMas < 0) 1 else -1); if (hecho && deMas > 0) l.alFinal(); deMas = 0f }
+                else if (abs(x) > size.width * .3f && abs(x) > abs(y) * 2) hecho = l.pasar(if (x < 0) 1 else -1)
+            }
+        }
+    Box(tacto, Alignment.TopCenter) {
+        Column(
+            Modifier.suelta().graphicsLayer { translationX = (w - hoja) / 2; translationY = if (altoTexto > h) -(altoTexto - h) * (if (conDedo) l.alto else suave) else 0f }
+                .width(with(densidad) { hoja.toDp() }).onSizeChanged { l.vecesAncho = 1f; l.vecesAlto = it.height / h; altoTexto = it.height.toFloat() }.padding(horizontal = 14.dp, vertical = if (grande) 16.dp else 12.dp),
+            Arrangement.spacedBy(16.dp)
+        ) {
+            bloques.forEach { b ->
+                if (!b.fijo) Texto(Textos.tal(b.texto), letra, Modifier.fillMaxWidth(), alto = 1.45f)
+                else {
+                    val columnas = b.texto.lineSequence().maxOf { it.length }.coerceIn(1, 100)
+                    // La letra fija mide seis décimas de su alto. Los mapas nunca van más grandes que el texto.
+                    val cabe = with(densidad) { (util / columnas / .605f).toSp() }
+                    val tam = if (cabe.value > letra) letra.sp else cabe
+                    BasicText(b.texto, style = TextStyle(color = c.fg, fontSize = tam, lineHeight = tam * 1.25f, fontFamily = FontFamily.Monospace))
+                }
+            }
+        }
     }
 }
