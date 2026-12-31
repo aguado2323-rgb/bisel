@@ -752,8 +752,8 @@ class Estado(
         Vista.Escribir -> listOf(Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
         // Con una pantalla y el juego detrás de Bisel, lo que se puede hacer con él va en botones, en fila.
         VISTA_JUEGO.takeIf { quedado != null && !repartida } -> renglones(v).size.let { listOf(Zona(Z_RENGLONES, it, it.coerceAtLeast(1))) }
-        // Lo de la pantalla va aparte, siempre a mano, debajo de lo demás.
-        VISTA_JUEGO.takeIf { acompana } -> listOf(Zona(Z_RENGLONES, renglones(v).size, 1, 4), fila(Z_PIE, botonesPantalla.size))
+        // Lo de la pantalla va aparte, siempre a mano, entre las medidas y lo demás.
+        VISTA_JUEGO.takeIf { acompana } -> listOf(fila(Z_PIE, botonesPantalla.size), Zona(Z_RENGLONES, renglones(v).size, 1, 4))
         is Vista.Lista -> listOf(Zona(Z_RENGLONES, renglones(v).size, if (v == TEMAS && enDosPaneles(v)) 3 else 1, when {
             v == PONME -> if (repartida) 7 else 6
             // En Ajustes, con una pantalla, encima va la muestra y debajo la explicación.
