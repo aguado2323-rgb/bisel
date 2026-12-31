@@ -58,6 +58,9 @@ class Texto(private val noCabe: (String) -> Unit) {
         if (busqueda.length < todo.length) noCabe("La búsqueda no admite más letras")
     }
 
+    /** Una búsqueda de antes, entera. */
+    fun buscar(t: String) { busqueda = Tecleo.principio(Tecleo.limpio(t), Tecleo.BUSQUEDA) }
+
     fun borrar() { campo?.borrar() ?: run { busqueda = Tecleo.borrar(busqueda) } }
 
     fun mayusculas() { teclado = if (teclado == 1) 0 else 1 }

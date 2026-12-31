@@ -29,6 +29,8 @@ object Consolas {
         c("switch", "Nintendo Switch", "Switch", "nintendoswitch ns nsw", "nsp xci nsz xcz nro nup nutshell", "nsp xci nsz xcz nup nutshell"),
         c("switch2", "Nintendo Switch 2", "Switch 2", "nintendoswitch2 ns2 nsw2", "nup nutshell nsp xci"),
         c("ps3", "PlayStation 3", "PS3", "playstation3 sonyplaystation3", "iso pkg ps3 chd", libretro = "Sony - PlayStation 3"),
+        // Lo descargado de su tienda no lleva extensión: el escáner lo reconoce por dentro.
+        c("xbox360", "Xbox 360", "X360", "x360 microsoftxbox360", "iso xex zar", "xex", libretro = "Microsoft - Xbox 360"),
         c("ps2", "PlayStation 2", "PS2", "playstation2 sonyplaystation2", "iso chd cso zso bin cue gz m3u", libretro = "Sony - PlayStation 2"),
         c("psx", "PlayStation", "PS1", "ps ps1 psone psx playstation playstation1 sonyplaystation", "chd cue bin iso img pbp ecm m3u mds ccd", libretro = "Sony - PlayStation"),
         c("psp", "PSP", "PSP", "playstationportable sonyplaystationportable", "iso cso pbp chd zso", "cso", libretro = "Sony - PlayStation Portable"),
@@ -51,7 +53,7 @@ object Consolas {
         c("gamegear", "Game Gear", "GG", "gg segagamegear", "gg", "gg", libretro = "Sega - Game Gear"),
         c("arcade", "Arcade", "Arcade", "mame fbneo fba neogeo cps1 cps2 cps3", "chd"),
         // Sin comprimidos: aquí solo cuentan las entradas que exportan las apps de PC.
-        c("pc", "PC", "PC", "windows win steam gog epic amazon gamenative gamehub droiddeck butterpollo nightjar moonlight artemis streaming pcgames", "steam", "steam gog epic amazon pcgame art droiddeck steamappid xbox ubisoft battlenet itch gamejolt")
+        c("pc", "PC", "PC", "windows win steam gog epic amazon gamenative gamehub droiddeck butterpollo nightjar moonlight artemis streaming pcgames", "steam", "steam gog epic amazon pcgame art droiddeck steamappid xbox ubisoft ea rockstar battlenet itch gamejolt")
             .copy(extensiones = JuegosPc.extensiones),
         // Se juega a distancia: sus juegos los pone el usuario desde PXPlay.
         c("ps5", "PlayStation 5", "PS5", "playstation5 sonyplaystation5", "").copy(extensiones = emptySet()),

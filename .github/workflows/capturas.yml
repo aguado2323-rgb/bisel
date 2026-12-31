@@ -70,6 +70,14 @@ jobs:
             K=app/src/main/kotlin/com/bisel/launcher/ui/Piezas.kt; sed -i 's/            color = color, fontSize = tam.sp/            color = Color.Magenta, fontSize = tam.sp/' $K; grep -q 'color = Color.Magenta' $K
             ./gradlew --no-daemon :app:assemblePruebas > build.log 2>&1; cp app/build/outputs/apk/pruebas/*.apk /tmp/magenta.apk; git checkout $K
           fi
+          # La búsqueda de guías, contra unas páginas de la propia prueba: GameFAQs puede no contestar a GitHub.
+          if [ "${{ matrix.parte }}" = guias ]; then
+            E=app/src/main/kotlin/com/bisel/launcher/Estado.kt; sed -i 's#https://gamefaqs.gamespot.com/search?game=#http://10.0.2.2:8097/lista.html?game=#' $E; grep -q 10.0.2.2:8097 $E
+          fi
+          # La bienvenida solo se ve al encender la consola: aquí, cada vez que se abre como inicio.
+          if [ "${{ matrix.parte }}" = bienvenida ]; then
+            E=app/src/main/kotlin/com/bisel/launcher/Estado.kt; sed -i 's/if (almacen.marcas.arranque == n || SystemClock.elapsedRealtime() > TRAS_ENCENDER) return/if (!asistenteAcabado) return/; s/^    fun alEncender() {/    private val asistenteAcabado get() = ajustes.asistenteHecho\n\n    fun alEncender() {/' $E; grep -q asistenteAcabado $E
+          fi
           # Las marcas de tiempo llaman a Android, que en las pruebas sin él no está: allí va el código tal cual.
           PRUEBAS=":nucleo:test :samba:test :app:testPruebasUnitTest"
           if [ "${{ matrix.parte }}" = respuesta ]; then ./gradlew --no-daemon $PRUEBAS; PRUEBAS=; python3 .github/pruebas/medir.py .; fi
@@ -87,6 +95,13 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # La descarga del emulador llega rota a veces, y el paso siguiente no la repite.
+      - name: Bajar el Android virtual
+        run: |
+          S=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager; yes | $S --licenses > /dev/null || true
+          for p in emulator 'system-images;android-33;google_apis;x86_64' 'platforms;android-33'; do
+            for i in 1 2 3 4; do $S --install "$p" > /dev/null && break; echo "$p: intento $i fallido"; sleep 5; done
+          done
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 33

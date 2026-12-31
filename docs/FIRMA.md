@@ -33,7 +33,7 @@ La versión nueva es otra app para Android, así que se instala al lado de la de
 | Copias de partidas, imágenes, manuales y estilos | Siguen en la carpeta `Bisel` |
 | Aspecto, favoritos, notas, títulos y tiempo total de cada juego | Vienen en la copia de los ajustes |
 | Cuentas y contraseñas | Hay que ponerlas otra vez: la copia no las lleva a propósito |
-| Tiempo de cada día, en Tu tiempo | Se pierde: la copia no lo lleva |
+| Tiempo de cada día, en Mi tiempo | Se pierde: la copia no lo lleva |
 | Descripciones y datos de los juegos | Se vuelven a buscar |
 | Widgets | Hay que ponerlos otra vez |
 | Emuladores | Siguen instalados. La primera actualización de cada uno pide confirmación |

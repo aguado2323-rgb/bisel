@@ -23,6 +23,21 @@ data class Diario(val dias: Map<String, Map<String, Int>> = emptyMap()) {
     /** Los últimos [n] días, el de hoy al final. */
     fun ultimos(n: Int, hoy: LocalDate): List<Pair<LocalDate, Int>> = (n - 1 downTo 0).map { hoy.minusDays(it.toLong()).let { d -> d to total(d) } }
 
+    /** El primer día del que hay algo apuntado. */
+    val empieza: LocalDate? by lazy { dias.filterValues { it.isNotEmpty() }.keys.minOrNull()?.let(LocalDate::parse) }
+
+    /** Minutos de los últimos [n] días. */
+    fun suma(n: Int, hoy: LocalDate): Int = (0 until n).sumOf { total(hoy.minusDays(it.toLong())) }
+
+    /** Minutos de los [n] días de antes. Nulo si entonces aún no se apuntaba: comparar con medio periodo engaña. */
+    fun antes(n: Int, hoy: LocalDate): Int? = hoy.minusDays(n.toLong()).let { fin -> if (empieza?.isAfter(fin.minusDays(n - 1L)) != false) null else suma(n, fin) }
+
+    /** Días seguidos jugando. El de hoy no la corta mientras no se acabe. */
+    fun racha(hoy: LocalDate): Int = generateSequence(if (total(hoy) > 0) hoy else hoy.minusDays(1)) { it.minusDays(1) }.takeWhile { total(it) > 0 }.count()
+
+    /** Lo que sale al día, contando desde que se apunta. */
+    fun media(n: Int, hoy: LocalDate): Int = empieza?.let { e -> suma(n, hoy) / minOf(n.toLong(), java.time.temporal.ChronoUnit.DAYS.between(e, hoy) + 1).coerceAtLeast(1).toInt() } ?: 0
+
     /** Lo jugado a cada juego en los últimos [n] días, de más a menos. */
     fun porJuego(n: Int, hoy: LocalDate): List<Pair<String, Int>> {
         val suma = HashMap<String, Int>()

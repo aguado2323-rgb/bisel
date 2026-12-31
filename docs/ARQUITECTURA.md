@@ -220,9 +220,31 @@ La identidad de una sesión es el momento en que empezó, y no cambia.
 | Jugando | Jugando | El juego pasa a la otra pantalla | Cambia la pantalla apuntada. Que Bisel asome donde estaba no cuenta como volver |
 | Jugando | Cerrando | Bisel vuelve a verse donde se jugaba, esa pantalla deja de existir, se cierra a mano o se abre otro juego | Se cuenta el tiempo y se pone el perfil de antes |
 | Cerrando | Ninguna | Se ha mirado la partida | Se borra lo apuntado y se sube a RomM aparte |
+| Bisel arranca con una apuntada | Jugando | Solo se ve Bisel en la otra pantalla: se sigue jugando | Se recupera la misma, con su hora de empezar |
 | Bisel arranca con una apuntada | Cerrando | Vuelve a verse donde se jugaba | Lo mismo. Si la consola se apagó, sin sumar tiempo |
 
 Cerrar dos veces la misma no hace nada la segunda. Si se abre otro juego mientras se cierra el anterior, se espera a que la consola esté como estaba, para no guardar como normal el perfil del primero.
+
+### El juego que sigue abierto
+
+Volver a Bisel cierra la sesión y cuenta su tiempo, pero el juego puede seguir detrás. Eso es `Sesiones.quedado`, aparte de la sesión, y se guarda en `sesion-abierto.json`.
+
+- Se mira al volver de jugar y cada vez que Bisel vuelve a verse. Entre medias nada lo vigila.
+- Sigue abierto si el emulador tiene procesos y además una tarea en `am stack list`: Android guarda los procesos un rato después de cerrar el juego. Sin el servicio de AYN no se sabe, y no se dice nada.
+- En pausa solo está mientras se ve Bisel o la consola duerme. Al irse a otra app, o al abrir otro juego, se reanuda: congelado parecería colgado.
+- Lo que Bisel no puede saber: si se ha salido del juego al menú del propio emulador, cuenta como abierto.
+
+### El juego que ya está delante
+
+Se puede llegar a un juego sin pedírselo a Bisel: por recientes, abriendo el emulador por su cuenta o porque Android haya cerrado Bisel mientras se jugaba. Cuando algo lo tapa en la principal y en la otra se sigue viendo, `Sesiones.buscar` mira qué hay delante, cuatro veces en 20 segundos como mucho.
+
+- La sesión apuntada sigue donde estaba, sin empezar a contar de nuevo.
+- El juego que se había quedado abierto empieza otra sesión, como si se hubiera pedido «Seguir jugando».
+- De cualquier otro emulador no se sabe el juego: `Sesion.suelta`. Hay panel, pero no se apunta ni se cuenta.
+- Qué hay delante lo dice el servicio de AYN con `am stack list`. Sin él solo se sabe lo que se acaba de abrir desde Bisel.
+- Lo que tape a Bisel en la pequeña no se mira: puede ser la segunda pantalla de un emulador. Bisel no abre nada encima.
+
+Si una sesión nueva dura menos de tres segundos, `Casa.noArranca` pregunta qué hacer. Volver un momento a un juego que ya estaba abierto no cuenta como fallo.
 
 ### El tiempo se cuenta una vez
 
@@ -298,6 +320,15 @@ Cambiar las pantallas de sitio no toca el recorrido: hay una sola selección, se
 | Ajustes | La grande | La pequeña enseña cómo queda |
 | Jugando | La que queda libre | El juego |
 | Pasos en otra app | La grande | La pequeña, con los pasos |
+
+### De primeras, menos
+
+Nada de esto cambia el recorrido, que sigue siendo una lista de zonas con un cursor.
+
+- **Ficha.** `ACCIONES` es solo jugar. Debajo van `PREMIO` (los logros, si se saben), `MAS` y `VALORES`. Con una pantalla, `Estado.enJugar` decide cuál de las dos partes se dibuja; con dos, la primera va arriba y la segunda abajo, a la vez. Con el menú entero arriba los botones siguen en una fila, porque la compañía de abajo ya lleva la descripción y los datos. Jugando arriba, jugar baja con las listas.
+- **Opciones de un juego.** `Paginas.gruposDe` parte la lista por sus títulos. Con una pantalla, `Lista` pliega los grupos en los que no está el cursor; con dos, abajo se ve solo el actual y `GruposArriba` los enseña todos.
+- **Buscar** (`Estado.encontrados`, `Estado.hallados`): juegos, consolas, apps y ajustes, lo mismo con una y con dos pantallas. Solo cambia el dibujo: `BuscarTodo` con el teclado a un lado y, con las listas en una pantalla y el arte en la otra, `BuscarApilado` con el teclado debajo. Los pasos de cruceta de los dos están en `CaminoBuscar`.
+- **Páginas largas de Ajustes** (`Paginas.LARGAS`), solo con una pantalla: `partir` separa lo que más se toca y lo guarda detrás de «Más». `Estado.desplegada` dice cuál está abierta y se olvida al salir. El buscador mira la página entera.
 
 ### Cambios que se notan
 

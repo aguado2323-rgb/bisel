@@ -93,7 +93,7 @@ class Sistema(val contexto: Context) {
         }
         orden.archivoUri?.let { ruta ->
             val uri: Uri = FileProvider.getUriForFile(contexto, contexto.packageName + ".archivos", File(ruta))
-            if (orden.tipo != null) intent.setDataAndType(uri, orden.tipo) else intent.data = uri
+            if (orden.tipo != null) intent.setDataAndType(uri, orden.tipo) else if (!orden.soloExtra) intent.data = uri
             intent.clipData = ClipData.newRawUri(null, uri)
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             contexto.grantUriPermission(orden.paquete, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -135,6 +135,9 @@ class Sistema(val contexto: Context) {
 
     /** Android tiene quitadas las animaciones, y eso para también las de Bisel. */
     val sinAnimaciones: Boolean get() = Settings.Global.getFloat(contexto.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
+    /** La pantalla está encendida: si no, lo que tapa a Bisel es el reposo. */
+    val encendida: Boolean get() = contexto.getSystemService(android.os.PowerManager::class.java).isInteractive
 
     /** Cuántas veces se ha encendido la consola. */
     fun encendidos(): Int = Settings.Global.getInt(contexto.contentResolver, Settings.Global.BOOT_COUNT, 0)

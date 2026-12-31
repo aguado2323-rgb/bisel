@@ -43,7 +43,7 @@ object Botones {
         }
         val (zona, i) = e.zonaDe(v) ?: ("" to 0)
         when (v) {
-            Vista.Inicio, is Vista.Carpeta, Vista.Pc, Vista.Streaming, Vista.Ps5, Vista.Apps, Vista.Buscar -> {
+            Vista.Inicio, is Vista.Carpeta, Vista.Pc, Vista.Streaming, Vista.Ps5, Vista.Apps, Vista.Buscar, Vista.MiTiempo -> {
                 when (zona) {
                     "" -> if (v == Vista.Inicio) e.vacio(v).let { x -> if (x.orden != null) pon(Boton.A, x.verbo, orden = e::aceptar) }
                     Z.Z_CONSOLAS, Z.Z_FICHAS -> e.carpetas.getOrNull(i)?.let { k ->
@@ -53,6 +53,7 @@ object Botones {
                         pon(Boton.Y, "Opciones", orden = e::opciones)
                     }
                     Z.Z_EQUIPOS -> e.fichasDe(v).getOrNull(i)?.let { f -> pon(Boton.A, f.verbo, orden = e::aceptar); if (f.pagina != null) pon(Boton.Y, "Opciones", orden = e::opciones) }
+                    Z.Z_PERIODOS -> if (e.miTiempo.juegos.isNotEmpty()) pon(Boton.A, "Ver los juegos", orden = e::aceptar)
                     Z.Z_APPS -> { pon(Boton.A, "Abrir", orden = e::aceptar); pon(Boton.Y, "Opciones", orden = e::opciones) }
                     Z.Z_TECLAS -> {
                         pon(Boton.A, "Escribir", orden = e::aceptar)
@@ -60,10 +61,12 @@ object Botones {
                         pon(Boton.Y, "Espacio") { e.teclear(" ") }
                         // Con algo escrito, Start va a los resultados y, si no hay ninguno, no saca de aquí. El menú sigue a mano.
                         if (e.busqueda.isNotBlank()) {
-                            pon(Boton.START, if (e.encontrados.isNotEmpty()) "Resultados" else "", orden = e::terminarEscritura)
+                            pon(Boton.START, if (e.encontrados.isNotEmpty() || e.hallados.isNotEmpty()) "Resultados" else "", orden = e::terminarEscritura)
                             pon(Boton.JUGAR, "Menú", orden = e::abrirRapido)
                         }
                     }
+                    Z.Z_HALLADOS -> e.hallados.getOrNull(i)?.let { pon(Boton.A, it.verbo, orden = e::aceptar) }
+                    Z.Z_ULTIMAS -> e.ultimasBusquedas.getOrNull(i)?.let { t -> pon(Boton.A, "Buscar", orden = e::aceptar); pon(Boton.X, "Quitar") { e.olvidarBusqueda(t) } }
                     else -> e.juegoDestacado(v)?.let { j ->
                         val directo = e.juegaAlAceptar(zona, j)
                         val p = e.paso(j)
@@ -74,10 +77,11 @@ object Botones {
                         pon(Boton.Y, "Opciones", orden = e::opciones)
                     }
                 }
-                volver(if (v is Vista.Carpeta) "Volver" else if (v == Vista.Buscar && zona == Z.Z_ENCONTRADOS) "Teclado" else if (v == Vista.Inicio) "" else "Inicio")
+                volver(if (v is Vista.Carpeta) "Volver" else if (v == Vista.Buscar && zona != Z.Z_TECLAS) "Teclado" else if (v == Vista.Inicio) "" else "Inicio")
                 // Dentro de una consola, en la pantalla pequeña no se ven las secciones: L1 y R1 pasan a la consola de al lado.
                 if (v is Vista.Carpeta && e.chica && e.carpetas.size > 1) { pon(Boton.L1, "") { e.otraConsola(-1) }; pon(Boton.R1, "Otra consola") { e.otraConsola(1) } }
-                if (e.filtros(v).isNotEmpty()) { pon(Boton.L2, "") { e.otroFiltro(-1) }; pon(Boton.R2, "Filtro") { e.otroFiltro(1) } } else if (zona == Z.Z_JUEGOS) letras()
+                if (v == Vista.MiTiempo) { if (zona.isNotEmpty()) { pon(Boton.L2, "") { e.otroPeriodo(-1) }; pon(Boton.R2, "Periodo") { e.otroPeriodo(1) } } }
+                else if (e.filtros(v).isNotEmpty()) { pon(Boton.L2, "") { e.otroFiltro(-1) }; pon(Boton.R2, "Filtro") { e.otroFiltro(1) } } else if (zona == Z.Z_JUEGOS) letras()
             }
             is Vista.Ficha -> {
                 val j = e.juegoDe(v)
@@ -98,11 +102,21 @@ object Botones {
                 if (e.sitios.size > 1) { pon(Boton.L2, "") { e.otroSitio(-1) }; pon(Boton.R2, e.sitio.ifEmpty { "Todos los sitios" }) { e.otroSitio(1) } }
                 volver()
             }
-            is Vista.Leer -> {
-                pon(Boton.A, "") { e.mover(com.bisel.nucleo.Direccion.ABAJO) }
-                pon(Boton.X, "Entera", orden = e::lecturaEntera)
+            is Vista.Navegar -> {
+                val n = e.navegando
+                if (n?.fallo == true) pon(Boton.A, "Reintentar", orden = n::reintentar) else pon(Boton.A, "Abrir", orden = e::aceptar)
+                if (e.navegando?.conTexto == true) pon(Boton.X, "Solo texto", orden = e::soloTexto)
+                pon(Boton.Y, "Navegador", orden = e::abrirFuera)
                 pon(Boton.L1, "") { e.saltar(-1) }
                 pon(Boton.R1, "Página") { e.saltar(1) }
+                volver()
+            }
+            is Vista.Leer -> {
+                pon(Boton.A, "") { e.mover(com.bisel.nucleo.Direccion.ABAJO) }
+                // El texto se ajusta solo al ancho: verlo entero de un vistazo no tiene sentido.
+                if (e.leyendo?.documento?.esTexto != true) pon(Boton.X, "Entera", orden = e::lecturaEntera)
+                pon(Boton.L1, "") { e.otraPagina(-1) }
+                pon(Boton.R1, "Página") { e.otraPagina(1) }
                 pon(Boton.L2, "") { e.ampliarLectura(-1) }
                 pon(Boton.R2, "Tamaño") { e.ampliarLectura(1) }
                 volver()
@@ -132,20 +146,22 @@ object Botones {
                 if (v.paso > 0) volver("Atrás")
             }
             is Vista.Lista -> {
-                val r = e.renglones(v).getOrNull(i)
+                val r = if (zona == Z.Z_PIE) null else e.renglones(v).getOrNull(i)
+                if (zona == Z.Z_PIE) e.botonesPantalla.getOrNull(i)?.let { pon(Boton.A, it.second, orden = e::aceptar) }
                 if (r != null && (r.abrir != null || r.cambiar != null)) pon(Boton.A, r.verbo ?: if (r.abrir != null) "Elegir" else "Cambiar", orden = e::aceptar)
+                if (Paginas.enGrupos(v)) { pon(Boton.L1, "") { e.otroGrupo(-1) }; pon(Boton.R1, "Otro grupo") { e.otroGrupo(1) } }
                 if (v == Z.PONME) {
                     pon(Boton.X, "Otro") { e.otra() }
                     e.juegoDe(v)?.let { j -> e.paso(j).let { p -> pon(Boton.JUGAR, if (r?.verbo == p.verbo) "" else p.verbo, j.id, p.orden) } }
                 }
-                if (v == Z.VISTA_JUEGO) { if (Consola.disponible) pon(Boton.B, "Volver al juego", orden = e::volverAlJuego) } else volver()
+                if (v == Z.VISTA_JUEGO && e.sesion != null) { if (Consola.disponible) pon(Boton.B, "Volver al juego", orden = e::volverAlJuego) } else volver(if (v == Z.VISTA_JUEGO) "Inicio" else "Volver")
             }
         }
     }
 
     /** Lo que hacen izquierda y derecha en el renglón elegido. */
     fun lados(e: Estado, v: Vista): String? = when (v) {
-        is Vista.Lista, is Vista.Asistente -> e.zonaDe(v)?.let { (_, i) -> e.renglones(v).getOrNull(i) }?.takeIf { it.cambiar != null }?.let { if (it.mueve) "Mover" else "Cambiar" }
+        is Vista.Lista, is Vista.Asistente -> e.zonaDe(v)?.takeIf { it.first != Z.Z_PIE }?.let { (_, i) -> e.renglones(v).getOrNull(i) }?.takeIf { it.cambiar != null }?.let { if (it.mueve) "Mover" else "Cambiar" }
         else -> null
     }
 }

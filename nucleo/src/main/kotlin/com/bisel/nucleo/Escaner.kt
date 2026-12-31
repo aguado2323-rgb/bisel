@@ -1,6 +1,7 @@
 package com.bisel.nucleo
 
 import java.io.File
+import java.text.Normalizer
 
 /** Recorre las carpetas de ROMs y agrupa los juegos por consola. */
 object Escaner {
@@ -98,6 +99,18 @@ object Escaner {
         return juegos.mapNotNull { j -> puestos[j.ruta]?.let { if (it == j.id) j else j.copy(id = it) } }
     }
 
+    /**
+     * Si al leer [raiz] se llega a los juegos de PC que hay en [carpeta]. Estar dentro no basta: de una raíz solo se
+     * miran sus archivos sueltos y las carpetas con nombre de consola.
+     */
+    fun alcanzaPc(raiz: File, carpeta: File): Boolean {
+        val propia = Consolas.porCarpeta(raiz.name)
+        val camino = if (carpeta == raiz) emptyList() else if (carpeta.path.startsWith(raiz.path.trimEnd('/') + "/")) carpeta.relativeTo(raiz).path.split('/') else return false
+        if (camino.any { esIgnorada(File(it)) }) return false
+        if (propia != null) return propia.id == "pc" && camino.size < PROFUNDIDAD
+        return camino.isEmpty() || Consolas.porCarpeta(camino.first())?.id == "pc" && camino.size <= PROFUNDIDAD
+    }
+
     /** Archivos en la propia raíz: solo se aceptan si su extensión no deja dudas. */
     private fun sueltos(p: Paseo, raiz: File): List<Juego> = p.hijos(raiz).filter { it.isFile }
         .groupBy { Consolas.porExtensionExclusiva(it.extension) }
@@ -115,8 +128,12 @@ object Escaner {
             when {
                 f.isDirectory && esIgnorada(f) -> Unit
                 f.isDirectory && consola.id == "ps3" && esJuegoPs3(f) -> carpetasJuego += f
+                f.isDirectory && consola.id == "xbox360" && JuegoXbox360.ejecutable(f) != null -> carpetasJuego += f
+                // Los trozos de un juego de la tienda: ya cuenta el archivo que los nombra.
+                f.isDirectory && consola.id == "xbox360" && f.extension.equals("data", true) -> Unit
                 f.isDirectory -> if (profundidad > 1) reunir(p, f, consola, profundidad - 1, archivos, carpetasJuego)
                 f.extension.lowercase() in consola.extensiones -> archivos += f
+                consola.id == "xbox360" && '.' !in f.name && JuegoXbox360.esJuego(f) -> archivos += f
             }
         }
     }
@@ -154,7 +171,7 @@ object Escaner {
 
     private fun juego(consola: Consola, archivo: File, discos: List<File>) = Juego(
         id = identificador(consola.id, archivo.name),
-        titulo = titulo(if (archivo.isDirectory) archivo.name.removeSuffix(".ps3") else archivo.nameWithoutExtension),
+        titulo = (if (consola.id == "xbox360" && archivo.isFile && '.' !in archivo.name) JuegoXbox360.titulo(archivo) else null) ?: titulo(if (archivo.isDirectory) archivo.name.removeSuffix(".ps3") else archivo.nameWithoutExtension),
         consola = consola.id,
         ruta = archivo.absolutePath,
         discos = discos.map { it.absolutePath }
@@ -168,7 +185,27 @@ object Escaner {
         return articuloFinal.matchEntire(texto)?.let { m -> m.groupValues[2] + " " + m.groupValues[1] + m.groupValues[3] } ?: texto
     }
 
-    fun claveOrden(titulo: String): String = titulo.lowercase().removePrefix("the ").removePrefix("el ").removePrefix("la ")
+    private val cifras = Regex("""\d+""")
+    private val tildes = Regex("""\p{Mn}+""")
+
+    /** Con qué se ordena un título: sin artículo ni tildes, y con los números por lo que valen, así el 2 va antes que el 10. */
+    fun claveOrden(titulo: String): String {
+        val t = titulo.lowercase().removePrefix("the ").removePrefix("el ").removePrefix("la ")
+        val llano = if (t.all { it.code < 128 }) t else Normalizer.normalize(t, Normalizer.Form.NFD).replace(tildes, "")
+        return if (llano.none { it in '0'..'9' }) llano else cifras.replace(llano) { it.value.trimStart('0').padStart(8, '0') }
+    }
+
+    /** Los que hay ahora y antes no. Un archivo que solo ha cambiado de carpeta conserva su identificador, y no es nuevo. */
+    fun nuevos(antes: List<Juego>, ahora: List<Juego>): List<Juego> { val tenia = antes.mapTo(HashSet()) { it.id }; return ahora.filter { it.id !in tenia } }
+
+    /** Cómo están las carpetas elegidas y las de dentro. Si es igual que antes, nadie ha copiado ni borrado juegos: mirarlo cuesta mucho menos que buscarlos. */
+    fun huella(raices: List<File>): Map<String, Pair<Long, Int>> = buildMap {
+        for (r in raices) {
+            val dentro = r.listFiles() ?: continue
+            put(r.path, r.lastModified() to dentro.size)
+            if (Consolas.porCarpeta(r.name) == null) dentro.filter { it.isDirectory && !esIgnorada(it) }.forEach { put(it.path, it.lastModified() to (it.list()?.size ?: -1)) }
+        }
+    }
 
     /** Actualizaciones y contenido descargable de Switch: no son juegos aparte. */
     fun esContenidoExtra(nombre: String): Boolean {

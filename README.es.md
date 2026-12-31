@@ -13,7 +13,7 @@ Gratis y de código abierto, para consolas portátiles Android. Hecho pensando e
 
 Bisel junta en un solo sitio tus ROMs, los juegos de Android, el catálogo de [RomM](https://romm.app), los juegos de PC y el streaming, y todo se maneja con el mando. No tiene anuncios ni estadísticas de uso, y no hay que crear ninguna cuenta de Bisel. **No incluye juegos, BIOS ni emuladores.**
 
-También te puede servir para configurar una consola desde cero. En la configuración inicial marcas en una lista los emuladores y las apps que quieras, y Bisel baja cada uno de su propio proyecto y los instala uno detrás de otro. Android te pide confirmar cada instalación.
+También te puede servir para configurar una consola desde cero. En la configuración inicial, Bisel propone un emulador para cada consola de la que tengas juegos, baja cada uno de su propio proyecto y los instala uno detrás de otro. Puedes cambiar cualquiera o marcar más en la lista entera. Android te pide confirmar cada instalación.
 
 Es un proyecto personal y todavía es una versión temprana. Si lo pruebas, me encantará [saber qué te parece](../../issues/new/choose), para bien o para mal.
 
@@ -22,7 +22,7 @@ Es un proyecto personal y todavía es una versión temprana. Si lo pruebas, me e
 Hace falta Android 13 o posterior.
 
 1. Descarga el APK de la [última versión](../../releases/latest). Las siguientes se instalan desde Ajustes, Sistema, Actualizar Bisel.
-2. Ábrelo y sigue la configuración inicial: permiso de archivos, carpeta de ROMs, RomM, emuladores, estilo y cuentas. Todo se puede saltar y cambiar después.
+2. Ábrelo y sigue la configuración inicial: tus juegos, qué usas (PC, streaming, PS5) y los emuladores recomendados. Son cinco pasos. Todo se puede saltar y cambiar después.
 3. Ponlo como inicio si quieres que la consola arranque ahí. En la Thor hace falta para que las dos pantallas arranquen a la vez.
 
 Las versiones publicadas se llaman `com.bisel.launcher` y van firmadas con una clave privada. Las anteriores eran la edición de pruebas, `com.bisel.launcher.pruebas`, firmada con una clave pública. Si la tienes, [pásate a la nueva](docs/FIRMA.md#pasar-de-la-edición-de-pruebas).
@@ -55,7 +55,7 @@ La página de cada consola también cambia con el formato:
 - Los juegos de Android van en su propia consola, con carátula, favoritos y tiempo jugado. Lo que no es un juego va a Apps.
 - Puedes copiar ROMs desde una carpeta de red (Samba).
 - Si no te decides, di cuánto rato tienes y si te apetece empezar, seguir o retomar algo, y Bisel elige un juego.
-- Lleva la cuenta de a qué has jugado cada día y cuánto.
+- Mi tiempo enseña cuánto has jugado en la última semana, el último mes o el último año, qué días y a qué.
 
 ### RomM y partidas
 
@@ -65,7 +65,7 @@ La página de cada consola también cambia con el formato:
 
 ### Imágenes y datos
 
-- Cada juego enseña su descripción, estudio, género, jugadores, fecha, valoración, edad, saga y duración. Sin ninguna cuenta, eso sale de Wikipedia, Wikidata y Libretro.
+- Cada juego enseña su descripción, estudio, género, jugadores, fecha, valoración, edad, saga y duración. Los que están en tu RomM traen los tiempos de HowLongToBeat (historia, con extras y al 100 %), e IGDB tiene los suyos. Sin ninguna cuenta, eso sale de Wikipedia, Wikidata y Libretro.
 - Las carátulas, los fondos, los logos y los iconos de juegos, consolas y apps pueden venir de RomM, SteamGridDB, ScreenScraper, IGDB, Libretro, Steam, RetroAchievements, Wikimedia Commons o tus archivos. También usa lo que ya tengas de ES-DE.
 - Las consolas pueden verse en 3D: pon tu modelo `.glb` o busca uno en Sketchfab. Se enseñan su autor y su licencia.
 - Lee temas de Cocoon y paquetes de iiSU.
@@ -74,7 +74,7 @@ La página de cada consola también cambia con el formato:
 
 - Puedes ver sobre el juego los datos que elijas: imágenes por segundo, mínimo del 1 %, tiempos de fotograma, uso y temperatura de procesador y gráfica, memoria, batería, consumo, ventilador y red.
 - En la otra pantalla hay un panel con esos datos, el volumen, los controles de la consola, los logros, el manual y tus notas.
-- Abre manuales y guías en PDF o texto, y recuerda por qué página ibas.
+- Abre manuales y guías en PDF o texto. Busca el manual en tu RomM, en ScreenScraper, en Nintendo y en Internet Archive, y recuerda por qué página ibas. También puedes buscar una guía en GameFAQs sin salir de Bisel, leer solo su texto y guardarla con el juego.
 - Enseña tu progreso en RetroAchievements y lo que te queda por desbloquear.
 - En consolas AYN, rendimiento y ventilador por juego, pausa y captura de las dos pantallas.
 
@@ -138,6 +138,7 @@ Uso Bisel en mi propia AYN Thor. Las vistas de una pantalla están pensadas para
 | PlayStation | ARMSX1, DuckStation, RetroArch |
 | PlayStation 2 | ARMSX2 |
 | PlayStation 3 | ARMSX3 |
+| Xbox 360 | XenDroid, aX360e |
 | PSP | PPSSPP, RetroArch |
 | Nintendo 3DS | Azahar |
 | Nintendo DS | WatermelonDS, melonDS, RetroArch |
@@ -213,7 +214,7 @@ Hacen falta JDK 17 y el SDK 35 de Android. GitHub compila y publica una versión
 | [Archivo](https://github.com/Omnibus-Type/Archivo) | Letra | [OFL](licencias/Archivo-OFL.txt) |
 | [Iconos de RetroArch](https://github.com/libretro/retroarch-assets) | Dibujos de las consolas | CC BY 4.0 |
 
-**Datos e imágenes,** que se descargan cuando hacen falta: [libretro-database](https://github.com/libretro/libretro-database) y las miniaturas de Libretro, Wikipedia (CC BY-SA 4.0, con su fuente), Wikidata, Wikimedia Commons, SteamGridDB, ScreenScraper, IGDB, Steam, RetroAchievements y Sketchfab.
+**Datos e imágenes,** que se descargan cuando hacen falta: [libretro-database](https://github.com/libretro/libretro-database) y las miniaturas de Libretro, Wikipedia (CC BY-SA 4.0, con su fuente), Wikidata, Wikimedia Commons, SteamGridDB, ScreenScraper, IGDB, Steam, RetroAchievements, Sketchfab, Nintendo e Internet Archive (manuales).
 
 **Proyectos de los que ha aprendido o con los que funciona:** [Argosy](https://github.com/rommapp/argosy-launcher) (GPL-3.0), para contrastar cómo se abre cada emulador; [Better Dual-Screen Assistant](https://github.com/stormpanda/better-dual-screen-assistant), cuya documentación explica los ajustes de AYN (no lleva código suyo); [Obtainium Emulation Pack](https://github.com/RJNY/Obtainium-Emulation-Pack), de RJNY y sus colaboradores (dominio público, Unlicense), de donde salen las direcciones y los filtros de los emuladores y las apps; [Obtainium](https://github.com/ImranR98/Obtainium), cuyo formato de listas usa Bisel; [RomM](https://github.com/rommapp/romm), ES-DE, Cocoon e iiSU.
 

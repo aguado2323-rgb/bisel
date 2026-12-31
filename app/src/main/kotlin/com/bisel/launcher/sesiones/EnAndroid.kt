@@ -16,6 +16,9 @@ class AparatoAndroid(private val sistema: Sistema) : Aparato {
     override fun lanzar(p: Pedido): Result<Unit> = if (p.instalado != null) sistema.lanzar(p.instalado, p.juego, p.pantalla, p.seguir, p.quieto) else sistema.abrir(p.app!!, p.pantalla, p.quieto)
     override fun cerrar(paquete: String) = sistema.cerrar(paquete)
     override fun congelar(paquete: String, si: Boolean) = Consola.congelar(paquete, si)
+    override fun sigue(paquete: String) = Consola.sigue(paquete)
+    override fun delante(pantalla: Int) = Consola.delante(pantalla)
+    override fun encendida() = sistema.encendida
     override fun mover(paquete: String, pantalla: Int) = Consola.mover(paquete, pantalla)
     override fun poner(p: Perfil): Perfil? = if (Consola.disponible) Consola.leer().also { Consola.aplicar(p) } else null
 }

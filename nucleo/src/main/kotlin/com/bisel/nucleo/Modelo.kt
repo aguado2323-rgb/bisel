@@ -68,6 +68,8 @@ data class Emulador(
     val tipo: String? = null,
     /** Nombre del extra que lleva la ruta o la URI. */
     val extra: String? = null,
+    /** La URI va solo en [extra]: la app no declara que abra archivos, y Android no le daría el encargo. */
+    val soloExtra: Boolean = false,
     /** El emulador reparte por sí mismo la imagen entre las dos pantallas. */
     val dosPantallas: Boolean = false,
     /** Núcleo de RetroArch por consola. */
@@ -102,5 +104,7 @@ data class Orden(
     /** Extra que repite la URI como texto, si el emulador lo pide. */
     val extraUri: String?,
     /** Tipo del archivo, si hay que decirlo. */
-    val tipo: String? = null
+    val tipo: String? = null,
+    /** La URI viaja en [extraUri] y no como dato. */
+    val soloExtra: Boolean = false
 )

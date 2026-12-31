@@ -35,6 +35,18 @@ class NucleoTest {
         assertEquals(setOf("switch", "gba"), j.map { it.consola }.toSet())
     }
 
+    @Test fun lasExportadasDePcSeAlcanzanSoloSiElEscanerLasLee() {
+        val r = vacios("PC/Uno.steam", "steam/a/b/c/Dos.steam", "steam/a/b/c/d/No.steam", "Frontend/Tres.steam", "Documents/GameNative/Cuatro.steam", "gamenative/media/Cinco.steam", "Seis.art", "Siete.ea", "switch/Ocho.steam")
+        val carpetas = r.walkTopDown().filter { d -> d.isDirectory && d.listFiles().orEmpty().any { it.isFile } }.toList()
+        listOf(r, File(r, "steam"), File(r, "Documents"), File(r, "switch")).forEach { raiz ->
+            val leidas = Escaner.escanear(listOf(raiz)).map { File(it.ruta).parentFile }.toSet()
+            carpetas.forEach { c -> assertEquals(c in leidas, Escaner.alcanzaPc(raiz, c), "$raiz -> $c") }
+        }
+        // Lo que no se alcanza se lee al añadir su carpeta, aunque ya esté dentro de otra elegida.
+        val todas = listOf(r) + carpetas.filter { !Escaner.alcanzaPc(r, it) && it.name != "switch" && it.name != "media" }
+        assertEquals(setOf("Uno", "Dos", "No", "Tres", "Cuatro", "Seis", "Siete"), Escaner.escanear(todas).map { it.titulo }.toSet())
+    }
+
     @Test fun ignoraMediosYPartidas() {
         assertEquals(1, Escaner.escanear(listOf(vacios("psx/Uno.chd", "psx/media/Uno.zip", "psx/saves/Uno.bin", "psx/.oculto/Dos.chd"))).size)
     }
@@ -77,6 +89,27 @@ class NucleoTest {
         assertEquals("Un juego", Escaner.titulo("Un_juego (Spain)"))
         assertEquals("(Demo)", Escaner.titulo("(Demo)"))
         assertEquals("CD Algo", Escaner.titulo("CD Algo"))
+    }
+
+    @Test fun juegosDeXbox360() {
+        val r = kotlin.io.path.createTempDirectory("x360").toFile()
+        fun nuevo(ruta: String, datos: ByteArray = ByteArray(1)) = File(r, "xbox360/$ruta").apply { parentFile.mkdirs(); writeBytes(datos) }
+        fun tienda(clase: Int, titulo: String) = java.nio.ByteBuffer.allocate(0x1800).apply {
+            put("LIVE".toByteArray()); putInt(0x344, clase); position(0x1691); put(titulo.toByteArray(Charsets.UTF_16BE))
+        }.array()
+        nuevo("Uno (Europe).iso"); nuevo("Dos/Default.xex"); nuevo("Dos/otro.xex"); nuevo("Dos/media/datos.xex")
+        nuevo("Tres/4D5307E6/00007000/ABCDEF01", tienda(0x7000, "El Tercero")); nuevo("Tres/4D5307E6/00007000/ABCDEF01.data/Data0000", tienda(0x7000, "No"))
+        nuevo("Tres/4D5307E6/00000002/EXTRA", tienda(2, "Un extra")); nuevo("LEEME"); nuevo("corto", "LIVE".toByteArray())
+        val j = Escaner.escanear(listOf(r)).associateBy { it.titulo }
+        assertEquals(setOf("Uno", "Dos", "El Tercero"), j.keys)
+        assertEquals("Dos", j.getValue("Dos").nombreArchivo)
+        val c = catalogo().associateBy { it.id }
+        val xen = Emuladores.orden(Instalado(c.getValue("xendroid"), "xendroid.compose"), j.getValue("Dos"))
+        assertEquals(mapOf<String, Any>("game_uri" to File(r, "xbox360/Dos/Default.xex").path), xen.extras)
+        assertEquals(null, xen.archivoUri)
+        val ax = Emuladores.orden(Instalado(c.getValue("ax360e"), "aenu.ax360e.free"), j.getValue("Uno"))
+        assertEquals("game_uri", ax.extraUri); assertTrue(ax.soloExtra)
+        r.deleteRecursively()
     }
 
     @Test fun elCatalogoCubreTusConsolas() {
@@ -152,5 +185,59 @@ class NucleoTest {
             }
             assertEquals(n, vistos.size, "$flujo $col x $fil con $n")
         }
+    }
+
+    @Test
+    fun losTitulosVanPorNumeroYSinTildes() {
+        val titulos = listOf("Zelda", "Yakuza 10", "Órbita", "Yakuza 2", "The Orden", "Yakuza 0", "Año 007", "Año 8", "Pilotos")
+        assertEquals(listOf("Año 007", "Año 8", "Órbita", "The Orden", "Pilotos", "Yakuza 0", "Yakuza 2", "Yakuza 10", "Zelda"), titulos.sortedBy(Escaner::claveOrden))
+    }
+
+    @Test
+    fun soloEsNuevoLoQueNoEstaba() {
+        fun j(id: String, ruta: String) = Juego(id, id, "psp", ruta)
+        assertEquals(listOf("c"), Escaner.nuevos(listOf(j("a", "/1/a"), j("b", "/1/b")), listOf(j("a", "/2/a"), j("c", "/1/c"))).map { it.id })
+    }
+
+    @Test
+    fun copiarUnJuegoCambiaLaHuella() {
+        val raiz = java.nio.file.Files.createTempDirectory("huella").toFile()
+        try {
+            val psp = java.io.File(raiz, "psp").apply { mkdirs() }
+            val antes = Escaner.huella(listOf(raiz))
+            assertEquals(antes, Escaner.huella(listOf(raiz)))
+            java.io.File(psp, "Uno.iso").writeText("x")
+            assertTrue(antes != Escaner.huella(listOf(raiz)))
+        } finally { raiz.deleteRecursively() }
+    }
+
+    @Test
+    fun buscarEnAjustesYConsolas() {
+        assertTrue(Buscar.casa("Logo y título", "titu"))
+        assertTrue(Buscar.casa("Logo y título", "logo y"))
+        assertTrue(Buscar.casa("PlayStation 2", "station") .not())
+        assertTrue(Buscar.casa("PlayStation 2", "playstation 2"))
+        assertTrue(Buscar.casa("Carátulas grandes", " CARATULAS "))
+        assertTrue(!Buscar.casa("Carátulas grandes", "grandes caratulas"))
+        assertTrue(!Buscar.casa("Reloj", " ") && !Buscar.casa("Reloj", "·"))
+    }
+
+    /** Lo que se propone al configurar tiene que poder instalarse y abrir los juegos de esa consola. */
+    @Test fun recomendados() {
+        val json = listOf("../app/src/main/assets/emuladores.json", "app/src/main/assets/emuladores.json").map(::File).first { it.exists() }.readText()
+        val emuladores = Emuladores.leer(json)
+        val apps = Emuladores.leerApps(json)
+        for (dos in listOf(false, true)) {
+            val r = Emuladores.leerRecomendados(json, dos)
+            assertEquals((Consolas.todas.map { it.id } - Consolas.ANDROID + "streaming").toSet(), r.keys)
+            r.forEach { (consola, paquete) ->
+                val e = emuladores.firstOrNull { paquete in it.origenes }
+                assertTrue(e != null || apps[paquete]?.nombre != null, "$consola: $paquete no se puede instalar")
+                if (e != null) assertTrue(consola in e.consolas, "$paquete no abre $consola")
+                if (e != null && e.nucleos.isNotEmpty()) assertTrue(consola in e.nucleos, "$paquete no tiene núcleo de $consola")
+            }
+        }
+        assertEquals("me.magnum.melonds", Emuladores.leerRecomendados(json, false)["nds"])
+        assertEquals("me.magnum.melondualds", Emuladores.leerRecomendados(json, true)["nds"])
     }
 }

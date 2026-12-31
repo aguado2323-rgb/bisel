@@ -18,6 +18,6 @@ anota "Una pantalla con fondo de Android: $(distinto g04-tras-paseo g05-recien-a
 adb shell settings put global overlay_display_devices "1240x1080/320"; sleep 4; abrir; sleep 3
 paseo; foto g06-doble-tras-paseo 3; adb shell am force-stop $P; abrir; sleep 5; tecla $B; foto g07-doble-recien 3
 anota "Dos pantallas con fondo de Android: $(distinto g06-doble-tras-paseo g07-doble-recien)"
-abre_ajuste 6; tecla $ABAJO $ABAJO $ABAJO; foto g08-doble-apps 2
+abre_ajuste 8; tecla $ABAJO $ABAJO $ABAJO; foto g08-doble-apps 2
 adb shell settings put global overlay_display_devices none
 fallos 1

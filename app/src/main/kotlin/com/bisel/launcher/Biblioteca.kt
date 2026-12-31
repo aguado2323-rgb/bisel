@@ -35,6 +35,7 @@ import com.bisel.nucleo.Recambio
 import com.bisel.nucleo.Red
 import com.bisel.nucleo.RetroLogros
 import com.bisel.nucleo.Romm
+import com.bisel.nucleo.Manuales
 import com.bisel.nucleo.ScreenScraper
 import com.bisel.nucleo.Steam
 import com.bisel.nucleo.SteamGridDb
@@ -68,12 +69,17 @@ private data class FichaGuardada(
     val e: String? = null, val n: Int? = null, val l: Int? = null, val o: String? = null, val s: String? = null, val i: String? = null, val h: Int? = null, val m: String? = null,
     val ed: String? = null, val j: String? = null, val sa: String? = null, val x: String? = null, val sl: String? = null, val c: String? = null, val cp: String? = null,
     /** Con 0, de cuando una captura podía estar guardada como si fuera el hero. */
-    val v: Int = 0
+    val v: Int = 0,
+    val he: Int? = null, val ht: Int? = null, val hd: String? = null
 ) {
-    fun datos() = Datos(t, p, f, r, a, g, e, n, l, o, s, i, h, m, ed, j, sa, x, sl, c, cp)
+    fun datos() = Datos(t, p, f, r, a, g, e, n, l, o, s, i, h, m, ed, j, sa, x, sl, c, cp, he, ht, hd)
 }
 
-private fun Datos.guardada(v: Int = 1) = FichaGuardada(titulo, portada, fondo, resumen, ano, generos, empresa, nota, logros, fuente, logo, icono, dura, manual, editora, jugadores, saga, edad, salida, credito, captura, v)
+private fun Datos.guardada(v: Int = 1) = FichaGuardada(titulo, portada, fondo, resumen, ano, generos, empresa, nota, logros, fuente, logo, icono, dura, manual, editora, jugadores, saga, edad, salida, credito, captura, v, duraExtras, duraTodo, duraDe)
+
+/** Si merece la pena preguntar a [fuente] solo por lo que dura el juego. */
+internal fun faltaLoQueDura(fuente: String, conTexto: Boolean, hallado: Datos?, servidor: Datos?): Boolean =
+    fuente == "igdb" && conTexto && hallado?.conDuracion != true && servidor?.conDuracion != true
 
 @Serializable
 private data class RommGuardado(
@@ -225,7 +231,11 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
 
     /** El juego del servidor que corresponde a uno local, por nombre de archivo o de carpeta. */
     fun deRomm(j: Juego): JuegoRomm? = j.remoto ?: porArchivo[j.consola + ":" + j.nombreArchivo.lowercase()]
-        ?: porArchivo[j.consola + ":" + j.ruta.substringBeforeLast('/').substringAfterLast('/').lowercase()]
+        ?: carpetas(j).firstNotNullOfOrNull { porArchivo[j.consola + ":" + it.lowercase()] }
+
+    /** La carpeta de un juego. Lo descargado de la tienda de Xbox 360 va varias más abajo de la que lleva su nombre. */
+    private fun carpetas(j: Juego): Sequence<String> = j.ruta.split('/').dropLast(1).asReversed().asSequence()
+        .take(if (j.consola == "xbox360") 4 else 1).takeWhile { j.consola != "xbox360" || Consolas.porCarpeta(it)?.id != j.consola }
 
     private var porArchivo: Map<String, JuegoRomm> = emptyMap()
         get() {
@@ -357,6 +367,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         val quiero = artes(a)
         val hace = System.currentTimeMillis() - 10 * 86_400_000L
         val primeroRomm = a.rommPrimero
+        val conIgdb = "igdb" !in a.fuentesApagadas && cuentas.fuente("igdb") != null
         // Primero los que están en la consola.
         return juegos.sortedWith(compareBy({ it.remoto != null }, { fichas[it.id] != null })).mapNotNull { j ->
             val d = fichas[j.id]
@@ -368,7 +379,9 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
             if (primeroRomm) faltas.removeAll { it != Arte.FONDO && servidor?.de(it) != null }
             // El hero de lo que no está descargado se busca al ponerse encima: de una biblioteca entera serían miles.
             if (j.remoto != null && modo == Busqueda.NUEVOS) faltas -= Arte.FONDO
-            val texto = a.buscarTexto && toca(TEXTO) && (d?.con(servidor) ?: servidor)?.bienDescrito != true
+            val junto = d?.con(servidor) ?: servidor
+            // Lo que dura no hace buscar a todos solo: se completa cuando se pide.
+            val texto = a.buscarTexto && toca(TEXTO) && (junto?.bienDescrito != true || modo == Busqueda.FALTAN && conIgdb && !junto.conDuracion)
             Pendiente(j, faltas, texto).takeIf { faltas.isNotEmpty() || texto }
         }
     }
@@ -468,8 +481,11 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         fun conTexto() = !p.texto || d.let { it != null && it.bienDescrito && it.ano != null && it.generos.isNotEmpty() && it.empresa != null }
         for (f in fuentes(a, j.consola)) {
             if (f.id in rotas) { dudoso = true; continue }
-            if (conTexto() && (f.soloDatos || conImagenes())) continue
-            if (conImagenes() && f.id in soloImagenes) continue
+            // Lo que dura solo lo dicen RomM e IGDB: aunque lo demás ya esté, a IGDB se le pregunta.
+            if (!faltaLoQueDura(f.id, p.texto, d, deRomm(j)?.datos)) {
+                if (conTexto() && (f.soloDatos || conImagenes())) continue
+                if (conImagenes() && f.id in soloImagenes) continue
+            }
             val r = withContext(Dispatchers.IO) { runCatching { f.datos(consulta(j, titulo(j, a), artes)) } }
             r.onSuccess { seguidos.remove(f.id) }.onFailure { e ->
                 if (e is CancellationException) throw e
@@ -583,7 +599,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
 
     fun parar() { trabajo?.cancel(); avance = null; paso = null }
 
-    private fun titulo(j: Juego, a: Ajustes) = a.titulos[j.id] ?: j.titulo
+    fun titulo(j: Juego, a: Ajustes) = a.titulos[j.id] ?: j.titulo
 
     /**
      * Imágenes para elegir a mano, de todas las fuentes a la vez. Las de cada una llegan a [alLlegar] en cuanto
@@ -677,25 +693,44 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         (BitmapFactory.decodeFile(f.path, chica) ?: throw Ilegible("Ese archivo no es una imagen que Bisel pueda abrir")).recycle()
     }
 
-    /** Baja el manual de RomM o de la primera fuente que lo tenga. Nulo si ninguna lo tiene. */
-    suspend fun traerManual(j: Juego, a: Ajustes): File? = withContext(Dispatchers.IO) {
+    /** Baja el manual de RomM, de la primera fuente que lo tenga o de los sitios sin cuenta de [Manuales]. Nulo si no está en ninguna; si alguna ha fallado, su fallo. */
+    suspend fun traerManual(j: Juego, a: Ajustes, alBajar: () -> Unit = {}): File? = withContext(Dispatchers.IO) {
         val c = consulta(j, titulo(j, a), emptySet())
-        val sitios = sequence { datos(j)?.manual?.let { yield(it) }; fuentes(a, j.consola).forEach { f -> f.manual(c)?.let { yield(it) } } }
+        var fallo: Throwable? = null
+        // Que un sitio no conteste no quita de mirar en los demás.
+        fun <T> probar(que: () -> T): T? = runCatching(que).onFailure { if (it !is java.io.IOException) throw it; if (fallo == null) fallo = it }.getOrNull()
+        val sitios = sequence {
+            datos(j)?.manual?.let { yield(it) }
+            fuentes(a, j.consola).forEach { f -> probar { f.manual(c) }?.let { yield(it) } }
+            val archivo = Manuales.de(c).iterator()
+            while (probar { archivo.hasNext() } == true) yield(archivo.next())
+        }
         for (url in sitios) {
+            ensureActive()
+            alBajar()
             val f = File(Guias.propias(j), "${j.nombreArchivo}.pdf")
             f.parentFile!!.mkdirs()
             val obra = temporales.abrir(f.parentFile!!)
             try {
                 val nuevo = File(obra, "manual")
-                Red.descargar(url, nuevo)
-                if (nuevo.inputStream().use { it.readNBytes(1024) }.toString(Charsets.ISO_8859_1).contains("%PDF")) { Archivos.sustituir(nuevo, f); return@withContext f }
+                if (probar { Red.descargar(url, nuevo); true } == true && nuevo.inputStream().use { it.readNBytes(1024) }.toString(Charsets.ISO_8859_1).contains("%PDF")) { Archivos.sustituir(nuevo, f); return@withContext f }
             } finally { temporales.soltar(obra) }
         }
+        fallo?.let { throw it }
         null
     }
 
     /** Copia una guía del usuario a la carpeta de ese juego. */
     suspend fun anadirGuia(j: Juego, f: File) { withContext(Dispatchers.IO) { val d = File(Guias.propias(j), j.nombreArchivo).apply { mkdirs() }; f.copyTo(File(d, f.name), true) } }
+
+    /** Guarda el texto de una guía con ese juego. */
+    fun guardarGuia(j: Juego, nombre: String, texto: String): File {
+        val f = File(File(Guias.propias(j), j.nombreArchivo).apply { mkdirs() }, "$nombre.txt")
+        val parte = File(f.path + ".parte")
+        parte.writeText(texto)
+        if (!parte.renameTo(f)) { parte.delete(); throw java.io.IOException("no se ha podido guardar la guía") }
+        return f
+    }
 
     /** Vuelve a la imagen que encuentre Bisel. */
     suspend fun quitar(j: Juego, arte: Arte) = porTurno(deImagenes(j)) {

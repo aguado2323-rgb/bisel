@@ -28,6 +28,12 @@ interface Contenido {
     /** Dónde está ahora, si sigue en esa zona. */
     fun buscar(z: Zona, id: String, v: Vista): Int?
 
+    /** Dónde se empieza en una vista de la que no se recuerda nada. */
+    fun entrada(v: Vista): Cursor = Cursor()
+
+    /** Dónde se enseña una vista que ahora mismo solo sale en la muestra de Ajustes. Nulo: como se dejó. */
+    fun enMuestra(v: Vista): Cursor? = null
+
     /** Se va a esa vista y todavía no se ha mirado qué tiene. */
     fun alEntrar(v: Vista)
 }
@@ -108,21 +114,23 @@ class Recorrido(empieza: Vista, private val contenido: Contenido) {
 
     /** El cursor que corresponde a una vista según lo que se recuerda de ella. */
     private fun recordado(v: Vista): Cursor {
-        val s = recuerdos[clave(v)] ?: return Cursor()
+        val s = recuerdos[clave(v)] ?: return contenido.entrada(v)
         val z = contenido.zonas(v)
         val n = z.indexOfFirst { it.nombre == s.zona && it.total > 0 }
-        return if (n < 0) Cursor().ajustar(z) else Cursor(n, puesto(z[n], v) ?: 0)
+        return if (n < 0) contenido.entrada(v).ajustar(z) else Cursor(n, puesto(z[n], v) ?: 0)
     }
 
     /** Las listas han cambiado: el cursor sigue sobre lo mismo, esté donde esté ahora. */
     fun recolocar() {
-        if (!conoce(vista) || vista == Vista.Escribir) return
+        if (vista == Vista.Escribir) return
+        // Recién abierto Bisel aún no había juegos: ahora ya se sabe por dónde se empieza.
+        if (!conoce(vista)) { cursor = contenido.entrada(vista); return }
         contenido.alEntrar(vista)
         cursor = recordado(vista)
     }
 
     /** Dónde está lo elegido en una vista, aunque no sea la de ahora. */
-    fun cursorDe(v: Vista): Cursor = if (v == vista) cursor else idas[v] ?: if (conoce(v)) recordado(v) else Cursor()
+    fun cursorDe(v: Vista): Cursor = if (v == vista) cursor else contenido.enMuestra(v) ?: idas[v] ?: recordado(v)
 
     /** La zona en la que se está y el puesto. Nulo si no hay nada que elegir. */
     fun zonaActual(v: Vista = vista): Pair<String, Int>? {

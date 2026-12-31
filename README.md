@@ -13,7 +13,7 @@ Free and open source, for Android handhelds. Made with the AYN Thor and the AYN 
 
 Bisel puts your ROMs, Android games, [RomM](https://romm.app) catalogue, PC games and streaming in one place, and you can use all of it with the gamepad. It has no ads or analytics, and there is no Bisel account. **It includes no games, BIOS files or emulators.**
 
-It can also help you set up a console from scratch. During the first setup you mark the emulators and apps you want in a list, and Bisel downloads each one from its own project and installs them one after another. Android asks you to confirm each install.
+It can also help you set up a console from scratch. During the first setup, Bisel suggests an emulator for each console you have games for, downloads each one from its own project and installs them one after another. You can swap any of them or mark more in the full list. Android asks you to confirm each install.
 
 This is a personal project and still an early version. If you try it, I'd be happy to [hear what you think](../../issues/new/choose), good or bad.
 
@@ -22,7 +22,7 @@ This is a personal project and still an early version. If you try it, I'd be hap
 You need Android 13 or later.
 
 1. Download the APK from the [latest release](../../releases/latest). After that, Bisel updates itself from Settings, System, Update Bisel.
-2. Open it and follow the setup: file access, ROMs folder, RomM, emulators, style and accounts. You can skip any step and change it later.
+2. Open it and follow the five-step setup: your games, what you use (PC, streaming, PS5) and the recommended emulators. You can skip any step and change it later.
 3. Set Bisel as your home app if you want the console to start there. On the Thor this is what makes both screens start together.
 
 Releases are called `com.bisel.launcher` and are signed with a private key. Earlier builds were a test edition, `com.bisel.launcher.pruebas`, signed with a public key. If you have that one, [move to the new app](docs/FIRMA.md#pasar-de-la-edición-de-pruebas) (in Spanish).
@@ -55,7 +55,7 @@ The console page changes with the format too:
 - Android games sit in a console of their own, with cover, favourites and play time. Everything else goes to Apps.
 - You can copy ROMs from a network folder (Samba).
 - If you can't decide, say how long you have and whether you want to start, continue or return to something, and Bisel picks a game.
-- It keeps track of what you played each day and for how long.
+- My time shows how long you played over the last week, month or year, on which days and which games.
 
 ### RomM and saves
 
@@ -65,7 +65,7 @@ The console page changes with the format too:
 
 ### Artwork and game data
 
-- Games show their description, studio, genre, players, date, rating, age, series and length. Without any account this comes from Wikipedia, Wikidata and Libretro.
+- Games show their description, studio, genre, players, date, rating, age, series and length. Games in your RomM show the HowLongToBeat times (story, with extras and 100%), and IGDB has its own. Without any account this comes from Wikipedia, Wikidata and Libretro.
 - Covers, backgrounds, logos and icons for games, consoles and apps can come from RomM, SteamGridDB, ScreenScraper, IGDB, Libretro, Steam, RetroAchievements, Wikimedia Commons or your own files. It also reads what ES-DE already downloaded.
 - Consoles can be 3D models: use your own `.glb` or find one on Sketchfab. Its author and licence are shown.
 - It reads Cocoon themes and iiSU packs.
@@ -74,7 +74,7 @@ The console page changes with the format too:
 
 - An overlay with the figures you choose: frame rate, 1 % low, frame times, processor and graphics load and temperature, memory, battery, power draw, fan and network.
 - A panel on the other screen with those figures, volume, console controls, achievements, the manual and your notes.
-- Manuals and guides in PDF or text. Bisel remembers your page.
+- Manuals and guides in PDF or text. Bisel looks for the manual in your RomM, ScreenScraper, Nintendo and the Internet Archive, and remembers your page. You can also look for a guide on GameFAQs without leaving Bisel, read just its text and keep it with the game.
 - Your RetroAchievements progress and what you still have to unlock.
 - On AYN consoles, performance and fan profiles per game, pause, and a screenshot of both screens.
 
@@ -138,6 +138,7 @@ I use Bisel on my own AYN Thor. The one-screen views are designed for the Odin 3
 | PlayStation | ARMSX1, DuckStation, RetroArch |
 | PlayStation 2 | ARMSX2 |
 | PlayStation 3 | ARMSX3 |
+| Xbox 360 | XenDroid, aX360e |
 | PSP | PPSSPP, RetroArch |
 | Nintendo 3DS | Azahar |
 | Nintendo DS | WatermelonDS, melonDS, RetroArch |
@@ -213,7 +214,7 @@ You need JDK 17 and the Android SDK 35. GitHub builds and publishes a version wi
 | [Archivo](https://github.com/Omnibus-Type/Archivo) | Typeface | [OFL](licencias/Archivo-OFL.txt) |
 | [RetroArch icons](https://github.com/libretro/retroarch-assets) | Console drawings | CC BY 4.0 |
 
-**Data and images,** downloaded when needed: [libretro-database](https://github.com/libretro/libretro-database) and Libretro thumbnails, Wikipedia (CC BY-SA 4.0, shown with its source), Wikidata, Wikimedia Commons, SteamGridDB, ScreenScraper, IGDB, Steam, RetroAchievements and Sketchfab.
+**Data and images,** downloaded when needed: [libretro-database](https://github.com/libretro/libretro-database) and Libretro thumbnails, Wikipedia (CC BY-SA 4.0, shown with its source), Wikidata, Wikimedia Commons, SteamGridDB, ScreenScraper, IGDB, Steam, RetroAchievements, Sketchfab Nintendo and the Internet Archive (manuals).
 
 **Projects it learned from or works with:** [Argosy](https://github.com/rommapp/argosy-launcher) (GPL-3.0), used to check how each emulator is launched; [Better Dual-Screen Assistant](https://github.com/stormpanda/better-dual-screen-assistant), whose documentation explains the AYN settings (no code of theirs is used); [Obtainium Emulation Pack](https://github.com/RJNY/Obtainium-Emulation-Pack), by RJNY and contributors (public domain, Unlicense), where the download addresses and filters for the emulators and apps come from; [Obtainium](https://github.com/ImranR98/Obtainium), whose list format Bisel uses; [RomM](https://github.com/rommapp/romm), ES-DE, Cocoon and iiSU.
 

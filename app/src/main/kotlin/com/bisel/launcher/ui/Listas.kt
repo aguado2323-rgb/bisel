@@ -25,6 +25,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -45,6 +47,11 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.bisel.launcher.Esquinas
 import com.bisel.launcher.Icono
+import com.bisel.launcher.Paginas
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
+import kotlinx.coroutines.delay
 import com.bisel.launcher.Renglon
 import com.bisel.nucleo.Arte
 
@@ -52,6 +59,15 @@ private val dibujos = HashMap<Icono, ImageVector>()
 
 private fun dibujo(i: Icono) = dibujos.getOrPut(i) {
     ImageVector.Builder(i.name, 24.dp, 24.dp, 24f, 24f).addPath(addPathNodes(i.trazos), stroke = SolidColor(Color.White), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round).build()
+}
+
+private val rellenos = HashMap<Icono, ImageVector>()
+
+/** El mismo dibujo, macizo: lo que está puesto se distingue de lo que se puede poner. */
+@Composable
+fun SignoLleno(i: Icono, lado: Dp, color: Color, modifier: Modifier = Modifier) {
+    val v = rellenos.getOrPut(i) { ImageVector.Builder(i.name, 24.dp, 24.dp, 24f, 24f).addPath(addPathNodes(i.trazos), fill = SolidColor(Color.White), stroke = SolidColor(Color.White), strokeLineWidth = 2f, strokeLineJoin = StrokeJoin.Round).build() }
+    androidx.compose.foundation.Image(rememberVectorPainter(v), "Favorito", modifier.size(lado), colorFilter = ColorFilter.tint(color))
 }
 
 @Composable
@@ -93,15 +109,19 @@ private fun placa(primero: Boolean, ultimo: Boolean): RoundedCornerShape {
  * abrió para llegar a donde se está: uno va relleno y el otro solo marcado, para que no se confundan.
  */
 @Composable
-fun Lista(renglones: List<Renglon>, elegido: Int, modifier: Modifier = Modifier, abierto: Int = -1, estrecha: Boolean = false, compacta: Boolean = false, /** Con el dedo, las flechas de cada valor. */ alCambiar: ((Int, Int) -> Unit)? = null, alTocar: (Int) -> Unit) {
+fun Lista(renglones: List<Renglon>, elegido: Int, modifier: Modifier = Modifier, abierto: Int = -1, estrecha: Boolean = false, compacta: Boolean = false, sinNombres: Boolean = false, /** Con el dedo, las flechas de cada valor. */ alCambiar: ((Int, Int) -> Unit)? = null, /** Solo se ve entero el grupo en el que se está: de los demás, su nombre y qué hay. Se llama al tocar uno. */ alDesplegar: ((Int) -> Unit)? = null, alTocar: (Int) -> Unit) {
     val c = LocalColores.current
     val a = LocalEstilo.current
+    val grupos = remember(renglones) { if (alDesplegar == null) emptyList() else Paginas.gruposDe(renglones) }
+    val pliega = minOf(a.ritmo.milis, 180)
     val s = rememberLazyListState((maxOf(elegido, abierto) - 2).coerceAtLeast(0))
     val conIcono = remember(renglones) { renglones.any { it.icono != null } }
     val cual = if (elegido >= 0) elegido else abierto
     LaunchedEffect(cual, renglones.size) {
         if (cual < 0) return@LaunchedEffect
-        deslizar(a.recorre, {
+        // Recién abierta aún no se sabe qué cabe: si se baja deprisa, sin esperar se quedaba arriba y lo elegido no se veía.
+        snapshotFlow { s.layoutInfo.visibleItemsInfo.isNotEmpty() && s.layoutInfo.totalItemsCount == renglones.size }.first { it }
+        suspend fun llevar() = deslizar(a.recorre, {
             val info = s.layoutInfo
             val v = info.visibleItemsInfo.firstOrNull { it.index == cual }
             val alto = info.viewportEndOffset - info.viewportStartOffset
@@ -116,6 +136,9 @@ fun Lista(renglones: List<Renglon>, elegido: Int, modifier: Modifier = Modifier,
                 else -> 0f
             }
         }) { d -> s.scrollBy(d) }
+        llevar()
+        // Mientras un grupo se abre y otro se cierra, lo elegido aún se mueve.
+        if (grupos.isNotEmpty() && pliega > 0) { delay(pliega + 30L); llevar() }
     }
     Box(modifier.fundido(0f to if (s.canScrollBackward) Color.Transparent else Color.Black, .06f to Color.Black, .92f to Color.Black, 1f to if (s.canScrollForward) Color.Transparent else Color.Black, vertical = true)) {
         LazyColumn(Modifier.fillMaxSize(), s) {
@@ -123,12 +146,30 @@ fun Lista(renglones: List<Renglon>, elegido: Int, modifier: Modifier = Modifier,
                 val r = renglones.getOrNull(i) ?: return@items
                 val primero = i == 0 || r.grupo != null
                 val ultimo = i == renglones.lastIndex || renglones.getOrNull(i + 1)?.grupo != null
-                Column {
-                    if (r.grupo != null) Texto(r.grupo!!, 14f, Modifier.padding(start = 4.dp, top = if (i == 0) 2.dp else 16.dp, bottom = 7.dp), c.mu, peso = 650, lineas = 1)
+                val grupo = grupos.firstOrNull { i in it.de until it.hasta }
+                val abierta = grupo == null || cual in grupo.de until grupo.hasta
+                val alto by animateFloatAsState(if (abierta) 1f else 0f, tween(pliega), label = "grupo")
+                if (grupo != null && !abierta && i == grupo.de) return@items GrupoPlegado(grupo) { alDesplegar?.invoke(i) }
+                if (alto == 0f) return@items Spacer(Modifier.height(0.dp))
+                Column(if (alto < 1f) Modifier.layout { m, k -> val p = m.measure(k); layout(p.width, (p.height * alto).toInt()) { p.place(0, 0) } }.clipToBounds().alpha(alto) else Modifier) {
+                    if (r.grupo != null && !sinNombres) Texto(r.grupo!!, 14f, Modifier.padding(start = 4.dp, top = if (i == 0) 2.dp else 16.dp, bottom = 7.dp), c.mu, peso = 650, lineas = 1)
                     else if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.s1).padding(start = if (conIcono) 50.dp else 14.dp).background(if (i == elegido || i - 1 == elegido) Color.Transparent else c.ln.copy(alpha = .6f)))
                     Opcion(r, i == elegido, Modifier.fillMaxWidth().height(if (compacta) 45.dp else if (r.juego != null || r.imagen != null) 62.dp else 51.dp).background(c.s1, placa(primero, ultimo)), !estrecha, i == abierto, conIcono, alCambiar?.let { f -> { p: Int -> f(i, p) } }) { alTocar(i) }
                 }
             }
+        }
+    }
+}
+
+/** Un grupo cerrado: cómo se llama y qué hay dentro. */
+@Composable
+private fun GrupoPlegado(g: Paginas.Grupo, alTocar: () -> Unit) {
+    val c = LocalColores.current
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(58.dp).background(c.s1, placa(true, true)).toque(g.nombre, alTocar = alTocar).padding(horizontal = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Signo(Paginas.iconoDeGrupo(g.nombre), 21.dp, c.mu)
+        Column(Modifier.weight(1f)) {
+            Texto(g.nombre, 16f, peso = 650, alto = 1.2f, lineas = 1)
+            Texto(g.resumen, 14f, color = c.mu, alto = 1.25f, lineas = 1)
         }
     }
 }

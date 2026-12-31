@@ -98,7 +98,7 @@ data class OpcionesUna(
 
 /** La imagen que llena la pantalla de abajo con el menú entero arriba. */
 enum class ImagenAbajo(val nombre: String, val lema: String) {
-    HERO("Hero", "La imagen ancha del juego, a toda la pantalla."), CARATULA("Carátula", "Entera, con el título y los datos al lado."), CAPTURA("Captura", "Una pantalla del juego. Si no hay, su hero.")
+    HERO("Imagen ancha", "La imagen ancha del juego, a toda la pantalla."), CARATULA("Carátula", "Entera, con el título y los datos al lado."), CAPTURA("Captura", "Una pantalla del juego. Si no hay, su imagen ancha.")
 }
 
 enum class TituloAbajo(val nombre: String) { LOGO("Logo"), NOMBRE("Nombre"), NADA("Nada") }

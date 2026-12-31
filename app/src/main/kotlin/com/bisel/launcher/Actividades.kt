@@ -83,8 +83,10 @@ class BiselApp : Application(), coil.ImageLoaderFactory {
             sistema, Almacen(this), secretos, Emuladores.leer(json), Emuladores.leerApps(json), biblioteca,
             Sincronia(SitioAndroid(sistema), { cuentas.romm }, biblioteca::deRomm, temporales), Actualizador(this, ambito), ambito
         )
+        estado.recomendados = Emuladores.leerRecomendados(json, false)
+        estado.recomendadosDoble = Emuladores.leerRecomendados(json, true)
         mando = Mando(estado, RelojAndroid)
-        estado.descargas = Descargas(ambito, { cuentas.deRomm }, temporales, ServicioDescargas.vigia(this), alTerminar = { estado.avisar("${it.titulo} ya está en la consola"); estado.completado() }, alAcabar = { estado.escanear() })
+        estado.descargas = Descargas(ambito, { cuentas.deRomm }, temporales, ServicioDescargas.vigia(this), alTerminar = { estado.avisar("${it.titulo} ya está en la consola"); estado.completado() }, alAcabar = { estado.escanear(Estado.Motivo.CALLADA) })
         estado.descargas.alMoverse = estado::recolocar
         estado.medidor = Medidor(this, ambito).apply { descarga = { estado.descargas.cola.firstOrNull { it.fallo == null }?.porcentaje }; desde = { estado.sesion?.inicio } }
         runCatching { assets.open("en.txt").bufferedReader().useLines { com.bisel.nucleo.Textos.cargar(it) } }
@@ -160,12 +162,14 @@ abstract class Base : ComponentActivity() {
     protected val app get() = application as BiselApp
     protected val estado get() = app.estado
 
+    private companion object { val DE_VOLUMEN = setOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE) }
+
     protected val miPantalla: Int get() = display?.displayId ?: Display.DEFAULT_DISPLAY
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean = app.mando.tecla(event.pulsada()) || super.dispatchKeyEvent(event)
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = if (estado.apagada && event.keyCode !in DE_VOLUMEN) { if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) estado.ponerLuz(Estado.Luz.NORMAL); true } else app.mando.tecla(event.pulsada()) || super.dispatchKeyEvent(event)
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-        event.ejes()?.let(app.mando::ejes)
+        if (!estado.apagada) event.ejes()?.let(app.mando::ejes)
         return super.dispatchGenericMotionEvent(event)
     }
 
@@ -190,7 +194,8 @@ abstract class Base : ComponentActivity() {
         val ancla = View(this).apply { isFocusable = true; isFocusableInTouchMode = true; defaultFocusHighlightEnabled = false }
         addContentView(ancla, ViewGroup.LayoutParams(1, 1))
         ancla.requestFocus()
-        ancla.setOnFocusChangeListener { v, tiene -> if (!tiene) v.post { v.requestFocus() } }
+        // Una página web se lo puede quedar, para escribir en ella. Al soltarlo vuelve aquí, y no a quien se trague esa pulsación.
+        window.decorView.viewTreeObserver.addOnGlobalFocusChangeListener { _, _ -> ancla.post { if (!ancla.isFocused && (estado.vista !is Vista.Navegar || currentFocus !is android.webkit.WebView)) ancla.requestFocus() } }
     }
 
     @Composable

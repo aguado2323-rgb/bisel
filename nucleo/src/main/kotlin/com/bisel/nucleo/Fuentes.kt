@@ -43,12 +43,12 @@ interface Fuente {
 /** Números con los que cada sitio llama a cada consola. */
 internal object Claves {
     val screenscraper = mapOf(
-        "switch" to 225, "ps3" to 59, "ps2" to 58, "psx" to 57, "psp" to 61, "vita" to 62, "3ds" to 17, "nds" to 15, "gba" to 12, "gbc" to 10, "gb" to 9,
+        "switch" to 225, "ps3" to 59, "xbox360" to 33, "ps2" to 58, "psx" to 57, "psp" to 61, "vita" to 62, "3ds" to 17, "nds" to 15, "gba" to 12, "gbc" to 10, "gb" to 9,
         "wiiu" to 18, "wii" to 16, "gc" to 13, "n64" to 14, "snes" to 4, "nes" to 3, "dreamcast" to 23, "saturn" to 22, "megadrive" to 1, "mastersystem" to 2,
         "gamegear" to 21, "arcade" to 75, "pc" to 138, "android" to 63
     )
     val igdb = mapOf(
-        "switch" to 130, "switch2" to 508, "ps3" to 9, "ps2" to 8, "psx" to 7, "psp" to 38, "vita" to 46, "3ds" to 37, "nds" to 20, "gba" to 24, "gbc" to 22, "gb" to 33,
+        "switch" to 130, "switch2" to 508, "ps3" to 9, "xbox360" to 12, "ps2" to 8, "psx" to 7, "psp" to 38, "vita" to 46, "3ds" to 37, "nds" to 20, "gba" to 24, "gbc" to 22, "gb" to 33,
         "wiiu" to 41, "wii" to 5, "gc" to 21, "n64" to 4, "snes" to 19, "nes" to 18, "dreamcast" to 23, "saturn" to 32, "megadrive" to 29, "mastersystem" to 64,
         "gamegear" to 35, "arcade" to 52, "pc" to 6, "android" to 34
     )
@@ -113,7 +113,7 @@ class Igdb(private val cliente: String, private val secreto: String) : Fuente {
         val filtro = Claves.igdb[consulta.consola.id]?.let { " where platforms = ($it);" } ?: ""
         val texto = consulta.titulo.replace("\\", " ").replace("\"", " ")
         return pedir(
-            "games", "search \"$texto\"; fields name,summary,first_release_date,total_rating,cover.image_id,screenshots.image_id,artworks.image_id,genres.name," +
+            "games", "search \"$texto\"; fields id,name,summary,first_release_date,total_rating,cover.image_id,screenshots.image_id,artworks.image_id,genres.name," +
                 "involved_companies.developer,involved_companies.publisher,involved_companies.company.name,franchises.name,collections.name,game_modes.slug;$filtro limit 12;"
         )
     }
@@ -140,7 +140,14 @@ class Igdb(private val cliente: String, private val secreto: String) : Fuente {
         )
     }
 
-    override fun datos(consulta: Consulta): Datos? = Buscar.mejor(consulta.titulo, buscar(consulta).map(::leer)) { it.titulo ?: "" }
+    override fun datos(consulta: Consulta): Datos? = Buscar.mejor(consulta.titulo, buscar(consulta).map { it to leer(it) }) { it.second.titulo ?: "" }?.let { (g, d) ->
+        // Lo que dura va aparte. Si no contesta, la ficha vale igual.
+        val t = g.largo("id")?.let { n -> runCatching { pedir("game_time_to_beats", "fields hastily,normally,completely; where game_id = $n;").firstOrNull() }.getOrNull() }
+        if (t == null) d else conDuracion(d, t)
+    }
+
+    internal fun conDuracion(d: Datos, t: JsonElement): Datos =
+        d.copy(dura = Romm.minutos(t.largo("hastily")), duraExtras = Romm.minutos(t.largo("normally")), duraTodo = Romm.minutos(t.largo("completely"))).let { if (it.conDuracion) it.copy(duraDe = nombre) else it }
 
     override fun opciones(consulta: Consulta): List<Datos> = buscar(consulta).map(::leer).filter { it.portada != null }
 
@@ -394,7 +401,7 @@ object Steam : Fuente {
         )
     }
 
-    private fun sinHtml(t: String) = t.replace(Regex("<[^>]+>"), "").replace("&quot;", "\"").replace("&amp;", "&").replace("&#39;", "'").replace("&nbsp;", " ").trim()
+    internal fun sinHtml(t: String) = t.replace(Regex("<[^>]+>"), "").replace("&quot;", "\"").replace("&amp;", "&").replace("&#39;", "'").replace("&nbsp;", " ").trim()
 
     override fun datos(consulta: Consulta): Datos? = if (consulta.steam != null) ficha(consulta.steam) else if (consulta.consola.id != "pc") null else encontrar(consulta.titulo)?.let { ficha(it.app) }
 

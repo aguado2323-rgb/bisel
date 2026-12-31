@@ -1,4 +1,7 @@
-Bisel is now signed with a private key, so it is a new app and installs next to the test edition.
-To move over, follow the steps in docs/FIRMA.md on GitHub: save a copy of your settings in the test edition and restore it in the new one.
-You need to connect your accounts again. Your saves are not touched.
-RomM never switches from https to http on its own, and the network folder connection is up to date.
+New welcome animation. With two screens, the light starts on the bottom one and rises to form the B on top.
+Find guides opens GameFAQs inside Bisel, without going through the browser. When you find a guide, press Read text only and the page around it goes away.
+When looking for guides, GameFAQs may ask you to confirm you are a person. Tap the box on the screen and carry on.
+That guide is saved with the game. Next time it is in Manual and guides, first in the list, where you left it and also offline.
+Text guides now use large type that fits the width of the screen. Maps and tables still line up. Drag and the page follows your finger.
+While you read you can go back, turn pages and change the text size by touch, so the game keeps the controls.
+Fixed: with a single manual saved, Manual and guides opened it straight away and you could not get to the guides.

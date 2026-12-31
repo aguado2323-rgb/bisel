@@ -47,18 +47,28 @@ data class Datos(
     /** De quién es el texto de la descripción, cuando hay que decirlo. */
     val credito: String? = null,
     /** Una captura de pantalla. No es un hero: solo se enseña si se pide. */
-    val captura: String? = null
+    val captura: String? = null,
+    /** Minutos con las misiones secundarias y sin dejarse nada. Van siempre con [dura], del mismo sitio. */
+    val duraExtras: Int? = null,
+    val duraTodo: Int? = null,
+    /** De dónde sale lo que dura. */
+    val duraDe: String? = null
 ) {
+    val conDuracion: Boolean get() = dura != null || duraExtras != null || duraTodo != null
+
     /** Completa lo que falta aquí con lo que traiga [otros]. */
     fun con(otros: Datos?): Datos = if (otros == null) this else {
         // La descripción, mejor en el idioma elegido aunque venga de un sitio que va detrás.
+        // Lo que dura no se mezcla: cada sitio lo mide a su manera. HowLongToBeat manda y lo que no dice de dónde sale, al final.
+        fun fiable(d: Datos) = if (!d.conDuracion) 0 else if (d.duraDe == null) 1 else if (d.duraDe == Romm.HLTB) 3 else 2
+        val horas = if (fiable(this) >= fiable(otros)) this else otros
         val texto = if (resumen == null || (otros.resumen != null && Idioma.de(resumen) != Gustos.idioma && Idioma.de(otros.resumen) == Gustos.idioma)) otros else this
         Datos(
             titulo ?: otros.titulo, portada ?: otros.portada, fondo ?: otros.fondo, texto.resumen, ano ?: otros.ano,
             generos.ifEmpty { otros.generos }, empresa ?: otros.empresa, nota ?: otros.nota, logros ?: otros.logros, fuente ?: otros.fuente,
-            logo ?: otros.logo, icono ?: otros.icono, dura ?: otros.dura, manual ?: otros.manual,
+            logo ?: otros.logo, icono ?: otros.icono, horas.dura, manual ?: otros.manual,
             editora ?: otros.editora, jugadores ?: otros.jugadores, saga ?: otros.saga, edad ?: otros.edad, salida ?: otros.salida, texto.credito,
-            captura ?: otros.captura
+            captura ?: otros.captura, horas.duraExtras, horas.duraTodo, horas.duraDe
         )
     }
 
@@ -176,7 +186,10 @@ class Romm(val cuenta: CuentaRomm) {
                 logros = o.entero("ra_id"),
                 fuente = "romm",
                 // HowLongToBeat lo da en segundos.
-                dura = o.en("hltb_metadata").largo("main_story")?.let { (it / 60).toInt() }?.takeIf { it in 10..60_000 },
+                dura = minutos(o.en("hltb_metadata").largo("main_story")),
+                duraExtras = minutos(o.en("hltb_metadata").largo("main_plus_extra")),
+                duraTodo = minutos(o.en("hltb_metadata").largo("completionist")),
+                duraDe = HLTB.takeIf { _ -> listOf("main_story", "main_plus_extra", "completionist").any { minutos(o.en("hltb_metadata").largo(it)) != null } },
                 manual = o.texto("path_manual")?.takeIf { it.isNotBlank() }?.let(::recurso)
             )
         )
@@ -288,10 +301,15 @@ class Romm(val cuenta: CuentaRomm) {
         /** Permisos que pide Bisel: leer la biblioteca y leer y escribir tus partidas. */
         private val permisos = listOf("me.read", "me.write", "roms.read", "platforms.read", "assets.read", "assets.write", "roms.user.read", "roms.user.write")
 
+        /** Sin espacios ni lo que sobra detrás, y con el principio bien puesto: se escribe con el mando y salen "Http://" y "http:/". */
+        private fun limpia(texto: String): String = texto.filterNot { it.isWhitespace() }.substringBefore('?').substringBefore('#')
+            .replace(Regex("""^(https?)(:/+|//+)""", RegexOption.IGNORE_CASE)) { it.groupValues[1].lowercase() + "://" }
+            .trimEnd('/').removeSuffix("/api").trimEnd('/')
+
         /** Acepta "192.168.1.10:8080", con o sin http y con o sin barra final. */
         fun direccion(texto: String): String {
-            val t = texto.trim().trimEnd('/').removeSuffix("/api").trimEnd('/')
-            if (t.isEmpty()) throw FalloRed("Falta la dirección del servidor")
+            val t = limpia(texto)
+            if (t.isEmpty() || t == "http:" || t == "https:") throw FalloRed("Falta la dirección del servidor")
             return if (t.startsWith("http://") || t.startsWith("https://")) t else {
                 val local = Regex("""^(localhost|\d+\.\d+\.\d+\.\d+|[^./]+|[^/]+\.(local|lan|home))(:\d+)?(/.*)?$""").matches(t)
                 (if (local) "http://" else "https://") + t
@@ -301,31 +319,41 @@ class Romm(val cuenta: CuentaRomm) {
         /** Direcciones que probar para lo que se ha escrito, de más a menos probable. */
         fun candidatas(texto: String): List<String> {
             val primera = direccion(texto)
-            val otra = "https://" + primera.removePrefix("http://")
+            // Copiada del navegador puede traer detrás la página en la que se estaba, como /login.
+            val raiz = Regex("""^https?://[^/]+""").find(primera)?.value ?: primera
             // Con una dirección de casa sin puerto, RomM suele estar en el 8080.
-            val sinPuerto = Regex("""^http://(localhost|\d+\.\d+\.\d+\.\d+)$""").matches(primera)
+            val sinPuerto = Regex("""^http://(localhost|\d+\.\d+\.\d+\.\d+)$""").matches(raiz)
             return buildList {
                 add(primera)
-                if (sinPuerto) add("$primera:8080")
-                // De https a http no se baja nunca por cuenta propia: la clave viajaría a la vista. Quien quiera http lo escribe.
-                if (primera.startsWith("http://")) add(otra)
-            }
+                add(raiz)
+                if (sinPuerto) add("$raiz:8080")
+                // De https a http no se baja nunca por cuenta propia: la clave viajaría a la vista. Quien quiera http lo escribe o lo acepta.
+                if (primera.startsWith("http://")) listOf(primera, raiz).forEach { add("https://" + it.removePrefix("http://")) }
+            }.distinct()
         }
 
         class Servidor(val url: String, val version: String)
 
+        /** Se ha escrito sin decir si era http o https, y RomM solo está sin cifrar. Lo decide quien lo ha escrito. */
+        class SinCifrar(val servidor: Servidor) : FalloRed("RomM está en ${servidor.url}, pero sin cifrar.")
+
         /** Busca RomM en lo que se ha escrito y se queda con la dirección que de verdad responde. */
-        fun buscar(texto: String): Servidor {
+        fun buscar(texto: String): Servidor = buscar(texto, ::responde)
+
+        internal fun buscar(texto: String, mirar: (String) -> Servidor): Servidor {
             var primero: Throwable? = null
-            candidatas(texto).forEach { u ->
-                runCatching { responde(u) }.onSuccess { return it }.onFailure { f -> if (primero == null || (primero !is FalloRed && f is FalloRed)) primero = f }
+            val lista = candidatas(texto)
+            lista.forEach { u ->
+                runCatching { mirar(u) }.onSuccess { return it }.onFailure { f -> if (primero == null || (primero !is FalloRed && f is FalloRed)) primero = f }
             }
             val f = primero!!
-            // Se ha probado solo por https sin que nadie lo pidiera: se dice cómo pedir lo otro. Un certificado que no vale ya tiene su aviso.
-            val porHttps = candidatas(texto).singleOrNull()?.takeIf { it.startsWith("https://") && !texto.trim().startsWith("https://") }
-            val deCertificado = generateSequence(f) { it.cause }.any { it is java.security.cert.CertificateException || it is java.security.cert.CertPathValidatorException }
-            if (porHttps != null && !deCertificado && (f is java.net.ConnectException || f is java.net.SocketTimeoutException || f is javax.net.ssl.SSLException)) {
-                throw FalloRed("$porHttps no responde. Si tu servidor solo usa http, escribe la dirección empezando por http://, pero tu clave viajará sin cifrar.")
+            val nombre = lista.first().substringAfter("://").substringBefore('/')
+            if (f is java.net.UnknownHostException) throw FalloRed("No encuentro $nombre. Revisa que esté bien escrito y que la consola tenga red. Si es un nombre de tu casa, prueba con la IP, por ejemplo 192.168.1.20:8080.")
+            // Se ha probado solo por https sin que nadie lo pidiera. Se mira si está en http, sin mandar ninguna clave, para poder preguntarlo.
+            if ("://" !in limpia(texto) && lista.first().startsWith("https://")) {
+                lista.forEach { u -> runCatching { mirar("http://" + u.removePrefix("https://")) }.onSuccess { s -> if (s.url.startsWith("https://")) return s else throw SinCifrar(s) } }
+                val deCertificado = generateSequence(f) { it.cause }.any { it is java.security.cert.CertificateException || it is java.security.cert.CertPathValidatorException }
+                if (f !is FalloRed && !deCertificado) throw FalloRed("$nombre no responde, ni con https ni con http. Revisa la dirección, el puerto y que la consola esté en la misma red.")
             }
             throw f
         }
@@ -445,6 +473,11 @@ class Romm(val cuenta: CuentaRomm) {
         internal fun edad(l: List<String>): String? = (l.firstOrNull { it.contains("PEGI", true) } ?: l.firstOrNull())?.trim()?.takeIf { it.isNotEmpty() }?.let { if (it.all(Char::isDigit)) "PEGI $it" else it.replace(':', ' ') }
 
         internal fun dia(marca: Long): String? = ano(marca)?.let { java.time.Instant.ofEpochMilli(if (kotlin.math.abs(marca) < 100_000_000_000L) marca * 1000 else marca).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString() }
+
+        const val HLTB = "HowLongToBeat"
+
+        /** De segundos a minutos. Lo que no puede ser verdad se deja sin saber. */
+        internal fun minutos(segundos: Long?): Int? = segundos?.let { (it / 60).toInt() }?.takeIf { it in 10..60_000 }
 
         /** RomM usa milisegundos; IGDB, segundos. */
         internal fun ano(marca: Long): Int? = java.time.Instant.ofEpochMilli(if (kotlin.math.abs(marca) < 100_000_000_000L) marca * 1000 else marca)

@@ -31,6 +31,8 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.PaddingValues
@@ -93,7 +95,7 @@ fun cuantos(n: Int, uno: String = "juego"): String = if (n == 1) "1 $uno" else "
 @Composable
 fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.vista, enPlaca: Boolean = false) {
     val c = LocalColores.current
-    val actual = if (v == Vista.Inicio) com.bisel.launcher.Pestana.JUEGOS else estado.pestana
+    val actual = if (v == Vista.Inicio) com.bisel.launcher.Pestana.JUEGOS else if (v == estado.vista) estado.pestana else estado.pestanaDe(v) ?: if (v is Vista.Carpeta || v is Vista.Ficha) com.bisel.launcher.Pestana.JUEGOS else estado.pestana
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (v is Vista.Asistente || estado.enAsistente) {
             Texto("Configuración inicial", 16f, color = c.mu, peso = 600, lineas = 1)
@@ -105,19 +107,26 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
         val grande = LocalGrande.current
         // Se mide de verdad: lo que ocupa la esquina, en su caso más ancho, y los nombres en negrita.
         val rincon = (if (a.reloj) anchoDe(listOf("23:59"), 16f, 600) + 12 else 0f) + (if (a.wifi) 24 else 0) + (if (a.bluetooth) 25 else 0) + (if (a.bateria) anchoDe(listOf("100 %"), 15f, 500) + 31 else 0f)
-        val nombres = anchoDe(estado.pestanas.map { com.bisel.nucleo.Textos.de(it.nombre) }, 16f, 700)
+        // El juego que sigue abierto va el primero, en verde y con su propio nombre.
+        val abierto = (estado.sesion?.juego ?: estado.quedado)?.takeIf { com.bisel.launcher.Pestana.JUGANDO in estado.pestanas }
+        // Solo se lee el nombre de la sección en la que se está, salvo que se quieran todos.
+        val soloDibujos = grande && !a.nombresBarra
+        val nombres = anchoDe(estado.pestanas.map { if (it == com.bisel.launcher.Pestana.JUGANDO && abierto != null) "" else com.bisel.nucleo.Textos.de(it.nombre) }, 16f, 700) + (if (abierto != null) minOf(anchoDe(listOf(abierto.titulo), 16f, 700), 190f) + 14f else 0f)
         // En claro, la barra y el reloj llevan placa, que también ocupa.
         val sitio = 960f / e.escala - 80 - 74 - rincon - (if (e.oscuro) 18 else 54) - nombres - estado.pestanas.size * 23
         // A los lados de cada una y entre el dibujo y el nombre.
-        val huecos = if (!grande) null else listOf(13 to 8, 10 to 8, 8 to 8, 5 to 8, 4 to 6, 3 to 6, 2 to 5).firstOrNull { (lado, medio) -> estado.pestanas.size * (lado * 2 + medio) <= sitio }
-        val conNombres = huecos != null
+        val huecos = if (!grande || soloDibujos) null else listOf(13 to 8, 10 to 8, 8 to 8, 5 to 8, 4 to 6, 3 to 6, 2 to 5).firstOrNull { (lado, medio) -> estado.pestanas.size * (lado * 2 + medio) <= sitio }
+        // Con ocho secciones o más, antes de quedarse en dibujos sin nombre se quitan los dibujos: un nombre se entiende solo.
+        val soloNombre = if (!grande || soloDibujos || huecos != null) null else listOf(10, 8, 6, 5).firstOrNull { estado.pestanas.size * it * 2 <= sitio + estado.pestanas.size * 19 }
+        val conNombres = huecos != null || soloNombre != null
         // Con placa detrás, la de la sección cabe dentro sin tocar sus bordes.
         val margen = if (enPlaca) 12.dp else 9.dp
-        val (hueco, medio) = huecos ?: ((if (grande) 8 else if (estado.pestanas.size > 7) 8 else if (estado.pestanas.size > 6) 10 else 14) to 8)
+        val (hueco, medio) = huecos ?: ((soloNombre ?: if (soloDibujos) (if (estado.pestanas.size * 45 + (if (abierto != null) 200 else 0) <= 960f / e.escala - 80 - 74 - rincon - 110) 13 else 8) else if (grande) 8 else if (estado.pestanas.size > 8) 6 else if (estado.pestanas.size > 7) 8 else if (estado.pestanas.size > 6) 10 else 14) to 8)
         Lateral("L1") { estado.pestana(-1) }
         Spacer(Modifier.width(4.dp))
         estado.pestanas.forEach { p ->
             val esta = actual == p
+            if (p == com.bisel.launcher.Pestana.JUGANDO && abierto != null) return@forEach JuegoEnBarra(abierto.titulo, estado.pausado, esta, margen) { estado.abrir(p) }
             // La sección en la que se está lleva su placa, su nombre y el color de acento. Las demás, solo el dibujo si no caben.
             Row(
                 // Se puede tocar toda la altura de la barra, no solo la placa.
@@ -125,7 +134,7 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
                     .background(if (esta) acentuada() else Color.Transparent, CircleShape).padding(horizontal = hueco.dp),
                 Arrangement.spacedBy(medio.dp), Alignment.CenterVertically
             ) {
-                Signo(simbolo(p), 19.dp, if (esta) c.ac else c.mu)
+                if (soloNombre == null) Signo(simbolo(p), 19.dp, if (esta) c.ac else c.mu)
                 if (esta || conNombres) Texto(p.nombre, 16f * (if (grande) 1f else minOf(1f, 100f / e.letra)), color = if (esta) c.fg else c.mu, peso = if (esta) 700 else 600, lineas = 1)
             }
         }
@@ -134,9 +143,51 @@ fun Secciones(estado: Estado, modifier: Modifier = Modifier, v: Vista = estado.v
     }
 }
 
+/** El juego que sigue abierto. En la pantalla pequeña no cabe siempre su nombre: sale al llegar a él. */
+@Composable
+private fun JuegoEnBarra(titulo: String, pausado: Boolean, esta: Boolean, margen: androidx.compose.ui.unit.Dp, alTocar: () -> Unit) {
+    val c = LocalColores.current
+    val grande = LocalGrande.current
+    val tono = if (pausado) c.espera else c.vivo
+    Row(
+        Modifier.height(56.dp).toque(titulo, esta, alTocar = alTocar).padding(horizontal = 2.dp, vertical = margen).background(if (esta) tono else tono.copy(alpha = .2f), CircleShape).padding(horizontal = if (grande) 13.dp else 9.dp),
+        Arrangement.spacedBy(7.dp), Alignment.CenterVertically
+    ) {
+        Signo(if (pausado) Icono.PAUSA else Icono.JUGAR, 17.dp, if (esta) c.bg else tono)
+        if (grande || esta) Texto(com.bisel.nucleo.Textos.tal(titulo), 16f * (if (grande) 1f else minOf(1f, 100f / LocalEstilo.current.letra)), Modifier.widthIn(max = if (grande) 190.dp else 96.dp), color = if (esta) c.bg else c.fg, peso = 700, lineas = 1)
+    }
+}
+
+/** La página del juego que sigue abierto, con una pantalla: encima de su arte, lo que se puede hacer con él. */
+@Composable
+internal fun PaginaDelAbierto(estado: Estado, v: Vista, modifier: Modifier) {
+    val c = LocalColores.current
+    val juego = estado.quedado ?: return
+    val sel = estado.seleccion(Estado.Z_RENGLONES, v)
+    val hoy = estado.minutosDeHoy(juego)
+    Column(modifier.padding(start = 4.dp, bottom = 30.dp), Arrangement.spacedBy(10.dp, Alignment.Bottom)) {
+        Texto(if (estado.pausado) "En pausa" else "Abierto ahora", 17f, color = if (estado.pausado) c.espera else c.vivo, peso = 700, lineas = 1)
+        Titular(juego.titulo, if (juego.titulo.length > 24) 42f else 58f, lineas = 2)
+        Texto(if (hoy > 0) "Hoy llevas ${duracion(hoy)}" else jugado(estado, juego), 18f, color = c.fg, peso = 550, lineas = 1)
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier, Arrangement.spacedBy(10.dp)) {
+            estado.renglones(v).forEachIndexed { i, r ->
+                val t = if (r.principal) c.ao else c.fg
+                Row(
+                    Modifier.height(60.dp).marco(i == sel, 30, true).redondo(27).background(if (r.principal) c.ac else c.s2).toque(r.titulo, i == sel) { estado.tocar(Estado.Z_RENGLONES, i) }.padding(horizontal = 22.dp),
+                    Arrangement.spacedBy(10.dp), Alignment.CenterVertically
+                ) {
+                    r.icono?.let { Signo(it, 18.dp, t) }
+                    Texto(r.titulo, 18f, color = t, peso = 700, lineas = 1)
+                }
+            }
+        }
+    }
+}
+
 private fun simbolo(p: com.bisel.launcher.Pestana) = when (p) {
     com.bisel.launcher.Pestana.JUGANDO -> Icono.JUGAR; com.bisel.launcher.Pestana.JUEGOS -> Icono.MANDO; com.bisel.launcher.Pestana.PC -> Icono.MONITOR; com.bisel.launcher.Pestana.STREAMING -> Icono.ESTELA; com.bisel.launcher.Pestana.PS5 -> Icono.TORRE
-    com.bisel.launcher.Pestana.APPS -> Icono.REJILLA; com.bisel.launcher.Pestana.BUSCAR -> Icono.LUPA; com.bisel.launcher.Pestana.AJUSTES -> Icono.AJUSTES
+    com.bisel.launcher.Pestana.APPS -> Icono.REJILLA; com.bisel.launcher.Pestana.BUSCAR -> Icono.LUPA; com.bisel.launcher.Pestana.TIEMPO -> Icono.RELOJ; com.bisel.launcher.Pestana.AJUSTES -> Icono.AJUSTES
 }
 
 @Composable
@@ -197,11 +248,13 @@ fun Contenido(estado: Estado, sistema: Sistema, modifier: Modifier = Modifier, v
             is Vista.Ficha -> Ficha(estado, v)
             Vista.Pc, Vista.Streaming, Vista.Ps5 -> Cintas(estado, v)
             Vista.Apps -> Apps(estado, sistema, estado.soloApps, Modifier.weight(1f), v)
-            Vista.Buscar -> Buscar(estado)
+            Vista.Buscar -> if (estado.repartida) BuscarApilado(estado, sistema) else BuscarTodo(estado, sistema)
+            Vista.MiTiempo -> if (estado.zonas(v).isEmpty()) Vacio(estado, v) else if (estado.repartida) ListaTiempo(estado, v) else TiempoUna(estado, v)
             Vista.Escribir -> Escribir(estado, estado.escritura)
             is Vista.Logros -> Logros(estado, v)
             is Vista.Imagenes -> Imagenes(estado, v)
             is Vista.Leer -> estado.leyendo?.let { Lector(it, Modifier.weight(1f).fillMaxWidth()) }
+            is Vista.Navegar -> estado.navegando?.let { Pagina(estado, it, v == estado.vista, Modifier.weight(1f).fillMaxWidth()) }
             is Vista.Info -> Info(estado, v, Modifier.weight(1f).fillMaxWidth())
             is Vista.Lista, is Vista.Asistente -> Renglones(estado, v)
         }
@@ -255,7 +308,7 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
                 Box(m.marco(i == sel, 12, true).background(if (activa && i == sel) c.bg else Color.Transparent, esquina(9)).background(if (activa) acentuada() else Color.Transparent, esquina(9)).toque(k.nombre, activa, null) { estado.tocar(Estado.Z_FICHAS, i) }.padding(horizontal = 11.dp), Alignment.Center) {
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (Caratulas.conIcono(k.id)) DibujoConsola(Consolas.porId(k.id)!!, Arte.ICONO, Modifier.size(24.dp))
-                        Texto(k.corto, 15f, color = if (i == sel && LocalEstilo.current.marca == com.bisel.launcher.Marca.RELLENO && !activa) c.so else c.fg, peso = if (activa) 700 else 600, lineas = 1)
+                        Texto(if (k.id == Estado.RECIENTES && !estado.doble) k.nombre else k.corto, 15f, color = if (i == sel && LocalEstilo.current.marca == com.bisel.launcher.Marca.RELLENO && !activa) c.so else c.fg, peso = if (activa) 700 else 600, lineas = 1)
                     }
                 }
             }
@@ -294,7 +347,9 @@ private fun ColumnScope.Juegos(estado: Estado, v: Vista) {
         val sel = estado.seleccion(Estado.Z_JUEGOS, v)
         val lista = estado.listaJuegos(v)
         val enLista = estado.ajustes.enLista((v as? Vista.Carpeta)?.categoria ?: estado.carpetas.getOrNull(estado.ficha)?.id)
-        Rejilla(z, sel, if (enLista) 3.dp else 6.dp, Modifier.weight(1f).fillMaxWidth()) { i, m ->
+        // Con una sola fila a la vista, asoma la siguiente.
+        val asoma = v is Vista.Carpeta && estado.asoma(v.categoria, z)
+        Rejilla(z, sel, if (enLista) 3.dp else 6.dp, Modifier.weight(1f).fillMaxWidth(), asoma = if (asoma) 128.dp else 0.dp) { i, m ->
             lista.getOrNull(i)?.let { j ->
                 val toque = { estado.tocar(Estado.Z_JUEGOS, i) }
                 val detalle = if (j.remoto != null) "En RomM" else tiempo(estado, j)
@@ -454,10 +509,10 @@ private fun CasillaApp(app: com.bisel.launcher.AppInstalada, elegida: Boolean, m
 }
 
 /** Lo que ocupa el marco de la selección alrededor de una carátula. */
-private val MARCO = 12.dp
+internal val MARCO = 12.dp
 
 @Composable
-private fun Cinta(
+internal fun Cinta(
     estado: Estado, nombre: String, total: Int, elegido: Int, recordado: Int, activa: Boolean, alto: Dp, altoRotulo: Dp, ancho: (Int, Dp) -> Dp, celda: @Composable (Int, Boolean, Modifier) -> Unit
 ) {
     val c = LocalColores.current
@@ -556,9 +611,23 @@ fun Portada(juego: Juego, elegida: Boolean, modifier: Modifier, conTitulo: Boole
                     else -> ImagenJuego(juego, a.imagenJuegos, Modifier.fillMaxSize().redondo(7).alpha(apagado)) { PortadaEscrita(juego, corto(juego)) }
                 }
                 if (juego.remoto != null) Bajar(Modifier.align(Alignment.BottomEnd).padding(6.dp))
+                LocalAbierto.current?.takeIf { it.first == juego.id }?.let { (_, pausado) -> BoxWithConstraints(Modifier.fillMaxSize()) { SelloAbierto(pausado, maxWidth > 78.dp * (LocalEstilo.current.letra.coerceAtLeast(100) / 100f), Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp)) } }
             }
         }
         if (conTitulo) Texto(juego.titulo, 15f, Modifier.padding(horizontal = 6.dp), if (elegida) LocalColores.current.fg else LocalColores.current.mu, peso = 600, alto = 1.25f, lineas = 1, alinear = TextAlign.Center)
+    }
+}
+
+/** El juego que sigue abierto y si está en pausa, para marcar su carátula. Nulo donde no se marca. */
+internal val LocalAbierto = androidx.compose.runtime.compositionLocalOf<Pair<String, Boolean>?> { null }
+
+/** Marca del juego que sigue abierto. Con palabra si cabe, para que no dependa solo del color. */
+@Composable
+private fun SelloAbierto(pausado: Boolean, conTexto: Boolean, modifier: Modifier = Modifier) {
+    val c = LocalColores.current
+    Row(modifier.background(c.bg.copy(alpha = .9f), CircleShape).padding(horizontal = if (conTexto) 7.dp else 6.dp, vertical = if (conTexto) 4.dp else 6.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+        if (pausado) Signo(Icono.PAUSA, 9.dp, c.espera) else Box(Modifier.size(8.dp).background(c.vivo, CircleShape))
+        if (conTexto) Texto(if (pausado) "En pausa" else "Abierto", 13f, color = c.fg, peso = 700, alto = 1.1f, lineas = 1)
     }
 }
 
@@ -746,6 +815,15 @@ private fun Apps(estado: Estado, sistema: Sistema, lista: List<com.bisel.launche
 private fun ColumnScope.Renglones(estado: Estado, v: Vista) {
     val sel = estado.seleccion(Estado.Z_RENGLONES, v)
     val lista = estado.renglones(v)
+    // Arriba están los grupos: aquí, solo el elegido.
+    if (estado.repartida && Paginas.enGrupos(v)) {
+        val g = Paginas.gruposDe(lista).firstOrNull { sel in it.de until it.hasta } ?: return
+        androidx.compose.runtime.key(g.nombre) {
+            val suyos = remember(lista, g.de) { lista.subList(g.de, g.hasta) }
+            Lista(suyos, sel - g.de, Modifier.weight(1f).fillMaxWidth(), sinNombres = true, alCambiar = { i, p -> estado.tocarValor(g.de + i, p) }) { i -> estado.tocar(Estado.Z_RENGLONES, g.de + i) }
+        }
+        return Explica(lista.getOrNull(sel)?.explicacion.orEmpty(), Modifier.fillMaxWidth().height(48.dp).padding(start = 4.dp))
+    }
     if (estado.repartida && v is Vista.Lista && v != Estado.AJUSTES && (estado.enHoja(v) || Paginas.seccionDe(v) != null)) {
         Column(Modifier.padding(start = 4.dp, bottom = 8.dp), Arrangement.spacedBy(1.dp)) {
             Migas(estado.camino(v))
@@ -754,7 +832,7 @@ private fun ColumnScope.Renglones(estado: Estado, v: Vista) {
     }
     // Un color se elige viéndolo.
     (v as? Vista.Lista)?.takeIf { it.id == "color" }?.let { Paleta(estado, it.dato) }
-    if (v == Estado.VISTA_JUEGO) PanelJuego(estado)
+    if (v == Estado.VISTA_JUEGO) { PanelJuego(estado); if (estado.acompana) BotonesPantalla(estado, v) }
     if (lista.isNotEmpty()) Lista(lista, sel, Modifier.weight(1f).fillMaxWidth(), alCambiar = estado::tocarValor) { i -> estado.tocar(Estado.Z_RENGLONES, i) }
     // Arriba sigue el juego del que se trata, así que lo que hace cada opción se explica aquí.
     if (estado.repartida && estado.enHoja(v)) Explica(lista.getOrNull(sel)?.explicacion.orEmpty(), Modifier.fillMaxWidth().height(48.dp).padding(start = 4.dp))
@@ -806,17 +884,120 @@ private fun ColumnScope.Escribir(estado: Estado, campo: com.bisel.launcher.naveg
     Spacer(Modifier.height(10.dp))
 }
 
+/**
+ * Con el menú entero en una pantalla: a la izquierda se escribe y a la derecha sale todo lo que coincide, por clases. El orden es el de
+ * [com.bisel.launcher.navegacion.CaminoBuscar].
+ */
 @Composable
-private fun ColumnScope.Buscar(estado: Estado) {
+private fun ColumnScope.BuscarTodo(estado: Estado, sistema: Sistema) {
     val c = LocalColores.current
-    Campo(estado.busqueda, false, "Título o iniciales")
-    Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), Alignment.CenterStart) {
-        val z = estado.zonas(Vista.Buscar).de(Estado.Z_ENCONTRADOS)
-        if (z != null) {
-            val sel = estado.seleccion(Estado.Z_ENCONTRADOS, Vista.Buscar)
-            BoxWithConstraints { Fila(z, sel, maxHeight) { i, m -> estado.encontrados.getOrNull(i)?.let { Portada(it, i == sel, m, conTitulo = false) { estado.tocar(Estado.Z_ENCONTRADOS, i) } } } }
-        } else {
-            Texto(if (estado.busqueda.isBlank()) "Empieza a escribir. Con las iniciales también vale: gta, mgs, ff10." else "Sin coincidencias · X borra", 16f, color = c.mu)
+    val zonas = estado.zonas(Vista.Buscar)
+    val juegos = zonas.de(Estado.Z_ENCONTRADOS)
+    val hallados = estado.hallados
+    val ultimas = estado.ultimasBusquedas
+    @Composable fun Titulillo(t: String) = Texto(t, 15f, Modifier.padding(start = 2.dp), c.mu, peso = 600, lineas = 1)
+    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp)) {
+        val lado = minOf(430.dp, maxWidth * .5f)
+        Row(Modifier.fillMaxSize(), Arrangement.spacedBy(32.dp)) {
+            val enUltimas = estado.seleccion(Estado.Z_ULTIMAS, Vista.Buscar)
+            val s = rememberScrollState()
+            LaunchedEffect(enUltimas >= 0) { s.animateScrollTo(if (enUltimas >= 0) s.maxValue else 0) }
+            Column(Modifier.width(lado).fillMaxHeight().verticalScroll(s, false), Arrangement.spacedBy(10.dp)) {
+                Campo(estado.busqueda, false, "Juegos, consolas, apps y ajustes")
+                Teclas(estado, Vista.Buscar)
+                if (ultimas.isNotEmpty()) { Titulillo("Últimas búsquedas"); Ultimas(estado, ultimas, enUltimas) }
+            }
+            if (estado.busqueda.isBlank()) Texto("Empieza a escribir. Con las iniciales también vale: gta, mgs, ff10.", 16f, Modifier.weight(1f).padding(top = 14.dp), c.mu)
+            else if (juegos == null && hallados.isEmpty()) Texto("Sin coincidencias · X borra", 16f, Modifier.weight(1f).padding(top = 14.dp), c.mu)
+            else Encontrado(estado, sistema, juegos, hallados, Modifier.weight(1f).fillMaxHeight()) { Titulillo(it) }
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun Encontrado(estado: Estado, sistema: Sistema, juegos: Zona?, hallados: List<Estado.Hallado>, modifier: Modifier, titulillo: @Composable (String) -> Unit) {
+    val c = LocalColores.current
+    val s = rememberScrollState()
+    val enJuegos = estado.seleccion(Estado.Z_ENCONTRADOS, Vista.Buscar)
+    val sel = estado.seleccion(Estado.Z_HALLADOS, Vista.Buscar)
+    // Con otra búsqueda, o de vuelta en el teclado, se ve desde arriba.
+    LaunchedEffect(estado.busqueda, sel <= 0) { if (sel <= 0) s.animateScrollTo(0) }
+    Column(modifier.verticalScroll(s), Arrangement.spacedBy(8.dp)) {
+        if (juegos != null) {
+            titulillo("Juegos")
+            Fila(juegos, enJuegos, 178.dp) { i, m -> estado.encontrados.getOrNull(i)?.let { Portada(it, i == enJuegos, m, conTitulo = false) { estado.tocar(Estado.Z_ENCONTRADOS, i) } } }
+            // El nombre del elegido, o del primero, que las carátulas no siempre se leen.
+            estado.encontrados.getOrNull(enJuegos.coerceAtLeast(0))?.let { j -> Texto(listOf(com.bisel.nucleo.Textos.tal(j.titulo), corto(j)).joinToString(" · "), 15f, Modifier.padding(start = 2.dp), if (enJuegos >= 0) c.fg else c.mu, peso = 600, lineas = 1) }
+        }
+        hallados.forEachIndexed { i, h ->
+            if (i == 0 || hallados[i - 1].clase != h.clase) Box(Modifier.padding(top = if (i == 0 && juegos == null) 0.dp else 6.dp)) { titulillo(h.clase) }
+            val vista = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+            LaunchedEffect(i == sel) { if (i == sel && i > 0) vista.bringIntoView() }
+            Coincide(estado, sistema, h, i, i == sel, Modifier.bringIntoViewRequester(vista).height(46.dp), LocalGrande.current)
+        }
+    }
+}
+
+/** Una consola, una app o un ajuste que coincide. En lo estrecho, lo que tiene que leerse es el nombre. */
+@Composable
+private fun Coincide(estado: Estado, sistema: Sistema, h: Estado.Hallado, i: Int, elegido: Boolean, modifier: Modifier, conDetalle: Boolean) {
+    val c = LocalColores.current
+    val tinta = tintaFila(elegido)
+    Row(modifier.fillMaxWidth().fila(elegido, 10, c.s1).toque(h.titulo, elegido) { estado.tocar(Estado.Z_HALLADOS, i) }.padding(horizontal = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Box(Modifier.size(32.dp), Alignment.Center) {
+            val suya = h.consola?.let { Consolas.porId(it.id) }
+            if (suya != null) DibujoConsola(suya, Arte.PORTADA, Modifier.fillMaxSize())
+            else if (h.app != null) IconoApp(sistema, h.app, Modifier.fillMaxSize())
+            else Signo(h.icono ?: Icono.CARPETA, 20.dp, if (elegido) tinta else c.mu)
+        }
+        Texto(h.titulo, 16f, Modifier.weight(1f), tinta, peso = 650, lineas = 1)
+        if (conDetalle) Texto(h.detalle, 14f, color = if (elegido) tinta.copy(alpha = .75f) else c.mu, lineas = 1)
+    }
+}
+
+@Composable
+private fun Ultimas(estado: Estado, ultimas: List<String>, sel: Int) {
+    val c = LocalColores.current
+    Row(Modifier.fillMaxWidth().height(40.dp), Arrangement.spacedBy(8.dp)) {
+        repeat(Estado.BUSQUEDAS) { i ->
+            val t = ultimas.getOrNull(i)
+            if (t == null) Spacer(Modifier.weight(1f))
+            else Box(Modifier.weight(1f).fillMaxHeight().fila(i == sel, 20, c.s1).toque(t, i == sel) { estado.tocar(Estado.Z_ULTIMAS, i) }.padding(horizontal = 14.dp), Alignment.Center) { Texto(com.bisel.nucleo.Textos.tal(t), 15f, color = tintaFila(i == sel), peso = 600, lineas = 1) }
+        }
+    }
+}
+
+/** Lo mismo cuando el arte va en la otra pantalla: el teclado, abajo, y lo que coincide, entre él y lo escrito. */
+@Composable
+private fun ColumnScope.BuscarApilado(estado: Estado, sistema: Sistema) {
+    val c = LocalColores.current
+    val juegos = estado.zonas(Vista.Buscar).de(Estado.Z_ENCONTRADOS)
+    val hallados = estado.hallados
+    val ultimas = estado.ultimasBusquedas
+    Campo(estado.busqueda, false, "Juegos, consolas, apps y ajustes")
+    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), Alignment.CenterStart) {
+        val alto = maxHeight
+        if (estado.busqueda.isBlank() && ultimas.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Texto("Últimas búsquedas", 15f, Modifier.padding(start = 2.dp), c.mu, peso = 600, lineas = 1)
+            Ultimas(estado, ultimas, estado.seleccion(Estado.Z_ULTIMAS, Vista.Buscar))
+        }
+        else if (juegos == null && hallados.isEmpty()) Texto(if (estado.busqueda.isBlank()) "Empieza a escribir. Con las iniciales también vale: gta, mgs, ff10." else "Sin coincidencias · X borra", 16f, color = c.mu)
+        else Row(Modifier.fillMaxSize(), Arrangement.spacedBy(14.dp)) {
+            if (juegos != null) Box(Modifier.weight(1f).fillMaxHeight()) {
+                val sel = estado.seleccion(Estado.Z_ENCONTRADOS, Vista.Buscar)
+                Fila(juegos, sel, alto) { i, m -> estado.encontrados.getOrNull(i)?.let { Portada(it, i == sel, m, conTitulo = false) { estado.tocar(Estado.Z_ENCONTRADOS, i) } } }
+            }
+            if (hallados.isNotEmpty()) {
+                val sel = estado.seleccion(Estado.Z_HALLADOS, Vista.Buscar)
+                val s = rememberLazyListState()
+                val caben = (alto / 42.dp).toInt().coerceAtLeast(2)
+                val fila = (alto - 4.dp * (caben - 1)) / caben
+                LaunchedEffect(estado.busqueda, sel) { s.animateScrollToItem((sel - caben + 1).coerceAtLeast(0)) }
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f).fillMaxHeight(), s, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    items(hallados.size) { i -> hallados.getOrNull(i)?.let { Coincide(estado, sistema, it, i, i == sel, Modifier.height(fila), juegos == null) } }
+                }
+            }
         }
     }
     Teclas(estado, Vista.Buscar)
@@ -919,6 +1100,26 @@ private fun PanelJuego(estado: Estado) {
     }
 }
 
+/** Atenuar o apagar la pantalla que acompaña al juego. */
+@Composable
+private fun BotonesPantalla(estado: Estado, v: Vista) {
+    val c = LocalColores.current
+    val sel = estado.seleccion(Estado.Z_PIE, v)
+    Row(Modifier.fillMaxWidth().height(64.dp).padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
+        estado.botonesPantalla.forEachIndexed { i, (icono, texto) ->
+            val puesto = i == 0 && estado.luz == Estado.Luz.ATENUADA
+            Row(
+                Modifier.weight(1f).fillMaxHeight().marco(i == sel, 10, true).redondo(10).background(c.s1).then(if (puesto) Modifier.background(acentuada()) else Modifier)
+                    .toque(texto, puesto, if (i == sel) LocalVerbo.current else null) { estado.tocar(Estado.Z_PIE, i) }.padding(horizontal = 12.dp),
+                Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically
+            ) {
+                Signo(icono, 19.dp, c.fg)
+                Texto(texto, 16f, Modifier.weight(1f, false), c.fg, peso = 600, lineas = 1)
+            }
+        }
+    }
+}
+
 /** El nombre de cada dato cuando solo hay sitio para una palabra o dos. */
 private fun breve(d: Dato) = when (d) {
     Dato.BAJO -> "Mínimo 1 %"; Dato.MILIS -> "Fotograma"; Dato.CPU -> "CPU"; Dato.RELOJ -> "CPU, reloj"; Dato.GRADOS -> "CPU, grados"; Dato.GPU -> "GPU"; Dato.RELOJ_GPU -> "GPU, reloj"; Dato.GRADOS_GPU -> "GPU, grados"
@@ -1009,31 +1210,48 @@ fun BotonFicha(a: Estado.AccionFicha, elegido: Boolean, principal: Boolean, modi
     }
 }
 
-/** La ficha con dos pantallas: arriba el arte y de qué va; aquí jugar, los datos y, debajo, lo que se puede cambiar. */
+/** Cuántos logros se llevan. Se abre como un botón. */
+@Composable
+fun BotonLogros(estado: Estado, v: Vista.Ficha, modifier: Modifier = Modifier) {
+    val c = LocalColores.current
+    val (van, hay) = estado.juegoDe(v)?.let(estado::premio) ?: return
+    val esta = estado.seleccion(Estado.Z_PREMIO, v) == 0
+    Column(modifier.fillMaxWidth().height(62.dp).marco(esta, 14, true).redondo(10).background(c.s1).toque(leido("Logros", "$van de $hay"), esta) { estado.tocar(Estado.Z_PREMIO, 0) }.padding(horizontal = 14.dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            Signo(Icono.TROFEO, 18.dp, c.ac)
+            Texto("Logros", 16f, Modifier.weight(1f), peso = 650, alto = 1.2f, lineas = 1)
+            Texto("$van de $hay", 15f, color = c.mu, peso = 600, alto = 1.2f, lineas = 1)
+        }
+        Box(Modifier.fillMaxWidth().height(4.dp).background(c.ln, esquina(2))) { if (van > 0) Box(Modifier.fillMaxWidth(van.toFloat() / hay).fillMaxHeight().background(c.ac, esquina(2))) }
+    }
+}
+
+/** La ficha con dos pantallas: arriba, qué juego es y jugar; aquí, a la vez, todo lo demás. Jugando a otro arriba, también jugar. */
 @Composable
 private fun ColumnScope.Ficha(estado: Estado, v: Vista.Ficha) {
     val c = LocalColores.current
     val juego = estado.juegoDe(v) ?: return
-    val lista = estado.accionesFicha(juego)
-    val r = juego.remoto
-    val fallo = r?.let { estado.descargas.de(it) }?.fallo
-    val primera = lista.first()
-    Row(Modifier.fillMaxWidth().height(60.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-        BotonFicha(primera, estado.seleccion(Estado.Z_ACCIONES, v) == 0, true, Modifier.llega(0, 6, 18.dp).widthIn(min = 168.dp, max = 300.dp)) { estado.tocar(Estado.Z_ACCIONES, 0) }
-        Column(Modifier.weight(1f).llega(1, 6, 18.dp), Arrangement.spacedBy(1.dp)) {
-            Texto(primera.detalle.ifEmpty { Consolas.porId(juego.consola)?.nombre ?: "" }, 17f, peso = 650, alto = 1.2f, lineas = 1)
-            Texto(fallo ?: if (r != null) "Está en tu RomM" else if (primera.detalle.isEmpty()) "" else Consolas.porId(juego.consola)?.nombre ?: "", 15f, color = if (fallo != null) c.gr else c.mu, alto = 1.25f, lineas = 2)
+    if (estado.sesion != null) {
+        val primera = estado.botonesDe(Estado.Z_ACCIONES, juego).first()
+        Row(Modifier.fillMaxWidth().height(60.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+            BotonFicha(primera, estado.enJugar(v), true, Modifier.llega(0, 6, 18.dp).widthIn(min = 168.dp, max = 300.dp)) { estado.tocar(Estado.Z_ACCIONES, 0) }
+            Column(Modifier.weight(1f).llega(1, 6, 18.dp), Arrangement.spacedBy(1.dp)) {
+                Texto(primera.detalle.ifEmpty { Consolas.porId(juego.consola)?.nombre ?: "" }, 17f, peso = 650, alto = 1.2f, lineas = 1)
+                Texto(juego.remoto?.let { estado.descargas.de(it)?.fallo } ?: if (primera.detalle.isEmpty()) "" else Consolas.porId(juego.consola)?.nombre ?: "", 15f, color = c.mu, alto = 1.25f, lineas = 2)
+            }
         }
     }
-    // En la pantalla grande sobra sitio entre los datos y los botones: ahí se lee la descripción mejor que encima del arte, en la pequeña.
-    Column(Modifier.weight(1f).fillMaxWidth().padding(start = 6.dp, top = 16.dp, end = 6.dp, bottom = 10.dp), Arrangement.spacedBy(14.dp)) {
-        DatosFicha(estado, juego, Modifier.llega(2, 6, 18.dp).fillMaxWidth())
-        val texto = if (LocalGrande.current && com.bisel.launcher.DatoFicha.DESCRIPCION in estado.ajustes.datosFicha) estado.datos(juego)?.resumen.orEmpty() else ""
-        if (texto.isNotEmpty()) Texto(texto.replace("\n\n", " "), 17f, Modifier.weight(1f, false).llega(3, 6, 18.dp), c.fg.copy(alpha = .92f), alto = 1.42f, lineas = estado.ajustes.lineasResumen)
+    Column(Modifier.weight(1f).fillMaxWidth().padding(start = 6.dp, top = 8.dp, end = 6.dp, bottom = 10.dp), Arrangement.spacedBy(14.dp)) {
+        val texto = if (com.bisel.launcher.DatoFicha.DESCRIPCION in estado.ajustes.datosFicha) estado.datos(juego)?.resumen.orEmpty() else ""
+        if (texto.isNotEmpty()) Texto(texto.replace("\n\n", " "), 17f, Modifier.weight(1f, false).llega(1, 6, 18.dp), c.fg.copy(alpha = .92f), alto = 1.4f, lineas = estado.ajustes.lineasResumen + 1)
+        estado.ajustes.notas[juego.id]?.let { Texto("Nota: $it", 16f, Modifier.llega(2, 6, 18.dp), c.fg.copy(alpha = .9f), 600, alto = 1.35f, lineas = 2) }
+        DatosFicha(estado, juego, Modifier.llega(2, 6, 18.dp).fillMaxWidth(), if (estado.sesion == null) yaDichos(estado, juego) else emptySet())
     }
+    if (estado.premio(juego) != null) BotonLogros(estado, v, Modifier.llega(3, 6, 18.dp).padding(bottom = 4.dp))
     val mas = estado.zonas(v).de(Estado.Z_MAS)
+    val botones = estado.botonesDe(Estado.Z_MAS, juego)
     if (mas != null) Rejilla(mas, estado.seleccion(Estado.Z_MAS, v), 2.dp, Modifier.llega(4, 6, 18.dp).fillMaxWidth().height(54.dp * mas.filas), junta = true) { i, m ->
-        lista.getOrNull(i + 1)?.let { a -> BotonFicha(a, i == estado.seleccion(Estado.Z_MAS, v), false, m) { estado.tocar(Estado.Z_MAS, i) } }
+        botones.getOrNull(i)?.let { a -> BotonFicha(a, i == estado.seleccion(Estado.Z_MAS, v), false, m) { estado.tocar(Estado.Z_MAS, i) } }
     }
     val sel = estado.seleccion(Estado.Z_VALORES, v)
     val valores = estado.valoresFicha(juego)

@@ -26,6 +26,7 @@ object Emuladores {
             accion = o.texto("accion") ?: "android.intent.action.VIEW",
             entrega = Entrega.valueOf((o.texto("entrega") ?: "uri").uppercase()),
             extra = o.texto("extra"),
+            soloExtra = o.si("soloExtra"),
             tipo = o.texto("tipo"),
             dosPantallas = (o["dosPantallas"] as? JsonPrimitive)?.booleanOrNull ?: false,
             nucleos = (o["nucleos"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.content } ?: emptyMap(),
@@ -47,6 +48,12 @@ object Emuladores {
     /** Las demás apps que Bisel mantiene al día: las de PC, streaming y utilidades. */
     fun leerApps(json: String): Map<String, Origen> =
         (Json.parseToJsonElement(json).jsonObject["apps"] as? JsonObject)?.mapValues { (_, v) -> origen(v as JsonObject) } ?: emptyMap()
+
+    /** Con qué se propone abrir cada consola al configurar Bisel. Con dos pantallas puede ser otro. */
+    fun leerRecomendados(json: String, dosPantallas: Boolean): Map<String, String> =
+        (Json.parseToJsonElement(json).jsonObject["recomendados"] as? JsonObject)?.mapNotNull { (k, v) ->
+            (if (v is JsonObject) v.texto(if (dosPantallas) "dos" else "una") else v.jsonPrimitive.content)?.let { k to it }
+        }?.toMap() ?: emptyMap()
 
     private fun origen(o: JsonObject) = Origen(
         o.texto("url")!!, Origen.Tipo.valueOf((o.texto("tipo") ?: "github").uppercase()), o.texto("apk"), o.texto("titulo"), o.si("preliminares"), o.texto("version"), o.texto("nombre"),
@@ -76,9 +83,9 @@ object Emuladores {
 
     fun orden(instalado: Instalado, juego: Juego, almacenamiento: String = "/storage/emulated/0", leer: (String) -> String = { File(it).readText() }): Orden {
         val e = instalado.emulador
-        val ruta = juego.ruta
+        val ruta = if (juego.consola == "xbox360") JuegoXbox360.ejecutable(File(juego.ruta))?.path ?: juego.ruta else juego.ruta
         return when (e.entrega) {
-            Entrega.URI -> Orden(instalado.paquete, e.actividad, e.accion, e.fijos, ruta, e.extra, e.tipo)
+            Entrega.URI -> Orden(instalado.paquete, e.actividad, e.accion, e.fijos, ruta, e.extra, e.tipo, e.soloExtra)
             Entrega.RUTA -> Orden(instalado.paquete, e.actividad, e.accion, e.fijos + ((e.extra ?: "path") to ruta), null, null)
             Entrega.TIENDA -> {
                 val numero = JuegosPc.numero(leer(ruta)) ?: error("${juego.nombreArchivo} no contiene el número del juego")
