@@ -63,9 +63,14 @@ if (!window.bisel) window.bisel = (function () {
     return enlaces < largo(e) * .4;
   }
   function mayor(l) { return [].slice.call(l).sort(function (a, b) { return largo(b) - largo(a); })[0]; }
+  // Lo que acompaña a cada capítulo de una guía hecha para la web: el índice y los enlaces a las otras páginas.
+  var APARTE = '.ftoc, .paginate';
   function cuerpo() {
     var g = document.querySelector('#faqtext');
     if (g && largo(g) > 200) return g;
+    // GameFAQs tiene dos clases de guía: las de texto, que van en faqtext, y las hechas para la web, que van en faqwrap.
+    var w = document.querySelector('#faqwrap');
+    if (w && largo(w) - [].reduce.call(w.querySelectorAll(APARTE), function (n, e) { return n + largo(e); }, 0) > 200) return w;
     var p = mayor(document.querySelectorAll('pre'));
     if (deLeer(p)) return p;
     var a = mayor(document.querySelectorAll('article, #mw-content-text, main, [role=main]'));
@@ -76,7 +81,14 @@ if (!window.bisel) window.bisel = (function () {
     if (!c) return null;
     var l = c.tagName === 'PRE' ? [c] : [].slice.call(c.querySelectorAll('pre'));
     var enPre = l.map(function (p) { return p.textContent; }).join('\n');
-    return enPre.length > largo(c) * .6 ? enPre : c.innerText;
+    if (enPre.length > largo(c) * .6) return enPre;
+    // Se quita lo que no es la guía y se marca cada punto de las listas. Al acabar, la página queda como estaba.
+    var quitados = [].slice.call(c.querySelectorAll(APARTE)).map(function (e) { var d = e.style.display; e.style.display = 'none'; return function () { e.style.display = d; }; });
+    var puntos = [].slice.call(c.querySelectorAll('li')).map(function (e) { var p = document.createTextNode('\u2022 '); e.insertBefore(p, e.firstChild); return p; });
+    var t = c.innerText;
+    puntos.forEach(function (p) { p.remove(); });
+    quitados.forEach(function (f) { f(); });
+    return t;
   }
   return { mover: mover, saltar: saltar, pulsar: pulsar, texto: texto, hay: function () { return !!cuerpo(); } };
 })();

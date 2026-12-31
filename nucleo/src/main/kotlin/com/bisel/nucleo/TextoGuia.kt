@@ -74,6 +74,8 @@ object TextoGuia {
         val sobra = trozos.size > 1 && juego.isNotEmpty() && liso(trozos[0]).let { a -> liso(juego).let { b -> a.isNotEmpty() && b.isNotEmpty() && (a in b || b in a) } }
         val n = (if (sobra) trozos.drop(1) else trozos).joinToString(" - ").replace(Regex("""[\\/:*?"<>|\u0000-\u001f]+"""), " ").replace(Regex("""\s+"""), " ").trim().trimStart('.').take(90).trim()
         val hoja = Regex("""[?&]page=(\d{1,3})(?=&|#|$)""").find(direccion)?.groupValues?.get(1)?.toInt() ?: 1
-        return n.ifEmpty { "Guía" } + if (hoja > 1) " ($hoja)" else ""
+        // Las guías hechas para la web tienen una página por capítulo, todas con el mismo título: sin el suyo, uno pisaría a otro.
+        val capitulo = Regex("""/faqs/\d+/([^/?#]+)""").find(direccion)?.groupValues?.get(1)?.replace(Regex("[^\\p{L}\\p{N}]+"), " ")?.trim()?.take(50)?.trim()?.takeIf { it.isNotEmpty() && liso(it) !in liso(n) }
+        return n.ifEmpty { "Guía" } + (if (capitulo != null) ", $capitulo" else "") + if (hoja > 1) " ($hoja)" else ""
     }
 }
