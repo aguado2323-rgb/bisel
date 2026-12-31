@@ -36,5 +36,6 @@ toca 'Guide and Walkthrough'; sleep 2; foto u11-abajo-texto 1; sale 'Sigue por d
 adb shell input -d $D swipe 600 800 600 300 400; sleep 1; toca 'R2'; foto u12-abajo-grande 1
 toca 'Volver'; sale 'Se vuelve con el dedo' 'Buscar guías'
 adb logcat -d | grep BiselWeb | cut -c1-260 | grep -v 'hay() false' | tail -60 | tee $S/web-guias.txt
+adb shell dumpsys activity exit-info $P | grep -E 'timestamp|reason|description|importance' | cut -c1-220 | tee $S/salidas-guias.txt; adb logcat -d | grep -E 'ANR in|ActivityManager: Killing.*bisel|lowmemorykiller|WebViewUpdate' | cut -c1-260 | tail -20 | tee -a $S/salidas-guias.txt
 fallos 1; anota "Cierres: $(grep -c 'Process: com.bisel' $S/fallos-$PARTE-1.txt)"
 adb shell settings put global overlay_display_devices none; pkill -f 'http.server 8097'
