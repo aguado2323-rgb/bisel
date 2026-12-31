@@ -1855,7 +1855,7 @@ class Estado(
     fun valoresFicha(j: Juego): List<ValorFicha> = if (j.remoto != null) emptyList() else buildList {
         val lista = emuladores(j)
         val puesto = emulador(j)
-        if (lista.size > 1 && puesto != null) add(ValorFicha("Jugar con", nombre(puesto), when (puesto.paquete) { ajustes.emuladorJuego[j.id] -> "Solo este juego"; ajustes.emuladorConsola[claveEmulador(j)] -> "El habitual"; else -> "" }) { p -> elegirEmulador(j, lista[(lista.indexOf(puesto) + p).mod(lista.size)]) })
+        if (lista.size > 1 && puesto != null) add(ValorFicha("Jugar con", nombre(puesto), when (puesto.paquete) { ajustes.emuladorConsola[claveEmulador(j)] -> "El habitual"; ajustes.emuladorJuego[j.id] -> "Solo este juego"; else -> "" }) { p -> elegirEmulador(j, lista[(lista.indexOf(puesto) + p).mod(lista.size)]) })
         val d = destino(j)
         add(ValorFicha("Pantalla", when (d) { Destino.AUTOMATICO -> "Automática"; Destino.ARRIBA -> "Arriba"; Destino.ABAJO -> "Abajo" }) { p -> cambiar { copy(destinoJuego = destinoJuego + (j.id to Destino.entries[(d.ordinal + p).mod(Destino.entries.size)])) } })
     }
@@ -1912,15 +1912,7 @@ class Estado(
         if (d.fallo != null) preguntar("¿Quitar la descarga?", pierde, "Quitar", "Conservar") { fuera() } else preguntar("¿Cancelar la descarga?", pierde, "Cancelar descarga", "Seguir descargando") { fuera() }
     }
 
-    /** Primera vez: vale para toda la consola. Si se elige otro después, solo cambia ese juego. */
-    fun elegirEmulador(juego: Juego, i: Instalado) = cambiar {
-        val clave = claveEmulador(juego)
-        if (dueno(juego) == null && (emuladorConsola[clave] == null || emuladorConsola[clave] == i.paquete)) {
-            copy(emuladorConsola = emuladorConsola + (clave to i.paquete), emuladorJuego = emuladorJuego - juego.id)
-        } else {
-            copy(emuladorJuego = emuladorJuego + (juego.id to i.paquete))
-        }
-    }
+    fun elegirEmulador(juego: Juego, i: Instalado) = cambiar { conEmulador(juego.id, i.paquete) }
 
     /** Algo de lo que trataba esa vista puede haber desaparecido mientras tanto. */
     /** Si lo que enseña esa vista sigue estando. */

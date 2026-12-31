@@ -1282,7 +1282,7 @@ object Paginas {
             // Tres grupos: jugar, cómo se ve y lo que toca al archivo. Lo de cada día, lo primero.
             fun grupo(nombre: String, f: MutableList<Renglon>.() -> Unit) { addAll(buildList(f).onEachIndexed { n, r -> r.grupo = nombre.takeIf { n == 0 } }) }
             grupo("Jugar") {
-                e.emulador(j)?.takeIf { hay.isNotEmpty() }?.let { puesto -> add(Renglon("Jugar con", e.nombre(puesto), when (puesto.paquete) { a.emuladorJuego[id] -> "Solo en este juego."; a.emuladorConsola[j.consola] -> "El habitual de ${Consolas.porId(j.consola)?.nombre}."; else -> "El primero de los instalados." }, cambiar = { d -> e.cambiar { copy(emuladorJuego = emuladorJuego + (id to puesto.gira(d, hay).paquete)) } })) }
+                e.emulador(j)?.takeIf { hay.isNotEmpty() }?.let { puesto -> add(Renglon("Jugar con", e.nombre(puesto), when (puesto.paquete) { a.emuladorConsola[j.consola] -> "El habitual de ${Consolas.porId(j.consola)?.nombre}."; a.emuladorJuego[id] -> "Solo en este juego."; else -> "El primero de los instalados." }, cambiar = { d -> e.elegirEmulador(j, puesto.gira(d, hay)) })) }
                 if (e.seguir(j)) add(Renglon("Empezar de nuevo", "", "Cierra la partida que hay abierta y arranca el juego desde el principio.", verbo = "Empezar", abrir = { e.jugar(j, true) }))
                 if (!e.vieneDeFicha) add(Renglon("Ver su ficha", "", "Datos, logros y partida.", verbo = "Abrir", abrir = { e.abrirFicha(j) }))
                 add(Renglon("Favorito", siNo(id in a.favoritos), cambiar = { e.cambiar { copy(favoritos = if (id in favoritos) favoritos - id else favoritos + id) }; e.compartirPronto() }))
@@ -1304,7 +1304,7 @@ object Paginas {
             }
             grupo("Archivo") {
                 if (!android) add(Renglon("Buscar sus datos", "", "Imágenes, descripción y ficha otra vez, con tus regiones y tu idioma.", verbo = "Buscar", abrir = { e.buscarDatos(j) }))
-                if (propio) add(Renglon("Emulador para toda la consola", e.emulador(j)?.let(e::nombre) ?: "", "Usa el emulador de este juego en todos los de ${Consolas.porId(j.consola)?.nombre}.", abrir = { e.emulador(j)?.let { i -> e.cambiar { copy(emuladorConsola = emuladorConsola + (j.consola to i.paquete), emuladorJuego = emuladorJuego - id) }; e.avisar("${e.nombre(i)} es ahora el habitual") } }))
+                if (propio) add(Renglon("Emulador para toda la consola", e.emulador(j)?.let(e::nombre) ?: "", "Usa el emulador de este juego en todos los de ${Consolas.porId(j.consola)?.nombre}.", abrir = { e.emulador(j)?.let { i -> e.cambiar { conEmuladorHabitual(j.consola, i.paquete) }; e.avisar("${e.nombre(i)} es ahora el habitual") } }))
                 if (android) add(Renglon("No es un juego", "", "Lo pasa a la sección Apps.", abrir = { e.cambiar { copy(juegosAndroid = juegosAndroid + (j.ruta to false)) }; e.volver(); e.avisar("${j.titulo} está ahora en Apps") }))
                 if (android) add(Renglon("Información de la app", "", "Los permisos y el almacenamiento, en los ajustes de Android.", abrir = { e.sistema.informacion(j.ruta) }))
                 if (android) add(Renglon("Desinstalar", "", "Android pide confirmación.", abrir = { e.sistema.desinstalar(j.ruta) }))

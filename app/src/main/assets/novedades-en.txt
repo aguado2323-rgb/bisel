@@ -1,2 +1,2 @@
-Fixed: in English, the last step of the initial setup and the help for RomM saves no longer show sentences in Spanish.
-Fixed: in English, download sizes use a decimal point and the dates of save copies are in English.
+Fixed: the emulator you choose for a game stays with that game. Before, the first one you chose became the default for the whole console, and a game could switch emulators when that default changed.
+To change it for every game on a console, press Y on it and choose Emulator. Games that already have their own keep it.

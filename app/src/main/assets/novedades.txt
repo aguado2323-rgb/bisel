@@ -1,2 +1,2 @@
-En inglés, el último paso de la configuración inicial y la ayuda de las partidas de RomM ya no mezclan frases en español.
-En inglés, los tamaños de las descargas llevan punto decimal y las fechas de las copias de partidas salen en inglés.
+Arreglado: el emulador que eliges en un juego se queda en ese juego. Antes, el primero que elegías pasaba a ser el de toda la consola, y el juego podía cambiar de emulador al cambiar el habitual.
+Para cambiar el de todos los juegos de una consola, pulsa Y sobre ella y elige Emulador. Los juegos que ya tienen uno propio lo conservan.
