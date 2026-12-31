@@ -1,1 +1,5 @@
-Eden Nightly vuelve a abrir los juegos que le manda Bisel. Desde mediados de diciembre pide un dato más de cada juego y, como no lo recibía, decía que no había ningún juego ejecutable.
+Mientras juegas en la pantalla de arriba, la de abajo muestra siempre el panel del juego. Antes podía quedarse en la consola o en el icono del emulador si volvías al juego sin pasar por Bisel, si abrías el emulador por su cuenta o si Android cerraba Bisel mientras jugabas.
+Dos botones nuevos en ese panel: Atenuar baja la luz de la pantalla y Apagar pantalla la deja en negro. Tócala y vuelve.
+Los juegos y emuladores que usan las dos pantallas siguen igual.
+Buscar el manual de un juego ya funciona sin RomM ni cuenta: Bisel mira también en las listas oficiales de Nintendo e Internet Archive. Elige el que esté en tu idioma; si no, en inglés.
+En Manual y guías hay un botón nuevo, Buscar guías, que abre GameFAQs en el navegador con el nombre del juego.

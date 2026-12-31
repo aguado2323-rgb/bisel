@@ -915,8 +915,9 @@ object Paginas {
                 add(Renglon("Pasar el juego a la otra pantalla", abrir = { e.pasarDePantalla() }))
             }
             add(Renglon("Datos sobre el juego", e.ajustes.encima.nombre, cambiar = { p -> e.ponerEncima(e.ajustes.encima.gira(p, Encima.entries)); if (e.ajustes.encima != Encima.NO) e.sistema.encima(true) }))
-            add(Renglon("Manual y guías", e.guiasDe(s.juego).size.let { if (it == 0) "" else it.toString() }, "Se leen aquí, con el juego en marcha, y recuerdan la página.", abrir = { e.guiasDe(s.juego).singleOrNull()?.let { e.leer(s.juego, it) } ?: e.ir(Vista.Lista("guias", s.juego.id)) }))
-            add(nota(e, s.juego.id))
+            // De un emulador abierto por su cuenta no se sabe el juego.
+            if (!s.suelta) add(Renglon("Manual y guías", e.guiasDe(s.juego).size.let { if (it == 0) "" else it.toString() }, "Se leen aquí, con el juego en marcha, y recuerdan la página.", abrir = { e.guiasDe(s.juego).singleOrNull()?.let { e.leer(s.juego, it) } ?: e.ir(Vista.Lista("guias", s.juego.id)) }))
+            if (!s.suelta) add(nota(e, s.juego.id))
             if (Consola.disponible) add(Renglon("Pausar el juego", siNo(e.pausado), "Lo congela sin cerrarlo: deja de gastar y de calentar. En pruebas.", cambiar = { e.pausar() }))
             add(Renglon("Cerrar el juego", "", "Guarda antes la partida dentro del juego.", verbo = "Cerrar", abrir = { e.cerrarJuego() }))
             if (e.biblioteca.progreso[s.juego.id]?.logros?.isNotEmpty() == true) add(Renglon("Logros", e.biblioteca.progreso[s.juego.id]!!.let { "${it.conseguidos} de ${it.logros.size}" }, abrir = { e.ir(Vista.Logros(s.juego.id)) }))
@@ -1473,7 +1474,8 @@ object Paginas {
         val lista = e.guiasDe(j)
         return buildList {
             lista.forEach { f -> val l = e.ajustes.lecturas[f.path]; add(Renglon(Guias.nombre(j, f), if (l == null) "Sin abrir" else "Página ${l.pagina + 1} de ${l.paginas}", f.name, principal = true, abrir = { e.leer(j, f) })) }
-            if (lista.none { it.nameWithoutExtension == j.nombreArchivo }) add(Renglon("Buscar el manual", "", "En tu RomM y, con cuenta, en ScreenScraper.", abrir = { e.traerManual(j) }))
+            if (lista.none { it.nameWithoutExtension == j.nombreArchivo }) add(Renglon("Buscar el manual", "", "En Nintendo, Internet Archive, tu RomM y, con cuenta, ScreenScraper.", abrir = { e.traerManual(j) }))
+            add(Renglon("Buscar guías", "", "Abre GameFAQs en el navegador. Guarda la que te guste y tráela con Añadir una guía.", abrir = { e.buscarGuias(j) }))
             add(Renglon("Añadir una guía", "", "Un PDF o un archivo de texto que tengas en la consola.", abrir = { e.anadirGuia(j) }))
             if (lista.any { it.path.startsWith(Guias.propias(j).path) }) add(Renglon("Quitar una guía", abrir = ir(e, "quitarguia", id)))
         }

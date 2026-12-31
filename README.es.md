@@ -74,7 +74,7 @@ La página de cada consola también cambia con el formato:
 
 - Puedes ver sobre el juego los datos que elijas: imágenes por segundo, mínimo del 1 %, tiempos de fotograma, uso y temperatura de procesador y gráfica, memoria, batería, consumo, ventilador y red.
 - En la otra pantalla hay un panel con esos datos, el volumen, los controles de la consola, los logros, el manual y tus notas.
-- Abre manuales y guías en PDF o texto, y recuerda por qué página ibas.
+- Abre manuales y guías en PDF o texto. Busca el manual en tu RomM, en ScreenScraper, en Nintendo y en Internet Archive, y recuerda por qué página ibas.
 - Enseña tu progreso en RetroAchievements y lo que te queda por desbloquear.
 - En consolas AYN, rendimiento y ventilador por juego, pausa y captura de las dos pantallas.
 
@@ -214,7 +214,7 @@ Hacen falta JDK 17 y el SDK 35 de Android. GitHub compila y publica una versión
 | [Archivo](https://github.com/Omnibus-Type/Archivo) | Letra | [OFL](licencias/Archivo-OFL.txt) |
 | [Iconos de RetroArch](https://github.com/libretro/retroarch-assets) | Dibujos de las consolas | CC BY 4.0 |
 
-**Datos e imágenes,** que se descargan cuando hacen falta: [libretro-database](https://github.com/libretro/libretro-database) y las miniaturas de Libretro, Wikipedia (CC BY-SA 4.0, con su fuente), Wikidata, Wikimedia Commons, SteamGridDB, ScreenScraper, IGDB, Steam, RetroAchievements y Sketchfab.
+**Datos e imágenes,** que se descargan cuando hacen falta: [libretro-database](https://github.com/libretro/libretro-database) y las miniaturas de Libretro, Wikipedia (CC BY-SA 4.0, con su fuente), Wikidata, Wikimedia Commons, SteamGridDB, ScreenScraper, IGDB, Steam, RetroAchievements, Sketchfab, Nintendo e Internet Archive (manuales).
 
 **Proyectos de los que ha aprendido o con los que funciona:** [Argosy](https://github.com/rommapp/argosy-launcher) (GPL-3.0), para contrastar cómo se abre cada emulador; [Better Dual-Screen Assistant](https://github.com/stormpanda/better-dual-screen-assistant), cuya documentación explica los ajustes de AYN (no lleva código suyo); [Obtainium Emulation Pack](https://github.com/RJNY/Obtainium-Emulation-Pack), de RJNY y sus colaboradores (dominio público, Unlicense), de donde salen las direcciones y los filtros de los emuladores y las apps; [Obtainium](https://github.com/ImranR98/Obtainium), cuyo formato de listas usa Bisel; [RomM](https://github.com/rommapp/romm), ES-DE, Cocoon e iiSU.
 

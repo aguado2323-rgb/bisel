@@ -12,12 +12,16 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** El juego que está abierto ahora. */
-data class Sesion(val juego: Juego, val pantalla: Int, val inicio: Long, val paquete: String)
+data class Sesion(
+    val juego: Juego, val pantalla: Int, val inicio: Long, val paquete: String,
+    /** Se ha abierto el emulador por su cuenta y no se sabe con qué juego: [juego] es la propia app. Ni se apunta ni se cuenta. */ val suelta: Boolean = false
+)
 
 /** Por dónde va la sesión de ahora. La tabla de cómo se pasa de una a otra está en docs/ARQUITECTURA.md. */
 enum class Fase { NINGUNA, PREPARANDO, ABRIENDO, JUGANDO, CERRANDO }
@@ -45,6 +49,8 @@ interface Aparato {
     fun congelar(paquete: String, si: Boolean): Boolean
     /** Queda algo abierto de esa app a lo que se pueda volver. Nulo si aquí no se puede saber. */
     fun sigue(paquete: String): Boolean?
+    /** La app que se ve en esa pantalla. Nulo si aquí no se puede saber. */
+    fun delante(pantalla: Int): String?
     /** La pantalla está encendida. */
     fun encendida(): Boolean
     fun mover(paquete: String, pantalla: Int): Boolean
@@ -58,6 +64,14 @@ interface Casa {
     fun mirarPartidas(p: Pedido): Pair<Map<String, Map<String, List<Long>>>?, List<String>>
     fun abierto(s: Sesion, p: Pedido)
     fun noAbre(p: Pedido, porque: Throwable)
+    /** Se puede enseñar ahora el panel de un juego que no se acaba de abrir desde aquí. Mientras se escribe o se siguen unos pasos, no. */
+    fun atiende(): Boolean
+    /** Había un juego delante y Bisel no lo tenía por abierto. */
+    fun hallado(s: Sesion)
+    /** Lo que haría falta para abrir ese juego con esa app. Espera a tener las listas. Nulo si ya no está. */
+    suspend fun pedido(juego: String, paquete: String, pantalla: Int): Pedido?
+    /** Ese emulador, como si fuera un juego. Nulo si no es un emulador ni un juego. */
+    fun deFuera(paquete: String): Juego?
     /** Ya no hay juego abierto. */
     fun dejado(s: Sesion)
     /** El emulador se ha cerrado nada más abrirse. */
@@ -126,6 +140,8 @@ class Sesiones(
 
     /** Pantallas en las que se está viendo Bisel. */
     private val delante = HashSet<Int>()
+    /** La búsqueda en marcha de lo que tapa a Bisel. */
+    private var busqueda: Job? = null
     /** Última vez que otra app se puso delante. */
     private var salida = 0L
 
@@ -301,6 +317,60 @@ class Sesiones(
         }
     }
 
+    // Lo que ya está delante
+
+    /**
+     * Otra app tapa a Bisel en [pantalla] y no consta ningún juego: Android ha cerrado Bisel mientras se jugaba, se ha vuelto al juego
+     * sin pasar por aquí o se ha abierto el emulador por su cuenta. Se mira unas pocas veces y, si no es un juego, se deja.
+     * [supuesta] es la app que se acaba de abrir desde Bisel, por si la consola no deja preguntarlo.
+     */
+    fun buscar(pantalla: Int, supuesta: String? = null) {
+        busqueda?.cancel()
+        busqueda = ambito.launch { for (t in ESPERAS) { delay(t); if (!tapada(pantalla) || casa.atiende() && reconocer(pantalla, supuesta)) break } }
+    }
+
+    /** Bisel se ve en la otra pantalla, en esta no, y no hay nada abierto ni abriéndose. */
+    private fun tapada(pantalla: Int) = pantalla !in delante && delante.isNotEmpty() && abierta == null && !ocupada
+
+    /** Falso si hay que volver a mirar. */
+    private suspend fun reconocer(pantalla: Int, supuesta: String?): Boolean {
+        val vista = withContext(disco) { aparato.delante(pantalla) } ?: supuesta
+        val s = pendiente()
+        if (s != null) {
+            if (s.fin > 0 || s.inicio == volviendo || s.inicio in cierres) return false
+            if (s.pantalla != pantalla || s.encendido != aparato.encendido()) return true
+            if (vista != null && vista != s.paquete) return false
+            val p = casa.pedido(s.juego, s.paquete, pantalla) ?: return false
+            if (tapada(pantalla) && pendiente()?.inicio == s.inicio && s.inicio !in cierres) hallar(Sesion(p.juego, pantalla, s.inicio, s.paquete))
+            return true
+        }
+        // Lo que haya en la pequeña puede ser la segunda pantalla de un emulador que las usa todas: es suya.
+        if (pantalla != PRINCIPAL) return true
+        val q = quedado
+        if (vista == null) return false
+        if (q?.paquete == vista) return casa.pedido(q.juego, q.paquete, pantalla)?.let { seguirFuera(it, q) } ?: false
+        val app = casa.deFuera(vista) ?: return false
+        if (tapada(pantalla)) hallar(Sesion(app, pantalla, aparato.hora(), vista, suelta = true))
+        return true
+    }
+
+    /** Se ha vuelto al juego que se había dejado abierto sin pedírselo a Bisel: desde aquí cuenta como si se hubiera pedido. */
+    private suspend fun seguirFuera(p: Pedido, q: Quedado): Boolean {
+        val s = withContext(disco) {
+            if (q.pausado) aparato.congelar(q.paquete, false)
+            val (fotos, ausentes) = runCatching { casa.mirarPartidas(p) }.getOrDefault(null to emptyList())
+            SesionGuardada(p.juego.id, p.pantalla, aparato.hora(), p.paquete, aparato.encendido(), aparato.despierta(), fotos, ausentes, p.perfil?.let(aparato::poner), true).also(registro::recordar)
+        }
+        // Mientras se apuntaba se ha vuelto a Bisel o se ha pedido otro juego.
+        if (!tapada(p.pantalla)) { deshacer(s); return true }
+        quedar(null)
+        ultimos = ultimos + (p.paquete to p.juego.id)
+        hallar(Sesion(p.juego, p.pantalla, s.inicio, p.paquete))
+        return true
+    }
+
+    private fun hallar(s: Sesion) { abierta = s; pausada = false; casa.hallado(s) }
+
     // Cerrar
 
     /** Se puede llamar cuantas veces haga falta: la primera cierra y las demás esperan a que la consola quede como estaba. */
@@ -413,5 +483,11 @@ class Sesiones(
         }
     }
 
-    private companion object { const val MINIMO = 3_000L }
+    private companion object {
+        const val MINIMO = 3_000L
+        /** La de Android de siempre. */
+        const val PRINCIPAL = 0
+        /** Lo que se espera antes de cada mirada. Entre recientes y el juego puede pasar un rato. */
+        val ESPERAS = longArrayOf(1_000, 2_000, 5_000, 12_000)
+    }
 }

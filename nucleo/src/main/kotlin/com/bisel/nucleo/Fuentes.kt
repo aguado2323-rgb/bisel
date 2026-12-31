@@ -401,7 +401,7 @@ object Steam : Fuente {
         )
     }
 
-    private fun sinHtml(t: String) = t.replace(Regex("<[^>]+>"), "").replace("&quot;", "\"").replace("&amp;", "&").replace("&#39;", "'").replace("&nbsp;", " ").trim()
+    internal fun sinHtml(t: String) = t.replace(Regex("<[^>]+>"), "").replace("&quot;", "\"").replace("&amp;", "&").replace("&#39;", "'").replace("&nbsp;", " ").trim()
 
     override fun datos(consulta: Consulta): Datos? = if (consulta.steam != null) ficha(consulta.steam) else if (consulta.consola.id != "pc") null else encontrar(consulta.titulo)?.let { ficha(it.app) }
 

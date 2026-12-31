@@ -128,7 +128,7 @@ Archivo variable, siempre con `Texto` o `Titular`, que ya aplican tamaño, groso
 - En la ficha, la descripción va **siempre en la grande**: sobre el arte si la grande lo enseña, y entre los datos y los botones si las pantallas están cambiadas. Nunca en las dos.
 - No repitas arriba un dato que ya se lee abajo.
 - En Mi tiempo, las cifras y las gráficas van donde se mira, y los periodos y los juegos, donde se elige. El acento marca el día de hoy; en el calendario del año, más intenso es más tiempo.
-- Diálogos y avisos salen donde están las listas; durante el juego, en la pantalla libre. El menú rápido, en la grande.
+- Diálogos y avisos salen donde están las listas; durante el juego, en la pantalla libre. Con un juego o un emulador en la grande, la otra enseña siempre su panel, se abra como se abra. Si el emulador ocupa las dos, Bisel no toca ninguna. El menú rápido, en la grande.
 - Todo lo que se ve con dos pantallas debe poder hacerse con una.
 - Si solo queda la pequeña, los ajustes van de panel en panel: primero las secciones y, al entrar, lo de dentro a todo el ancho. En la barra se queda lo que cabe, y la hora es lo último en irse.
 - En la barra de la grande se lee el nombre de cada sección. Si no caben, primero se quitan los dibujos y, con letra grande, los nombres de las que no están abiertas.
@@ -167,6 +167,7 @@ Archivo variable, siempre con `Texto` o `Titular`, que ya aplican tamaño, groso
 - Con fondo Liso y tono Puro, el fondo es `#000000` exacto. Nada de velos grises a pantalla completa.
 - Blanco pleno solo en texto, foco y avisos.
 - No uses `keepScreenOn`: que Android apague la pantalla.
+- En el panel del juego, justo debajo de las medidas y siempre a la vista: «Atenuar» la deja al 40 % y todo se sigue usando. «Apagar pantalla» la pone en `#000000`, sin dibujar ni medir nada, y vuelve al tocarla. Al salir del juego vuelve sola.
 - Panel de la Thor durante el juego **(nuevo)**: tras 5 minutos sin tocarlo, bajarlo al 40 % de brillo. Es lo que más tiempo pasa fijo.
 
 ## 11. Textos
@@ -205,7 +206,7 @@ Ningún cambio visual está terminado sin capturas **miradas** una a una. Que co
 | Vitrina y el tamaño de su carátula | `vitrina` | todas: `v*` |
 | Selector de imágenes | `aspecto`, `secciones` | `c11` a `c21`, `s20` |
 | El resplandor, o la descripción de la ficha | `resplandor` | todas: `x*` |
-| Mientras se juega | `uso`, `revision` | `67-doble-jugando`, `r76` a `r76c` |
+| Mientras se juega | `uso`, `revision`, `acompana` | `67-doble-jugando`, `r76` a `r76c`, `n01` a `n13` |
 
 Salen en español. Para el inglés, `BISEL_IDIOMA=en-US`.
 

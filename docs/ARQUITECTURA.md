@@ -220,6 +220,7 @@ La identidad de una sesión es el momento en que empezó, y no cambia.
 | Jugando | Jugando | El juego pasa a la otra pantalla | Cambia la pantalla apuntada. Que Bisel asome donde estaba no cuenta como volver |
 | Jugando | Cerrando | Bisel vuelve a verse donde se jugaba, esa pantalla deja de existir, se cierra a mano o se abre otro juego | Se cuenta el tiempo y se pone el perfil de antes |
 | Cerrando | Ninguna | Se ha mirado la partida | Se borra lo apuntado y se sube a RomM aparte |
+| Bisel arranca con una apuntada | Jugando | Solo se ve Bisel en la otra pantalla: se sigue jugando | Se recupera la misma, con su hora de empezar |
 | Bisel arranca con una apuntada | Cerrando | Vuelve a verse donde se jugaba | Lo mismo. Si la consola se apagó, sin sumar tiempo |
 
 Cerrar dos veces la misma no hace nada la segunda. Si se abre otro juego mientras se cierra el anterior, se espera a que la consola esté como estaba, para no guardar como normal el perfil del primero.
@@ -232,6 +233,16 @@ Volver a Bisel cierra la sesión y cuenta su tiempo, pero el juego puede seguir 
 - Sigue abierto si el emulador tiene procesos y además una tarea en `am stack list`: Android guarda los procesos un rato después de cerrar el juego. Sin el servicio de AYN no se sabe, y no se dice nada.
 - En pausa solo está mientras se ve Bisel o la consola duerme. Al irse a otra app, o al abrir otro juego, se reanuda: congelado parecería colgado.
 - Lo que Bisel no puede saber: si se ha salido del juego al menú del propio emulador, cuenta como abierto.
+
+### El juego que ya está delante
+
+Se puede llegar a un juego sin pedírselo a Bisel: por recientes, abriendo el emulador por su cuenta o porque Android haya cerrado Bisel mientras se jugaba. Cuando algo lo tapa en la principal y en la otra se sigue viendo, `Sesiones.buscar` mira qué hay delante, cuatro veces en 20 segundos como mucho.
+
+- La sesión apuntada sigue donde estaba, sin empezar a contar de nuevo.
+- El juego que se había quedado abierto empieza otra sesión, como si se hubiera pedido «Seguir jugando».
+- De cualquier otro emulador no se sabe el juego: `Sesion.suelta`. Hay panel, pero no se apunta ni se cuenta.
+- Qué hay delante lo dice el servicio de AYN con `am stack list`. Sin él solo se sabe lo que se acaba de abrir desde Bisel.
+- Lo que tape a Bisel en la pequeña no se mira: puede ser la segunda pantalla de un emulador. Bisel no abre nada encima.
 
 Si una sesión nueva dura menos de tres segundos, `Casa.noArranca` pregunta qué hacer. Volver un momento a un juego que ya estaba abierto no cuenta como fallo.
 

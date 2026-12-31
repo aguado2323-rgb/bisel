@@ -35,6 +35,7 @@ import com.bisel.nucleo.Recambio
 import com.bisel.nucleo.Red
 import com.bisel.nucleo.RetroLogros
 import com.bisel.nucleo.Romm
+import com.bisel.nucleo.Manuales
 import com.bisel.nucleo.ScreenScraper
 import com.bisel.nucleo.Steam
 import com.bisel.nucleo.SteamGridDb
@@ -598,7 +599,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
 
     fun parar() { trabajo?.cancel(); avance = null; paso = null }
 
-    private fun titulo(j: Juego, a: Ajustes) = a.titulos[j.id] ?: j.titulo
+    fun titulo(j: Juego, a: Ajustes) = a.titulos[j.id] ?: j.titulo
 
     /**
      * Imágenes para elegir a mano, de todas las fuentes a la vez. Las de cada una llegan a [alLlegar] en cuanto
@@ -692,20 +693,30 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         (BitmapFactory.decodeFile(f.path, chica) ?: throw Ilegible("Ese archivo no es una imagen que Bisel pueda abrir")).recycle()
     }
 
-    /** Baja el manual de RomM o de la primera fuente que lo tenga. Nulo si ninguna lo tiene. */
-    suspend fun traerManual(j: Juego, a: Ajustes): File? = withContext(Dispatchers.IO) {
+    /** Baja el manual de RomM, de la primera fuente que lo tenga o de los sitios sin cuenta de [Manuales]. Nulo si no está en ninguna; si alguna ha fallado, su fallo. */
+    suspend fun traerManual(j: Juego, a: Ajustes, alBajar: () -> Unit = {}): File? = withContext(Dispatchers.IO) {
         val c = consulta(j, titulo(j, a), emptySet())
-        val sitios = sequence { datos(j)?.manual?.let { yield(it) }; fuentes(a, j.consola).forEach { f -> f.manual(c)?.let { yield(it) } } }
+        var fallo: Throwable? = null
+        // Que un sitio no conteste no quita de mirar en los demás.
+        fun <T> probar(que: () -> T): T? = runCatching(que).onFailure { if (it !is java.io.IOException) throw it; if (fallo == null) fallo = it }.getOrNull()
+        val sitios = sequence {
+            datos(j)?.manual?.let { yield(it) }
+            fuentes(a, j.consola).forEach { f -> probar { f.manual(c) }?.let { yield(it) } }
+            val archivo = Manuales.de(c).iterator()
+            while (probar { archivo.hasNext() } == true) yield(archivo.next())
+        }
         for (url in sitios) {
+            ensureActive()
+            alBajar()
             val f = File(Guias.propias(j), "${j.nombreArchivo}.pdf")
             f.parentFile!!.mkdirs()
             val obra = temporales.abrir(f.parentFile!!)
             try {
                 val nuevo = File(obra, "manual")
-                Red.descargar(url, nuevo)
-                if (nuevo.inputStream().use { it.readNBytes(1024) }.toString(Charsets.ISO_8859_1).contains("%PDF")) { Archivos.sustituir(nuevo, f); return@withContext f }
+                if (probar { Red.descargar(url, nuevo); true } == true && nuevo.inputStream().use { it.readNBytes(1024) }.toString(Charsets.ISO_8859_1).contains("%PDF")) { Archivos.sustituir(nuevo, f); return@withContext f }
             } finally { temporales.soltar(obra) }
         }
+        fallo?.let { throw it }
         null
     }
 

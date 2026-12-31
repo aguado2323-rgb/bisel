@@ -58,6 +58,9 @@ class SesionesTest {
         var discoBien = true
         var sigue: Boolean? = null
         var encendida = true
+        /** Lo que se ve en la pantalla principal, si la consola lo dice. */
+        var delante: String? = null
+        var atiende = true
         /** En el disco. */
         var guardado = mapOf<String, Pair<Long, Int>>()
         fun registro() = RegistroDeSesion(File(carpeta, "sesion.json"))
@@ -79,6 +82,12 @@ class SesionesTest {
         override fun congelar(paquete: String, si: Boolean) = true.also { m.pedidas += "congelar $si" }
         override fun sigue(paquete: String) = m.sigue
         override fun encendida() = m.encendida
+        override fun delante(pantalla: Int) = m.delante
+        override fun atiende() = m.atiende
+        override fun hallado(s: Sesion) { dicho += "hallado ${s.juego.titulo}" }
+        override suspend fun pedido(juego: String, paquete: String, pantalla: Int) = listOf(a, b).firstOrNull { it.id == juego }?.let { Pedido(it, Instalado(falso.first { e -> paquete in e.paquetes }, paquete), null, pantalla, true, perfilSuyo) }
+        override fun deFuera(paquete: String) = if (falso.any { paquete in it.paquetes }) Juego("android:$paquete", "Emulador", "android", paquete) else null
+        var perfilSuyo: Perfil? = null
         override fun noArranca(s: SesionGuardada) { dicho += "no arranca" }
         override fun yaNoSigue() { dicho += "ya no sigue" }
         override fun mover(paquete: String, pantalla: Int): Boolean { m.alMover(); return m.mueve }
@@ -312,6 +321,65 @@ class SesionesTest {
         volverConElJuegoAbierto().sesiones.pausar {}; hilo.pasar(10)
         val y = Bisel(this); y.sesiones.alVolver(0); hilo.pasar(500); assertEquals(Quedado("ps2:a", "com.falso", 0, 1, true), y.sesiones.quedado); assertEquals("ps2:a", y.sesiones.ultimo("com.falso"))
         encendido = 2; val z = Bisel(this); z.sesiones.alVolver(0); hilo.pasar(500); assertNull(z.sesiones.quedado)
+    }
+
+    // El juego que ya está delante sin que Bisel lo haya abierto ahora
+
+    /** Lo que hace la pantalla de abajo mientras otra app tapa la de arriba. */
+    private fun Bisel.acompana(supuesta: String? = null) { sesiones.alVolver(2); sesiones.buscar(0, supuesta) }
+
+    /** Android mata a Bisel mientras se juega y la pantalla de abajo se abre sola: el panel vuelve y el tiempo no empieza de nuevo. */
+    @Test fun trasMorirVuelveElPanel() = probar {
+        Bisel(this).jugar(a, perfil = fuerte); hilo.pasar(5 * minuto)
+        val y = Bisel(this); y.acompana(); hilo.pasar(1_500)
+        assertEquals("A", y.sesiones.abierta!!.juego.titulo); assertFalse(y.sesiones.abierta!!.suelta); assertEquals(listOf("hallado A"), y.dicho)
+        hilo.pasar(5 * minuto); y.sesiones.alVolver(0); hilo.pasar(1_000)
+        assertNull(y.sesiones.abierta); assertEquals(10, y.minutos(a)); assertEquals(normal, perfil); assertEquals(1, y.terminadas)
+    }
+
+    @Test fun trasMorirNoSeInventaElJuego() = probar {
+        Bisel(this).jugar(a); delante = "com.navegador"
+        val y = Bisel(this); y.acompana(); hilo.pasar(minuto); assertNull(y.sesiones.abierta)
+        encendido++; delante = null; val z = Bisel(this); z.acompana(); hilo.pasar(minuto); assertNull(z.sesiones.abierta)
+    }
+
+    /** Se vuelve al juego por recientes: cuenta como otra sesión del mismo juego, con su perfil. */
+    @Test fun volverPorFueraSiguePanelYTiempo() = probar {
+        val x = volverConElJuegoAbierto(); x.perfilSuyo = fuerte; x.sesiones.alVolver(2)
+        delante = "com.falso"; x.sesiones.alSalir(0); x.sesiones.buscar(0); hilo.pasar(1_500)
+        assertEquals("A", x.sesiones.abierta!!.juego.titulo); assertNull(x.sesiones.quedado); assertEquals(fuerte, perfil); assertTrue(registro().recordada()!!.seguida)
+        hilo.pasar(4 * minuto); x.sesiones.alVolver(0); hilo.pasar(1_000); assertEquals(9, x.minutos(a)); assertEquals(normal, perfil); assertEquals("ps2:a", x.sesiones.quedado!!.juego)
+    }
+
+    /** El emulador abierto por su cuenta: hay panel, pero ni se apunta ni se cuenta. */
+    @Test fun elEmuladorSinPasarPorBisel() = probar {
+        val x = Bisel(this); x.sesiones.alVolver(0); x.sesiones.alVolver(2); hilo.pasar(1_000)
+        // Primero se ve recientes, y luego el emulador.
+        delante = "com.android.recientes"; x.sesiones.alSalir(0); x.sesiones.buscar(0); hilo.pasar(1_500); assertNull(x.sesiones.abierta)
+        delante = "com.otro"; hilo.pasar(2_000); assertTrue(x.sesiones.abierta!!.suelta); assertNull(registro().recordada())
+        hilo.pasar(3 * minuto); x.sesiones.alVolver(0); hilo.pasar(1_000)
+        assertNull(x.sesiones.abierta); assertTrue(x.historial.isEmpty()); assertEquals(listOf("hallado Emulador", "dejado Emulador"), x.dicho); assertEquals(0, x.terminadas)
+    }
+
+    /** Sin el servicio de AYN solo se sabe si se ha abierto desde Bisel. */
+    @Test fun sinPreguntarValeLoQueSeAcabaDeAbrir() = probar {
+        val x = Bisel(this); x.sesiones.alVolver(0); x.sesiones.alVolver(2); hilo.pasar(1_000); x.sesiones.alSalir(0); x.sesiones.buscar(0, "com.otro"); hilo.pasar(1_500); assertNotNull(x.sesiones.abierta)
+        val y = Bisel(this); y.acompana(); hilo.pasar(minuto); assertNull(y.sesiones.abierta)
+        val z = Bisel(this); z.acompana("com.navegador"); hilo.pasar(minuto); assertNull(z.sesiones.abierta)
+    }
+
+    /** Un emulador con dos pantallas ocupa las dos, o solo la pequeña al volver a Bisel: no se le quita ninguna. */
+    @Test fun loQueUsaLasDosPantallasNoSeToca() = probar {
+        delante = "com.falso"; val x = Bisel(this); x.sesiones.alVolver(0); x.sesiones.alVolver(2); hilo.pasar(1_000)
+        x.sesiones.alSalir(0); x.sesiones.alSalir(2); x.sesiones.buscar(0); hilo.pasar(minuto); assertNull(x.sesiones.abierta)
+        x.sesiones.alVolver(0); x.sesiones.buscar(2); hilo.pasar(minuto); assertNull(x.sesiones.abierta); assertEquals(emptyList(), x.dicho)
+    }
+
+    /** Se escribe algo abajo: no se le cambia la pantalla a nadie. Y si se vuelve antes de mirar, tampoco. */
+    @Test fun soloCuandoNoMolesta() = probar {
+        delante = "com.otro"; atiende = false; val x = Bisel(this); x.acompana(); hilo.pasar(1_500); assertNull(x.sesiones.abierta)
+        atiende = true; hilo.pasar(2_000); assertNotNull(x.sesiones.abierta)
+        val y = Bisel(this); y.acompana(); hilo.pasar(500); y.sesiones.alVolver(0); hilo.pasar(minuto); assertNull(y.sesiones.abierta)
     }
 
     @Test fun siNoArrancaSeDice() = probar {
