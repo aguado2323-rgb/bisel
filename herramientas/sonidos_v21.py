@@ -57,7 +57,7 @@ def lee(ruta):
     with wave.open(ruta,'rb') as w: return (w.getnchannels(),w.getsampwidth(),w.getframerate()),w.readframes(w.getnframes())
 def huella(b): return hashlib.sha256(b).hexdigest()
 def huellas():
-    """Las de las muestras de los once, sin la cabecera del WAV. Se sacaron del ZIP de la V2 que escuchó Aldo"""
+    """Las de las muestras de los once, sin la cabecera del WAV. Se sacaron del ZIP de la V2 que se escuchó"""
     with open(HUELLAS) as a: return {n:h for h,n in (l.split() for l in a)}
 def comprobar():
     s,_=todo(); mal=0; h=huellas()
