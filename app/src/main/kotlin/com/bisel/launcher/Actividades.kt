@@ -194,7 +194,8 @@ abstract class Base : ComponentActivity() {
         val ancla = View(this).apply { isFocusable = true; isFocusableInTouchMode = true; defaultFocusHighlightEnabled = false }
         addContentView(ancla, ViewGroup.LayoutParams(1, 1))
         ancla.requestFocus()
-        ancla.setOnFocusChangeListener { v, tiene -> if (!tiene) v.post { if (estado.vista !is Vista.Navegar) v.requestFocus() } }
+        // Una página web se lo puede quedar, para escribir en ella. Lo que no puede es dejar a nadie con él.
+        ancla.setOnFocusChangeListener { v, tiene -> if (!tiene) v.post { if (estado.vista !is Vista.Navegar || currentFocus == null) v.requestFocus() } }
     }
 
     @Composable

@@ -14,10 +14,10 @@ sale() { for _ in 1 2 3 4 5 6; do lee; hay "$2" && { anota "$1: BIEN"; return; }
 toca() { lee; local L; L=$(grep -E "(text|content-desc)=\"$1" /tmp/v.txt | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1); [ -n "$L" ] || { anota "No se ve $1: MAL"; return 1; }; set -- $(echo "$L" | tr -c '0-9\n' ' '); adb shell input -d $D tap $((($1+$3)/2)) $((($2+$4)/2)); sleep 1.5; }
 guardadas() { adb shell "find /sdcard/Bisel -name '*.txt' -path '*manuals*'"; }
 
-sin_asistente; sleep 6; inicio; sleep 2; tecla $A; sleep 2; tecla $Y; sleep 2
+adb shell setprop log.tag.BiselWeb DEBUG; sin_asistente; sleep 6; inicio; sleep 2; tecla $A; sleep 2; tecla $Y; sleep 2
 for _ in $(seq 1 25); do lee; hay 'Manual y guías' && break; tecla $ABAJO $ABAJO; done
 toca 'Manual y guías'; foto u01-lista 1; toca 'Buscar guías'; sleep 5; foto u02-pagina 1; sale 'La lista de guías, dentro de Bisel' 'Guide and Walkthrough'
-tecla $ABAJO; foto u03-elegida 1; tecla $A; sleep 4; foto u04-guia 1; sale 'Se ofrece leer solo el texto' 'Leer solo el texto'
+tecla $ABAJO; foto u03-elegida 1; tecla $A; sleep 4; lee; hay 'BOOKMARK' && anota 'Se abre con el mando: BIEN' || { anota 'Se abre con el mando: MAL'; toca 'Guide and Walkthrough'; sleep 4; }; foto u04-guia 1; sale 'Se ofrece leer solo el texto' 'Leer solo el texto'
 tecla $X; sleep 3; foto u05-texto 1; sale 'Se ve el texto' 'CASE 1'; hay 'BOOKMARK' && anota 'Sin lo de alrededor: MAL' || anota 'Sin lo de alrededor: BIEN'
 anota "Guardada: $(guardadas)"; [ -n "$(guardadas)" ] && anota 'Se guarda con el juego: BIEN' || anota 'Se guarda con el juego: MAL'
 tecla $R1; tecla $R1; sleep 1; foto u06-pagina3 1; sale 'L1 y R1 pasan de página' '3 de'
@@ -35,5 +35,6 @@ toca 'Manual y guías'; sale 'Con una sola guía sale la lista' 'Buscar guías';
 toca 'Guide and Walkthrough'; sleep 2; foto u11-abajo-texto 1; sale 'Sigue por donde iba' '3 de'
 adb shell input -d $D swipe 600 800 600 300 400; sleep 1; toca 'R2'; foto u12-abajo-grande 1
 toca 'Volver'; sale 'Se vuelve con el dedo' 'Buscar guías'
+adb logcat -d | grep -E 'BiselWeb|chromium|cr_' | cut -c1-260 | tail -60 | tee $S/web-guias.txt
 fallos 1; anota "Cierres: $(grep -c 'Process: com.bisel' $S/fallos-$PARTE-1.txt)"
 adb shell settings put global overlay_display_devices none; pkill -f 'http.server 8097'

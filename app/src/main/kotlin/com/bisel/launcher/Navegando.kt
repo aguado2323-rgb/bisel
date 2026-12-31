@@ -3,6 +3,7 @@ package com.bisel.launcher
 import android.annotation.SuppressLint
 import android.content.Context
 import android.net.http.SslError
+import android.util.Log
 import android.view.ViewGroup
 import android.webkit.SslErrorHandler
 import android.webkit.WebResourceError
@@ -79,7 +80,11 @@ class Navegando(val juego: Juego, private val inicio: String) {
 
     private fun pedir(orden: String, alAcabar: (String?) -> Unit) {
         val w = web ?: return alAcabar(null)
-        w.evaluateJavascript("$GUION;$orden") { alAcabar(it) }
+        w.evaluateJavascript("$GUION;$orden") {
+            // Para verlo en la consola: adb shell setprop log.tag.BiselWeb DEBUG
+            if (Log.isLoggable(TRAZA, Log.DEBUG)) Log.d(TRAZA, "$orden ${it?.take(60)}")
+            alAcabar(it)
+        }
     }
 
     private inner class Cliente : WebViewClient() {
@@ -108,6 +113,8 @@ class Navegando(val juego: Juego, private val inicio: String) {
     }
 
     companion object {
+        private const val TRAZA = "BiselWeb"
+
         /** Se pone en cada página la primera vez que hace falta. Se prueba en .github/pruebas/lectura-web.js. */
         val GUION: String by lazy { Navegando::class.java.getResourceAsStream("/guias.js")!!.use { it.readBytes().decodeToString() }.trim().trimEnd(';') }
     }
