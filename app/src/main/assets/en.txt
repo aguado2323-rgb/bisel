@@ -1375,7 +1375,7 @@ Por dónde ibas o qué te falta.	Where you were or what you have left.
 Sin abrir	Not opened
 Página {0} de {1}	Page {0} of {1}
 Buscar el manual	Find the manual
-En Internet Archive, en tu RomM y, con cuenta, en ScreenScraper.	On the Internet Archive, in your RomM and, with an account, on ScreenScraper.
+En Nintendo, Internet Archive, tu RomM y, con cuenta, ScreenScraper.	Nintendo, the Internet Archive, your RomM and, with an account, ScreenScraper.
 Buscar guías	Find guides
 Abre GameFAQs en el navegador. Guarda la que te guste y tráela con Añadir una guía.	Opens GameFAQs in the browser. Save the one you like and bring it in with Add a guide.
 Un PDF o un archivo de texto que tengas en la consola.	A PDF or a text file you have on the console.

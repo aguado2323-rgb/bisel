@@ -1,2 +1,2 @@
-Buscar el manual de un juego ya funciona sin RomM ni cuenta: Bisel mira también en Internet Archive. Sobre todo tiene consolas clásicas y portátiles, y casi siempre en inglés.
+Buscar el manual de un juego ya funciona sin RomM ni cuenta: Bisel mira también en las listas oficiales de Nintendo e Internet Archive. Elige el que esté en tu idioma; si no, en inglés.
 En Manual y guías hay un botón nuevo, Buscar guías, que abre GameFAQs en el navegador con el nombre del juego.

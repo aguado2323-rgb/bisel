@@ -693,7 +693,7 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
         (BitmapFactory.decodeFile(f.path, chica) ?: throw Ilegible("Ese archivo no es una imagen que Bisel pueda abrir")).recycle()
     }
 
-    /** Baja el manual de RomM, de la primera fuente que lo tenga o de Internet Archive. Nulo si no está en ninguna; si alguna ha fallado, su fallo. */
+    /** Baja el manual de RomM, de la primera fuente que lo tenga o de los sitios sin cuenta de [Manuales]. Nulo si no está en ninguna; si alguna ha fallado, su fallo. */
     suspend fun traerManual(j: Juego, a: Ajustes, alBajar: () -> Unit = {}): File? = withContext(Dispatchers.IO) {
         val c = consulta(j, titulo(j, a), emptySet())
         var fallo: Throwable? = null

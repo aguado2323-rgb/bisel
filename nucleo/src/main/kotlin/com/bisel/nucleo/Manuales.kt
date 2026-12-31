@@ -4,8 +4,9 @@ import java.io.IOException
 import kotlinx.serialization.json.JsonElement
 
 /**
- * Manuales escaneados de Internet Archive: sin cuenta. Cada uno lo sube quien quiere y lo titula a su manera, así que
- * solo vale el que se llama como el juego y dice de alguna forma que es de esa consola.
+ * Manuales de dos sitios que no piden cuenta: las listas oficiales de Nintendo, que son cortas pero a menudo están en español, e
+ * Internet Archive. Allí cada uno lo sube quien quiere y lo titula a su manera, así que solo vale el que se llama como el
+ * juego y dice de alguna forma que es de esa consola.
  */
 object Manuales {
     private const val SITIO = "https://archive.org"
@@ -64,17 +65,55 @@ object Manuales {
             fun <T> probar(que: () -> T): T? = try { que() } catch (x: IOException) { if (fallo == null) fallo = x; null }
             suspend fun SequenceScope<String>.dar(l: List<Entrada>) = l.forEach { e -> probar { pdf(archivos(e.id), e.id) }?.let { hay = true; yield(it.url) } }
             val (legibles, resto) = busqueda(consulta.titulo)?.let { b -> probar { leer(Red.exigir(b).json, consulta) } }.orEmpty().partition { it.idioma < 2 }
-            dar(legibles.take(4))
+            val oficiales = probar { deNintendo(consulta) }.orEmpty()
+            // Primero lo que está en el idioma del usuario; a igual idioma, lo oficial.
+            for (n in 0..1) {
+                oficiales.filter { it.idioma == n }.forEach { hay = true; yield(it.url) }
+                dar(legibles.filter { it.idioma == n }.take(3))
+            }
             sitio.paquete?.let { p -> probar { deVarios(archivos(p), p, consulta) } }.orEmpty().take(2).forEach { hay = true; yield(it.url) }
             dar(resto.take(2))
             if (!hay) fallo?.let { throw it }
         }
     }
 
+    /** Página de soporte con la lista de cada consola. GameCube y Game Boy Advance comparten la suya: ahí se distinguen por el nombre del archivo. */
+    private class Lista(val url: String, val archivo: Regex? = null)
+
+    private const val SOPORTE = "americas-support.nintendo.com/app/answers/detail/a_id"
+    private val nintendo = mapOf(
+        "3ds" to Lista("https://es-$SOPORTE/51845"), "wiiu" to Lista("https://es-$SOPORTE/51850"), "wii" to Lista("https://es-$SOPORTE/51848"), "nds" to Lista("https://en-$SOPORTE/16905"),
+        "gc" to Lista("https://en-$SOPORTE/16961", Regex("/GCN", RegexOption.IGNORE_CASE)), "gba" to Lista("https://en-$SOPORTE/16961", Regex("/(?:AGB|GBA)", RegexOption.IGNORE_CASE))
+    )
+
+    private fun deNintendo(consulta: Consulta): List<Copia> = nintendo[consulta.consola.id]?.let { leerNintendo(Red.exigir(it.url).texto, consulta) }.orEmpty()
+
+    private val fila = Regex("<tr[ >].*?</tr>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+    private val enlace = Regex("""<a\s[^>]*?href=["']([^"']+)["'][^>]*>(.*?)</a>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+
+    /** Las tildes se pierden, que para comparar no hacen falta. */
+    private fun llanoDeHtml(t: String) = Steam.sinHtml(t.replace(Regex("<[^>]+>"), " ").replace(Regex("&([a-zA-Z])(?:acute|grave|circ|tilde|uml|cedil);"), "$1")
+        .replace(Regex("&#(\\d{1,5});")) { it.groupValues[1].toInt().toChar().toString() }.replace(Regex("&#x([0-9a-fA-F]{1,4});")) { it.groupValues[1].toInt(16).toChar().toString() })
+
+    /** Una fila por juego, con el título y un enlace por idioma. Dos ediciones en la misma fila van separadas por una barra. */
+    internal fun leerNintendo(html: String, consulta: Consulta): List<Copia> {
+        val id = consulta.consola.id
+        val buscado = limpio(consulta.titulo, id)
+        return fila.findAll(html).flatMap { f ->
+            val titulo = llanoDeHtml(f.value.replace(enlace, " ").replace("|", " "))
+            if (titulo.split('/').none { Buscar.parecido(buscado, limpio(it, id)) >= PARECIDO }) return@flatMap emptyList()
+            enlace.findAll(f.value).mapNotNull { m ->
+                val url = m.groupValues[1].replace("&amp;", "&").replace(Regex("^http:"), "https:").replace(" ", "%20")
+                if (!url.startsWith("https://") || !url.endsWith(".pdf", true) || nintendo[id]?.archivo?.containsMatchIn(url) == false) null
+                else Copia(url, idioma(listOf(llanoDeHtml(m.groupValues[2])), ""), 0, 0)
+            }.toList()
+        }.sortedBy { it.idioma }.distinctBy { it.url }.toList()
+    }
+
     private fun archivos(id: String) = Red.exigir("$SITIO/metadata/${Red.codificar(id)}/files", espera = 60_000).json.en("result")
 
     private val parentesis = Regex("""\([^)]*\)|\[[^\]]*]""")
-    private val relleno = Regex("""(?<![a-z0-9])(?:instruction|instructions|manual|manuals|booklet|game scans?|scans?|disc|box|cart|\d+ ?dpi)(?![a-z0-9])""")
+    private val relleno = Regex("""(?<![a-z0-9])(?:instruction|instructions|manual|manuals|version|booklet|game scans?|scans?|disc|box|cart|\d+ ?dpi)(?![a-z0-9])""")
     private val otraCosa = Regex("""(?<![a-z0-9])(?:walkthrough|strategy|guide|guia|spieleberater|service|repair|magazine|poster|demo)(?![a-z0-9])""")
     private val signos = Regex("[^a-z0-9]+")
 
@@ -101,7 +140,7 @@ object Manuales {
     private fun JsonElement?.sueltos(clave: String): List<String> = textos(clave).ifEmpty { listOfNotNull(texto(clave)) }
 
     private val idiomas = mapOf(
-        Idioma.ESPANOL to setOf("spa", "es", "spanish", "espanol"), Idioma.INGLES to setOf("eng", "en", "english"), Idioma.FRANCES to setOf("fre", "fra", "fr", "french"),
+        Idioma.ESPANOL to setOf("spa", "es", "spanish", "espanol"), Idioma.INGLES to setOf("eng", "en", "english", "ingles"), Idioma.FRANCES to setOf("fre", "fra", "fr", "french", "frances", "francais"),
         Idioma.ALEMAN to setOf("ger", "deu", "de", "german"), Idioma.ITALIANO to setOf("ita", "it", "italian"), Idioma.PORTUGUES to setOf("por", "pt", "portuguese")
     )
     private val japones = Regex("""[(\[](?:jp|jpn|japan|ntsc-j)[)\]]""", RegexOption.IGNORE_CASE)

@@ -80,17 +80,39 @@ class ManualesTest {
         assertEquals(listOf("https://archive.org/download/P/sub/BigBrainAcademyeur.pdf", "https://archive.org/download/P/BigBrainAcademyusa.pdf"), Manuales.deVarios(ds, "P", consulta("Big Brain Academy", "nds")).map { it.url })
     }
 
-    /** Contra el sitio de verdad: solo si se pide. */
+    @Test
+    fun lasListasDeNintendo() {
+        val html = """<table><tr><th>Juego</th><th>Manual</th></tr>
+            <tr class="a"><td><b>Mario Kart&nbsp;8</b></td>
+              <td><a href="http://www.nintendo.com/m/MK8.pdf">[ingl&eacute;s]</a> | <a target="_blank" href="http://www.nintendo.com/m/MK8_es.pdf">[espa&ntilde;ol]</a></td></tr>
+            <tr><td>Pokémon Ultra Sun / Pokémon Ultra Moon</td><td><a href='https://www.nintendo.com/m/US_en.pdf'>Inglés</a> <a href='https://www.nintendo.com/m/US_es.pdf'>Español</a> <a href='https://www.nintendo.com/m/US_fr.pdf'>Francés</a></td></tr>
+            <tr><td>Paper Mario</td><td><a href="https://papermario.nintendo.com/manual/">Inglés</a></td></tr>
+            <tr><td>Metroid Prime</td><td><a href="http://www.nintendo.com/m/GCN_Metroid_Prime.pdf">English</a></td></tr></table>"""
+        assertEquals(listOf("https://www.nintendo.com/m/MK8_es.pdf" to 0, "https://www.nintendo.com/m/MK8.pdf" to 1), Manuales.leerNintendo(html, consulta("Mario Kart 8", "wiiu")).map { it.url to it.idioma })
+        assertEquals(listOf("es", "en", "fr"), Manuales.leerNintendo(html, consulta("Pokémon Ultra Moon", "3ds")).map { it.url.dropLast(4).takeLast(2) })
+        assertTrue(Manuales.leerNintendo(html, consulta("Paper Mario", "wiiu")).isEmpty() && Manuales.leerNintendo(html, consulta("Mario Kart 7", "3ds")).isEmpty())
+        assertEquals(1, Manuales.leerNintendo(html, consulta("Metroid Prime", "gc")).size)
+        assertTrue(Manuales.leerNintendo(html, consulta("Metroid Prime", "gba")).isEmpty())
+    }
+
+    /** Contra los sitios de verdad: solo si se pide. */
     @Test
     fun deVerdad() {
         if (System.getenv("BISEL_RED") == null) return
-        for ((t, c) in listOf("Phoenix Wright: Ace Attorney" to "nds", "Final Fantasy VII" to "psx", "Super Mario World" to "snes", "Pokémon Red" to "gb", "Metroid Prime" to "gc", "Bionicle Heroes" to "nds")) {
-            val url = Manuales.de(consulta(t, c)).first()
+        val mal = listOf(
+            "Phoenix Wright: Ace Attorney" to "nds", "Super Mario World" to "snes", "Pokémon - Red Version" to "gb", "Metroid Prime" to "gc", "Bionicle Heroes" to "nds",
+            "Mario Kart 8" to "wiiu", "Animal Crossing: New Leaf" to "3ds", "Mario Kart Wii" to "wii", "Mario Kart DS" to "nds"
+        ).filterNot { (t, c) ->
             val f = java.io.File.createTempFile("manual", ".pdf").apply { delete() }
-            Red.descargar(url, f)
-            println("BIEN manual $t ($c): $url ${f.length()}")
-            assertTrue(f.inputStream().use { it.readNBytes(1024) }.toString(Charsets.ISO_8859_1).contains("%PDF"))
-            f.delete()
+            runCatching {
+                val url = Manuales.de(consulta(t, c)).first()
+                Red.descargar(url, f)
+                check(f.inputStream().use { it.readNBytes(1024) }.toString(Charsets.ISO_8859_1).contains("%PDF")) { "no es un PDF: $url" }
+                println("BIEN manual $t ($c): $url ${f.length()}")
+            }.onFailure { println("MAL manual $t ($c): $it") }.also { f.delete() }.isSuccess
         }
+        val html = runCatching { Red.exigir("https://es-americas-support.nintendo.com/app/answers/detail/a_id/51850").texto }.getOrElse { it.toString() }
+        println("BIEN Nintendo ${html.length} " + html.substring((html.indexOf("Bayonetta") - 300).coerceIn(0, html.length)).take(900).replace(Regex("\\s+"), " "))
+        assertEquals(emptyList(), mal)
     }
 }

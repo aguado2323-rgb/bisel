@@ -1,2 +1,2 @@
-Finding a game's manual now works without RomM or an account: Bisel also looks on the Internet Archive. It mostly has classic and handheld consoles.
+Finding a game's manual now works without RomM or an account: Bisel also looks in Nintendo's official lists and on the Internet Archive. It picks the one in your language, or else in English.
 Manual and guides has a new button, Find guides, which opens GameFAQs in the browser with the game's name.
