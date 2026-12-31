@@ -171,7 +171,7 @@ Archivo variable, siempre con `Texto` o `Titular`, que ya aplican tamaño, groso
 - Blanco pleno solo en texto, foco y avisos.
 - No uses `keepScreenOn`: que Android apague la pantalla.
 - En el panel del juego, justo debajo de las medidas y siempre a la vista: «Atenuar» la deja al 40 % y todo se sigue usando. «Apagar» la pone en `#000000`, sin dibujar ni medir nada, y vuelve al tocarla. Al salir del juego vuelve sola.
-- Si el emulador ocupa la pantalla de abajo, un botón de Bisel sobre él pone el panel encima, y «Emulador», junto a «Apagar», lo quita. Es un círculo de 28 dp dentro de un toque de 40, negro al 80 % con borde blanco de 1,5 dp al 60 % y todo al 40 % de opacidad. Nace pegado a la derecha, a media altura, y se arrastra. Al arrastrarlo sale abajo, en el centro, una X de 64 dp: soltarlo en ella lo quita en ese juego.
+- Si el emulador u otra app tapa la pantalla de abajo, un botón de Bisel sobre lo que haya pone el panel encima, y «Emulador», junto a «Apagar», lo quita. Es un círculo de 28 dp dentro de un toque de 40, negro al 80 % con borde blanco de 1,5 dp al 60 % y todo al 40 % de opacidad. Nace pegado a la derecha, a media altura, y se arrastra. Al arrastrarlo sale abajo, en el centro, una X de 64 dp: soltarlo en ella lo quita en ese juego.
 - Panel de la Thor durante el juego **(nuevo)**: tras 5 minutos sin tocarlo, oscurecerlo al 40 %. Es lo que más tiempo pasa fijo.
 
 ## 11. Textos
