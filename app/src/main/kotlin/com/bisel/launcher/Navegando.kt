@@ -37,6 +37,9 @@ class Navegando(val juego: Juego, private val inicio: String) {
     private var web: WebView? = null
     private var cerrada = false
 
+    /** Las páginas donde se abrió algo con el mando. Para la web, ahí nadie ha tocado nada, y al volver se las saltaría. */
+    private val pulsadas = mutableSetOf<String>()
+
     /** La página, para ponerla en pantalla. Es la misma al volver de leer, para seguir donde se estaba. Nula si la consola no trae con qué verla. */
     @SuppressLint("SetJavaScriptEnabled")
     fun vista(contexto: Context): WebView? {
@@ -64,7 +67,17 @@ class Navegando(val juego: Juego, private val inicio: String) {
 
     fun cerrar() { cerrada = true; if (web?.parent == null) quitada() }
 
-    fun atras(): Boolean { val w = web ?: return false; if (!w.canGoBack()) return false; w.goBack(); return true }
+    fun atras(): Boolean {
+        val w = web ?: return false
+        val visto = w.copyBackForwardList()
+        val anterior = visto.currentIndex.takeIf { it > 0 }?.let { visto.getItemAtIndex(it - 1).url }
+        when {
+            anterior != null && anterior in pulsadas && w.canGoBackOrForward(-1) -> w.goBackOrForward(-1)
+            w.canGoBack() -> w.goBack()
+            else -> return false
+        }
+        return true
+    }
 
     fun reintentar() { fallo = false; cargando = true; web?.loadUrl(direccion) }
 
@@ -73,7 +86,7 @@ class Navegando(val juego: Juego, private val inicio: String) {
 
     fun saltar(paso: Int, alAcabar: (Boolean) -> Unit) = pedir("bisel.saltar($paso)") { alAcabar(it == "true") }
 
-    fun pulsar(alAcabar: (Boolean) -> Unit) = pedir("bisel.pulsar()") { alAcabar(it == "true") }
+    fun pulsar(alAcabar: (Boolean) -> Unit) = web?.url.let { en -> pedir("bisel.pulsar()") { if (it == "true" && en != null) pulsadas += en; alAcabar(it == "true") } }
 
     fun mirar() = pedir("bisel.hay()") { conTexto = it == "true" }
 
