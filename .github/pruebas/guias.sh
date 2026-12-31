@@ -1,9 +1,12 @@
 # Buscar una guía dentro de Bisel, quedarse solo con el texto y volver a ella. Con una pantalla y con dos.
 rm -rf /tmp/guias; mkdir -p /tmp/guias; python3 - <<'PY'
+import os
 p='When the court begins, press the witness on every statement and present the Autopsy\nReport as soon as the hour is mentioned. Nothing bad happens if you save first, so\ntake your time and read each line twice.\n\n'
 m='+----------+----------+\n|  Lobby   |  Court   |\n+----------+----------+\n\n'
 v='<meta name=viewport content="width=device-width">'
-open('/tmp/guias/lista.html','w').write(v+'<title>Guides - GameFAQs</title><h1>Guides</h1><p><a href="guia.html">Guide and Walkthrough</a></p><p><a href="https://gamefaqs.gamespot.com/search?game=phoenix+wright">GameFAQs de verdad</a></p>')
+open('/tmp/guias/lista.html','w').write(v+'<title>Guides - GameFAQs</title><h1>Guides</h1><p><a href="guia.html">Guide and Walkthrough</a></p><p><a href="https://gamefaqs.gamespot.com/search?game=phoenix+wright">GameFAQs de verdad</a></p><p><a href="/faqs/71410/chapter-2">Hecha para la web</a></p>')
+os.makedirs('/tmp/guias/faqs/71410/chapter-2')
+open('/tmp/guias/faqs/71410/chapter-2/index.html','w').write(v+'<title>Web guide - GameFAQs</title><div id=faqwrap class="ffaq ffaqbody"><div class=ftoc><a href="/x">Indice</a></div><h2>Chapter 2</h2><p>'+p*2+'</p><ul><li>Sword</li><li>Shield</li></ul></div>')
 open('/tmp/guias/guia.html','w').write(v+'<title>Guide and Walkthrough - iOS - GameFAQs</title><p>'+'<a href="/x">Menu</a> '*20+'</p><button>BOOKMARK</button><div id=faqtext><pre>'+('CASE 1: THE FIRST TURNABOUT\n===========================\n\n'+p*4+m+p*3)*12+'</pre></div>')
 PY
 (cd /tmp/guias && exec timeout 1500 python3 -m http.server 8097 </dev/null >/dev/null 2>&1 &)
@@ -24,7 +27,9 @@ tecla $R1; tecla $R1; sleep 1; foto u06-pagina3 1; sale 'L1 y R1 pasan de págin
 tecla $B; sleep 2; foto u07-vuelta 1; sale 'B vuelve a la página' 'Leer solo el texto'
 tecla $B; sleep 2; sale 'B vuelve a la búsqueda' 'GameFAQs de verdad'
 tecla $ABAJO; tecla $ABAJO; foto u13-segunda 1; tecla $A; sleep 15; lee; hay 'Guides - GameFAQs' && { anota 'Se llega al segundo enlace: MAL'; toca 'GameFAQs de verdad'; sleep 15; lee; } || anota 'Se llega al segundo enlace: BIEN'; foto u08-gamefaqs 1; anota "GameFAQs de verdad: $(grep -oE '(text|content-desc)="[^"]+"' /tmp/v.txt | head -12 | tr '\n' ' ' | cut -c1-600)"
-adb shell am force-stop $P; abrir; sleep 6; esta
+tecla $B; sleep 3; toca 'Hecha para la web'; sleep 4; sale 'Una guía hecha para la web' 'Leer solo el texto'; tecla $X; sleep 3; foto u14-web 1; sale 'Se ve su texto' '• Sword'
+guardadas | grep -q 'Web guide, chapter 2.txt' && anota 'Cada capítulo, con su nombre: BIEN' || anota 'Cada capítulo, con su nombre: MAL'
+adb shell "find /sdcard/Bisel -name 'Web guide*' -delete"; adb shell am force-stop $P; abrir; sleep 6; esta
 
 # Con un juego arriba, todo abajo y solo con el dedo.
 adb shell settings put global overlay_display_devices "1240x1080/320"; sleep 6; inicio; sleep 3; tecla $A; sleep 2; tecla $A; sleep 2; tecla $A; sleep 8; foto u09-jugando 1
