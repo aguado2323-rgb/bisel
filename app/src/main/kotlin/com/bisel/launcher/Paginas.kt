@@ -1473,7 +1473,7 @@ object Paginas {
         val lista = e.guiasDe(j)
         return buildList {
             lista.forEach { f -> val l = e.ajustes.lecturas[f.path]; add(Renglon(Guias.nombre(j, f), if (l == null) "Sin abrir" else "Página ${l.pagina + 1} de ${l.paginas}", f.name, principal = true, abrir = { e.leer(j, f) })) }
-            if (lista.none { it.nameWithoutExtension == j.nombreArchivo }) add(Renglon("Buscar el manual", "", "En tu RomM, en ScreenScraper si tienes cuenta y en Internet Archive, que no la pide.", abrir = { e.traerManual(j) }))
+            if (lista.none { it.nameWithoutExtension == j.nombreArchivo }) add(Renglon("Buscar el manual", "", "En Internet Archive, en tu RomM y, con cuenta, en ScreenScraper.", abrir = { e.traerManual(j) }))
             add(Renglon("Buscar guías", "", "Abre GameFAQs en el navegador. Guarda la que te guste y tráela con Añadir una guía.", abrir = { e.buscarGuias(j) }))
             add(Renglon("Añadir una guía", "", "Un PDF o un archivo de texto que tengas en la consola.", abrir = { e.anadirGuia(j) }))
             if (lista.any { it.path.startsWith(Guias.propias(j).path) }) add(Renglon("Quitar una guía", abrir = ir(e, "quitarguia", id)))
