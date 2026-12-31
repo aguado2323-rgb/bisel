@@ -50,6 +50,8 @@ class Navegando(val juego: Juego, private val inicio: String) {
             WebView(contexto).apply {
                 settings.apply { javaScriptEnabled = true; domStorageEnabled = true; allowFileAccess = false; allowContentAccess = false; builtInZoomControls = true; displayZoomControls = false; setGeolocationEnabled(false) }
                 isVerticalScrollBarEnabled = true
+                // Sin medida propia, la página cree que mide cero de alto y el mando no encuentra ningún enlace a la vista.
+                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                 webViewClient = Cliente()
                 loadUrl(direccion)
             }

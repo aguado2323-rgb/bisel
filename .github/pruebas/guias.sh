@@ -23,7 +23,7 @@ anota "Guardada: $(guardadas)"; [ -n "$(guardadas)" ] && anota 'Se guarda con el
 tecla $R1; tecla $R1; sleep 1; foto u06-pagina3 1; sale 'L1 y R1 pasan de página' '3 de'
 tecla $B; sleep 2; foto u07-vuelta 1; sale 'B vuelve a la página' 'Leer solo el texto'
 tecla $B; sleep 2; sale 'B vuelve a la búsqueda' 'GameFAQs de verdad'
-tecla $ABAJO; tecla $ABAJO; tecla $A; sleep 15; foto u08-gamefaqs 1; lee; anota "GameFAQs de verdad: $(grep -oE '(text|content-desc)="[^"]+"' /tmp/v.txt | head -12 | tr '\n' ' ' | cut -c1-600)"
+tecla $ABAJO; tecla $ABAJO; foto u13-segunda 1; tecla $A; sleep 15; lee; hay 'GameFAQs de verdad' && { anota 'Se llega al segundo enlace: MAL'; toca 'GameFAQs de verdad'; sleep 15; lee; } || anota 'Se llega al segundo enlace: BIEN'; foto u08-gamefaqs 1; anota "GameFAQs de verdad: $(grep -oE '(text|content-desc)="[^"]+"' /tmp/v.txt | head -12 | tr '\n' ' ' | cut -c1-600)"
 adb shell am force-stop $P; abrir; sleep 6; esta
 
 # Con un juego arriba, todo abajo y solo con el dedo.
@@ -35,6 +35,6 @@ toca 'Manual y guías'; sale 'Con una sola guía sale la lista' 'Buscar guías';
 toca 'Guide and Walkthrough'; sleep 2; foto u11-abajo-texto 1; sale 'Sigue por donde iba' '3 de'
 adb shell input -d $D swipe 600 800 600 300 400; sleep 1; toca 'R2'; foto u12-abajo-grande 1
 toca 'Volver'; sale 'Se vuelve con el dedo' 'Buscar guías'
-adb logcat -d | grep -E 'BiselWeb|chromium|cr_' | cut -c1-260 | tail -60 | tee $S/web-guias.txt
+adb logcat -d | grep -E 'BiselWeb|chromium|cr_' | cut -c1-260 | grep -v 'hay() false' | tail -60 | tee $S/web-guias.txt
 fallos 1; anota "Cierres: $(grep -c 'Process: com.bisel' $S/fallos-$PARTE-1.txt)"
 adb shell settings put global overlay_display_devices none; pkill -f 'http.server 8097'

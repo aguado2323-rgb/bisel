@@ -194,8 +194,8 @@ abstract class Base : ComponentActivity() {
         val ancla = View(this).apply { isFocusable = true; isFocusableInTouchMode = true; defaultFocusHighlightEnabled = false }
         addContentView(ancla, ViewGroup.LayoutParams(1, 1))
         ancla.requestFocus()
-        // Una página web se lo puede quedar, para escribir en ella. Lo que no puede es dejar a nadie con él.
-        ancla.setOnFocusChangeListener { v, tiene -> if (!tiene) v.post { if (estado.vista !is Vista.Navegar || currentFocus == null) v.requestFocus() } }
+        // Una página web se lo puede quedar, para escribir en ella. Al soltarlo vuelve aquí, y no a quien se trague esa pulsación.
+        window.decorView.viewTreeObserver.addOnGlobalFocusChangeListener { _, _ -> ancla.post { if (!ancla.isFocused && (estado.vista !is Vista.Navegar || currentFocus !is android.webkit.WebView)) ancla.requestFocus() } }
     }
 
     @Composable
