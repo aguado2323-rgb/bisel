@@ -833,6 +833,7 @@ private fun ColumnScope.Renglones(estado: Estado, v: Vista) {
     (v as? Vista.Lista)?.takeIf { it.id == "color" }?.let { Paleta(estado, it.dato) }
     if (v == Estado.VISTA_JUEGO) PanelJuego(estado)
     if (lista.isNotEmpty()) Lista(lista, sel, Modifier.weight(1f).fillMaxWidth(), alCambiar = estado::tocarValor) { i -> estado.tocar(Estado.Z_RENGLONES, i) }
+    if (v == Estado.VISTA_JUEGO && estado.acompana) BotonesPantalla(estado, v)
     // Arriba sigue el juego del que se trata, así que lo que hace cada opción se explica aquí.
     if (estado.repartida && estado.enHoja(v)) Explica(lista.getOrNull(sel)?.explicacion.orEmpty(), Modifier.fillMaxWidth().height(48.dp).padding(start = 4.dp))
 }
@@ -1096,6 +1097,26 @@ private fun PanelJuego(estado: Estado) {
             }
             repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
         } }
+    }
+}
+
+/** Atenuar o apagar la pantalla que acompaña al juego. */
+@Composable
+private fun BotonesPantalla(estado: Estado, v: Vista) {
+    val c = LocalColores.current
+    val sel = estado.seleccion(Estado.Z_PIE, v)
+    Row(Modifier.fillMaxWidth().height(62.dp).padding(top = 6.dp), Arrangement.spacedBy(8.dp)) {
+        estado.botonesPantalla.forEachIndexed { i, (icono, texto) ->
+            val puesto = i == 0 && estado.luz == Estado.Luz.ATENUADA
+            Row(
+                Modifier.weight(1f).fillMaxHeight().marco(i == sel, 10, true).redondo(10).background(c.s1).then(if (puesto) Modifier.background(acentuada()) else Modifier)
+                    .toque(texto, puesto, if (i == sel) LocalVerbo.current else null) { estado.tocar(Estado.Z_PIE, i) }.padding(horizontal = 12.dp),
+                Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically
+            ) {
+                Signo(icono, 19.dp, c.fg)
+                Texto(texto, 16f, Modifier.weight(1f, false), c.fg, peso = 600, lineas = 1)
+            }
+        }
     }
 }
 

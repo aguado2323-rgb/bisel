@@ -245,6 +245,10 @@ Atrás	Back
 Cambiar	Change
 Otro	Another
 Volver al juego	Back to game
+Atenuar	Dim
+Quitar atenuado	Stop dimming
+Apagar pantalla	Screen off
+Encender la pantalla	Turn the screen on
 Mover	Move
 Fallo en una parte nativa	Failure in a native part
 Bisel dejó de responder	Bisel stopped responding

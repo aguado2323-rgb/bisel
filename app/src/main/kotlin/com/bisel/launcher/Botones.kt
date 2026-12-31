@@ -136,7 +136,8 @@ object Botones {
                 if (v.paso > 0) volver("Atrás")
             }
             is Vista.Lista -> {
-                val r = e.renglones(v).getOrNull(i)
+                val r = if (zona == Z.Z_PIE) null else e.renglones(v).getOrNull(i)
+                if (zona == Z.Z_PIE) e.botonesPantalla.getOrNull(i)?.let { pon(Boton.A, it.second, orden = e::aceptar) }
                 if (r != null && (r.abrir != null || r.cambiar != null)) pon(Boton.A, r.verbo ?: if (r.abrir != null) "Elegir" else "Cambiar", orden = e::aceptar)
                 if (Paginas.enGrupos(v)) { pon(Boton.L1, "") { e.otroGrupo(-1) }; pon(Boton.R1, "Otro grupo") { e.otroGrupo(1) } }
                 if (v == Z.PONME) {
@@ -150,7 +151,7 @@ object Botones {
 
     /** Lo que hacen izquierda y derecha en el renglón elegido. */
     fun lados(e: Estado, v: Vista): String? = when (v) {
-        is Vista.Lista, is Vista.Asistente -> e.zonaDe(v)?.let { (_, i) -> e.renglones(v).getOrNull(i) }?.takeIf { it.cambiar != null }?.let { if (it.mueve) "Mover" else "Cambiar" }
+        is Vista.Lista, is Vista.Asistente -> e.zonaDe(v)?.takeIf { it.first != Z.Z_PIE }?.let { (_, i) -> e.renglones(v).getOrNull(i) }?.takeIf { it.cambiar != null }?.let { if (it.mueve) "Mover" else "Cambiar" }
         else -> null
     }
 }

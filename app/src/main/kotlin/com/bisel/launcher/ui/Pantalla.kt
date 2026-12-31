@@ -52,12 +52,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -248,6 +251,11 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
             LocalIcono provides { p -> estado.app(p)?.let(sistema::icono) }, LocalSentido provides remember(estado) { { estado.sentido to estado.lateral } }, LocalGrande provides ancha, LocalAbierto provides (estado.sesion?.juego ?: estado.quedado)?.let { it.id to estado.pausado }, LocalLengua provides estado.enIngles,
             LocalPulso provides recordarPulso(estilo.ritmo) { estado.pulsacion }, LocalLugares provides lugares, LocalRumbo provides estado.rumbo
         ) {
+            // En negro no se dibuja ni se mide nada: solo se espera a que la toquen.
+            if (estado.apagada && estado.dialogo == null && pantalla == estado.reparto.libre) {
+                Box(Modifier.fillMaxSize().background(Color.Black).semantics { contentDescription = com.bisel.nucleo.Textos.de("Encender la pantalla") }.pointerInput(Unit) { detectTapGestures(onPress = { estado.ponerLuz(Estado.Luz.NORMAL) }) })
+                return@CompositionLocalProvider
+            }
             if (!estado.video) FondoPantalla(estado.sesion != null, estado.sesion == null && !estado.sistema.ahorro())
             val reparto = estado.reparto
             if (estado.video) Video(principal, estado.ajustes.bienvenida == com.bisel.launcher.Bienvenida.SILENCIO, estado.ajustes.volumenInterfaz == 0, if (estado.sinBienvenida()) null else estado::sonarBienvenida) { estado.video = false } else when (reparto.papel(pantalla, principal)) {
@@ -280,6 +288,8 @@ fun Pantalla(estado: Estado, sistema: Sistema, principal: Boolean, pantalla: Int
                     pantalla == cruce.a -> Recogiendo(cruce, pantalla)
                 }
             }
+            // Sin recibir toques: lo de debajo se sigue usando.
+            if (estado.luz == Estado.Luz.ATENUADA && estado.dialogo == null && pantalla == reparto.libre) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .6f)))
         }
     }
 }

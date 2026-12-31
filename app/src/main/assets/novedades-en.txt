@@ -1,1 +1,3 @@
-Eden Nightly opens the games Bisel sends it again. Since mid-December it asks for one more detail about each game and, as it was not getting it, it said there was no bootable game.
+While you play on the top screen, the bottom one always shows the game panel. It could get stuck on the console or on the emulator icon if you went back to the game without going through Bisel, if you opened the emulator on its own, or if Android closed Bisel while you were playing.
+Two new buttons in that panel: Dim lowers the light of the screen and Screen off turns it black. Touch it and it comes back.
+Games and emulators that use both screens work as before.

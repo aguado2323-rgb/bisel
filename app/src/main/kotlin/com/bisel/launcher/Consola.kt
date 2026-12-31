@@ -131,6 +131,9 @@ object Consola {
     fun sigue(paquete: String): Boolean? = if (!disponible || !Regex("[A-Za-z0-9_.]+").matches(paquete)) null else
         when (ejecutar("pidof $paquete > /dev/null || { echo no; exit; }; l=${'$'}(am stack list); [ -n \"${'$'}l\" ] || exit; echo \"${'$'}l\" | grep -qF ' $paquete/' && echo si || echo no")?.trim()) { "si" -> true; "no" -> false; else -> null }
 
+    /** La app que se ve en esa pantalla. Nulo si aquí no se puede saber. */
+    fun delante(pantalla: Int): String? = if (!disponible) null else ejecutar("am stack list | grep -E 'displayId=|visible=true'")?.let { com.bisel.nucleo.Pilas.delante(it, pantalla) }
+
     /** Pasa el juego a la otra pantalla sin cerrarlo. */
     fun mover(paquete: String, pantalla: Int): Boolean {
         if (!disponible || !Regex("[A-Za-z0-9_.]+").matches(paquete)) return false

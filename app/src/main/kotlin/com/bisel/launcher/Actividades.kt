@@ -162,12 +162,14 @@ abstract class Base : ComponentActivity() {
     protected val app get() = application as BiselApp
     protected val estado get() = app.estado
 
+    private companion object { val DE_VOLUMEN = setOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE) }
+
     protected val miPantalla: Int get() = display?.displayId ?: Display.DEFAULT_DISPLAY
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean = app.mando.tecla(event.pulsada()) || super.dispatchKeyEvent(event)
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = if (estado.apagada && event.keyCode !in DE_VOLUMEN) { if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) estado.ponerLuz(Estado.Luz.NORMAL); true } else app.mando.tecla(event.pulsada()) || super.dispatchKeyEvent(event)
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-        event.ejes()?.let(app.mando::ejes)
+        if (!estado.apagada) event.ejes()?.let(app.mando::ejes)
         return super.dispatchGenericMotionEvent(event)
     }
 

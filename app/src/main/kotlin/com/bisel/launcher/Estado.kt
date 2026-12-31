@@ -752,8 +752,9 @@ class Estado(
         Vista.Escribir -> listOf(Zona(Z_TECLAS, Teclado.TOTAL, Teclado.COLUMNAS, Teclado.TOTAL / Teclado.COLUMNAS))
         // Con una pantalla y el juego detrás de Bisel, lo que se puede hacer con él va en botones, en fila.
         VISTA_JUEGO.takeIf { quedado != null && !repartida } -> renglones(v).size.let { listOf(Zona(Z_RENGLONES, it, it.coerceAtLeast(1))) }
+        // Lo de la pantalla va aparte, siempre a mano, debajo de lo demás.
+        VISTA_JUEGO.takeIf { acompana } -> listOf(Zona(Z_RENGLONES, renglones(v).size, 1, 4), fila(Z_PIE, botonesPantalla.size))
         is Vista.Lista -> listOf(Zona(Z_RENGLONES, renglones(v).size, if (v == TEMAS && enDosPaneles(v)) 3 else 1, when {
-            v == VISTA_JUEGO -> 5
             v == PONME -> if (repartida) 7 else 6
             // En Ajustes, con una pantalla, encima va la muestra y debajo la explicación.
             enDosPaneles(v) -> 6
@@ -1665,7 +1666,7 @@ class Estado(
             Z_PERIODOS -> if (miTiempo.juegos.isNotEmpty()) mover(Direccion.ABAJO)
             Z_ARTES -> if (hallazgos.isNotEmpty()) mover(Direccion.ABAJO)
             Z_OPCIONES -> hallazgos.getOrNull(i)?.let(::ponerImagen)
-            Z_PIE -> (vista as? Vista.Imagenes)?.let { v -> pieImagenes(v, i) }
+            Z_PIE -> (vista as? Vista.Imagenes)?.let { v -> pieImagenes(v, i) } ?: if (vista == VISTA_JUEGO) ponerLuz(if (i == 1) Luz.APAGADA else if (luz == Luz.ATENUADA) Luz.NORMAL else Luz.ATENUADA) else Unit
             Z_RENGLONES -> renglones().getOrNull(i)?.let { r -> r.abrir?.invoke() ?: r.cambiar?.let { pasar(i, it); renglones().getOrNull(i)?.valor.let { v -> if (v == "Sí" || v == "No") sonarValor(v) } } }
         }
     }
@@ -1829,6 +1830,7 @@ class Estado(
 
     fun abrirApp(a: AppInstalada) {
         if (a in appsPc || a in appsStreaming) fueAlCliente = true
+        suelto = a.paquete
         sistema.abrir(a, pantallaDe(Destino.AUTOMATICO)).onFailure { avisar("No se ha podido abrir ${a.nombre}") }
     }
 
@@ -2141,13 +2143,19 @@ class Estado(
 
     private fun pantallaDe(d: Destino): Int = reparto.pantallaDe(d)
 
-    fun alSalir(pantalla: Int) { repositorio.urgir(); sesiones.alSalir(pantalla) }
+    /** El emulador que se acaba de abrir como una app más. */
+    private var suelto: String? = null
+
+    fun alSalir(pantalla: Int) { repositorio.urgir(); sesiones.alSalir(pantalla); if (doble) sesiones.buscar(pantalla, suelto) }
 
     /** La actividad de esa pantalla ha vuelto a primer plano. */
     fun alVolver(pantalla: Int) {
         mirarDia()
         actualizarSistema()
         sesiones.alVolver(pantalla)
+        if (pantalla == Display.DEFAULT_DISPLAY) suelto = null
+        // Si en la otra ya hay un juego, esta es la que lo acompaña.
+        if (doble) (if (pantalla == Display.DEFAULT_DISPLAY) segunda else Display.DEFAULT_DISPLAY)?.let { sesiones.buscar(it, suelto) }
         mirarCarpetas()
     }
 
@@ -2175,10 +2183,37 @@ class Estado(
             preguntar(Dialogo("No se ha podido abrir", if (p.instalado != null) "${nombre(p.instalado)} no ha aceptado ${j.titulo}: ${porque.message ?: "no dice por qué"}." else "Android no ha dejado abrir ${j.titulo}.", listOfNotNull("Cerrar" to {}, "Reintentar" to { jugar(j, !p.seguir, true) }, if (emuladores(j).size > 1) "Otro emulador" to { ir(Vista.Lista("juego", j.id)) } else null), 1))
         }
 
+        override fun atiende(): Boolean = doble && !enAsistente && guia == null && dialogo == null && !rapido && !video && vista != Vista.Escribir
+
+        /** Dónde se estaba antes de enseñar el panel de una app. */
+        private var estaba: Vista? = null
+
+        override fun hallado(s: Sesion) {
+            Log.i("Bisel", "Ya estaba delante: ${s.paquete}${if (s.suelta) ", sin saber el juego" else ""}")
+            estaba = recorrido.primera
+            if (!s.suelta) mirarGuias(s.juego)
+            if (ajustes.menuEntero) recolocar()
+            if (ajustes.panelJuego) { raiz(VISTA_JUEGO); leerControles() }
+            if (ajustes.encima != Encima.NO) sistema.encima(true)
+        }
+
+        override suspend fun pedido(juego: String, paquete: String, pantalla: Int): Pedido? {
+            esperar { apps.isNotEmpty() && (juego in porId || !buscando) }
+            val j = porId[juego] ?: return null
+            val i = emuladores(j).firstOrNull { it.paquete == paquete }
+            val a = if (i == null) app(paquete) ?: return null else null
+            return Pedido(j, i, a, pantalla, true, ajustes.perfiles[j.id] ?: ajustes.perfiles["consola:" + j.consola])
+        }
+
+        override fun deFuera(paquete: String): Juego? = porId[Consolas.ANDROID + ":" + paquete]
+            ?: app(paquete)?.takeIf { catalogo.any { e -> e.paquetes.any { Emuladores.coincide(it, paquete) } } }?.let(::comoJuego)
+
         /** Quita lo que solo tiene sentido con el juego abierto y vuelve a la ficha desde la que se abrió. */
         override fun dejado(s: Sesion) {
+            ponerLuz(Luz.NORMAL)
             sistema.encima(false)
             if (ajustes.menuEntero) recolocar()
+            if (s.suelta) { if (pestana == Pestana.JUGANDO) raiz(estaba?.takeIf { it != VISTA_JUEGO } ?: Vista.Inicio, -1); return }
             if (pestana == Pestana.JUGANDO || vista == VISTA_JUEGO) { raiz(Vista.Inicio, -1); verFicha(s.juego) } else (vista as? Vista.Ficha)?.let { if (it.juego == s.juego.id) poner(Cursor()) }
         }
 
@@ -2360,6 +2395,35 @@ class Estado(
         controlar { Consola.poner(c, if (enPanel) (if (s.pantalla == Display.DEFAULT_DISPLAY) "1" else "2") else (if (s.pantalla == Display.DEFAULT_DISPLAY) "2" else "1"), controles) }
     }
 
+    /** Cómo está la pantalla que acompaña al juego. */
+    enum class Luz { NORMAL, /** Al 40 % y todo se puede usar. */ ATENUADA, /** En negro del todo, que en estas pantallas es apagada. Vuelve al tocarla. */ APAGADA }
+
+    var luz by mutableStateOf(Luz.NORMAL)
+        private set
+
+    val apagada: Boolean get() = luz == Luz.APAGADA && acompana
+
+    val botonesPantalla: List<Pair<Icono, String>> get() = listOf(if (luz == Luz.ATENUADA) Icono.BRILLO to "Quitar atenuado" else Icono.LUNA to "Atenuar", Icono.ENCENDER to "Apagar pantalla")
+
+    /** A quién mandaban los botones antes de atenuar o apagar. Nulo si no se ha tocado. */
+    private var mandoAntes: String? = null
+
+    fun ponerLuz(l: Luz) {
+        val s = sesion
+        if (l == luz || l != Luz.NORMAL && s == null) return
+        val estabaApagada = luz == Luz.APAGADA
+        luz = l
+        // Los datos sobre el juego, si se ven en esta pantalla, tampoco se quedan encendidos.
+        if (ajustes.encima != Encima.NO && ajustes.encimaOtra && s != null && (estabaApagada || l == Luz.APAGADA)) sistema.encima(l != Luz.APAGADA)
+        if (!Consola.disponible) return
+        // Tocar esta pantalla se lleva los mandos: se le devuelven al juego, y al volver a encenderla queda como estaba.
+        val foco = Consola.controles.first { it.id == "foco" }
+        if (l != Luz.NORMAL && s != null) {
+            if (mandoAntes == null) mandoAntes = Consola.valor(foco, controles) ?: "0"
+            controlar { Consola.poner(foco, if (s.pantalla == Display.DEFAULT_DISPLAY) "1" else "2", controles) }
+        } else mandoAntes?.let { antes -> mandoAntes = null; controlar { Consola.poner(foco, antes, controles) } }
+    }
+
     /** Con el juego en la otra pantalla: los mandos vuelven a él. */
     fun volverAlJuego() {
         val s = sesion ?: return
@@ -2391,6 +2455,7 @@ class Estado(
     fun pasarDePantalla() {
         val s = sesion ?: return
         val otra = reparto.libre ?: return
+        ponerLuz(Luz.NORMAL)
         sesiones.mover(otra) {
             if (!it) avisar("La consola no ha querido mover el juego")
             else if (ajustes.encima != Encima.NO) ambito.launch { sistema.encima(false); delay(400); sistema.encima(true) }

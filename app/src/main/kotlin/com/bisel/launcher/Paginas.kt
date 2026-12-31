@@ -915,8 +915,9 @@ object Paginas {
                 add(Renglon("Pasar el juego a la otra pantalla", abrir = { e.pasarDePantalla() }))
             }
             add(Renglon("Datos sobre el juego", e.ajustes.encima.nombre, cambiar = { p -> e.ponerEncima(e.ajustes.encima.gira(p, Encima.entries)); if (e.ajustes.encima != Encima.NO) e.sistema.encima(true) }))
-            add(Renglon("Manual y guías", e.guiasDe(s.juego).size.let { if (it == 0) "" else it.toString() }, "Se leen aquí, con el juego en marcha, y recuerdan la página.", abrir = { e.guiasDe(s.juego).singleOrNull()?.let { e.leer(s.juego, it) } ?: e.ir(Vista.Lista("guias", s.juego.id)) }))
-            add(nota(e, s.juego.id))
+            // De un emulador abierto por su cuenta no se sabe el juego.
+            if (!s.suelta) add(Renglon("Manual y guías", e.guiasDe(s.juego).size.let { if (it == 0) "" else it.toString() }, "Se leen aquí, con el juego en marcha, y recuerdan la página.", abrir = { e.guiasDe(s.juego).singleOrNull()?.let { e.leer(s.juego, it) } ?: e.ir(Vista.Lista("guias", s.juego.id)) }))
+            if (!s.suelta) add(nota(e, s.juego.id))
             if (Consola.disponible) add(Renglon("Pausar el juego", siNo(e.pausado), "Lo congela sin cerrarlo: deja de gastar y de calentar. En pruebas.", cambiar = { e.pausar() }))
             add(Renglon("Cerrar el juego", "", "Guarda antes la partida dentro del juego.", verbo = "Cerrar", abrir = { e.cerrarJuego() }))
             if (e.biblioteca.progreso[s.juego.id]?.logros?.isNotEmpty() == true) add(Renglon("Logros", e.biblioteca.progreso[s.juego.id]!!.let { "${it.conseguidos} de ${it.logros.size}" }, abrir = { e.ir(Vista.Logros(s.juego.id)) }))
