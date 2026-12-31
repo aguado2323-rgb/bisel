@@ -2352,9 +2352,14 @@ class Estado(
     fun traerManual(j: Juego) {
         avisar("Buscando el manual")
         ambito.launch {
-            runCatching { biblioteca.traerManual(j, ajustes) }.onSuccess { f -> if (f == null) avisar("Ninguna de tus fuentes tiene su manual") else { mirarGuias(j); leer(j, f) } }
+            runCatching { biblioteca.traerManual(j, ajustes) { ambito.launch { avisar("Bajando el manual") } } }.onSuccess { f -> if (f == null) avisar("No se ha encontrado su manual") else { mirarGuias(j); leer(j, f) } }
                 .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; avisar(explicar(it), true) }
         }
+    }
+
+    /** GameFAQs no deja que otras apps bajen sus guías: se abre en el navegador y la que se guarde se añade aquí. */
+    fun buscarGuias(j: Juego) {
+        sistema.abrirWeb("https://gamefaqs.gamespot.com/search?game=" + com.bisel.nucleo.Red.codificar(biblioteca.titulo(j, ajustes))).onFailure { avisar("No se ha podido abrir el navegador") }
     }
 
     fun anadirGuia(j: Juego) = explorar(Exploracion("Añadir una guía", "Un PDF o un archivo de texto. Bisel guarda una copia con el juego.", Guias.EXTENSIONES) { f ->

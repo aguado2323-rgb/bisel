@@ -1,3 +1,5 @@
 While you play on the top screen, the bottom one always shows the game panel. It could get stuck on the console or on the emulator icon if you went back to the game without going through Bisel, if you opened the emulator on its own, or if Android closed Bisel while you were playing.
 Two new buttons in that panel: Dim lowers the light of the screen and Screen off turns it black. Touch it and it comes back.
 Games and emulators that use both screens work as before.
+Finding a game's manual now works without RomM or an account: Bisel also looks in Nintendo's official lists and on the Internet Archive. It picks the one in your language, or else in English.
+Manual and guides has a new button, Find guides, which opens GameFAQs in the browser with the game's name.

@@ -424,7 +424,8 @@ Copiando {0} archivos	Copying {0} files
 No se ha podido mirar la partida: {0}	The save could not be checked: {0}
 No se puede abrir ese archivo	That file cannot be opened
 Buscando el manual	Looking for the manual
-Ninguna de tus fuentes tiene su manual	None of your sources has its manual
+No se ha encontrado su manual	Its manual was not found
+Bajando el manual	Downloading the manual
 Añadir una guía	Add a guide
 Un PDF o un archivo de texto. Bisel guarda una copia con el juego.	A PDF or a text file. Bisel keeps a copy with the game.
 Guía añadida	Guide added
@@ -1378,7 +1379,9 @@ Por dónde ibas o qué te falta.	Where you were or what you have left.
 Sin abrir	Not opened
 Página {0} de {1}	Page {0} of {1}
 Buscar el manual	Find the manual
-En tu RomM y, con cuenta, en ScreenScraper.	In your RomM and, with an account, on ScreenScraper.
+En Nintendo, Internet Archive, tu RomM y, con cuenta, ScreenScraper.	Nintendo, the Internet Archive, your RomM and, with an account, ScreenScraper.
+Buscar guías	Find guides
+Abre GameFAQs en el navegador. Guarda la que te guste y tráela con Añadir una guía.	Opens GameFAQs in the browser. Save the one you like and bring it in with Add a guide.
 Un PDF o un archivo de texto que tengas en la consola.	A PDF or a text file you have on the console.
 También con X.	Also with X.
 Buscar otro	Find another
