@@ -1027,6 +1027,11 @@ class FasesTest {
             va("hace 5 días", "5 days ago"); va("hace 3 semanas", "3 weeks ago"); va("2004, Team Ico, Aventura", "2004, Team Ico, Adventure")
             va("12 juegos  ·  3 en RomM  ·  2 consolas  ·  1 sin emulador\nA abre lo elegido y Start, el menú rápido. Si mantienes Start, juegas sin pasar por la ficha. L1 y R1 cambian de sección.",
                 "12 games  ·  3 in RomM  ·  2 consoles  ·  1 without emulator\nA opens the selected item and Start opens the quick menu. Hold Start to play without going through the game's page. L1 and R1 change section.")
+            // Con dos pantallas, o con otra partida en RomM, a estos textos se les pega una frase más.
+            va("12 juegos  ·  2 consolas\nA abre lo elegido y Start, el menú rápido. Si mantienes Start, juegas sin pasar por la ficha. L1 y R1 cambian de sección. Select intercambia las dos pantallas.",
+                "12 games  ·  2 consoles\nA opens the selected item and Start opens the quick menu. Hold Start to play without going through the game's page. L1 and R1 change section. Select swaps the two screens.")
+            va("En RomM hay otra partida más nueva que la que conoce esta consola. Sustituye la partida de esta consola. Antes guarda una copia. Cierra el emulador para que no la pise al salir.",
+                "RomM has another save, newer than the one this console knows. Replaces this console's save. A copy is made first. Close the emulator so it does not overwrite it on exit.")
             va("Viene de 192.168.1.20/juegos. Sigue aunque salgas de aquí.", "It comes from 192.168.1.20/juegos. It keeps going if you leave this page.")
             va("Ya hay otro con ese nombre en la cola. Viene de casa/juegos. Este se guardaría como Ico (2).iso.", "There is already another one with that name in the queue. It comes from casa/juegos. This one would be saved as Ico (2).iso.")
             va("Viene de RomM. En una carpeta no caben dos con el mismo nombre. Espera a que termine o quítalo, y vuelve a pedir este.", "It comes from RomM. A folder cannot hold two with the same name. Wait for it to finish or remove it, then ask for this one again.")

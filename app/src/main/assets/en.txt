@@ -1402,11 +1402,14 @@ Mirando la partida	Checking the save
 Lo que había antes de cada cambio. Bisel conserva las diez últimas de cada emulador.	What was there before each change. Bisel keeps the last ten for each emulator.
 No se puede sincronizar	It cannot be synced
 En RomM hay otra partida más nueva que la que conoce esta consola. 	RomM has another save, newer than the one this console knows. 
-Sustituye la partida de esta consola. Antes guarda una copia. Cierra el emulador para que no la pise al salir.	Replaces this console's save. A copy is made first. Close the emulator so it does not overwrite it on exit.
+Sustituye la partida de esta consola.	Replaces this console's save.
+Antes guarda una copia.	A copy is made first.
+Cierra el emulador para que no la pise al salir.	Close the emulator so it does not overwrite it on exit.
 ¿Traer la partida de RomM?	Fetch the save from RomM?
 Sustituye la de esta consola. Antes se guarda una copia, que puedes recuperar en Copias.	It replaces the one on this console. A copy is made first, which you can restore from Copies.
 Subir a RomM	Upload to RomM
-Guarda la partida de esta consola como la más reciente. RomM conserva las anteriores.	Stores this console's save as the most recent. RomM keeps the previous ones.
+Guarda la partida de esta consola como la más reciente.	Stores this console's save as the most recent.
+RomM conserva las anteriores.	RomM keeps the previous ones.
 Vale para todos los juegos.	Applies to all games.
 Usar en toda la consola	Use for the whole console
 Vale para los juegos de {0} que no tengan uno propio.	Applies to {0} games without one of their own.
@@ -1426,7 +1429,9 @@ Tus emuladores	Your emulators
 Tu estilo	Your style
 Logros y carátulas	Achievements and covers
 Listo	All set
-A abre lo elegido y Start, el menú rápido. Si mantienes Start, juegas sin pasar por la ficha. L1 y R1 cambian de sección.	A opens the selected item and Start opens the quick menu. Hold Start to play without going through the game's page. L1 and R1 change section.
+A abre lo elegido y Start, el menú rápido.	A opens the selected item and Start opens the quick menu.
+Si mantienes Start, juegas sin pasar por la ficha.	Hold Start to play without going through the game's page.
+L1 y R1 cambian de sección.	L1 and R1 change section.
 Saltar todo	Skip all
 En la pantalla de Android baja hasta el interruptor, púlsalo con A y vuelve con B.	On the Android screen, go down to the switch, press it with A and come back with B.
 Añadir otra	Add another

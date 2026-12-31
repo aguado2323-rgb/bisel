@@ -7,6 +7,7 @@ import com.bisel.nucleo.Archivos
 import com.bisel.nucleo.JuegoRomm
 import com.bisel.nucleo.Romm
 import com.bisel.nucleo.Temporales
+import com.bisel.nucleo.Textos
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -171,7 +172,7 @@ class Descargas(
 
     companion object {
         fun tamano(b: Long): String = when {
-            b >= 1_000_000_000 -> "%.1f GB".format(java.util.Locale("es", "ES"), b / 1e9)
+            b >= 1_000_000_000 -> "%.1f GB".format(Textos.local, b / 1e9)
             b >= 1_000_000 -> "${b / 1_000_000} MB"
             else -> "${(b / 1000).coerceAtLeast(1)} KB"
         }

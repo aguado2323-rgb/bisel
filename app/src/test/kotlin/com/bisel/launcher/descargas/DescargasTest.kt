@@ -8,6 +8,7 @@ import com.bisel.nucleo.Datos
 import com.bisel.nucleo.JuegoRomm
 import com.bisel.nucleo.Romm
 import com.bisel.nucleo.Temporales
+import com.bisel.nucleo.Textos
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -238,6 +239,11 @@ class DescargasTest {
         // La que falla no arrastra a las demás, y al reintentar vuelve a la cola.
         libre = Long.MAX_VALUE; pedir(bien("f")); descargas.reintentar(descargas.de("a")!!, listOf(sd.path)) { avisos += it }
         assertEquals("En cola", descargas.de("a")?.estado); hilo.correr(); assertEquals(listOf("f"), llegadas); assertEquals("Sin conexión", descargas.de("a")?.estado)
+    }
+
+    @Test fun elTamanoVaEnElIdiomaDeBisel() {
+        assertEquals("2,2 GB", Descargas.tamano(2_200_000_000))
+        try { Textos.poner(true); assertEquals("2.2 GB", Descargas.tamano(2_200_000_000)) } finally { Textos.poner(false) }
     }
 
     @Test fun loQueFaltaNuncaSaleIgualQueLoQueQueda() {

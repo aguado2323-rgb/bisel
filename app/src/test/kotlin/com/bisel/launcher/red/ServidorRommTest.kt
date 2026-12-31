@@ -23,7 +23,7 @@ class ServidorRommTest {
         val romm = ServidorRomm(CoroutineScope(SupervisorJob() + hilo), { claves[it].orEmpty() }, { k, v -> claves[k] = v }, { url, aparato ->
             aparatos += aparato
             Romm.Companion.Emparejamiento(url, "ABCD", "$url/pair", 1, 100) { ahora += 10; quedan.removeFirstOrNull()?.invoke() }
-        }, { "Aldo" }, hilo) { ahora }
+        }, { "Jugador" }, hilo) { ahora }
 
         /** La espera entre pregunta y pregunta es de verdad, de un milisegundo. */
         fun correr(hasta: () -> Boolean) { val fin = System.nanoTime() + 5_000_000_000; while (!hasta()) { hilo.correr(); check(System.nanoTime() < fin) { "No termina" }; Thread.sleep(1) } }
@@ -36,7 +36,7 @@ class ServidorRommTest {
     @Test fun seApruebaAunqueSeCorte() = Banco({ null }, { throw IOException("sin red") }, { buena }).run {
         aprobar(); correr { romm.emparejando != null }; assertEquals("ABCD", romm.emparejando!!.codigo)
         correr { dicho.isNotEmpty() }
-        assertEquals("Hola, Aldo", dicho.single().getOrNull()); assertEquals(listOf("http://casa", "Aldo", "Bearer x"), listOf("romm.url", "romm.usuario", "romm.acceso").map { claves[it] })
+        assertEquals("Hola, Jugador", dicho.single().getOrNull()); assertEquals(listOf("http://casa", "Jugador", "Bearer x"), listOf("romm.url", "romm.usuario", "romm.acceso").map { claves[it] })
         romm.olvidar(); assertTrue(listOf("romm.url", "romm.usuario", "romm.acceso").all { claves[it] == "" }); assertTrue(claves["aparato"]!!.isNotEmpty())
     }
 

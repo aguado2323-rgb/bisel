@@ -1,2 +1,2 @@
-Arreglado: Leer solo el texto ya sale también en las guías de GameFAQs hechas para la web, con sus títulos y sus listas. Antes solo reconocía las de texto.
-Esas guías traen un capítulo por página. Cada uno se guarda con su nombre y no pisa al anterior.
+En inglés, el último paso de la configuración inicial y la ayuda de las partidas de RomM ya no mezclan frases en español.
+En inglés, los tamaños de las descargas llevan punto decimal y las fechas de las copias de partidas salen en inglés.

@@ -280,7 +280,7 @@ def informe(raiz,medidas,pistas,marcas):
     abc=marcas['abc']; filas=[f'| {reloj(a)} | {q} | {k} |' for a,(q,k) in zip(abc,[(q,k) for k in ('Lanzar','Bienvenida') for q in ('A · Natural','B · Expressive','C · Signature')]+[('C · Signature','Completado, lanzar y bienvenida juntos')])]
     pon(D('README.md'),f"""# Bisel · Sonidos V2, para escuchar
 
-Son muestras para decidir. **No están en la app y no se publican hasta que Aldo dé el visto bueno.**
+Son muestras para decidir. **No están en la app y no se publican hasta tener el visto bueno.**
 
 ## Por dónde empezar
 

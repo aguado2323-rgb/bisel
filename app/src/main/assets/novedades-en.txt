@@ -1,2 +1,2 @@
-Fixed: Read text only now also appears in GameFAQs guides made for the web, with their headings and lists. Before, it only recognised the plain text ones.
-Those guides have one chapter per page. Each one is saved under its own name and does not replace the previous one.
+Fixed: in English, the last step of the initial setup and the help for RomM saves no longer show sentences in Spanish.
+Fixed: in English, download sizes use a decimal point and the dates of save copies are in English.
