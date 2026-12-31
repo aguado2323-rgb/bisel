@@ -1,7 +1,2 @@
-New welcome animation. With two screens, the light starts on the bottom one and rises to form the B on top.
-Find guides opens GameFAQs inside Bisel, without going through the browser. When you find a guide, press Read text only and the page around it goes away.
-When looking for guides, GameFAQs may ask you to confirm you are a person. Tap the box on the screen and carry on.
-That guide is saved with the game. Next time it is in Manual and guides, first in the list, where you left it and also offline.
-Text guides now use large type that fits the width of the screen. Maps and tables still line up. Drag and the page follows your finger.
-While you read you can go back, turn pages and change the text size by touch, so the game keeps the controls.
-Fixed: with a single manual saved, Manual and guides opened it straight away and you could not get to the guides.
+Fixed: in English, the last step of the initial setup and the help for RomM saves no longer show sentences in Spanish.
+Fixed: in English, download sizes use a decimal point and the dates of save copies are in English.

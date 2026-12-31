@@ -19,12 +19,12 @@ import com.bisel.nucleo.Partidas
 import com.bisel.nucleo.ReglaPartidas
 import com.bisel.nucleo.Romm
 import com.bisel.nucleo.Temporales
+import com.bisel.nucleo.Textos
 import com.bisel.nucleo.Unidad
 import java.io.File
 import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import java.util.UUID
 import kotlinx.serialization.encodeToString
 
@@ -273,7 +273,7 @@ class Sincronia(private val sitio: Sitio, private val romm: () -> Romm?, /** Ese
     /** Lee las copias: fuera del hilo principal. */
     fun listarCopias(j: Juego, emulador: String): List<Copias.Copia> = Copias.listar(copias(j, emulador))
 
-    fun fecha(t: Long): String = SimpleDateFormat("d MMM yyyy, H:mm", Locale("es", "ES")).format(Date(t))
+    fun fecha(t: Long): String = SimpleDateFormat("d MMM yyyy, H:mm", Textos.local).format(Date(t))
 
     fun recuperar(i: Instalado, j: Juego, a: Ajustes, copia: File) {
         val raiz = raiz(i, j, a) ?: throw IOException("No encuentro la carpeta de partidas")
