@@ -38,4 +38,17 @@ toca 'Volver'; sale 'Se vuelve con el dedo' 'Buscar guías'
 adb logcat -d | grep BiselWeb | cut -c1-260 | grep -v 'hay() false' | tail -60 | tee $S/web-guias.txt
 adb shell dumpsys activity exit-info $P | grep -E 'timestamp|reason|description|importance' | cut -c1-220 | tee $S/salidas-guias.txt; adb logcat -d | grep -E 'ANR in|ActivityManager: Killing.*bisel|lowmemorykiller|WebViewUpdate' | cut -c1-260 | tail -20 | tee -a $S/salidas-guias.txt
 fallos 1; anota "Cierres: $(grep -c 'Process: com.bisel' $S/fallos-$PARTE-1.txt)"
-adb shell settings put global overlay_display_devices none; pkill -f 'http.server 8097'
+adb shell settings put global overlay_display_devices none; sleep 4
+
+# Una vez Bisel se reinició al abrir la web recién instalado. Se repite desde cero y, si pasa, se apunta quién lo cerró.
+D=0; bien=0; vueltas=8
+for n in $(seq 1 $vueltas); do
+  sin_asistente; sleep 5; inicio; sleep 2; tecla $A; sleep 2; tecla $Y; sleep 2; for _ in $(seq 1 25); do lee; hay 'Manual y guías' && break; tecla $ABAJO $ABAJO; done
+  toca 'Manual y guías'; antes=$(adb shell pidof $P); toca 'Buscar guías'; sleep 5; lee
+  if [ "$(adb shell pidof $P)" = "$antes" ] && hay 'Guide and Walkthrough'; then bien=$((bien+1)); else
+    foto r$n-abrir 1; anota "Vuelta $n: antes $antes, ahora $(adb shell pidof $P)"; adb shell dumpsys activity exit-info $P | grep -E 'timestamp|reason|description' | head -6
+    adb logcat -d | grep -E "Killing|has died|ANR|Fatal signal|FATAL|WebView|chromium|Force" | tail -40 | cut -c1-260
+  fi
+done
+[ $bien = $vueltas ] && anota "La web se abre $bien de $vueltas veces recién instalado: BIEN" || anota "La web se abre $bien de $vueltas veces recién instalado: MAL"
+pkill -f 'http.server 8097'
