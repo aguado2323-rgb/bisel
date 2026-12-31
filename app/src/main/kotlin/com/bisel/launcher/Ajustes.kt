@@ -519,6 +519,8 @@ data class Ajustes(
     val botonEncimaSitio: List<Int> = emptyList(),
     /** Los juegos en los que se ha dejado el panel puesto encima del emulador. */
     val panelesEncima: Set<String> = emptySet(),
+    /** Los juegos en los que se ha quitado el botón. */
+    val sinBotonEncima: Set<String> = emptySet(),
     // PC, streaming y PS5
     val juegosPs5: List<JuegoPs5> = emptyList(),
     val equipos: List<EquipoGuardado> = emptyList(),

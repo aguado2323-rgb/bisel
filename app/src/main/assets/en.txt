@@ -2456,4 +2456,7 @@ Salen a partir de 13 juegos.	Shown from 13 games up.
 Para empezar	To start with
 Panel de Bisel	Bisel panel
 Botón sobre el emulador	Button over the emulator
-Cuando el emulador ocupa la otra pantalla, un botón pequeño pone encima el panel de Bisel. Se puede arrastrar.	When the emulator takes the other screen, a small button puts Bisel's panel on top. You can drag it.
+Cuando el emulador ocupa la otra pantalla, un botón pequeño pone encima el panel de Bisel. Arrástralo para moverlo, o hasta la X para quitarlo en ese juego.	When the emulator takes the other screen, a small button puts Bisel's panel on top. Drag it to move it, or onto the X to remove it for that game.
+Botón quitado en juegos	Button removed in games
+Vuelve a enseñarlo en todos.	Show it again in all of them.
+Enseñar	Show

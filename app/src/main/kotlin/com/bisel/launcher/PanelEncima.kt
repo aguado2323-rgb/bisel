@@ -19,6 +19,7 @@ import android.view.WindowManager
 import android.view.WindowManager.LayoutParams
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.TextView
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
@@ -31,6 +32,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.bisel.launcher.ui.Pantalla
 import com.bisel.nucleo.Textos
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -45,6 +47,8 @@ class PanelEncima(private val app: BiselApp, private val estado: Estado) {
     private var puesto: Any? = null
     private var vista: View? = null
     private var vida: Vida? = null
+    /** Dónde soltar el botón para quitarlo. Solo se ve mientras se arrastra. */
+    private var papelera: View? = null
 
     fun vigilar(ambito: CoroutineScope) { ambito.launch { snapshotFlow { estado.sobre to estado.reparto.libre }.collect { (que, donde) -> poner(que, donde) } } }
 
@@ -60,10 +64,24 @@ class PanelEncima(private val app: BiselApp, private val estado: Estado) {
     private fun quitar() {
         vista?.let { v -> runCatching { v.context.getSystemService(WindowManager::class.java).removeViewImmediate(v) } }
         vista = null
+        guardarPapelera()
         vida?.acabar()
         vida = null
         puesto = null
     }
+
+    private fun sacarPapelera(c: Context, w: WindowManager, u: Float) {
+        if (papelera != null) return
+        val v = TextView(c).apply {
+            text = "✕"; textSize = 22f; gravity = Gravity.CENTER; setTextColor(0xFFFFFFFF.toInt())
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xCC000000.toInt()); setStroke((1.5f * u).toInt(), 0x99FFFFFF.toInt()) }
+            contentDescription = Textos.de("Quitar")
+        }
+        w.addView(v, ventana((PAPELERA * u).toInt(), LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_NOT_TOUCHABLE).apply { title = "Quitar el botón de Bisel"; gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; y = (MARGEN * u).toInt() })
+        papelera = v
+    }
+
+    private fun guardarPapelera() { papelera?.let { v -> runCatching { v.context.getSystemService(WindowManager::class.java).removeViewImmediate(v) } }; papelera = null }
 
     private fun panel(c: Context, donde: Int) {
         val suya = Vida()
@@ -80,12 +98,12 @@ class PanelEncima(private val app: BiselApp, private val estado: Estado) {
         val w = c.getSystemService(WindowManager::class.java)
         val u = c.resources.displayMetrics.density
         val b = w.currentWindowMetrics.bounds
-        val lado = (48 * u).toInt()
+        val lado = (LADO * u).toInt()
         val placa = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(0xCC000000.toInt()); setStroke((1.5f * u).toInt(), 0x99FFFFFF.toInt()) }
         val v = ImageView(c).apply {
             setImageResource(R.drawable.icono_mono)
-            background = InsetDrawable(placa, (4 * u).toInt())
-            alpha = .7f
+            background = InsetDrawable(placa, (6 * u).toInt())
+            alpha = OPACIDAD
             contentDescription = Textos.de("Panel de Bisel")
             setOnClickListener { estado.ponerPanelEncima(true) }
         }
@@ -97,18 +115,24 @@ class PanelEncima(private val app: BiselApp, private val estado: Estado) {
             y = (b.height() - lado) * sitio[1] / 1000
         }
         val margen = ViewConfiguration.get(c).scaledTouchSlop
-        var x0 = 0f; var y0 = 0f; var px = 0; var py = 0; var mueve = false
+        var x0 = 0f; var y0 = 0f; var px = 0; var py = 0; var mueve = false; var encima = false
         v.setOnTouchListener { _, e ->
             when (e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { x0 = e.rawX; y0 = e.rawY; px = p.x; py = p.y; mueve = false }
+                MotionEvent.ACTION_DOWN -> { x0 = e.rawX; y0 = e.rawY; px = p.x; py = p.y; mueve = false; encima = false }
                 MotionEvent.ACTION_MOVE -> if (mueve || maxOf(abs(e.rawX - x0), abs(e.rawY - y0)) > margen) {
+                    if (!mueve) runCatching { sacarPapelera(c, w, u) }
                     mueve = true
                     p.x = (px + e.rawX - x0).toInt().coerceIn(0, b.width() - lado)
                     p.y = (py + e.rawY - y0).toInt().coerceIn(0, b.height() - lado)
+                    encima = hypot(p.x + lado / 2f - b.width() / 2f, p.y + lado / 2f - (b.height() - (MARGEN + PAPELERA / 2) * u)) < PAPELERA * u
+                    v.alpha = if (encima) 1f else OPACIDAD
+                    papelera?.run { scaleX = if (encima) 1f else .8f; scaleY = scaleX }
                     runCatching { w.updateViewLayout(v, p) }
                 }
-                MotionEvent.ACTION_UP -> if (mueve) estado.cambiar { copy(botonEncimaSitio = listOf(p.x * 1000 / (b.width() - lado).coerceAtLeast(1), p.y * 1000 / (b.height() - lado).coerceAtLeast(1))) } else v.performClick()
+                MotionEvent.ACTION_CANCEL -> { guardarPapelera(); v.alpha = OPACIDAD }
+                MotionEvent.ACTION_UP -> if (encima) estado.esconderBoton() else if (mueve) estado.cambiar { copy(botonEncimaSitio = listOf(p.x * 1000 / (b.width() - lado).coerceAtLeast(1), p.y * 1000 / (b.height() - lado).coerceAtLeast(1))) } else v.performClick()
             }
+            if (e.actionMasked == MotionEvent.ACTION_UP) guardarPapelera()
             true
         }
         vista = v
@@ -118,6 +142,14 @@ class PanelEncima(private val app: BiselApp, private val estado: Estado) {
     private fun ventana(lado: Int, mas: Int) = LayoutParams(lado, lado, LayoutParams.TYPE_APPLICATION_OVERLAY, LayoutParams.FLAG_LAYOUT_IN_SCREEN or LayoutParams.FLAG_LAYOUT_NO_LIMITS or LayoutParams.FLAG_HARDWARE_ACCELERATED or mas, PixelFormat.TRANSLUCENT).apply {
         layoutInDisplayCutoutMode = LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         fitInsetsTypes = 0
+    }
+
+    private companion object {
+        /** Lo que se toca, en dp. El círculo mide 12 menos. */
+        const val LADO = 40f
+        const val OPACIDAD = .4f
+        const val PAPELERA = 64f
+        const val MARGEN = 24f
     }
 
     /** Los botones le llegan como a cualquier pantalla de Bisel. */

@@ -2479,7 +2479,7 @@ class Estado(
     val sobre: Sobre get() = when {
         !acompana || abriendo != null -> Sobre.NADA
         panelEncima -> Sobre.PANEL
-        tapada && ajustes.botonEncima -> Sobre.BOTON
+        tapada && ajustes.botonEncima && sesion?.juego?.id !in ajustes.sinBotonEncima -> Sobre.BOTON
         else -> Sobre.NADA
     }
 
@@ -2500,6 +2500,9 @@ class Estado(
             }
         }
     }
+
+    /** Se ha llevado el botón a la X: en ese juego no vuelve a salir hasta que se pida en Ajustes. */
+    fun esconderBoton() { sesion?.let { s -> cambiar { copy(sinBotonEncima = sinBotonEncima + s.juego.id) } } }
 
     fun ponerPanelEncima(si: Boolean) {
         val s = sesion ?: return

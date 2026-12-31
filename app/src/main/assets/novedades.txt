@@ -1,4 +1,4 @@
-Si el emulador ocupa la pantalla de abajo con algo que no usas, ahora tienes un botón pequeño de Bisel sobre ella. Tócalo y sale el panel del juego; con «Emulador» vuelves a lo de antes. Puedes arrastrarlo, y cada juego recuerda lo que dejaste.
+Si el emulador ocupa la pantalla de abajo con algo que no usas, ahora tienes un botón pequeño y transparente de Bisel sobre ella. Tócalo y sale el panel del juego; con «Emulador» vuelves a lo de antes. Puedes arrastrarlo a otro sitio, o hasta la X para quitarlo en ese juego. Cada juego recuerda lo que dejaste.
 Bisel ya no cambia el brillo de las pantallas, para no chocar con las apps que lo controlan, como Voimathor.
 Arreglado: el emulador que eliges en un juego se queda en ese juego. Antes, el primero que elegías pasaba a ser el de toda la consola, y el juego podía cambiar de emulador al cambiar el habitual.
 Para cambiar el de todos los juegos de una consola, pulsa Y sobre ella y elige Emulador. Los juegos que ya tienen uno propio lo conservan.

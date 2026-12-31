@@ -38,15 +38,19 @@ sobre() { adb shell dumpsys window windows | tr -d '\r' | grep -cE "Window #.* $
 espera() { [ "$(sobre "$2")" = "$3" ] && anota "$1: BIEN" || anota "$1: MAL (ventanas «$2»: $(sobre "$2"), se esperaban $3)"; }
 jugar_uno; foto n14-relleno 1; espera 'Relleno: sale el botón' 'Botón de Bisel' 1; espera 'Relleno: sin panel aún' 'Panel de Bisel' 0
 adb shell dumpsys window windows | grep -E 'Window #|mDisplayId=|package=|isVisible=' | head -60 > $S/ventanas-$PARTE.txt
-toque_boton() { adb shell input -d $D tap 1190 540; sleep 2; }
+toque_boton() { adb shell input -d $D tap 1200 540; sleep 2; }
 toque_boton; foto n15-panel-encima 1; espera 'Tocarlo pone el panel' 'Panel de Bisel' 1; espera 'Y quita el botón' 'Botón de Bisel' 0
 adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1; adb shell cat /sdcard/v.xml | tr '>' '\n' > /tmp/v.txt; sale 'En el panel, volver al emulador' 'Emulador'
 toca 'Apagar'; foto n16-encima-apagada 1; adb shell input -d $D tap 600 500; sleep 1.5; foto n17-encima-encendida 1
 adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1; adb shell cat /sdcard/v.xml | tr '>' '\n' > /tmp/v.txt; toca Emulador; sleep 1; foto n18-otra-vez-relleno 1; espera 'Emulador quita el panel' 'Panel de Bisel' 0; espera 'Y vuelve el botón' 'Botón de Bisel' 1
-adb shell input -d $D swipe 1190 540 300 900 400; sleep 1; foto n19-boton-arrastrado 1
-adb shell input -d $D tap 300 900; sleep 2; espera 'Arrastrado también se toca' 'Panel de Bisel' 1
+adb shell input -d $D swipe 1200 540 300 300 500; sleep 1; foto n19-boton-arrastrado 1
+adb shell input -d $D tap 300 300; sleep 2; espera 'Arrastrado también se toca' 'Panel de Bisel' 1
 adb shell input -d 0 keyevent 4; sleep 5; foto n20-vuelta 1; espera 'Al salir del juego no queda nada encima' 'Panel de Bisel' 0; espera 'Ni el botón' 'Botón de Bisel' 0
 jugar_uno 6; foto n21-se-acuerda 1; espera 'El juego se acuerda del panel' 'Panel de Bisel' 1
+# Se quita llevándolo a la X, que solo se ve mientras se arrastra.
+adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1; adb shell cat /sdcard/v.xml | tr '>' '\n' > /tmp/v.txt; toca Emulador; sleep 1
+adb shell input -d $D swipe 300 300 620 960 3000 & sleep 2.4; foto n22-arrastrando 0; wait $!; sleep 1; foto n23-sin-boton 1; espera 'En la X se quita' 'Botón de Bisel' 0; espera 'Y no se abre el panel' 'Panel de Bisel' 0
+adb shell input -d 0 keyevent 4; sleep 4; jugar_uno; espera 'En ese juego ya no sale' 'Botón de Bisel' 0
 adb shell input -d 0 keyevent 4; adb shell settings delete global falso_relleno; sleep 3
 adb logcat -d -s Bisel:I | grep 'Ya estaba delante' | sed 's/.*Bisel *: //' | tee -a $S/comprobaciones-$PARTE.txt
 fallos 1; anota "Cierres: $(grep -c 'Process: com.bisel' $S/fallos-$PARTE-1.txt)"
