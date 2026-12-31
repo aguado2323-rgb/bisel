@@ -23,7 +23,14 @@ const mira = (que, bien) => { console.log((bien ? 'BIEN ' : 'MAL ') + que); if (
   mira('en la guía, abajo avanza', await p.evaluate(() => scrollY) > 800);
   const y = await p.evaluate(() => scrollY); await haz('bisel.saltar(1)'); mira('una pantalla más', await p.evaluate(() => scrollY) - y > 300);
   await abre('html.html'); const h = await haz('bisel.texto()');
-  mira('una guía hecha para la web', /Chapter 1\n+Go north/.test(h) && /Sword\n/.test(h) && !/var a/.test(h) && !/menu/.test(h));
+  mira('una guía hecha para la web', /Chapter 1\n+Go north/.test(h) && /\u2022 Sword\n/.test(h) && !/var a/.test(h) && !/menu/.test(h));
+  // Las hechas para la web: otra caja, un índice que sobra, capítulos cortos y listas.
+  await p.setContent('<main><div id="faqwrap" class="ffaq ffaqbody"><div class="ftoc"><a href="#1">Indice uno</a></div><h2>Chapter 2</h2><p>' + 'Go north and talk. '.repeat(20) + '</p><ul><li>Sword</li><li>Shield</li></ul><ul class="paginate"><li>Next Page</li></ul></div></main>');
+  const antes = await p.content(), w = await haz('bisel.texto()');
+  mira('un capítulo corto de una guía web', await haz('bisel.hay()') && /Chapter 2\n+Go north/.test(w) && /\u2022 Sword\n/.test(w) && !/Indice|Next Page/.test(w));
+  mira('la página queda como estaba', (await p.content()).replace(/ style=""/g, '') === antes);
+  await p.setContent('<div id="faqwrap"><div class="ftoc">' + '<a href="#1">Indice uno</a> '.repeat(60) + '</div></div>');
+  mira('una portada que solo trae el índice no es para leer', await haz('bisel.hay()') === false);
   // En una pantalla ancha, los enlaces quedan a la izquierda y con mucho hueco alrededor.
   await p.setViewportSize({ width: 1204, height: 590 }); await p.setContent('<h1>Guides</h1><p><a href="#a">Uno</a></p><p><a href="#b">Dos</a></p>');
   await haz("bisel.mover('ABAJO')"); const uno = await elegido(); await haz("bisel.mover('ABAJO')");

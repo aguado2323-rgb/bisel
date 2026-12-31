@@ -51,5 +51,9 @@ class TextoGuiaTest {
         assertEquals("Guide - iOS", TextoGuia.nombre("Phoenix Wright: Ace Attorney - Guide - iOS - GameFAQs", "", "Phoenix Wright Ace Attorney"))
         assertEquals("Final Fantasy VII", TextoGuia.nombre("Final Fantasy VII", "", "Final Fantasy VII"))
         assertFalse('/' in TextoGuia.nombre("a/b\\c", ""))
+        val web = "https://gamefaqs.gamespot.com/switch/1-ori/faqs/71410/"
+        assertEquals("Walkthrough, chapter 2 the woods", TextoGuia.nombre("Ori - Walkthrough - GameFAQs", web + "chapter-2-the-woods?x=1", "Ori"))
+        assertEquals("Walkthrough", TextoGuia.nombre("Ori - Walkthrough - GameFAQs", web + "walkthrough", "Ori"))
+        assertEquals("Walkthrough", TextoGuia.nombre("Ori - Walkthrough - GameFAQs", web, "Ori"))
     }
 }
