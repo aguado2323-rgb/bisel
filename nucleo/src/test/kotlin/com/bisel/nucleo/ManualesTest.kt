@@ -91,6 +91,8 @@ class ManualesTest {
         assertEquals(listOf("https://www.nintendo.com/m/MK8_es.pdf" to 0, "https://www.nintendo.com/m/MK8.pdf" to 1), Manuales.leerNintendo(html, consulta("Mario Kart 8", "wiiu")).map { it.url to it.idioma })
         assertEquals(listOf("es", "en", "fr"), Manuales.leerNintendo(html, consulta("Pokémon Ultra Moon", "3ds")).map { it.url.dropLast(4).takeLast(2) })
         assertTrue(Manuales.leerNintendo(html, consulta("Paper Mario", "wiiu")).isEmpty() && Manuales.leerNintendo(html, consulta("Mario Kart 7", "3ds")).isEmpty())
+        val movido = """<tr><td><em>Bayonetta</em></td><td><a href="http://www.nintendo.com/consumer/downloads/manual-WiiU-Bayonetta.pdf" target="_blank">inglés</a>, <a href="http://www.nintendo.com/consumer/downloads/manual-WiiU-Bayonetta_es.pdf">francés</a>, <a href="http://www.nintendo.com/consumer/downloads/manual-WiiU-Bayonetta_fr.pdf">español</a></td></tr>"""
+        assertEquals(listOf("_es" to 0, "tta" to 1, "_fr" to 2), Manuales.leerNintendo(movido, consulta("Bayonetta", "wiiu")).map { assertTrue(it.url.startsWith("https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/manual-WiiU-Bayonetta")); it.url.takeLast(3) to it.idioma })
         assertEquals(1, Manuales.leerNintendo(html, consulta("Metroid Prime", "gc")).size)
         assertTrue(Manuales.leerNintendo(html, consulta("Metroid Prime", "gba")).isEmpty())
     }
@@ -111,8 +113,6 @@ class ManualesTest {
                 println("BIEN manual $t ($c): $url ${f.length()}")
             }.onFailure { println("MAL manual $t ($c): $it") }.also { f.delete() }.isSuccess
         }
-        val html = runCatching { Red.exigir("https://es-americas-support.nintendo.com/app/answers/detail/a_id/51850").texto }.getOrElse { it.toString() }
-        println("BIEN Nintendo ${html.length} " + html.substring((html.indexOf("Bayonetta") - 300).coerceIn(0, html.length)).take(900).replace(Regex("\\s+"), " "))
         assertEquals(emptyList(), mal)
     }
 }

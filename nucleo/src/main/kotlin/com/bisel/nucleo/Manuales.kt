@@ -81,6 +81,9 @@ object Manuales {
     private class Lista(val url: String, val archivo: Regex? = null)
 
     private const val SOPORTE = "americas-support.nintendo.com/app/answers/detail/a_id"
+
+    /** Las listas siguen enlazando a nintendo.com/consumer, que ya no existe: los mismos archivos están aquí, sin el «.pdf». */
+    private const val ALMACEN = "https://csassets.nintendo.com/noaext/image/private/t_KA_PDF/"
     private val nintendo = mapOf(
         "3ds" to Lista("https://es-$SOPORTE/51845"), "wiiu" to Lista("https://es-$SOPORTE/51850"), "wii" to Lista("https://es-$SOPORTE/51848"), "nds" to Lista("https://en-$SOPORTE/16905"),
         "gc" to Lista("https://en-$SOPORTE/16961", Regex("/GCN", RegexOption.IGNORE_CASE)), "gba" to Lista("https://en-$SOPORTE/16961", Regex("/(?:AGB|GBA)", RegexOption.IGNORE_CASE))
@@ -104,8 +107,11 @@ object Manuales {
             if (titulo.split('/').none { Buscar.parecido(buscado, limpio(it, id)) >= PARECIDO }) return@flatMap emptyList()
             enlace.findAll(f.value).mapNotNull { m ->
                 val url = m.groupValues[1].replace("&amp;", "&").replace(Regex("^http:"), "https:").replace(" ", "%20")
-                if (!url.startsWith("https://") || !url.endsWith(".pdf", true) || nintendo[id]?.archivo?.containsMatchIn(url) == false) null
-                else Copia(url, idioma(listOf(llanoDeHtml(m.groupValues[2])), ""), 0, 0)
+                val nombre = url.substringAfterLast('/').replace(Regex("\\.pdf$", RegexOption.IGNORE_CASE), "")
+                if (!url.startsWith("https://") || !url.endsWith(".pdf", true) && ALMACEN !in url || nintendo[id]?.archivo?.containsMatchIn(url) == false) return@mapNotNull null
+                // Hay enlaces con el francés y el español cambiados: si el archivo dice su idioma, manda él.
+                val suyo = Regex("[_-](en|eng|es|esp|fr|fre)$", RegexOption.IGNORE_CASE).find(nombre)?.groupValues?.get(1)?.lowercase()?.take(2)
+                Copia(if ("nintendo.com/consumer/" in url) ALMACEN + nombre else url, idioma(listOf(suyo ?: llanoDeHtml(m.groupValues[2])), ""), 0, 0)
             }.toList()
         }.sortedBy { it.idioma }.distinctBy { it.url }.toList()
     }
