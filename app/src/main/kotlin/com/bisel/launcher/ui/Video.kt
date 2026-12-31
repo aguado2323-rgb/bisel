@@ -4,6 +4,8 @@ import android.graphics.Matrix
 import android.graphics.SurfaceTexture
 import android.media.MediaPlayer
 import android.net.Uri
+import android.os.SystemClock
+import android.util.Log
 import android.view.Surface
 import android.view.TextureView
 import androidx.compose.foundation.background
@@ -30,6 +32,14 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Cuándo se forma la B en el vídeo de Bisel. Ahí empieza su firma sonora. */
 private const val LOGO = 2_950
 
+/** Lo que la pantalla principal espera a la segunda antes de contar la animación ella sola. Recién encendida la consola, abrir la segunda puede costar más de medio segundo. */
+private const val ESPERA = 1_500L
+
+private const val TRAZA = "BiselVideo"
+
+/** Para comprobar en la consola que las dos pantallas van a la vez: adb shell setprop log.tag.BiselVideo DEBUG */
+private fun traza(texto: () -> String) { if (Log.isLoggable(TRAZA, Log.DEBUG)) Log.d(TRAZA, texto()) }
+
 /**
  * Vídeo de bienvenida. La pantalla principal lleva el sonido; la segunda, su propia imagen. Si algo
  * falla, se pasa directamente al inicio: nunca debe dejar la consola parada.
@@ -49,11 +59,13 @@ fun Video(
     }
     val dos = remember { doble && propio == null }
     var usarDoble by remember { mutableStateOf<Boolean?>(if (principal && dos) null else dos) }
+    val llega = remember { SystemClock.uptimeMillis() }
     if (usarDoble == null) {
         Box(Modifier.fillMaxSize().background(Color.Black).toque("Saltar") { alAcabar() })
         LaunchedEffect(pase) {
             // Si Android tarda en abrir la secundaria, mostrar la animación completa arriba.
-            val lista = withTimeoutOrNull(500L) { pase.inferiorLista.await() } != null
+            val lista = withTimeoutOrNull(ESPERA) { pase.inferiorLista.await() } != null
+            traza { "dos=$lista espera=${SystemClock.uptimeMillis() - llega}" }
             if (!lista) pase.inicioDoble.complete(false)
             usarDoble = lista
         }
@@ -67,12 +79,17 @@ fun Video(
     var conFirma by remember { mutableStateOf(false) }
     if (conFirma) LaunchedEffect(Unit) {
         while ((runCatching { caja[0]?.currentPosition }.getOrNull() ?: return@LaunchedEffect) < LOGO) delay(10)
+        traza { "firma en=${caja[0]?.currentPosition}" }
         firma?.invoke()
     }
     var preparada by remember { mutableStateOf(false) }
     if (!principal && preparada) LaunchedEffect(pase) {
         pase.inferiorLista.complete(Unit)
         if (pase.inicioDoble.await()) runCatching { caja[0]?.start() }
+    }
+    // Cuándo empezó de verdad cada una: la hora de ahora menos lo que lleva visto.
+    if (Log.isLoggable(TRAZA, Log.DEBUG)) LaunchedEffect(Unit) {
+        while (true) { delay(500); runCatching { caja[0]?.takeIf { it.isPlaying }?.let { traza { "${if (principal) "arriba" else "abajo"} empezo=${SystemClock.uptimeMillis() - it.currentPosition} va=${it.currentPosition}" } } } }
     }
     DisposableEffect(Unit) { onDispose { caja[0]?.release(); caja[0] = null } }
     Box(Modifier.fillMaxSize().background(Color.Black).toque("Saltar") { alAcabar() }) {

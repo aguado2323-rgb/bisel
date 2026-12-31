@@ -1,3 +1,4 @@
+Nueva animación de bienvenida. Con dos pantallas, la luz nace abajo y sube hasta formar la B arriba.
 Buscar guías abre GameFAQs dentro de Bisel, sin pasar por el navegador. Cuando des con una guía, pulsa Leer solo el texto y desaparece la página que la rodea.
 Esa guía se guarda con el juego. La próxima vez está en Manual y guías, la primera de la lista, por donde la dejaste y también sin conexión.
 Las guías de texto se leen con letra grande que se ajusta al ancho de la pantalla. Los mapas y las tablas siguen cuadrando. Con el dedo, la página va contigo.

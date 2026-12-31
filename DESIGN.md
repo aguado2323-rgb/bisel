@@ -156,6 +156,7 @@ Archivo variable, siempre con `Texto` o `Titular`, que ya aplican tamaño, groso
 - **Abrir un juego** (`Abriendo`): el arte crece desde lo pulsado, que se apunta con `lugar()`. Si se ha pulsado en la otra pantalla y el arte ya estaba en esta, da un paso adelante. Dura `ritmo.abrir` y tiene que acabar antes de los 450 ms en que se lanza el emulador. Esos 450 ms cuentan desde la pulsación, con la preparación dentro. Con «Sin animaciones», o con las de Android quitadas, no se espera: el emulador se llama en cuanto todo está preparado.
 - **Volver** (`Volviendo`): lo mismo al revés, y un aviso con lo jugado. No tapa los botones.
 - **De una pantalla a la otra** (`Cruce`): si el arte del juego está en la otra pantalla, sube o baja hasta la del juego, y al volver regresa. Es una sola imagen sobre las dos pantallas (`Mesa`), con el hueco de la bisagra, y cada pantalla dibuja su trozo. Dura `ritmo.cruzar`, y el emulador espera a que llegue.
+- **Bienvenida** (`ui/Video.kt`): 4,8 segundos a 60 imágenes. Con dos pantallas la luz nace abajo y sube a la de arriba, donde forma la B; con una, todo ocurre en ella (`bienvenida_solo`). La principal espera a la segunda 1,5 s como mucho y, si no llega, cuenta la animación entera. La firma suena al formarse la B, a los 2,95 s. Con un vídeo propio, la de abajo se queda en negro. El naranja del símbolo es `#FF8800`, también en el icono.
 - Si Android tiene quitadas las animaciones, en Bisel tampoco se mueve nada: Movimiento lo dice en el primer renglón.
 - Ninguno de los dos espera a que se cargue nada: usan el arte que ya está en la memoria (`Lugares.visto`, `Recuerdo`). Si no, se ve un destello negro, y eso solo se nota en vídeo.
 - La animación con la que Android cambia de Bisel al juego no se puede cambiar desde aquí. Con «Sin animaciones» se quita.
@@ -208,6 +209,7 @@ Ningún cambio visual está terminado sin capturas **miradas** una a una. Que co
 | Vitrina y el tamaño de su carátula | `vitrina` | todas: `v*` |
 | Selector de imágenes | `aspecto`, `secciones` | `c11` a `c21`, `s20` |
 | El resplandor, o la descripción de la ficha | `resplandor` | todas: `x*` |
+| La bienvenida | `bienvenida` | los vídeos `b*.mp4` y `comprobaciones-bienvenida.txt` |
 | Buscar una guía y leerla | `guias` | todas: `u01` a `u12` |
 | Mientras se juega | `uso`, `revision`, `acompana` | `67-doble-jugando`, `r76` a `r76c`, `n01` a `n13` |
 

@@ -74,6 +74,10 @@ jobs:
           if [ "${{ matrix.parte }}" = guias ]; then
             E=app/src/main/kotlin/com/bisel/launcher/Estado.kt; sed -i 's#https://gamefaqs.gamespot.com/search?game=#http://10.0.2.2:8097/lista.html?game=#' $E; grep -q 10.0.2.2:8097 $E
           fi
+          # La bienvenida solo se ve al encender la consola: aquí, cada vez que se abre como inicio.
+          if [ "${{ matrix.parte }}" = bienvenida ]; then
+            E=app/src/main/kotlin/com/bisel/launcher/Estado.kt; sed -i 's/if (almacen.marcas.arranque == n || SystemClock.elapsedRealtime() > TRAS_ENCENDER) return/if (!asistenteAcabado) return/; s/^    fun alEncender() {/    private val asistenteAcabado get() = ajustes.asistenteHecho\n\n    fun alEncender() {/' $E; grep -q asistenteAcabado $E
+          fi
           # Las marcas de tiempo llaman a Android, que en las pruebas sin él no está: allí va el código tal cual.
           PRUEBAS=":nucleo:test :samba:test :app:testPruebasUnitTest"
           if [ "${{ matrix.parte }}" = respuesta ]; then ./gradlew --no-daemon $PRUEBAS; PRUEBAS=; python3 .github/pruebas/medir.py .; fi
