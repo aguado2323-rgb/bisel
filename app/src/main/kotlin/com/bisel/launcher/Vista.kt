@@ -18,6 +18,8 @@ sealed interface Vista {
     data class Imagenes(val id: String, val deConsola: Boolean, val arte: Arte) : Vista
     /** El lector de manuales y guías. Lo que se lee está en [Estado.leyendo]. */
     data class Leer(val juego: String) : Vista
+    /** Buscar una guía en la web. La página está en [Estado.navegando]. */
+    data class Navegar(val juego: String) : Vista
     /** Todo lo que se sabe de un juego, con su descripción entera. */
     data class Info(val juego: String) : Vista
     data object Pc : Vista

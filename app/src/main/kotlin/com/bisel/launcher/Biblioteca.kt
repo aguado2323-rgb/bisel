@@ -723,6 +723,15 @@ class Biblioteca(private val contexto: Context, private val ambito: CoroutineSco
     /** Copia una guía del usuario a la carpeta de ese juego. */
     suspend fun anadirGuia(j: Juego, f: File) { withContext(Dispatchers.IO) { val d = File(Guias.propias(j), j.nombreArchivo).apply { mkdirs() }; f.copyTo(File(d, f.name), true) } }
 
+    /** Guarda el texto de una guía con ese juego. */
+    fun guardarGuia(j: Juego, nombre: String, texto: String): File {
+        val f = File(File(Guias.propias(j), j.nombreArchivo).apply { mkdirs() }, "$nombre.txt")
+        val parte = File(f.path + ".parte")
+        parte.writeText(texto)
+        if (!parte.renameTo(f)) { parte.delete(); throw java.io.IOException("no se ha podido guardar la guía") }
+        return f
+    }
+
     /** Vuelve a la imagen que encuentre Bisel. */
     suspend fun quitar(j: Juego, arte: Arte) = porTurno(deImagenes(j)) {
         fichas[j.id]?.let { fichas[j.id] = it.poner(arte, null); escribirFichas() }

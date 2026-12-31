@@ -70,6 +70,10 @@ jobs:
             K=app/src/main/kotlin/com/bisel/launcher/ui/Piezas.kt; sed -i 's/            color = color, fontSize = tam.sp/            color = Color.Magenta, fontSize = tam.sp/' $K; grep -q 'color = Color.Magenta' $K
             ./gradlew --no-daemon :app:assemblePruebas > build.log 2>&1; cp app/build/outputs/apk/pruebas/*.apk /tmp/magenta.apk; git checkout $K
           fi
+          # La búsqueda de guías, contra unas páginas de la propia prueba: GameFAQs puede no contestar a GitHub.
+          if [ "${{ matrix.parte }}" = guias ]; then
+            E=app/src/main/kotlin/com/bisel/launcher/Estado.kt; sed -i 's#https://gamefaqs.gamespot.com/search?game=#http://10.0.2.2:8097/lista.html?game=#' $E; grep -q 10.0.2.2:8097 $E
+          fi
           # Las marcas de tiempo llaman a Android, que en las pruebas sin él no está: allí va el código tal cual.
           PRUEBAS=":nucleo:test :samba:test :app:testPruebasUnitTest"
           if [ "${{ matrix.parte }}" = respuesta ]; then ./gradlew --no-daemon $PRUEBAS; PRUEBAS=; python3 .github/pruebas/medir.py .; fi

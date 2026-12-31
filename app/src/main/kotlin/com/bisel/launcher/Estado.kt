@@ -424,6 +424,7 @@ class Estado(
     private fun <T> cambiandoDeVista(f: Recorrido.() -> T): T {
         if (vista is Vista.Leer) guardarLectura()
         return recorrido.f().also {
+            if ((detras(vista) + vista).none { it is Vista.Navegar }) navegando?.cerrar()
             if (vista != Vista.Escribir) cerrarEscritura()
             if (vista != APROBAR) servidorRomm.dejar()
             desplegada?.let { d -> if ((detras(vista) + vista).none { it == Vista.Lista(d) }) desplegada = null }
@@ -555,7 +556,7 @@ class Estado(
             Vista.Buscar -> Pestana.BUSCAR
             Vista.MiTiempo -> Pestana.TIEMPO
             VISTA_JUEGO -> Pestana.JUGANDO
-            is Vista.Lista, Vista.Escribir, is Vista.Imagenes, is Vista.Leer, is Vista.Info, is Vista.Logros -> when (recorrido.primera) { VISTA_JUEGO -> Pestana.JUGANDO; null, is Vista.Lista -> Pestana.AJUSTES; Vista.Apps -> Pestana.APPS; Vista.Pc -> Pestana.PC; Vista.Streaming -> Pestana.STREAMING; Vista.Ps5 -> Pestana.PS5; Vista.MiTiempo -> Pestana.TIEMPO; Vista.Buscar -> if (Pestana.BUSCAR in pestanas) Pestana.BUSCAR else Pestana.JUEGOS; else -> Pestana.JUEGOS }
+            is Vista.Lista, Vista.Escribir, is Vista.Imagenes, is Vista.Leer, is Vista.Navegar, is Vista.Info, is Vista.Logros -> when (recorrido.primera) { VISTA_JUEGO -> Pestana.JUGANDO; null, is Vista.Lista -> Pestana.AJUSTES; Vista.Apps -> Pestana.APPS; Vista.Pc -> Pestana.PC; Vista.Streaming -> Pestana.STREAMING; Vista.Ps5 -> Pestana.PS5; Vista.MiTiempo -> Pestana.TIEMPO; Vista.Buscar -> if (Pestana.BUSCAR in pestanas) Pestana.BUSCAR else Pestana.JUEGOS; else -> Pestana.JUEGOS }
             else -> Pestana.JUEGOS
         }
 
@@ -683,6 +684,7 @@ class Estado(
         is Vista.Logros -> porId[v.juego]
         is Vista.Imagenes -> if (v.deConsola) null else porId[v.id] ?: app(v.id.substringAfter(':'))?.let(::comoJuego) ?: ajustes.equipos.firstOrNull { it.clave.isNotEmpty() && v.id.endsWith(":" + it.clave) }?.let(::comoJuego)
         is Vista.Leer -> porId[v.juego]
+        is Vista.Navegar -> porId[v.juego]
         is Vista.Info -> porId[v.juego]
         is Vista.Lista -> if (v == PONME) propuesta?.let { porId[it.id] } else porId[v.dato]
         else -> null
@@ -761,7 +763,7 @@ class Estado(
             else -> 6
         }))
         is Vista.Asistente -> listOf(Zona(Z_RENGLONES, renglones(v).size, 1, 7))
-        is Vista.Leer, is Vista.Info -> emptyList()
+        is Vista.Leer, is Vista.Navegar, is Vista.Info -> emptyList()
     }
 
     private fun fila(nombre: String, total: Int) = Zona(nombre, total, total.coerceAtLeast(1), 1, Desplazamiento.HORIZONTAL)
@@ -1001,6 +1003,7 @@ class Estado(
         }
         if (rapido) return moverRapido(d, repetida)
         if (vista is Vista.Leer) { if (leyendo?.mover(d) == true) sonar(Toque.MOVER, repetida) else tope(d, repetida); return }
+        if (vista is Vista.Navegar) { navegando?.mover(d) { if (it) sonar(Toque.MOVER, repetida) else tope(d, repetida) }; return }
         if (vista is Vista.Info) { if (bajarTexto(d, .3f)) sonar(Toque.MOVER, repetida) else tope(d, repetida); return }
         val z = zonas()
         val antes = cursor.ajustar(z)
@@ -1119,7 +1122,8 @@ class Estado(
         if (dialogo != null || rapido) return
         rumbo.corre = repetida
         val hacia = if (paso > 0) Direccion.ABAJO else Direccion.ARRIBA
-        if (vista is Vista.Leer) { if (leyendo?.pasar(paso) == true) sonar(Toque.MOVER, repetida) else tope(hacia, repetida); return }
+        if (vista is Vista.Navegar) { navegando?.saltar(paso) { if (it) sonar(Toque.MOVER, repetida) else tope(hacia, repetida) }; return }
+        if (vista is Vista.Leer) { if (leyendo?.let { if (it.documento.esTexto) it.pantalla(paso) else it.pasar(paso) } == true) sonar(Toque.MOVER, repetida) else tope(hacia, repetida); return }
         if (vista is Vista.Info) { if (bajarTexto(hacia, .85f)) sonar(Toque.MOVER, repetida) else tope(hacia, repetida); return }
         if (zonaActual() == null) return
         poner(recorrido.pagina(paso) ?: return tope(hacia, repetida))
@@ -1640,6 +1644,7 @@ class Estado(
     fun aceptar() = enUnaPulsacion { alAceptar() }
 
     private fun alAceptar() {
+        if (vista is Vista.Navegar) { navegando?.pulsar { sonar(if (it) Toque.ACEPTAR else Toque.TOPE) }; return }
         if (vista is Vista.Leer || vista is Vista.Info) return mover(Direccion.ABAJO)
         val actual = zonaActual()
         if (actual == null) {
@@ -1889,7 +1894,8 @@ class Estado(
     /** Con el dedo, de una parte de la ficha a la otra. */
     fun otraParte() { zonas().indexOfFirst { it.nombre == if (enJugar(vista)) Z_MAS else Z_ACCIONES }.let { if (it >= 0) { sonar(Toque.MOVER); poner(Cursor(it)) } } }
 
-    fun abrirGuias(j: Juego) { guiasDe(j).singleOrNull()?.let { leer(j, it) } ?: ir(Vista.Lista("guias", j.id)) }
+    /** Siempre a la página, aunque solo haya un manual: abrirlo de golpe dejaría sin sitio desde donde buscar más. */
+    fun abrirGuias(j: Juego) { mirarGuias(j); ir(Vista.Lista("guias", j.id)) }
 
     /** Lo descargado puede ser mucho: se pregunta antes de tirarlo. */
     fun cancelarDescarga(d: Descarga) {
@@ -1916,6 +1922,7 @@ class Estado(
     private fun existe(v: Vista): Boolean = when (v) {
         is Vista.Ficha -> v.juego in porId
         is Vista.Info -> v.juego in porId
+        is Vista.Navegar -> v.juego in porId
         is Vista.Logros -> v.juego in porId
         is Vista.Carpeta -> todas.any { it.id == v.categoria }
         is Vista.Lista -> when (v.id) { "juego", "partida", "guias", "copias", "perfil" -> v.dato in porId; "laapp" -> apps.isEmpty() || app(v.dato) != null; else -> true }
@@ -1924,6 +1931,8 @@ class Estado(
 
     fun volver() {
         (vista as? Vista.Asistente)?.let { v -> if (v.paso > 0 && recorrido.anterior == null) { sonar(Toque.VOLVER); raiz(Vista.Asistente(v.paso - 1), -1); return } else if (recorrido.anterior == null) return sonar(Toque.TOPE) }
+        // En una página web, primero a la de antes.
+        if (vista is Vista.Navegar && navegando?.atras() == true) return sonar(Toque.VOLVER)
         // En la búsqueda, primero se vuelve al teclado.
         if (vista == Vista.Buscar && !enTeclas) { sonar(Toque.VOLVER); return poner(Cursor(1, recorrido.puesto(zonas()[1]) ?: Teclado.INICIO)) }
         if (cambiandoDeVista { atras(::existe) }) sonar(Toque.VOLVER)
@@ -2342,12 +2351,15 @@ class Estado(
         }
     }
 
+    fun otraPagina(paso: Int) { if (leyendo?.pasar(paso) == true) sonar(Toque.MOVER) else tope(if (paso > 0) Direccion.ABAJO else Direccion.ARRIBA, false) }
+
     fun ampliarLectura(paso: Int) { sonar(if (leyendo?.ampliar(paso) == true) Toque.MOVER else Toque.TOPE) }
 
     /** La página entera de un vistazo y, al repetir, a todo el ancho. */
     fun lecturaEntera() = ampliarLectura(if ((leyendo?.tamano ?: 100) == Leyendo.TAMANOS.first()) 3 else -9)
 
-    private fun guardarLectura() { leyendo?.let { l -> cambiar { copy(lecturas = lecturas + (l.documento.archivo.path to l.lectura)) } } }
+    /** La última que se ha leído queda al final: así se sabe cuál se está usando. */
+    private fun guardarLectura() { leyendo?.let { l -> cambiar { copy(lecturas = lecturas - l.documento.archivo.path + (l.documento.archivo.path to l.lectura)) } } }
 
     fun traerManual(j: Juego) {
         avisar("Buscando el manual")
@@ -2357,10 +2369,32 @@ class Estado(
         }
     }
 
-    /** GameFAQs no deja que otras apps bajen sus guías: se abre en el navegador y la que se guarde se añade aquí. */
+    /** La página donde se busca una guía. */
+    var navegando by mutableStateOf<Navegando?>(null)
+        private set
+
+    /** GameFAQs se ve dentro de Bisel, como en cualquier navegador: qué guía se abre lo elige quien la lee. */
     fun buscarGuias(j: Juego) {
-        sistema.abrirWeb("https://gamefaqs.gamespot.com/search?game=" + com.bisel.nucleo.Red.codificar(biblioteca.titulo(j, ajustes))).onFailure { avisar("No se ha podido abrir el navegador") }
+        navegando?.cerrar()
+        navegando = Navegando(j, "https://gamefaqs.gamespot.com/search?game=" + com.bisel.nucleo.Red.codificar(biblioteca.titulo(j, ajustes)))
+        ir(Vista.Navegar(j.id))
     }
+
+    /** Deja la página en su texto, que se guarda con el juego: la próxima vez está en Manual y guías, también sin red. */
+    fun soloTexto() {
+        val n = navegando ?: return
+        n.texto { t ->
+            if (t == null) return@texto avisar("En esta página no hay ninguna guía")
+            ambito.launch {
+                val f = withContext(Dispatchers.IO) { runCatching { biblioteca.guardarGuia(n.juego, com.bisel.nucleo.TextoGuia.nombre(n.titulo, n.direccion, biblioteca.titulo(n.juego, ajustes)), t) } }
+                    .getOrElse { return@launch avisar(explicar(it), true) }
+                mirarGuias(n.juego)
+                leer(n.juego, f)
+            }
+        }
+    }
+
+    fun abrirFuera() { navegando?.let { n -> sistema.abrirWeb(n.direccion).onFailure { avisar("No se ha podido abrir el navegador") } } }
 
     fun anadirGuia(j: Juego) = explorar(Exploracion("Añadir una guía", "Un PDF o un archivo de texto. Bisel guarda una copia con el juego.", Guias.EXTENSIONES) { f ->
         ambito.launch { runCatching { biblioteca.anadirGuia(j, f) }.onSuccess { avisar("Guía añadida") }.onFailure { avisar(explicar(it), true) }; mirarGuias(j) }

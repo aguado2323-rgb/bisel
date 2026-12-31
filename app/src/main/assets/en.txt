@@ -1381,7 +1381,14 @@ Página {0} de {1}	Page {0} of {1}
 Buscar el manual	Find the manual
 En Nintendo, Internet Archive, tu RomM y, con cuenta, ScreenScraper.	Nintendo, the Internet Archive, your RomM and, with an account, ScreenScraper.
 Buscar guías	Find guides
-Abre GameFAQs en el navegador. Guarda la que te guste y tráela con Añadir una guía.	Opens GameFAQs in the browser. Save the one you like and bring it in with Add a guide.
+En GameFAQs, sin salir de Bisel. Al abrir una puedes leer solo el texto.	On GameFAQs, without leaving Bisel. Open one and you can read just the text.
+Solo texto	Text only
+Leer solo el texto	Read text only
+Navegador	Browser
+Abrir en el navegador	Open in browser
+Cargando la página	Loading the page
+No se ha podido abrir la página	The page could not be opened
+En esta página no hay ninguna guía	There is no guide on this page
 Un PDF o un archivo de texto que tengas en la consola.	A PDF or a text file you have on the console.
 También con X.	Also with X.
 Buscar otro	Find another

@@ -194,7 +194,7 @@ abstract class Base : ComponentActivity() {
         val ancla = View(this).apply { isFocusable = true; isFocusableInTouchMode = true; defaultFocusHighlightEnabled = false }
         addContentView(ancla, ViewGroup.LayoutParams(1, 1))
         ancla.requestFocus()
-        ancla.setOnFocusChangeListener { v, tiene -> if (!tiene) v.post { v.requestFocus() } }
+        ancla.setOnFocusChangeListener { v, tiene -> if (!tiene) v.post { if (estado.vista !is Vista.Navegar) v.requestFocus() } }
     }
 
     @Composable

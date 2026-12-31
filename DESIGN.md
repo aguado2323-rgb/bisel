@@ -133,6 +133,8 @@ Archivo variable, siempre con `Texto` o `Titular`, que ya aplican tamaño, groso
 - Si solo queda la pequeña, los ajustes van de panel en panel: primero las secciones y, al entrar, lo de dentro a todo el ancho. En la barra se queda lo que cabe, y la hora es lo último en irse.
 - En la barra de la grande se lee el nombre de cada sección. Si no caben, primero se quitan los dibujos y, con letra grande, los nombres de las que no están abiertas.
 - Nada importante a menos de 14 puntos del borde de la pequeña.
+- Lo que se lee mientras se juega (guías, manuales) se maneja entero con el dedo: volver, página y letra van en la cabecera. El mando es del juego.
+- Texto para leer seguido: 17, con 1,45 de alto de línea, 14 de margen y 760 de ancho como mucho. Lo que tenga que cuadrar en columnas va en letra fija y se encoge hasta caber; nunca se recorre de lado.
 
 ## 8. Rejillas
 
@@ -206,6 +208,7 @@ Ningún cambio visual está terminado sin capturas **miradas** una a una. Que co
 | Vitrina y el tamaño de su carátula | `vitrina` | todas: `v*` |
 | Selector de imágenes | `aspecto`, `secciones` | `c11` a `c21`, `s20` |
 | El resplandor, o la descripción de la ficha | `resplandor` | todas: `x*` |
+| Buscar una guía y leerla | `guias` | todas: `u01` a `u12` |
 | Mientras se juega | `uso`, `revision`, `acompana` | `67-doble-jugando`, `r76` a `r76c`, `n01` a `n13` |
 
 Salen en español. Para el inglés, `BISEL_IDIOMA=en-US`.

@@ -102,11 +102,21 @@ object Botones {
                 if (e.sitios.size > 1) { pon(Boton.L2, "") { e.otroSitio(-1) }; pon(Boton.R2, e.sitio.ifEmpty { "Todos los sitios" }) { e.otroSitio(1) } }
                 volver()
             }
-            is Vista.Leer -> {
-                pon(Boton.A, "") { e.mover(com.bisel.nucleo.Direccion.ABAJO) }
-                pon(Boton.X, "Entera", orden = e::lecturaEntera)
+            is Vista.Navegar -> {
+                val n = e.navegando
+                if (n?.fallo == true) pon(Boton.A, "Reintentar", orden = n::reintentar) else pon(Boton.A, "Abrir", orden = e::aceptar)
+                if (e.navegando?.conTexto == true) pon(Boton.X, "Solo texto", orden = e::soloTexto)
+                pon(Boton.Y, "Navegador", orden = e::abrirFuera)
                 pon(Boton.L1, "") { e.saltar(-1) }
                 pon(Boton.R1, "Página") { e.saltar(1) }
+                volver()
+            }
+            is Vista.Leer -> {
+                pon(Boton.A, "") { e.mover(com.bisel.nucleo.Direccion.ABAJO) }
+                // El texto se ajusta solo al ancho: verlo entero de un vistazo no tiene sentido.
+                if (e.leyendo?.documento?.esTexto != true) pon(Boton.X, "Entera", orden = e::lecturaEntera)
+                pon(Boton.L1, "") { e.otraPagina(-1) }
+                pon(Boton.R1, "Página") { e.otraPagina(1) }
                 pon(Boton.L2, "") { e.ampliarLectura(-1) }
                 pon(Boton.R2, "Tamaño") { e.ampliarLectura(1) }
                 volver()

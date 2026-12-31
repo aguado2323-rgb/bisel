@@ -386,7 +386,7 @@ private fun Abajo(estado: Estado, sistema: Sistema, ancha: Boolean, v: Vista) {
         Orillas()
         Column(Modifier.fillMaxSize().padding(horizontal = if (ancha) 40.dp else 14.dp)) {
             // Con un juego arriba, la mosca baja aquí, en pequeño.
-            if (v is Vista.Leer) estado.leyendo?.let { CabeceraLector(it, Modifier.fillMaxWidth().height(42.dp).padding(horizontal = 4.dp)) }
+            if (v is Vista.Leer || v is Vista.Navegar) CabeceraLectura(estado, v, Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp))
             else if (Paginas.enGrupos(v)) CabeceraGrupo(estado, v)
             else if (!ancha && (v is Vista.Carpeta || v is Vista.Ficha)) CabeceraVuelta(estado, v)
             else Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) { Secciones(estado, Modifier.weight(1f), v); if (estado.sesion != null) estado.enMosca.firstOrNull()?.let { AnilloDescargas(it.parte ?: 0f, estado.enMosca.size) } }
@@ -453,7 +453,7 @@ private fun GruposArriba(estado: Estado, v: Vista) {
 }
 
 @Composable
-private fun BotonVolver(estado: Estado) {
+internal fun BotonVolver(estado: Estado) {
     val c = LocalColores.current
     Row(Modifier.height(56.dp).toque("Volver") { estado.volver() }.padding(vertical = 10.dp).background(c.s2, esquina(18)).padding(start = 8.dp, end = 13.dp), Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
         Box(Modifier.size(20.dp).background(c.fg.copy(alpha = .16f), RoundedCornerShape(10.dp)), Alignment.Center) { Texto(if (estado.ajustes.botonesCambiados) "A" else "B", 12f, peso = 750, alto = 1f) }
@@ -704,7 +704,7 @@ private fun Arriba(estado: Estado, sistema: Sistema, v: Vista) {
         Vecinos(estado, v)
         // Con el arte a toda pantalla, lo nuevo puede ponerse encima de lo anterior. Las consolas en foto dejan ver lo de debajo.
         fun llena(x: Vista) = x is Vista.Ficha || (x == Vista.Inicio || x is Vista.Carpeta) && (chica || estado.ajustes.franja == 0) && (tema == Tema.ESCAPARATE || tema == Tema.CARTEL) && destacado(estado, x).let { it.juego != null && it.cuadro.consola == null }
-        Cambio(v, Modifier.fillMaxSize(), tapa = ::llena, clave = { x -> if (x is Vista.Imagenes) claveVista(x) else if (destacado(estado, x).juego == null) x else if (x is Vista.Ficha || x is Vista.Logros || x is Vista.Lista || x is Vista.Leer || x is Vista.Info) "ficha" else tema }) { ArribaDe(estado, sistema, it) }
+        Cambio(v, Modifier.fillMaxSize(), tapa = ::llena, clave = { x -> if (x is Vista.Imagenes) claveVista(x) else if (destacado(estado, x).juego == null) x else if (x is Vista.Ficha || x is Vista.Logros || x is Vista.Lista || x is Vista.Leer || x is Vista.Navegar || x is Vista.Info) "ficha" else tema }) { ArribaDe(estado, sistema, it) }
         LaMosca(estado, Modifier.align(Alignment.TopEnd).padding(end = 40.dp, top = 24.dp))
     }
 }
@@ -759,8 +759,8 @@ private fun ArribaDe(estado: Estado, sistema: Sistema, v: Vista) {
             Hora(estado.conRed, Modifier.padding(start = 40.dp, top = 30.dp))
             return@Box
         }
-        val tema = if (v is Vista.Ficha || v is Vista.Logros || v is Vista.Lista || v is Vista.Leer || v is Vista.Info || v.deAparatos) Tema.ESCAPARATE else LocalEstilo.current.tema
-        val propio = v !is Vista.Ficha && v !is Vista.Logros && v !is Vista.Lista && v !is Vista.Leer && v !is Vista.Info
+        val tema = if (v is Vista.Ficha || v is Vista.Logros || v is Vista.Lista || v is Vista.Leer || v is Vista.Navegar || v is Vista.Info || v.deAparatos) Tema.ESCAPARATE else LocalEstilo.current.tema
+        val propio = v !is Vista.Ficha && v !is Vista.Logros && v !is Vista.Lista && v !is Vista.Leer && v !is Vista.Navegar && v !is Vista.Info
         val sitio = if (propio && tema != Tema.VITRINA && tema != Tema.TIPOGRAFICO) sitioDe(estado.ajustes, d, true) else null
         if (sitio != null) {
             if (LocalGrande.current) ArteConTitulo(d, sitio, 58f, 560.dp, 150.dp, 40.dp, 84.dp) else ArteConTitulo(d, sitio, 40f, 400.dp, 116.dp, 24.dp, 70.dp)
@@ -1020,7 +1020,7 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
     fun conArte(x: Vista) = x is Vista.Ficha || x == Estado.PONME
     // El arte a sangre y, encima, las secciones y las listas.
     fun sobreArte(x: Vista) = enJuegos(x) && tema == Tema.ESCAPARATE || x == Vista.MiTiempo || x == Estado.VISTA_JUEGO && estado.quedado != null
-    fun ficha(x: Vista) = conArte(x) || x is Vista.Info || x is Vista.Leer || x is Vista.Logros || x is Vista.Imagenes
+    fun ficha(x: Vista) = conArte(x) || x is Vista.Info || x is Vista.Leer || x is Vista.Navegar || x is Vista.Logros || x is Vista.Imagenes
     val conFondo = LocalEstilo.current.fondo.hay
     Box(Modifier.fillMaxSize()) {
         Vecinos(estado, v)
@@ -1055,12 +1055,12 @@ private fun Una(estado: Estado, sistema: Sistema, v: Vista) {
         }
         Orillas()
         Column(Modifier.fillMaxSize().padding(horizontal = 40.dp)) {
-            Row(Modifier.fillMaxWidth().height(if (v is Vista.Leer) 46.dp else 60.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (v is Vista.Leer) estado.leyendo?.let { CabeceraLector(it, Modifier.weight(1f)) }
+            Row(Modifier.fillMaxWidth().height(60.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (v is Vista.Leer || v is Vista.Navegar) CabeceraLectura(estado, v, Modifier.weight(1f))
                 else if (v is Vista.Ficha) Puesto(estado)
                 else if (ficha(v)) Texto(if (v == Estado.PONME) "Sugerir juego" else estado.juegoDe(v)?.titulo ?: Consolas.porId((v as? Vista.Imagenes)?.id ?: "")?.nombre ?: "", 16f, color = c.mu, peso = 600, lineas = 1)
                 else Secciones(estado, if (!LocalEstilo.current.oscuro && sobreArte(v)) Modifier.placa(c.bg).padding(horizontal = if (LocalGrande.current) 8.dp else 0.dp) else Modifier, v, enPlaca = !LocalEstilo.current.oscuro)
-                if (v !is Vista.Leer) Spacer(Modifier.weight(1f))
+                if (v !is Vista.Leer && v !is Vista.Navegar) Spacer(Modifier.weight(1f))
                 val tapada = !LocalEstilo.current.oscuro && (sobreArte(v) || conArte(v))
                 Hora(estado.conRed, if (tapada) Modifier.height(56.dp).placa(c.bg).padding(horizontal = if (LocalGrande.current || conArte(v)) 13.dp else 5.dp) else Modifier.padding(start = if (LocalGrande.current) 16.dp else 8.dp))
             }
@@ -1440,7 +1440,7 @@ private fun Centro(estado: Estado, sistema: Sistema, v: Vista, conFondo: Boolean
     val d = destacado(estado, v)
     val tema = if (v.deAparatos) Tema.ESCAPARATE else LocalEstilo.current.tema
     when {
-        v is Vista.Leer || v is Vista.Info -> Contenido(estado, sistema, Modifier.fillMaxSize(), v)
+        v is Vista.Leer || v is Vista.Navegar || v is Vista.Info -> Contenido(estado, sistema, Modifier.fillMaxSize(), v)
         v is Vista.Ficha -> Box(if (v == estado.vista) Modifier.fillMaxSize().cede(estado.golpe) else Modifier.fillMaxSize()) { FichaUna(estado, v, d) }
         v == Estado.VISTA_JUEGO && estado.quedado != null -> PaginaDelAbierto(estado, v, Modifier.fillMaxSize())
         estado.enDosPaneles(v) -> DosPaneles(estado, sistema, v)

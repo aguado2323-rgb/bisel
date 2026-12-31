@@ -74,7 +74,7 @@ La página de cada consola también cambia con el formato:
 
 - Puedes ver sobre el juego los datos que elijas: imágenes por segundo, mínimo del 1 %, tiempos de fotograma, uso y temperatura de procesador y gráfica, memoria, batería, consumo, ventilador y red.
 - En la otra pantalla hay un panel con esos datos, el volumen, los controles de la consola, los logros, el manual y tus notas.
-- Abre manuales y guías en PDF o texto. Busca el manual en tu RomM, en ScreenScraper, en Nintendo y en Internet Archive, y recuerda por qué página ibas.
+- Abre manuales y guías en PDF o texto. Busca el manual en tu RomM, en ScreenScraper, en Nintendo y en Internet Archive, y recuerda por qué página ibas. También puedes buscar una guía en GameFAQs sin salir de Bisel, leer solo su texto y guardarla con el juego.
 - Enseña tu progreso en RetroAchievements y lo que te queda por desbloquear.
 - En consolas AYN, rendimiento y ventilador por juego, pausa y captura de las dos pantallas.
 
