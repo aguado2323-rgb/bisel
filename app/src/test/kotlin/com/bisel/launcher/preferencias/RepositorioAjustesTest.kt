@@ -21,6 +21,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
 class RepositorioAjustesTest {
@@ -34,19 +35,22 @@ class RepositorioAjustesTest {
     private fun almacen(prefs: PrefsFalsas, aparte: PrefsFalsas = PrefsFalsas("id" to "thor")) =
         Almacen(prefs, aparte, File(carpeta, "diario.json"), CoroutineScope(SupervisorJob()).also { ambitos += it })
 
+    /** Ajustes que ya no existen: se leen sin quejarse y dejan de escribirse. */
+    private fun vigentes() = JsonObject(Json.parseToJsonElement(muestra()).jsonObject - "brilloSegunda")
+
     /** Lo que guardó la versión anterior se lee entero y se vuelve a escribir igual. */
     @Test
     fun datosDeLaVersionAnterior() {
         val prefs = PrefsFalsas("ajustes" to muestra(), "consola" to "thor", "arranque" to 7, "ofrecida" to "v0.3.25", "revisado" to 5L)
         val x = almacen(prefs)
         val r = RepositorioAjustes(x)
-        assertEquals(Json.parseToJsonElement(muestra()), Json.parseToJsonElement(r.valor.texto()))
+        assertEquals(vigentes(), Json.parseToJsonElement(r.valor.texto()))
         assertFalse(x.perdidos)
         assertEquals(listOf<Any>(7, "v0.3.25", 5L), listOf(x.marcas.arranque, x.marcas.ofrecida, x.marcas.revisado))
         // Cambiar uno deja los demás como estaban, también en el disco.
         r.cambiar { copy(grosor = 1) }
         assertTrue(runBlocking { r.confirmar() })
-        val antes = Json.parseToJsonElement(muestra()).jsonObject
+        val antes = vigentes()
         val ahora = Json.parseToJsonElement(prefs["ajustes"] as String).jsonObject
         assertEquals(setOf("grosor"), (antes.keys + ahora.keys).filterTo(HashSet()) { antes[it] != ahora[it] })
         assertEquals(7, prefs["arranque"])

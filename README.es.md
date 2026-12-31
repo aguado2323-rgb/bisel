@@ -115,7 +115,7 @@ La página de cada consola también cambia con el formato:
 | Botón | Qué hace |
 |---|---|
 | A, B | Abrir y volver. En Seguir jugando, A empieza el juego |
-| Start | Menú rápido: volumen, brillo, rendimiento y actividad. Mantenido, juega |
+| Start | Menú rápido: volumen, rendimiento y actividad. Mantenido, juega |
 | Select | Cambia las pantallas de sitio. Con una, abre el menú rápido |
 | X | Favorito. Sobre una consola, sugiere un juego |
 | Y | Opciones del juego, la consola o la app |

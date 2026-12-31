@@ -25,7 +25,7 @@ enum class Parte(/** Si al cambiar puede haber que volver a colocar el cursor en
         Ajustes::desplazamiento, Ajustes::forma, Ajustes::titulosVisibles, Ajustes::rejillaConsola, Ajustes::vistaJuegos, Ajustes::secciones, Ajustes::vistaConsola,
         Ajustes::ocultas, Ajustes::ordenCategorias, Ajustes::ordenJuegos, Ajustes::pestanasOcultas, Ajustes::nombresBarra, Ajustes::filasInicio, Ajustes::filtros, Ajustes::caratulasGrandes
     ),
-    PANTALLAS(true, Ajustes::dosPantallas, Ajustes::menuEntero, Ajustes::intercambiar, Ajustes::brilloSegunda),
+    PANTALLAS(true, Ajustes::dosPantallas, Ajustes::menuEntero, Ajustes::intercambiar),
     CONTROLES(true, Ajustes::botonesCambiados, Ajustes::escribirMovil, Ajustes::jugarDirecto, Ajustes::botonAyn),
     /** De dónde salen los juegos y cuáles cuentan como tales. */
     BIBLIOTECA(true, Ajustes::raices, Ajustes::juegosAndroid, Ajustes::appsOcultas, Ajustes::rommSinDescargar, Ajustes::juegosPs5),
@@ -34,7 +34,7 @@ enum class Parte(/** Si al cambiar puede haber que volver a colocar el cursor en
     LECTURAS(false, Ajustes::lecturas),
     BUSQUEDAS(false, Ajustes::busquedas),
     /** Con qué y cómo se abre cada juego. */
-    ABRIR(true, Ajustes::emuladorConsola, Ajustes::emuladorJuego, Ajustes::destinoJuego, Ajustes::perfiles, Ajustes::panelJuego),
+    ABRIR(true, Ajustes::emuladorConsola, Ajustes::emuladorJuego, Ajustes::destinoJuego, Ajustes::perfiles, Ajustes::panelJuego, Ajustes::botonEncima, Ajustes::botonEncimaSitio, Ajustes::panelesEncima, Ajustes::sinBotonEncima),
     /** A quién se le piden las imágenes y los datos, y en qué idioma y edición. */
     FUENTES(true, Ajustes::fuentes, Ajustes::fuentesApagadas, Ajustes::regiones, Ajustes::idioma, Ajustes::buscarTexto, Ajustes::caratulasSolas),
     LENGUA(true, Ajustes::lengua),

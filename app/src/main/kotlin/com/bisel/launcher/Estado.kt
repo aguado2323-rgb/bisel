@@ -1569,12 +1569,7 @@ class Estado(
         return true
     }
 
-    // Pantallas y brillo
-
-    var brillo by mutableStateOf(0)
-        private set
-
-    fun ponerBrillo(v: Int) { sistema.brillo.poner(v); brillo = sistema.brillo.leer() }
+    // Pantallas
 
     /**
      * El stick derecho apretado, que sirve en cualquier sitio, con las mismas condiciones que Select: detrás de una
@@ -1678,7 +1673,7 @@ class Estado(
             Z_PERIODOS -> if (miTiempo.juegos.isNotEmpty()) mover(Direccion.ABAJO)
             Z_ARTES -> if (hallazgos.isNotEmpty()) mover(Direccion.ABAJO)
             Z_OPCIONES -> hallazgos.getOrNull(i)?.let(::ponerImagen)
-            Z_PIE -> (vista as? Vista.Imagenes)?.let { v -> pieImagenes(v, i) } ?: if (vista == VISTA_JUEGO) ponerLuz(if (i == 1) Luz.APAGADA else if (luz == Luz.ATENUADA) Luz.NORMAL else Luz.ATENUADA) else Unit
+            Z_PIE -> (vista as? Vista.Imagenes)?.let { v -> pieImagenes(v, i) } ?: if (vista == VISTA_JUEGO && i == 2) ponerPanelEncima(false) else if (vista == VISTA_JUEGO) ponerLuz(if (i == 1) Luz.APAGADA else if (luz == Luz.ATENUADA) Luz.NORMAL else Luz.ATENUADA) else Unit
             Z_RENGLONES -> renglones().getOrNull(i)?.let { r -> r.abrir?.invoke() ?: r.cambiar?.let { pasar(i, it); renglones().getOrNull(i)?.valor.let { v -> if (v == "Sí" || v == "No") sonarValor(v) } } }
         }
     }
@@ -1855,7 +1850,7 @@ class Estado(
     fun valoresFicha(j: Juego): List<ValorFicha> = if (j.remoto != null) emptyList() else buildList {
         val lista = emuladores(j)
         val puesto = emulador(j)
-        if (lista.size > 1 && puesto != null) add(ValorFicha("Jugar con", nombre(puesto), when (puesto.paquete) { ajustes.emuladorJuego[j.id] -> "Solo este juego"; ajustes.emuladorConsola[claveEmulador(j)] -> "El habitual"; else -> "" }) { p -> elegirEmulador(j, lista[(lista.indexOf(puesto) + p).mod(lista.size)]) })
+        if (lista.size > 1 && puesto != null) add(ValorFicha("Jugar con", nombre(puesto), when (puesto.paquete) { ajustes.emuladorConsola[claveEmulador(j)] -> "El habitual"; ajustes.emuladorJuego[j.id] -> "Solo este juego"; else -> "" }) { p -> elegirEmulador(j, lista[(lista.indexOf(puesto) + p).mod(lista.size)]) })
         val d = destino(j)
         add(ValorFicha("Pantalla", when (d) { Destino.AUTOMATICO -> "Automática"; Destino.ARRIBA -> "Arriba"; Destino.ABAJO -> "Abajo" }) { p -> cambiar { copy(destinoJuego = destinoJuego + (j.id to Destino.entries[(d.ordinal + p).mod(Destino.entries.size)])) } })
     }
@@ -1912,15 +1907,7 @@ class Estado(
         if (d.fallo != null) preguntar("¿Quitar la descarga?", pierde, "Quitar", "Conservar") { fuera() } else preguntar("¿Cancelar la descarga?", pierde, "Cancelar descarga", "Seguir descargando") { fuera() }
     }
 
-    /** Primera vez: vale para toda la consola. Si se elige otro después, solo cambia ese juego. */
-    fun elegirEmulador(juego: Juego, i: Instalado) = cambiar {
-        val clave = claveEmulador(juego)
-        if (dueno(juego) == null && (emuladorConsola[clave] == null || emuladorConsola[clave] == i.paquete)) {
-            copy(emuladorConsola = emuladorConsola + (clave to i.paquete), emuladorJuego = emuladorJuego - juego.id)
-        } else {
-            copy(emuladorJuego = emuladorJuego + (juego.id to i.paquete))
-        }
-    }
+    fun elegirEmulador(juego: Juego, i: Instalado) = cambiar { conEmulador(juego.id, i.paquete) }
 
     /** Algo de lo que trataba esa vista puede haber desaparecido mientras tanto. */
     /** Si lo que enseña esa vista sigue estando. */
@@ -2189,6 +2176,7 @@ class Estado(
             mirarGuias(s.juego)
             if (ajustes.menuEntero) recolocar()
             if (doble && ajustes.panelJuego) { raiz(VISTA_JUEGO); leerControles() } else if (pestana == Pestana.JUGANDO) raiz(Vista.Inicio, -1)
+            vigilarTapada(s)
             if (ajustes.encima != Encima.NO) sistema.encima(true)
             cambiar { copy(historial = historial + (s.juego.id to (historial[s.juego.id] ?: Registro(0, 0)).copy(ultima = s.inicio))) }
         }
@@ -2210,6 +2198,7 @@ class Estado(
             if (!s.suelta) mirarGuias(s.juego)
             if (ajustes.menuEntero) recolocar()
             if (ajustes.panelJuego) { raiz(VISTA_JUEGO); leerControles() }
+            vigilarTapada(s)
             if (ajustes.encima != Encima.NO) sistema.encima(true)
         }
 
@@ -2226,7 +2215,11 @@ class Estado(
 
         /** Quita lo que solo tiene sentido con el juego abierto y vuelve a la ficha desde la que se abrió. */
         override fun dejado(s: Sesion) {
+            vigia?.cancel()
+            tapada = false
+            panelEncima = false
             ponerLuz(Luz.NORMAL)
+            repartirMandos()
             sistema.encima(false)
             if (ajustes.menuEntero) recolocar()
             if (s.suelta) { if (pestana == Pestana.JUGANDO) raiz(estaba?.takeIf { it != VISTA_JUEGO } ?: Vista.Inicio, -1); return }
@@ -2427,7 +2420,7 @@ class Estado(
 
     fun ponerVolumenDeAbajo(v: Int) { ambito.launch { withContext(Dispatchers.IO) { sistema.ponerVolumenDeAbajo(v) }; leerVolumenDeAbajo() } }
 
-    fun leerControles() { volumen = sistema.volumen; brillo = sistema.brillo.leer(); if (Consola.disponible) ambito.launch { controles = withContext(Dispatchers.IO) { Consola.estado() } } }
+    fun leerControles() { volumen = sistema.volumen; if (Consola.disponible) ambito.launch { controles = withContext(Dispatchers.IO) { Consola.estado() } } }
 
     /** Cambia algo de la consola y vuelve a leerlo, por si no lo ha aceptado. */
     fun controlar(tarea: () -> Unit) { ambito.launch { withContext(Dispatchers.IO) { runCatching(tarea) }; controles = withContext(Dispatchers.IO) { Consola.estado() } } }
@@ -2449,7 +2442,7 @@ class Estado(
 
     val apagada: Boolean get() = luz == Luz.APAGADA && acompana
 
-    val botonesPantalla: List<Pair<Icono, String>> get() = listOf(if (luz == Luz.ATENUADA) Icono.BRILLO to "Quitar atenuado" else Icono.LUNA to "Atenuar", Icono.ENCENDER to "Apagar pantalla")
+    val botonesPantalla: List<Pair<Icono, String>> get() = listOf(if (luz == Luz.ATENUADA) Icono.BRILLO to "Aclarar" else Icono.LUNA to "Atenuar", Icono.ENCENDER to "Apagar") + if (panelEncima && tapada) listOf(Icono.CAMBIO to "Emulador") else emptyList()
 
     /** A quién mandaban los botones antes de atenuar o apagar. Nulo si no se ha tocado. */
     private var mandoAntes: String? = null
@@ -2461,13 +2454,69 @@ class Estado(
         luz = l
         // Los datos sobre el juego, si se ven en esta pantalla, tampoco se quedan encendidos.
         if (ajustes.encima != Encima.NO && ajustes.encimaOtra && s != null && (estabaApagada || l == Luz.APAGADA)) sistema.encima(l != Luz.APAGADA)
+        repartirMandos()
+    }
+
+    /** Tocar esta pantalla se lleva los mandos. Atenuada, apagada o con el panel encima del emulador se le devuelven al juego; después queda como estaba. */
+    private fun repartirMandos() {
         if (!Consola.disponible) return
-        // Tocar esta pantalla se lleva los mandos: se le devuelven al juego, y al volver a encenderla queda como estaba.
+        val s = sesion
         val foco = Consola.controles.first { it.id == "foco" }
-        if (l != Luz.NORMAL && s != null) {
+        if ((luz != Luz.NORMAL || panelEncima) && s != null) {
             if (mandoAntes == null) mandoAntes = Consola.valor(foco, controles) ?: "0"
             controlar { Consola.poner(foco, if (s.pantalla == Display.DEFAULT_DISPLAY) "1" else "2", controles) }
         } else mandoAntes?.let { antes -> mandoAntes = null; controlar { Consola.poner(foco, antes, controles) } }
+    }
+
+    /** El emulador enseña algo en la pantalla en la que no se juega y tapa el panel. */
+    var tapada by mutableStateOf(false)
+        private set
+
+    /** El panel va encima de lo que enseñe el emulador. */
+    var panelEncima by mutableStateOf(false)
+        private set
+
+    val sobre: Sobre get() = when {
+        !acompana || abriendo != null -> Sobre.NADA
+        panelEncima -> Sobre.PANEL
+        tapada && ajustes.botonEncima && sesion?.juego?.id !in ajustes.sinBotonEncima -> Sobre.BOTON
+        else -> Sobre.NADA
+    }
+
+    private var vigia: Job? = null
+
+    /** En un mismo emulador, unos juegos usan la otra pantalla y otros no: se elige jugando y cada juego se acuerda de lo suyo. */
+    private fun vigilarTapada(s: Sesion) {
+        vigia?.cancel()
+        tapada = false
+        panelEncima = doble && s.juego.id in ajustes.panelesEncima && sistema.puedeEncima()
+        vigia = ambito.launch {
+            var i = 0
+            while (true) {
+                delay(MIRADAS[minOf(i++, MIRADAS.lastIndex)])
+                val donde = reparto.libre
+                if (!doble || donde == null || !ajustes.botonEncima && !panelEncima) { tapada = false; continue }
+                tapada = withContext(Dispatchers.IO) { if (sistema.encendida) sistema.tapa(s.paquete, donde) && (sistema.puedeEncima() || sistema.permitirEncima()) else tapada }
+            }
+        }
+    }
+
+    /** Se ha llevado el botón a la X: en ese juego no vuelve a salir hasta que se pida en Ajustes. */
+    fun esconderBoton() { sesion?.let { s -> cambiar { copy(sinBotonEncima = sinBotonEncima + s.juego.id) } } }
+
+    fun ponerPanelEncima(si: Boolean) {
+        val s = sesion ?: return
+        if (si == panelEncima) return
+        sonar(if (si) Toque.ACEPTAR else Toque.VOLVER)
+        if (si && vista != VISTA_JUEGO) raiz(VISTA_JUEGO)
+        panelEncima = si
+        if (!s.suelta) cambiar { copy(panelesEncima = if (si) panelesEncima + s.juego.id else panelesEncima - s.juego.id) }
+        if (!si) ponerLuz(Luz.NORMAL)
+        ambito.launch {
+            // Sin haberlos leído no se sabría qué devolver después.
+            if (controles.isEmpty() && Consola.disponible) controles = withContext(Dispatchers.IO) { Consola.estado() }
+            repartirMandos()
+        }
     }
 
     /** Con el juego en la otra pantalla: los mandos vuelven a él. */
@@ -3256,6 +3305,8 @@ class Estado(
         const val Z_ARTES = "artes"
         const val Z_OPCIONES = "opciones"
         const val Z_PIE = "pie"
+        /** Lo que se espera antes de mirar si el emulador ocupa la otra pantalla: al principio, seguido; después, cada 20 segundos. */
+        private val MIRADAS = longArrayOf(2_000, 2_000, 3_000, 5_000, 10_000, 20_000)
         const val Z_ENCONTRADOS = "encontrados"
         const val Z_TECLAS = "teclas"
         const val Z_HALLADOS = "hallados"

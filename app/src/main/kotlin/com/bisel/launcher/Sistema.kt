@@ -28,7 +28,6 @@ data class AppInstalada(val paquete: String, val actividad: String, val nombre: 
 /** Lo que el launcher le pide a Android: apps, pantallas, almacenamiento y arranque de juegos. */
 class Sistema(val contexto: Context) {
     private val pm = contexto.packageManager
-    val brillo = Brillo(contexto)
 
     /** Cómo se llama la consola, para que se reconozca en la lista de aparatos de RomM. */
     val modelo: String = listOf(Build.MANUFACTURER, Build.MODEL).filter { it.isNotBlank() }.let { (if (it.size == 2 && it[1].startsWith(it[0], true)) it[1] else it.joinToString(" ")) }.ifEmpty { "Android" }
@@ -150,10 +149,20 @@ class Sistema(val contexto: Context) {
         contexto.startActivity(intent)
     }
 
-    /** La página de Android donde se le deja cambiar el brillo. */
-    fun pedirAjustes() = abrir(Settings.ACTION_MANAGE_WRITE_SETTINGS, true)
-
     fun puedeEncima(): Boolean = Settings.canDrawOverlays(contexto)
+
+    /** Esa app enseña algo en esa pantalla. Fuera de las consolas de AYN solo se sabe si a Bisel se le deja leer el estado de Android, y eso solo se le da en las pruebas. */
+    fun tapa(paquete: String, pantalla: Int): Boolean = Consola.tapa(paquete, pantalla) ?: ventanas()?.let { com.bisel.nucleo.Ventanas.tapa(it, pantalla, paquete) } ?: false
+
+    @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
+    private fun ventanas(): String? {
+        if (contexto.checkSelfPermission(android.Manifest.permission.DUMP) != android.content.pm.PackageManager.PERMISSION_GRANTED) return null
+        return runCatching {
+            val s = Class.forName("android.os.ServiceManager").getDeclaredMethod("getService", String::class.java).invoke(null, "window") as android.os.IBinder
+            val (lee, escribe) = android.os.ParcelFileDescriptor.createPipe()
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(lee).use { e -> escribe.use { s.dumpAsync(it.fileDescriptor, arrayOf("windows")) }; e.bufferedReader().readText() }
+        }.onFailure { android.util.Log.w("Bisel", "ventanas", it) }.getOrNull()
+    }
 
     /** Con el servicio de la consola no hace falta pasar por los ajustes de Android. */
     fun permitirEncima(): Boolean = Consola.permitirEncima(contexto.packageName) && puedeEncima()

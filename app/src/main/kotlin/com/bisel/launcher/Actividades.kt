@@ -67,6 +67,13 @@ class BiselApp : Application(), coil.ImageLoaderFactory {
     lateinit var mando: Mando
         private set
 
+    /** Un botón, llegue por la ventana que llegue. Con la pantalla apagada, cualquiera la enciende. */
+    fun tecla(e: KeyEvent): Boolean = if (estado.apagada && e.keyCode !in DE_VOLUMEN) { if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) estado.ponerLuz(Estado.Luz.NORMAL); true } else mando.tecla(e.pulsada())
+
+    fun ejes(e: MotionEvent) { if (!estado.apagada) e.ejes()?.let(mando::ejes) }
+
+    private companion object { val DE_VOLUMEN = setOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE) }
+
     /** Se ha cambiado el idioma de Android. */
     override fun onConfigurationChanged(nueva: Configuration) { super.onConfigurationChanged(nueva); if (::estado.isInitialized) estado.ponerLengua() }
 
@@ -105,6 +112,7 @@ class BiselApp : Application(), coil.ImageLoaderFactory {
             override fun onReceive(contexto: Context, intent: Intent) = estado.mirarDia()
         }, IntentFilter().apply { addAction(Intent.ACTION_DATE_CHANGED); addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED) })
         estado.widgets = Widgets(this)
+        PanelEncima(this, estado).vigilar(ambito)
         ambito.launch { biblioteca.leerCompatibles() }
         estado.actualizarSistema()
         // Android avisa al registrarse, si ya hay red, y cada vez que vuelve.
@@ -162,14 +170,12 @@ abstract class Base : ComponentActivity() {
     protected val app get() = application as BiselApp
     protected val estado get() = app.estado
 
-    private companion object { val DE_VOLUMEN = setOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE) }
-
     protected val miPantalla: Int get() = display?.displayId ?: Display.DEFAULT_DISPLAY
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean = if (estado.apagada && event.keyCode !in DE_VOLUMEN) { if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) estado.ponerLuz(Estado.Luz.NORMAL); true } else app.mando.tecla(event.pulsada()) || super.dispatchKeyEvent(event)
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = app.tecla(event) || super.dispatchKeyEvent(event)
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-        if (!estado.apagada) event.ejes()?.let(app.mando::ejes)
+        app.ejes(event)
         return super.dispatchGenericMotionEvent(event)
     }
 
@@ -202,11 +208,10 @@ abstract class Base : ComponentActivity() {
     private fun Todo(principal: Boolean) {
         val fondo = estado.ajustes.para(principal || !estado.doble).fondo
         LaunchedEffect(fondo) { aplicarFondo() }
-        // Sin el servicio de AYN, el brillo de la segunda pantalla solo se puede pedir para la ventana.
-        val brillo = if (miPantalla == Display.DEFAULT_DISPLAY) 0 else estado.ajustes.brilloSegunda
-        LaunchedEffect(brillo) { window.attributes = window.attributes.apply { screenBrightness = if (brillo == 0) WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE else brillo / 100f } }
         val video = estado.video
         LaunchedEffect(video) { if (!video) ocultarBarras() }
+        // El panel ya se está dibujando encima, en su propia ventana.
+        if (estado.sobre == Sobre.PANEL && miPantalla == estado.reparto.libre) return
         Pantalla(estado, app.sistema, principal = principal, pantalla = miPantalla)
     }
 

@@ -513,10 +513,16 @@ data class Ajustes(
     val encimaTocable: Boolean = true,
     val panelJuego: Boolean = true,
     val botonAyn: Boolean = false,
+    /** Cuando el emulador ocupa la otra pantalla, un botón pone encima el panel. */
+    val botonEncima: Boolean = true,
+    /** Dónde se ha arrastrado, en milésimas del recorrido. Vacío, en su sitio. */
+    val botonEncimaSitio: List<Int> = emptyList(),
+    /** Los juegos en los que se ha dejado el panel puesto encima del emulador. */
+    val panelesEncima: Set<String> = emptySet(),
+    /** Los juegos en los que se ha quitado el botón. */
+    val sinBotonEncima: Set<String> = emptySet(),
     // PC, streaming y PS5
     val juegosPs5: List<JuegoPs5> = emptyList(),
-    /** Brillo de la segunda pantalla cuando la consola no deja cambiar el suyo. Cero, el que tenga. */
-    val brilloSegunda: Int = 0,
     val equipos: List<EquipoGuardado> = emptyList(),
     // Arranque
     val bienvenida: Bienvenida = Bienvenida.SONIDO,
@@ -536,6 +542,12 @@ data class Ajustes(
         fondoArriba = "", fondoAbajo = "", partidas = emptyMap(), carpetaPartidas = emptyMap(), instaladas = emptyMap(), raices = emptyList(),
         historial = historial.mapValues { (_, r) -> Registro(r.ultima, 0, r.otras + (cual to r.minutos)) }
     )
+
+    /** Lo elegido en un juego es solo suyo, aunque coincida con el habitual: si este cambia después, el juego sigue con el que se le puso. */
+    fun conEmulador(juego: String, paquete: String) = copy(emuladorJuego = emuladorJuego + (juego to paquete))
+
+    /** El de toda una consola. No toca los juegos que ya tienen uno propio. */
+    fun conEmuladorHabitual(consola: String, paquete: String) = copy(emuladorConsola = emuladorConsola + (consola to paquete))
 
     /** El tema puesto. Si después se le cambia el fondo, deja de serlo. */
     val conTema: Lamina? get() = lamina.takeIf { fondo == Fondo.LAMINA && fondoPequena == null }

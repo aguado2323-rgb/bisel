@@ -363,7 +363,7 @@ object Paginas {
         val vistos = HashSet<String>()
         l.forEachIndexed { i, r ->
             r.grupo = if (r.grupo != null) r.grupo else suyos[r.titulo]?.takeIf { vistos.add(it) } ?: if (id == "apps" && i > 0 && r.abrir is Entrar && (r.abrir as Entrar).a.id == "app") "Tus apps".takeIf { vistos.add(it) } else if (id == "fuentes" && r.mueve) "De dónde salen, por orden".takeIf { vistos.add(it) } else null
-            if (id in conDibujo) r.icono = r.icono ?: dibujos[r.titulo] ?: if (r.titulo.startsWith("Brillo")) Icono.BRILLO else null
+            if (id in conDibujo) r.icono = r.icono ?: dibujos[r.titulo]
             r.entra = r.titulo in entran && r.abrir != null || id == "explorar" && r.valor == "Abrir" || r.verbo == "Abrir" && r.abrir != null && id != "laapp"
             r.grave = r.titulo in graves
             r.varias = r.titulo in variasOpciones
@@ -873,9 +873,11 @@ object Paginas {
                 if (!Consola.disponible) add(Renglon("Sobre los FPS", "", "Las imágenes por segundo, la gráfica y el ventilador solo se pueden leer con el servicio de las consolas AYN. Aquí verás el resto."))
             }
             if (e.doble) add(Renglon("Panel en la otra pantalla", siNo(a.panelJuego), "Con el juego en una pantalla, la otra enseña datos, controles y logros.", cambiar = { e.cambiar { copy(panelJuego = !panelJuego) } }))
+            if (e.doble && Consola.disponible) add(Renglon("Botón sobre el emulador", siNo(a.botonEncima), "Cuando el emulador ocupa la otra pantalla, un botón pequeño pone encima el panel de Bisel. Arrástralo para moverlo, o hasta la X para quitarlo en ese juego.", cambiar = { e.cambiar { copy(botonEncima = !botonEncima) } }))
+            if (e.doble && Consola.disponible && a.botonEncima && a.sinBotonEncima.isNotEmpty()) add(Renglon("Botón quitado en juegos", "${a.sinBotonEncima.size}", "Vuelve a enseñarlo en todos.", verbo = "Enseñar", abrir = { e.cambiar { copy(sinBotonEncima = emptySet()) } }))
             if (Consola.disponible) {
                 if (e.doble) add(Renglon("Botón AYN", if (a.botonAyn) "Lleva los mandos al panel" else "Sin cambiar", "Durante un juego pasa los botones de una pantalla a otra. En pruebas: si usas otro asistente, él también lo recibe.", cambiar = { e.cambiar { copy(botonAyn = !botonAyn) } }))
-                add(Renglon("Controles de la consola", "", "Rendimiento, ventilador, hercios, carga, gatillos y brillo de cada pantalla.", abrir = { e.leerControles(); e.ir(Vista.Lista("consolaAyn")) }))
+                add(Renglon("Controles de la consola", "", "Rendimiento, ventilador, hercios, carga y gatillos.", abrir = { e.leerControles(); e.ir(Vista.Lista("consolaAyn")) }))
             }
         }
     }
@@ -887,9 +889,7 @@ object Paginas {
         if (s.isEmpty()) return listOf(Renglon("Preguntando a la consola"))
         return buildList {
             Consola.controles.forEach { c -> Consola.valor(c, s)?.let { v -> add(Renglon(c.nombre, c.valores.firstOrNull { it.first == v }?.second ?: "Otro", c.explicacion, cambiar = { p -> val n = c.valores.indexOfFirst { it.first == v }; e.controlar { Consola.poner(c, c.valores[(n + p).mod(c.valores.size)].first, s) } })) } }
-            Consola.brillo(s, false)?.let { b -> add(escala(e, if (e.doble) "Brillo de arriba" else "Brillo", b) { Consola.ponerBrillo(it, false) }) }
             if (e.doble) {
-                Consola.brillo(s, true)?.let { b -> add(escala(e, "Brillo de abajo", b) { Consola.ponerBrillo(it, true) }) }
                 Consola.volumenAbajo(s)?.let { x -> add(escala(e, "Volumen de abajo", x, 7) { Consola.ponerVolumenAbajo(it) }) }
             }
         }
@@ -1282,7 +1282,7 @@ object Paginas {
             // Tres grupos: jugar, cómo se ve y lo que toca al archivo. Lo de cada día, lo primero.
             fun grupo(nombre: String, f: MutableList<Renglon>.() -> Unit) { addAll(buildList(f).onEachIndexed { n, r -> r.grupo = nombre.takeIf { n == 0 } }) }
             grupo("Jugar") {
-                e.emulador(j)?.takeIf { hay.isNotEmpty() }?.let { puesto -> add(Renglon("Jugar con", e.nombre(puesto), when (puesto.paquete) { a.emuladorJuego[id] -> "Solo en este juego."; a.emuladorConsola[j.consola] -> "El habitual de ${Consolas.porId(j.consola)?.nombre}."; else -> "El primero de los instalados." }, cambiar = { d -> e.cambiar { copy(emuladorJuego = emuladorJuego + (id to puesto.gira(d, hay).paquete)) } })) }
+                e.emulador(j)?.takeIf { hay.isNotEmpty() }?.let { puesto -> add(Renglon("Jugar con", e.nombre(puesto), when (puesto.paquete) { a.emuladorConsola[j.consola] -> "El habitual de ${Consolas.porId(j.consola)?.nombre}."; a.emuladorJuego[id] -> "Solo en este juego."; else -> "El primero de los instalados." }, cambiar = { d -> e.elegirEmulador(j, puesto.gira(d, hay)) })) }
                 if (e.seguir(j)) add(Renglon("Empezar de nuevo", "", "Cierra la partida que hay abierta y arranca el juego desde el principio.", verbo = "Empezar", abrir = { e.jugar(j, true) }))
                 if (!e.vieneDeFicha) add(Renglon("Ver su ficha", "", "Datos, logros y partida.", verbo = "Abrir", abrir = { e.abrirFicha(j) }))
                 add(Renglon("Favorito", siNo(id in a.favoritos), cambiar = { e.cambiar { copy(favoritos = if (id in favoritos) favoritos - id else favoritos + id) }; e.compartirPronto() }))
@@ -1304,7 +1304,7 @@ object Paginas {
             }
             grupo("Archivo") {
                 if (!android) add(Renglon("Buscar sus datos", "", "Imágenes, descripción y ficha otra vez, con tus regiones y tu idioma.", verbo = "Buscar", abrir = { e.buscarDatos(j) }))
-                if (propio) add(Renglon("Emulador para toda la consola", e.emulador(j)?.let(e::nombre) ?: "", "Usa el emulador de este juego en todos los de ${Consolas.porId(j.consola)?.nombre}.", abrir = { e.emulador(j)?.let { i -> e.cambiar { copy(emuladorConsola = emuladorConsola + (j.consola to i.paquete), emuladorJuego = emuladorJuego - id) }; e.avisar("${e.nombre(i)} es ahora el habitual") } }))
+                if (propio) add(Renglon("Emulador para toda la consola", e.emulador(j)?.let(e::nombre) ?: "", "Usa el emulador de este juego en todos los de ${Consolas.porId(j.consola)?.nombre}.", abrir = { e.emulador(j)?.let { i -> e.cambiar { conEmuladorHabitual(j.consola, i.paquete) }; e.avisar("${e.nombre(i)} es ahora el habitual") } }))
                 if (android) add(Renglon("No es un juego", "", "Lo pasa a la sección Apps.", abrir = { e.cambiar { copy(juegosAndroid = juegosAndroid + (j.ruta to false)) }; e.volver(); e.avisar("${j.titulo} está ahora en Apps") }))
                 if (android) add(Renglon("Información de la app", "", "Los permisos y el almacenamiento, en los ajustes de Android.", abrir = { e.sistema.informacion(j.ruta) }))
                 if (android) add(Renglon("Desinstalar", "", "Android pide confirmación.", abrir = { e.sistema.desinstalar(j.ruta) }))
@@ -1339,26 +1339,9 @@ object Paginas {
     /** El menú de Start: lo que se necesita sin salir de donde se está. */
     fun rapido(e: Estado): List<Renglon> = vestir("rapido", rapidos(e))
 
-    /** El de cada pantalla que tenga la consola, por el camino que esa consola permita. */
-    private fun brillos(e: Estado): List<Renglon> = buildList {
-        val s = e.controles
-        val dos = e.doble
-        val arriba = Consola.brillo(s, false)
-        val nombre = if (dos) "Brillo de arriba" else "Brillo"
-        if (arriba != null) add(escala(e, nombre, arriba) { Consola.ponerBrillo(it, false) })
-        else if (e.sistema.brillo.permitido) add(Renglon(nombre, "${e.brillo} %", repite = true, cambiar = { p -> e.ponerBrillo((e.brillo + p * 5).coerceIn(1, 100)) }))
-        else add(Renglon(nombre, "Dar permiso", "Android tiene que dejar a Bisel cambiar ajustes del sistema.", verbo = "Abrir", abrir = { e.sistema.pedirAjustes() }))
-        if (dos) {
-            val abajo = Consola.brillo(s, true)
-            if (abajo != null) add(escala(e, "Brillo de abajo", abajo) { Consola.ponerBrillo(it, true) })
-            else add(Renglon("Brillo de abajo", if (e.ajustes.brilloSegunda == 0) "El suyo" else "${e.ajustes.brilloSegunda} %", "Mientras se vea Bisel en ella.", repite = true, cambiar = { p -> e.cambiar { copy(brilloSegunda = ((if (brilloSegunda == 0 && p < 0) 105 else brilloSegunda) + p * 5).coerceIn(0, 100)) } }))
-        }
-    }
-
     private fun rapidos(e: Estado): List<Renglon> = buildList {
         add(volumen(e))
         val c = controles(e).filter { it.cambiar != null }
-        addAll(brillos(e))
         if (e.repartida) add(Renglon("Intercambiar pantallas", "", "También con Select.", verbo = "Cambiar", abrir = { e.cambiarPantallas() }))
         addAll(c.filter { it.titulo in listOf("Rendimiento", "Ventilador") })
         val hace = e.actividades.firstOrNull()

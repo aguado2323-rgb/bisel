@@ -115,7 +115,7 @@ The console page changes with the format too:
 | Button | What it does |
 |---|---|
 | A, B | Open and go back. In Continue playing, A starts the game |
-| Start | Quick menu: volume, brightness, performance and activity. Hold it to play |
+| Start | Quick menu: volume, performance and activity. Hold it to play |
 | Select | Swaps the screens. With one screen, opens the quick menu |
 | X | Favourite. On a console, suggests a game |
 | Y | Options for the game, console or app |

@@ -1,12 +1,15 @@
 package com.bisel.falso
 
 import android.app.Activity
+import android.app.Presentation
 import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.graphics.Color
 import android.graphics.drawable.Icon
+import android.hardware.display.DisplayManager
 import android.os.Bundle
+import android.provider.Settings
 import android.util.Log
 import android.widget.TextView
 import java.io.File
@@ -27,8 +30,19 @@ class FalsaActivity : Activity() {
         }
         lineas.forEach { Log.i("FALSO", it) }
         intent.getStringExtra("acceso")?.let(::accesos)
+        if (Settings.Global.getInt(contentResolver, "falso_relleno", 0) == 1) relleno()
         setContentView(TextView(this).apply { text = lineas.joinToString("\n"); textSize = 20f; setPadding(40, 40, 40, 40); setTextColor(Color.WHITE); setBackgroundColor(0xFF204060.toInt()) })
     }
+
+    private var otra: Presentation? = null
+
+    /** Lo que hacen Peanuts, Azahar o melonDS: ocupar la otra pantalla con una ventana suya, sin actividad. */
+    private fun relleno() {
+        val d = getSystemService(DisplayManager::class.java).displays.firstOrNull { it.displayId != display?.displayId } ?: return
+        otra = Presentation(this, d).apply { setContentView(TextView(context).apply { text = "RELLENO"; textSize = 40f; setTextColor(Color.WHITE); setBackgroundColor(0xFF703030.toInt()) }); show() }
+    }
+
+    override fun onDestroy() { otra?.dismiss(); super.onDestroy() }
 
     /** Lo que hace Nightjar: los últimos juegos en su icono y un acceso directo que se crea a mano. */
     private fun accesos(pc: String) {

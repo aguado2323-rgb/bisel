@@ -287,4 +287,18 @@ class AjustesTest {
             assertEquals(b, Ajustes.leer(b.texto()))
         }
     }
+
+    /** Con Eden puesto a mano en un juego y Peanuts en los demás, el juego sigue con Eden pase lo que pase con el habitual. */
+    @Test
+    fun elEmuladorElegidoEnUnJuegoEsSoloSuyoYNoSePierde() {
+        val eden = "dev.eden.eden_nightly"
+        val peanuts = "dev.nxnative.android.peanuts"
+        val a = Ajustes().conEmulador("switch:A.nsp", eden)
+        assertEquals(emptyMap(), a.emuladorConsola)
+        // Coincide con el habitual, y se guarda igual.
+        val b = a.conEmuladorHabitual("switch", eden).conEmulador("switch:A.nsp", peanuts).conEmulador("switch:A.nsp", eden)
+        val c = Ajustes.leer(b.conEmuladorHabitual("switch", peanuts).texto())
+        assertEquals(mapOf("switch:A.nsp" to eden), c.emuladorJuego)
+        assertEquals(mapOf("switch" to peanuts), c.emuladorConsola)
+    }
 }

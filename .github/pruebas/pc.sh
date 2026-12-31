@@ -1,4 +1,4 @@
-# PC, Streaming y PS5: juegos exportados, un PC con su lista, los widgets de PXPlay, brillo e intercambio de pantallas.
+# PC, Streaming y PS5: juegos exportados, un PC con su lista, los widgets de PXPlay e intercambio de pantallas.
 mkdir -p /tmp/an; openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/an/k.pem -out /tmp/an/c.pem -days 30 -subj /CN=sunshine >/dev/null 2>&1
 cat > /tmp/an/pc.py <<'PY'
 import http.server,ssl,threading,base64,json,socket
@@ -44,8 +44,8 @@ seccion 3; foto p20-ps5 2; abre_ajuste 9; tecla $DER; foto p20b-ajustes 1; veces
 tecla $ABAJO $ABAJO $ARRIBA $IZQ $IZQ $IZQ $DER; foto p22b 1; tecla $A; foto p23-widgets 2; tecla $A; sleep 3; foto p24-permiso 1; adb shell appwidget grantbind --package $P --user 0; tecla $B; sleep 1; seccion 3; tecla $IZQ $IZQ $IZQ $DER; tecla $A; sleep 1; tecla $A; sleep 4; foto p25-nombre 1; tecla $START; sleep 12; seccion 3; foto p26-ps5-juego 3
 tecla $ARRIBA; adb logcat -c; jugar; sleep 6; anota "Widget: $(falso)"; abrir; sleep 2; seccion 3; tecla $Y; foto p27-opciones 1; veces 12 $ABAJO; tecla $ARRIBA; foto p27b-opciones 1; tecla $A; foto p28-widget 2; tecla $ABAJO; tecla $DER; foto p29-otra-parte 1; tecla $ARRIBA; adb logcat -c; tecla $A; sleep 6; anota "Widget, otra parte: $(falso)"; abrir; sleep 2
 # Menú rápido y pantallas
-adb shell appops set $P WRITE_SETTINGS allow; inicio; tecla $START; foto p30-rapido 1; tecla $ABAJO; tecla $IZQ $IZQ $IZQ; foto p31-brillo 1; anota "Brillo: $(adb shell settings get system screen_brightness)"; tecla $B
-adb shell settings put global overlay_display_devices "1240x1080/320"; sleep 4; abrir; sleep 3; inicio; foto p40-doble 2; tecla $START; foto p41-doble-rapido 1.5; veces 3 $ABAJO; tecla $IZQ $IZQ; foto p42-brillo-abajo 1; tecla $B
+inicio; tecla $START; foto p30-rapido 1; tecla $B
+adb shell settings put global overlay_display_devices "1240x1080/320"; sleep 4; abrir; sleep 3; inicio; foto p40-doble 2; tecla $START; foto p41-doble-rapido 1.5; tecla $B
 tecla $SEL; foto p44-cambiadas 2; tecla $SEL; foto p45-vuelta 2
 seccion 2; tecla $ABAJO; foto p46-doble-streaming 3; seccion 3; foto p47-doble-ps5 3
 tam() { abre_ajuste 0; veces 3 $ABAJO; tecla $A; veces $1 $IZQ; foto p50-tamano-$1 1.5; tecla $ABAJO; veces $1 $IZQ; inicio; foto p51-inicio-$1 3; tecla $ABAJO; tecla $A; foto p52-carpeta-$1 3; tecla $B; }
