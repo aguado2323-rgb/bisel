@@ -513,6 +513,12 @@ data class Ajustes(
     val encimaTocable: Boolean = true,
     val panelJuego: Boolean = true,
     val botonAyn: Boolean = false,
+    /** Cuando el emulador ocupa la otra pantalla, un botón pone encima el panel. */
+    val botonEncima: Boolean = true,
+    /** Dónde se ha arrastrado, en milésimas del recorrido. Vacío, en su sitio. */
+    val botonEncimaSitio: List<Int> = emptyList(),
+    /** Los juegos en los que se ha dejado el panel puesto encima del emulador. */
+    val panelesEncima: Set<String> = emptySet(),
     // PC, streaming y PS5
     val juegosPs5: List<JuegoPs5> = emptyList(),
     val equipos: List<EquipoGuardado> = emptyList(),

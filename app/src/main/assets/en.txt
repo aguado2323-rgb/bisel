@@ -246,8 +246,8 @@ Cambiar	Change
 Otro	Another
 Volver al juego	Back to game
 Atenuar	Dim
-Quitar atenuado	Stop dimming
-Apagar pantalla	Screen off
+Aclarar	Brighten
+Apagar	Turn off
 Encender la pantalla	Turn the screen on
 Mover	Move
 Fallo en una parte nativa	Failure in a native part
@@ -2454,3 +2454,6 @@ Otro grupo	Next group
 Cómo se reparte la pantalla.	How the screen is laid out.
 Salen a partir de 13 juegos.	Shown from 13 games up.
 Para empezar	To start with
+Panel de Bisel	Bisel panel
+Botón sobre el emulador	Button over the emulator
+Cuando el emulador ocupa la otra pantalla, un botón pequeño pone encima el panel de Bisel. Se puede arrastrar.	When the emulator takes the other screen, a small button puts Bisel's panel on top. You can drag it.

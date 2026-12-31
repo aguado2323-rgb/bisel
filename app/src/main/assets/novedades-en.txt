@@ -1,2 +1,2 @@
-Fixed: in English, the last step of the initial setup and the help for RomM saves no longer show sentences in Spanish.
-Fixed: in English, download sizes use a decimal point and the dates of save copies are in English.
+If the emulator fills the bottom screen with something you don't use, there is now a small Bisel button on it. Tap it to get the game panel; Emulator takes you back. You can drag it, and each game remembers what you left.
+Bisel no longer changes the brightness of the screens, so it does not clash with apps that control it, such as Voimathor.

@@ -34,7 +34,7 @@ enum class Parte(/** Si al cambiar puede haber que volver a colocar el cursor en
     LECTURAS(false, Ajustes::lecturas),
     BUSQUEDAS(false, Ajustes::busquedas),
     /** Con qué y cómo se abre cada juego. */
-    ABRIR(true, Ajustes::emuladorConsola, Ajustes::emuladorJuego, Ajustes::destinoJuego, Ajustes::perfiles, Ajustes::panelJuego),
+    ABRIR(true, Ajustes::emuladorConsola, Ajustes::emuladorJuego, Ajustes::destinoJuego, Ajustes::perfiles, Ajustes::panelJuego, Ajustes::botonEncima, Ajustes::botonEncimaSitio, Ajustes::panelesEncima),
     /** A quién se le piden las imágenes y los datos, y en qué idioma y edición. */
     FUENTES(true, Ajustes::fuentes, Ajustes::fuentesApagadas, Ajustes::regiones, Ajustes::idioma, Ajustes::buscarTexto, Ajustes::caratulasSolas),
     LENGUA(true, Ajustes::lengua),

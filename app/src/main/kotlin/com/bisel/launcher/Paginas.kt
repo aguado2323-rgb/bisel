@@ -873,6 +873,7 @@ object Paginas {
                 if (!Consola.disponible) add(Renglon("Sobre los FPS", "", "Las imágenes por segundo, la gráfica y el ventilador solo se pueden leer con el servicio de las consolas AYN. Aquí verás el resto."))
             }
             if (e.doble) add(Renglon("Panel en la otra pantalla", siNo(a.panelJuego), "Con el juego en una pantalla, la otra enseña datos, controles y logros.", cambiar = { e.cambiar { copy(panelJuego = !panelJuego) } }))
+            if (e.doble && Consola.disponible) add(Renglon("Botón sobre el emulador", siNo(a.botonEncima), "Cuando el emulador ocupa la otra pantalla, un botón pequeño pone encima el panel de Bisel. Se puede arrastrar.", cambiar = { e.cambiar { copy(botonEncima = !botonEncima) } }))
             if (Consola.disponible) {
                 if (e.doble) add(Renglon("Botón AYN", if (a.botonAyn) "Lleva los mandos al panel" else "Sin cambiar", "Durante un juego pasa los botones de una pantalla a otra. En pruebas: si usas otro asistente, él también lo recibe.", cambiar = { e.cambiar { copy(botonAyn = !botonAyn) } }))
                 add(Renglon("Controles de la consola", "", "Rendimiento, ventilador, hercios, carga y gatillos.", abrir = { e.leerControles(); e.ir(Vista.Lista("consolaAyn")) }))
