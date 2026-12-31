@@ -24,5 +24,9 @@ const mira = (que, bien) => { console.log((bien ? 'BIEN ' : 'MAL ') + que); if (
   const y = await p.evaluate(() => scrollY); await haz('bisel.saltar(1)'); mira('una pantalla más', await p.evaluate(() => scrollY) - y > 300);
   await abre('html.html'); const h = await haz('bisel.texto()');
   mira('una guía hecha para la web', /Chapter 1\n+Go north/.test(h) && /Sword\n/.test(h) && !/var a/.test(h) && !/menu/.test(h));
+  // En una pantalla ancha, los enlaces quedan a la izquierda y con mucho hueco alrededor.
+  await p.setViewportSize({ width: 1204, height: 590 }); await p.setContent('<h1>Guides</h1><p><a href="#a">Uno</a></p><p><a href="#b">Dos</a></p>');
+  await haz("bisel.mover('ABAJO')"); const uno = await elegido(); await haz("bisel.mover('ABAJO')");
+  mira('en una pantalla ancha, abajo elige el primero y luego el segundo', uno === 'Uno' && await elegido() === 'Dos');
   await b.close(); process.exit(mal ? 1 : 0);
 })();

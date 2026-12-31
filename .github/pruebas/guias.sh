@@ -35,6 +35,6 @@ toca 'Manual y guías'; sale 'Con una sola guía sale la lista' 'Buscar guías';
 toca 'Guide and Walkthrough'; sleep 2; foto u11-abajo-texto 1; sale 'Sigue por donde iba' '3 de'
 adb shell input -d $D swipe 600 800 600 300 400; sleep 1; toca 'R2'; foto u12-abajo-grande 1
 toca 'Volver'; sale 'Se vuelve con el dedo' 'Buscar guías'
-adb logcat -d | grep -E 'BiselWeb|chromium|cr_' | cut -c1-260 | grep -v 'hay() false' | tail -60 | tee $S/web-guias.txt
+adb logcat -d | grep BiselWeb | cut -c1-260 | grep -v 'hay() false' | tail -60 | tee $S/web-guias.txt
 fallos 1; anota "Cierres: $(grep -c 'Process: com.bisel' $S/fallos-$PARTE-1.txt)"
 adb shell settings put global overlay_display_devices none; pkill -f 'http.server 8097'

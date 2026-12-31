@@ -25,8 +25,9 @@ if (!window.bisel) window.bisel = (function () {
     var l = sitios(), r = aqui && document.contains(aqui) ? caja(aqui) : null;
     var v = d === 'ARRIBA' || d === 'ABAJO', s = d === 'ABAJO' || d === 'DERECHA' ? 1 : -1;
     // Sin nada elegido, se entra por el borde de donde se viene.
-    if (!r) r = { left: innerWidth / 2, right: innerWidth / 2, top: s > 0 ? 0 : innerHeight, bottom: s > 0 ? 0 : innerHeight };
-    var mejor = null, menos = Infinity;
+    if (!r) r = v ? { left: 0, right: innerWidth, top: s > 0 ? 0 : innerHeight, bottom: s > 0 ? 0 : innerHeight }
+      : { left: s > 0 ? 0 : innerWidth, right: s > 0 ? 0 : innerWidth, top: 0, bottom: innerHeight };
+    var mejor = null, menos = Infinity, hueco = 0;
     l.forEach(function (x) {
       if (x.e === aqui) return;
       var q = x.r;
@@ -35,12 +36,12 @@ if (!window.bisel) window.bisel = (function () {
       var aparte = v ? Math.max(0, q.left - r.right, r.left - q.right) : Math.max(0, q.top - r.bottom, r.top - q.bottom);
       if (!v && aparte > 0) return;
       var n = Math.max(0, lejos) + aparte * 2;
-      if (n < menos) { menos = n; mejor = x.e; }
+      if (n < menos) { menos = n; mejor = x.e; hueco = lejos; }
     });
     if (v) {
       var salto = innerHeight * .4;
       // Un enlace que está lejos no se salta lo que hay que leer en medio.
-      if (mejor && menos < innerHeight * .5) { marcar(mejor); var c = mejor.getBoundingClientRect(); if (s > 0 && c.bottom > innerHeight * .85 || s < 0 && c.top < innerHeight * .15) bajar(s * salto); return true; }
+      if (mejor && hueco < innerHeight * .5) { marcar(mejor); var c = mejor.getBoundingClientRect(); if (s > 0 && c.bottom > innerHeight * .85 || s < 0 && c.top < innerHeight * .15) bajar(s * salto); return true; }
       return bajar(s * salto);
     }
     if (!mejor) return false;
