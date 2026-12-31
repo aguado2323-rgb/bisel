@@ -57,6 +57,17 @@ fun Pagina(estado: Estado, n: Navegando, activa: Boolean, modifier: Modifier = M
     val contexto = LocalContext.current
     // Las guías largas tardan en llegar enteras: se mira varias veces.
     LaunchedEffect(n, n.titulo, n.cargando, activa) { if (activa) repeat(30) { if (n.conTexto) return@LaunchedEffect; n.mirar(); delay(1_000) } }
+    // Con un juego abierto la consola va cargada, y entre el título y lo demás pueden pasar varios segundos.
+    LaunchedEffect(n, n.vueltas, activa) {
+        if (!activa) return@LaunchedEffect
+        var veces = 0
+        while (!n.seVe && !n.fallo) {
+            // Si aún no ha contestado, la espera la corta la red, no Bisel.
+            if (!n.cargando && ++veces > ESPERA_PAGINA) return@LaunchedEffect n.rendirse()
+            n.mirarSiSeVe()
+            delay(500)
+        }
+    }
     Column(modifier) {
         Box(Modifier.weight(1f).fillMaxWidth().redondo(12).background(c.s1), Alignment.Center) {
             val web = remember(n, contexto) { n.vista(contexto) }
@@ -64,11 +75,14 @@ fun Pagina(estado: Estado, n: Navegando, activa: Boolean, modifier: Modifier = M
             if (web == null || n.fallo) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Texto("No se ha podido abrir la página", 17f, color = c.mu)
                 BotonLectura(if (web == null) "Abrir en el navegador" else "Reintentar", if (web == null) Icono.ABRIR else Icono.REFRESCAR) { if (web == null) estado.abrirFuera() else n.reintentar() }
-            } else if (n.cargando && n.titulo.isEmpty()) Box(Modifier.fillMaxSize().background(c.s1), Alignment.Center) { Texto("Cargando la página", 17f, color = c.mu) }
+            } else if (!n.seVe) Box(Modifier.fillMaxSize().background(c.s1), Alignment.Center) { Texto("Cargando la página", 17f, color = c.mu) }
         }
         if (n.conTexto) Box(Modifier.fillMaxWidth().padding(top = 8.dp)) { BotonLectura("Leer solo el texto", Icono.LIBRO, Modifier.fillMaxWidth()) { estado.soloTexto() } }
     }
 }
+
+/** Medios segundos que se le dan a una página, ya llegada, para que enseñe algo. */
+private const val ESPERA_PAGINA = 60
 
 @Composable
 private fun BotonLectura(texto: String, icono: Icono, modifier: Modifier = Modifier, alTocar: () -> Unit) {

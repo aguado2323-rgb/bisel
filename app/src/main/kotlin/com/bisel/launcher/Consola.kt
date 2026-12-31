@@ -129,8 +129,13 @@ object Consola {
     /** La app que se ve en esa pantalla. Nulo si aquí no se puede saber. */
     fun delante(pantalla: Int): String? = if (!disponible) null else ejecutar("am stack list | grep -E 'displayId=|visible=true'")?.let { com.bisel.nucleo.Pilas.delante(it, pantalla) }
 
-    /** [paquete] enseña algo en esa pantalla. Nulo si aquí no se puede saber. */
-    fun tapa(paquete: String, pantalla: Int): Boolean? = if (!disponible) null else ejecutar("dumpsys window windows | grep -E '${com.bisel.nucleo.Ventanas.FILTRO}'")?.let { com.bisel.nucleo.Ventanas.tapa(it, pantalla, paquete) }
+    /** Hay algo encima de Bisel en esa pantalla. Nulo si aquí no se puede saber. */
+    fun tapa(contexto: Context, paquete: String, pantalla: Int): Boolean? {
+        if (!disponible || !Regex("[A-Za-z0-9_.]+").matches(paquete)) return null
+        val g = File(contexto.getExternalFilesDir(null) ?: return null, "ventanas.sh")
+        if (runCatching { g.readText() }.getOrNull() != com.bisel.nucleo.Ventanas.guion) runCatching { g.writeText(com.bisel.nucleo.Ventanas.guion) }.onFailure { return null }
+        return com.bisel.nucleo.Ventanas.leer(ejecutar(real("sh '${g.absolutePath}' $paquete $pantalla ${contexto.packageName}")))
+    }
 
     /** Pasa el juego a la otra pantalla sin cerrarlo. */
     fun mover(paquete: String, pantalla: Int): Boolean {

@@ -31,6 +31,12 @@ class Navegando(val juego: Juego, private val inicio: String) {
         private set
     var fallo by mutableStateOf(false)
         private set
+    /** Ya hay algo que ver. El título llega antes, y mientras tanto la página está en blanco o en negro. */
+    var seVe by mutableStateOf(false)
+        private set
+    /** Cuántas páginas se han empezado a cargar. */
+    var vueltas by mutableStateOf(0)
+        private set
     var direccion = inicio
         private set
 
@@ -88,7 +94,7 @@ class Navegando(val juego: Juego, private val inicio: String) {
         return true
     }
 
-    fun reintentar() { fallo = false; cargando = true; web?.loadUrl(direccion) }
+    fun reintentar() { fallo = false; cargando = true; seVe = false; vueltas++; web?.loadUrl(direccion) }
 
     /** Lo que hace el mando, que en una página no tiene dónde ponerse: va de enlace en enlace y, si no hay más a la vista, la página avanza. */
     fun mover(d: Direccion, alAcabar: (Boolean) -> Unit) = pedir("bisel.mover('${d.name}')") { alAcabar(it == "true") }
@@ -98,6 +104,11 @@ class Navegando(val juego: Juego, private val inicio: String) {
     fun pulsar(alAcabar: (Boolean) -> Unit) = web?.url.let { en -> pedir("bisel.pulsar()") { if (it == "true" && en != null) abiertas += en; alAcabar(it == "true") } }
 
     fun mirar() = pedir("bisel.hay()") { conTexto = it == "true" }
+
+    fun mirarSiSeVe() { val v = vueltas; pedir("bisel.seVe()") { if (it == "true" && v == vueltas) seVe = true } }
+
+    /** Ha tardado demasiado. Si trae algo, aunque quede más abajo, se enseña; si no, se dice. */
+    fun rendirse() { val v = vueltas; pedir("bisel.trae()") { if (v == vueltas && !seVe) { if (it == "true") seVe = true else { cargando = false; fallo = true } } } }
 
     /** El texto de la guía que se está viendo, o nulo si no hay ninguna. */
     fun texto(alAcabar: (String?) -> Unit) = pedir("bisel.texto()") { r -> alAcabar(runCatching { Json.decodeFromString<String?>(r ?: "null") }.getOrNull()?.takeIf { it.isNotBlank() }) }
@@ -116,7 +127,7 @@ class Navegando(val juego: Juego, private val inicio: String) {
     private inner class Cliente : WebViewClient() {
         override fun shouldOverrideUrlLoading(w: WebView, p: WebResourceRequest): Boolean = p.url.scheme?.lowercase().let { it != "https" && it != "http" }
 
-        override fun onPageStarted(w: WebView, url: String?, icono: android.graphics.Bitmap?) { cargando = true; conTexto = false; fallo = false; titulo = "" }
+        override fun onPageStarted(w: WebView, url: String?, icono: android.graphics.Bitmap?) { cargando = true; conTexto = false; fallo = false; seVe = false; titulo = ""; vueltas++ }
 
         override fun doUpdateVisitedHistory(w: WebView, url: String?, otraVez: Boolean) { if (url != null && url.startsWith("http")) direccion = url }
 
