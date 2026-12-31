@@ -1105,16 +1105,21 @@ private fun PanelJuego(estado: Estado) {
 private fun BotonesPantalla(estado: Estado, v: Vista) {
     val c = LocalColores.current
     val sel = estado.seleccion(Estado.Z_PIE, v)
-    Row(Modifier.fillMaxWidth().height(64.dp).padding(bottom = 8.dp), Arrangement.spacedBy(8.dp)) {
-        estado.botonesPantalla.forEachIndexed { i, (icono, texto) ->
-            val puesto = i == 0 && estado.luz == Estado.Luz.ATENUADA
-            Row(
-                Modifier.weight(1f).fillMaxHeight().marco(i == sel, 10, true).redondo(10).background(c.s1).then(if (puesto) Modifier.background(acentuada()) else Modifier)
-                    .toque(texto, puesto, if (i == sel) LocalVerbo.current else null) { estado.tocar(Estado.Z_PIE, i) }.padding(horizontal = 12.dp),
-                Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically
-            ) {
-                Signo(icono, 19.dp, c.fg)
-                Texto(texto, 16f, Modifier.weight(1f, false), c.fg, peso = 600, lineas = 1)
+    val botones = estado.botonesPantalla
+    BoxWithConstraints(Modifier.fillMaxWidth().height(64.dp).padding(bottom = 8.dp)) {
+        // Con la letra y la interfaz al máximo no caben los tres nombres: quedan los dibujos, y el nombre del elegido se lee abajo.
+        val caben = maxWidth / botones.size > 59.dp + (botones.maxOf { com.bisel.nucleo.Textos.de(it.second).length } * 9.2f * LocalDensity.current.fontScale).dp
+        Row(Modifier.fillMaxSize(), Arrangement.spacedBy(8.dp)) {
+            botones.forEachIndexed { i, (icono, texto) ->
+                val puesto = i == 0 && estado.luz == Estado.Luz.ATENUADA
+                Row(
+                    Modifier.weight(1f).fillMaxHeight().marco(i == sel, 10, true).redondo(10).background(c.s1).then(if (puesto) Modifier.background(acentuada()) else Modifier)
+                        .toque(texto, puesto, if (i == sel) LocalVerbo.current else null) { estado.tocar(Estado.Z_PIE, i) }.padding(horizontal = 12.dp),
+                    Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically
+                ) {
+                    Signo(icono, if (caben) 19.dp else 24.dp, c.fg)
+                    if (caben) Texto(texto, 16f, Modifier.weight(1f, false), c.fg, peso = 600, lineas = 1)
+                }
             }
         }
     }
