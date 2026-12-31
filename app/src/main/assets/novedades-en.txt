@@ -1,4 +1,1 @@
-If the emulator fills the bottom screen with something you don't use, there is now a small see-through Bisel button on it. Tap it to get the game panel; Emulator takes you back. Drag it somewhere else, or onto the X to remove it for that game. Each game remembers what you left.
-Bisel no longer changes the brightness of the screens, so it does not clash with apps that control it, such as Voimathor.
-Fixed: the emulator you choose for a game stays with that game. Before, the first one you chose became the default for the whole console, and a game could switch emulators when that default changed.
-To change it for every game on a console, press Y on it and choose Emulator. Games that already have their own keep it.
+Fixed: Bisel's see-through button on the bottom screen could fail to appear with some emulators. It now shows up when any app covers the game panel, within about ten seconds.

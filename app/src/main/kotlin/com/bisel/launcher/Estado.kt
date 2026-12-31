@@ -2468,7 +2468,7 @@ class Estado(
         } else mandoAntes?.let { antes -> mandoAntes = null; controlar { Consola.poner(foco, antes, controles) } }
     }
 
-    /** El emulador enseña algo en la pantalla en la que no se juega y tapa el panel. */
+    /** El emulador, u otra app, enseña algo en la pantalla en la que no se juega y tapa el panel. */
     var tapada by mutableStateOf(false)
         private set
 
@@ -2483,6 +2483,10 @@ class Estado(
         else -> Sobre.NADA
     }
 
+    /** Hay algo encima, pero Android no deja a Bisel ponerse delante. */
+    var sinPermisoEncima by mutableStateOf(false)
+        private set
+
     private var vigia: Job? = null
 
     /** En un mismo emulador, unos juegos usan la otra pantalla y otros no: se elige jugando y cada juego se acuerda de lo suyo. */
@@ -2496,7 +2500,11 @@ class Estado(
                 delay(MIRADAS[minOf(i++, MIRADAS.lastIndex)])
                 val donde = reparto.libre
                 if (!doble || donde == null || !ajustes.botonEncima && !panelEncima) { tapada = false; continue }
-                tapada = withContext(Dispatchers.IO) { if (sistema.encendida) sistema.tapa(s.paquete, donde) && (sistema.puedeEncima() || sistema.permitirEncima()) else tapada }
+                if (!sistema.encendida) continue
+                val algo = withContext(Dispatchers.IO) { sistema.tapa(s.paquete, donde) }
+                val puede = !algo || withContext(Dispatchers.IO) { sistema.puedeEncima() || sistema.permitirEncima() }
+                sinPermisoEncima = !puede
+                tapada = algo && puede
             }
         }
     }
@@ -2575,6 +2583,9 @@ class Estado(
             sistema.pedirEncima()
         }
     }
+
+    /** Para que salga el botón sobre el emulador. Al volver al juego se mira otra vez. */
+    fun permitirBoton() { avisar("Permite a Bisel mostrarse sobre otras apps y vuelve"); sistema.pedirEncima() }
 
     // Partidas
 
@@ -3305,8 +3316,8 @@ class Estado(
         const val Z_ARTES = "artes"
         const val Z_OPCIONES = "opciones"
         const val Z_PIE = "pie"
-        /** Lo que se espera antes de mirar si el emulador ocupa la otra pantalla: al principio, seguido; después, cada 20 segundos. */
-        private val MIRADAS = longArrayOf(2_000, 2_000, 3_000, 5_000, 10_000, 20_000)
+        /** Lo que se espera antes de mirar si el emulador ocupa la otra pantalla: al principio, seguido; después, cada 10 segundos. */
+        private val MIRADAS = longArrayOf(2_000, 2_000, 3_000, 5_000, 5_000, 10_000)
         const val Z_ENCONTRADOS = "encontrados"
         const val Z_TECLAS = "teclas"
         const val Z_HALLADOS = "hallados"

@@ -151,8 +151,19 @@ class Sistema(val contexto: Context) {
 
     fun puedeEncima(): Boolean = Settings.canDrawOverlays(contexto)
 
-    /** Esa app enseña algo en esa pantalla. Fuera de las consolas de AYN solo se sabe si a Bisel se le deja leer el estado de Android, y eso solo se le da en las pruebas. */
-    fun tapa(paquete: String, pantalla: Int): Boolean = Consola.tapa(paquete, pantalla) ?: ventanas()?.let { com.bisel.nucleo.Ventanas.tapa(it, pantalla, paquete) } ?: false
+    /**
+     * Hay algo encima de Bisel en esa pantalla, con [paquete] jugando. En las consolas de AYN, si no se puede saber se da por hecho: vale más un botón
+     * de sobra, que se quita, que no poder llegar al panel. En las demás solo se sabe si a Bisel se le deja leer el estado de Android, y eso solo se le da en las pruebas.
+     */
+    fun tapa(paquete: String, pantalla: Int): Boolean = if (Consola.disponible) Consola.tapa(contexto, paquete, pantalla) ?: true else ventanas()?.let { mirar(it, paquete, pantalla) } ?: false
+
+    /** El mismo guion que en la consola, con la lista ya leída. */
+    private fun mirar(lista: String, paquete: String, pantalla: Int): Boolean? = runCatching {
+        val dir = File(contexto.cacheDir, "ventanas").apply { mkdirs() }
+        File(dir, "lista").writeText(lista)
+        val g = File(dir, "g.sh").apply { writeText("dumpsys() { cat '${dir.path}/lista'; }\n" + com.bisel.nucleo.Ventanas.guion) }
+        com.bisel.nucleo.Ventanas.leer(ProcessBuilder("sh", g.path, paquete, "$pantalla", contexto.packageName).start().inputStream.bufferedReader().readText())
+    }.getOrNull()
 
     @android.annotation.SuppressLint("PrivateApi", "DiscouragedPrivateApi")
     private fun ventanas(): String? {

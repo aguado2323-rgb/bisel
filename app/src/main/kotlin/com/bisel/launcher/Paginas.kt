@@ -874,6 +874,7 @@ object Paginas {
             }
             if (e.doble) add(Renglon("Panel en la otra pantalla", siNo(a.panelJuego), "Con el juego en una pantalla, la otra enseña datos, controles y logros.", cambiar = { e.cambiar { copy(panelJuego = !panelJuego) } }))
             if (e.doble && Consola.disponible) add(Renglon("Botón sobre el emulador", siNo(a.botonEncima), "Cuando el emulador ocupa la otra pantalla, un botón pequeño pone encima el panel de Bisel. Arrástralo para moverlo, o hasta la X para quitarlo en ese juego.", cambiar = { e.cambiar { copy(botonEncima = !botonEncima) } }))
+            if (e.sinPermisoEncima && a.botonEncima) add(Renglon("Falta un permiso para el botón", "", "Android no deja a Bisel mostrarse sobre otras apps.", verbo = "Dar permiso", abrir = e::permitirBoton))
             if (e.doble && Consola.disponible && a.botonEncima && a.sinBotonEncima.isNotEmpty()) add(Renglon("Botón quitado en juegos", "${a.sinBotonEncima.size}", "Vuelve a enseñarlo en todos.", verbo = "Enseñar", abrir = { e.cambiar { copy(sinBotonEncima = emptySet()) } }))
             if (Consola.disponible) {
                 if (e.doble) add(Renglon("Botón AYN", if (a.botonAyn) "Lleva los mandos al panel" else "Sin cambiar", "Durante un juego pasa los botones de una pantalla a otra. En pruebas: si usas otro asistente, él también lo recibe.", cambiar = { e.cambiar { copy(botonAyn = !botonAyn) } }))

@@ -2457,6 +2457,8 @@ Para empezar	To start with
 Panel de Bisel	Bisel panel
 Botón sobre el emulador	Button over the emulator
 Cuando el emulador ocupa la otra pantalla, un botón pequeño pone encima el panel de Bisel. Arrástralo para moverlo, o hasta la X para quitarlo en ese juego.	When the emulator takes the other screen, a small button puts Bisel's panel on top. Drag it to move it, or onto the X to remove it for that game.
+Falta un permiso para el botón	The button needs a permission
+Android no deja a Bisel mostrarse sobre otras apps.	Android does not let Bisel appear on top of other apps.
 Botón quitado en juegos	Button removed in games
 Vuelve a enseñarlo en todos.	Show it again in all of them.
 Enseñar	Show
