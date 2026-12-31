@@ -1,0 +1,60 @@
+12-31 12:28:55.613  3663  3680 I ActivityTaskManager: Displayed com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity: +881ms
+12-31 12:28:55.788  4566  4566 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.bisel.launcher.pruebas fieldId=-1 fieldName=null extras=null}, false)
+12-31 12:29:00.353 12163 12285 D ProfileInstaller: Skipping profile installation for com.bisel.launcher.pruebas
+12-31 12:29:00.877  3663  3813 I ActivityTaskManager: START u0 {flg=0x10010000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity} from uid 10174
+12-31 12:29:00.890  3663  3813 E InputDispatcher:     displayId=0, name='b3b70c0 com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity'
+12-31 12:29:00.990  3663  4124 D CoreBackPreview: Window{591bd8f u0 Splash Screen com.bisel.launcher.pruebas}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b28dc25, mPriority=0}
+12-31 12:29:01.280  3663  7105 D CoreBackPreview: Window{94a359e u0 com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@189204c, mPriority=0}
+12-31 12:29:01.634  3663  3680 I ActivityTaskManager: Displayed com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity: +756ms
+12-31 12:29:01.716  3663  4683 W InputManager-JNI: Input channel object '591bd8f Splash Screen com.bisel.launcher.pruebas (client)' was disposed without first being removed with the input manager!
+12-31 12:29:01.717  3663  4124 D CoreBackPreview: Window{591bd8f u0 Splash Screen com.bisel.launcher.pruebas EXITING}: Setting back callback null
+12-31 12:29:02.012  4566  4566 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.bisel.launcher.pruebas fieldId=-1 fieldName=null extras=null}, false)
+12-31 12:29:06.844  3663  4124 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000000 cmp=com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity} from uid 0
+12-31 12:29:06.845  3663  4124 E InputDispatcher:     displayId=2, name='94a359e com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity'
+12-31 12:29:06.911  4566  4566 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.bisel.launcher.pruebas fieldId=-1 fieldName=null extras=null}, false)
+12-31 12:29:15.611  3663  4124 I AppsFilter: interaction: PackageSetting{eee5ff7 dev.nxnative.android.peanuts/10180} -> PackageSetting{cc64e64 com.bisel.launcher.pruebas/10174} BLOCKED
+12-31 12:29:25.061  4566  4566 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.bisel.launcher.pruebas fieldId=-1 fieldName=null extras=null}, false)
+12-31 12:29:26.481 12407 12407 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-31 12:29:26.484 12407 12407 I AndroidRuntime: Using default boot image
+12-31 12:29:26.484 12407 12407 I AndroidRuntime: Leaving lock profiling enabled
+12-31 12:29:26.547 12407 12407 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 12:29:27.653 12407 12407 D AndroidRuntime: Shutting down VM
+12-31 12:29:28.559 12434 12434 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-31 12:29:28.561 12434 12434 I AndroidRuntime: Using default boot image
+12-31 12:29:28.561 12434 12434 I AndroidRuntime: Leaving lock profiling enabled
+12-31 12:29:28.616 12434 12434 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 12:29:29.665 12434 12434 D AndroidRuntime: Shutting down VM
+12-31 12:29:32.091 12464 12464 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-31 12:29:32.093 12464 12464 I AndroidRuntime: Using default boot image
+12-31 12:29:32.093 12464 12464 I AndroidRuntime: Leaving lock profiling enabled
+12-31 12:29:32.150 12464 12464 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 12:29:33.206 12464 12464 D AndroidRuntime: Shutting down VM
+12-31 12:29:35.275 12491 12491 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-31 12:29:35.277 12491 12491 I AndroidRuntime: Using default boot image
+12-31 12:29:35.277 12491 12491 I AndroidRuntime: Leaving lock profiling enabled
+12-31 12:29:35.335 12491 12491 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 12:29:36.364 12491 12491 D AndroidRuntime: Shutting down VM
+12-31 12:29:41.946 12524 12524 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-31 12:29:41.948 12524 12524 I AndroidRuntime: Using default boot image
+12-31 12:29:41.948 12524 12524 I AndroidRuntime: Leaving lock profiling enabled
+12-31 12:29:42.005 12524 12524 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 12:29:43.035 12524 12524 D AndroidRuntime: Shutting down VM
+12-31 12:29:45.395 12552 12552 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-31 12:29:45.397 12552 12552 I AndroidRuntime: Using default boot image
+12-31 12:29:45.397 12552 12552 I AndroidRuntime: Leaving lock profiling enabled
+12-31 12:29:45.454 12552 12552 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 12:29:46.478 12552 12552 D AndroidRuntime: Shutting down VM
+12-31 12:29:50.083 12588 12588 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-31 12:29:50.085 12588 12588 I AndroidRuntime: Using default boot image
+12-31 12:29:50.085 12588 12588 I AndroidRuntime: Leaving lock profiling enabled
+12-31 12:29:50.144 12588 12588 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 12:29:51.175 12588 12588 D AndroidRuntime: Shutting down VM
+12-31 12:29:53.597 12617 12617 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-31 12:29:53.599 12617 12617 I AndroidRuntime: Using default boot image
+12-31 12:29:53.599 12617 12617 I AndroidRuntime: Leaving lock profiling enabled
+12-31 12:29:53.654 12617 12617 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-31 12:29:54.681 12617 12617 D AndroidRuntime: Shutting down VM
+12-31 12:29:55.909  3663  3681 E InputDispatcher:     displayId=2, name='94a359e com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity'
+12-31 12:29:56.010  3663  3813 W ActivityTaskManager: Duplicate finish request for r=ActivityRecord{fbe4133 u0 com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity} t60 f}}
+12-31 12:29:56.157  3663  3847 W InputManager-JNI: Input channel object '94a359e com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity (client)' was disposed without first being removed with the input manager!
+12-31 12:29:56.161  3663  3813 E WindowManager: setOnBackInvokedCallback(): No window state for package:com.bisel.launcher.pruebas

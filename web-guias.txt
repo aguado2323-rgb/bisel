@@ -1,0 +1,23 @@
+12-31 12:27:27.629  7613  7613 D BiselWeb: bisel.seVe() false
+12-31 12:27:27.722  7613  7613 D BiselWeb: bisel.seVe() false
+12-31 12:27:28.185  7613  7613 D BiselWeb: bisel.seVe() true
+12-31 12:27:41.710  7613  7613 D BiselWeb: bisel.mover('ABAJO') true
+12-31 12:27:43.330  7613  7613 D BiselWeb: bisel.pulsar() true
+12-31 12:27:43.435  7613  7613 D BiselWeb: bisel.seVe() false
+12-31 12:27:43.482  7613  7613 D BiselWeb: bisel.hay() true
+12-31 12:27:43.716  7613  7613 D BiselWeb: bisel.hay() true
+12-31 12:27:43.918  7613  7613 D BiselWeb: bisel.seVe() true
+12-31 12:27:52.913  7613  7613 D BiselWeb: bisel.texto() "CASE 1: THE FIRST TURNABOUT\n===========================\n\
+12-31 12:28:10.400  7613  7613 D BiselWeb: atras de=http://10.0.2.2:8097/lista.html?game=Cordillera anterior=http://10.0.2.2:8097/lista.html?game=Cordillera 1/2 uno=false normal=false
+12-31 12:28:10.587  7613  7613 D BiselWeb: bisel.seVe() true
+12-31 12:28:14.785  7613  7613 D BiselWeb: bisel.mover('ABAJO') true
+12-31 12:28:15.158  7613  7613 D BiselWeb: bisel.mover('ABAJO') true
+12-31 12:28:16.705  7613  7613 D BiselWeb: bisel.pulsar() true
+12-31 12:28:17.344  7613  7613 D BiselWeb: bisel.seVe() false
+12-31 12:28:18.169  7613  7613 D BiselWeb: bisel.seVe() true
+12-31 12:28:35.225  7613  7613 D BiselWeb: atras de=http://10.0.2.2:8097/lista.html?game=Cordillera anterior=http://10.0.2.2:8097/lista.html?game=Cordillera 1/2 uno=false normal=false
+12-31 12:28:35.792  7613  7613 D BiselWeb: bisel.seVe() true
+12-31 12:28:41.301  7613  7613 D BiselWeb: bisel.hay() true
+12-31 12:28:41.334  7613  7613 D BiselWeb: bisel.seVe() true
+12-31 12:28:41.399  7613  7613 D BiselWeb: bisel.hay() true
+12-31 12:28:48.110  7613  7613 D BiselWeb: bisel.texto() "Chapter 2\n\nWhen the court begins, press the witness on ev

@@ -1,0 +1,4 @@
+--------- beginning of main
+12-31 12:27:13.847  7613  7613 I Bisel   : Hay versión nueva de GameNative, Moonlight y 3 más
+12-31 12:27:39.580  7613  7613 I Bisel   : 4 juegos con datos nuevos
+12-31 12:29:15.318 12163 12163 I Bisel   : Abrir: preparado en 5 ms, a la vista 0 ms más

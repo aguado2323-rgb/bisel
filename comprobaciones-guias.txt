@@ -1,0 +1,22 @@
+Idioma: es-rES
+La lista de guías, dentro de Bisel: BIEN
+Se abre con el mando: BIEN
+Se ofrece leer solo el texto: BIEN
+Se ve el texto: BIEN
+Sin lo de alrededor: BIEN
+Guardada: /sdcard/Bisel/media/switch/manuals/Cordillera [0100000000010000][v0]/Guide and Walkthrough - iOS.txt
+Se guarda con el juego: BIEN
+L1 y R1 pasan de página: BIEN
+B vuelve a la página: BIEN
+B vuelve a la búsqueda: BIEN
+Se llega al segundo enlace: BIEN
+GameFAQs de verdad: content-desc="Volver" text="B" text="Un momento…" content-desc="Abrir en el navegador" text="12:28" text="100 %" text="Un momento…" text="gamefaqs.gamespot.com" text="Verificación de seguridad en curso" text="Este sitio web utiliza un servicio de seguridad para protegerse contra bots maliciosos. Esta página se muestra mientras el sitio web verifica que tú no eres un bot." text="Checking your Browser…" text="Verifique que es un ser humano" 
+Una guía hecha para la web: BIEN
+Se ve su texto: BIEN
+Cada capítulo, con su nombre: BIEN
+Pantalla de abajo: 2
+Con una sola guía sale la lista: BIEN
+La guardada sigue ahí: BIEN
+Sigue por donde iba: BIEN
+Se vuelve con el dedo: BIEN
+Cierres: 0

@@ -1,0 +1,30 @@
+          timestamp=2026-12-31 12:28:54.705 pid=10186 realUid=99000 packageUid=10174 definingUid=10123 user=0
+          process=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 reason=13 (OTHER KILLS BY SYSTEM) subreason=17 (ISOLATED NOT NEEDED) status=0
+          importance=300 pss=40MB rss=149MB description=isolated not needed state=empty trace=null
+          timestamp=2026-12-31 12:28:54.703 pid=7613 realUid=10174 packageUid=10174 definingUid=10174 user=0
+          process=com.bisel.launcher.pruebas reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=411MB rss=534MB description=stop com.bisel.launcher.pruebas due to from pid 12157 state=empty trace=null
+          timestamp=2026-12-31 12:26:51.266 pid=7587 realUid=10174 packageUid=10174 definingUid=10174 user=0
+          process=com.bisel.launcher.pruebas reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0,00 rss=0,00 description=stop com.bisel.launcher.pruebas due to clear data state=empty trace=null
+          timestamp=2026-12-31 12:26:51.165 pid=7015 realUid=10174 packageUid=10174 definingUid=10174 user=0
+          process=com.bisel.launcher.pruebas reason=10 (USER REQUESTED) subreason=21 (FORCE STOP) status=0
+          importance=100 pss=0,00 rss=0,00 description=stop com.bisel.launcher.pruebas due to from pid 7571 state=empty trace=null
+          timestamp=2026-12-31 12:26:41.605 pid=0 realUid=10174 packageUid=10174 definingUid=10174 user=0
+          process=com.bisel.launcher.pruebas reason=0 (UNKNOWN) subreason=0 (UNKNOWN) status=0
+          importance=1000 pss=0,00 rss=0,00 description=null state=empty trace=null
+12-31 12:26:51.165  3663  3677 I ActivityManager: Killing 7015:com.bisel.launcher.pruebas/u0a174 (adj 0): stop com.bisel.launcher.pruebas due to from pid 7571
+12-31 12:26:51.266  3663  3941 I ActivityManager: Killing 7587:com.bisel.launcher.pruebas/u0a174 (adj 0): stop com.bisel.launcher.pruebas due to clear data
+12-31 12:27:06.384   149   149 I lowmemorykiller: lmkd data connection established
+12-31 12:27:06.435   149   149 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-31 12:27:06.435   149   149 I lowmemorykiller: Properties reinitilized
+12-31 12:27:06.435  8935  8935 I lowmemorykiller: lmkd updated properties successfully
+12-31 12:27:06.435   149   149 I lowmemorykiller: lmkd data connection dropped
+12-31 12:27:06.435   149   149 I lowmemorykiller: closing lmkd data connection
+12-31 12:27:10.138   149   149 I lowmemorykiller: lmkd data connection established
+12-31 12:27:10.175   149   149 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-31 12:27:10.175   149   149 I lowmemorykiller: Properties reinitilized
+12-31 12:27:10.175  9044  9044 I lowmemorykiller: lmkd updated properties successfully
+12-31 12:27:10.175   149   149 I lowmemorykiller: lmkd data connection dropped
+12-31 12:27:10.175   149   149 I lowmemorykiller: closing lmkd data connection
+12-31 12:28:54.703  3663  6510 I ActivityManager: Killing 7613:com.bisel.launcher.pruebas/u0a174 (adj 0): stop com.bisel.launcher.pruebas due to from pid 12157

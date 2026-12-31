@@ -1,0 +1,18 @@
+Idioma: es-rES
+Pantalla de abajo: 2
+Sin nada encima: llega la página: BIEN
+Sin nada encima: se ve la página: BIEN (219)
+Sin nada encima: se abre la guía: BIEN
+Sin nada encima: se ve la guía: BIEN (205)
+El panel, encima: BIEN
+Con el panel encima: llega la página: BIEN
+Con el panel encima: se ve la página: BIEN (219)
+Con el panel encima: se abre la guía: BIEN
+Con el panel encima: se ve la guía: BIEN (205)
+Se lee el texto: BIEN
+Y se vuelve a la página: BIEN (205)
+Con título y sin nada, sigue cargando: BIEN
+Al llegar, se enseña: BIEN
+Y se ve: BIEN (219)
+La que no trae nada se puede repetir: BIEN
+Cierres: 0

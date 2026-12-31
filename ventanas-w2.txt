@@ -1,0 +1,64 @@
+  Window #0 Window{d64e980 u0 Panel de Bisel}:
+    mDisplayId=2 mSession=Session{8ab0aa5 7681:u0a10174} mClient=android.os.BinderProxy@5204603
+    mAttrs={(0,0)(fillxfill) sim={adjust=pan} layoutInDisplayCutoutMode=always ty=APPLICATION_OVERLAY fmt=TRANSLUCENT
+    isVisible=true
+  Window #1 Window{dea8e64 u0 dev.nxnative.android.peanuts}:
+    mDisplayId=2 mSession=Session{735d1cc 10891:u0a10180} mClient=android.os.BinderProxy@8fb9ff7
+    mAttrs={(0,0)(fillxfill) gr=FILL CENTER sim={adjust=pan forwardNavigation} ty=PRESENTATION wanim=0x10302fd
+    isVisible=true
+  Window #2 Window{ae0589a u0 com.bisel.launcher.pruebas/com.bisel.launcher.SecundariaActivity}:
+    mDisplayId=2 rootTaskId=79 mSession=Session{8ab0aa5 7681:u0a10174} mClient=android.os.BinderProxy@b99f945
+    mAttrs={(0,0)(fillxfill) sim={adjust=pan} layoutInDisplayCutoutMode=always ty=BASE_APPLICATION fmt=TRANSLUCENT
+    isVisible=true
+  Window #3 Window{f5257e9 u0 ScreenDecorOverlayBottom}:
+    mDisplayId=0 rootTaskId=77 mSession=Session{c894475 3853:u0a10157} mClient=android.os.BinderProxy@874bab3
+    mAttrs={(0,0)(fillxwrap) gr=BOTTOM CENTER_VERTICAL sim={adjust=pan} layoutInDisplayCutoutMode=always ty=NAVIGATION_BAR_PANEL fmt=TRANSLUCENT
+    isVisible=false
+  Window #4 Window{9372004 u0 ScreenDecorOverlay}:
+    mDisplayId=0 rootTaskId=77 mSession=Session{c894475 3853:u0a10157} mClient=android.os.BinderProxy@33e1096
+    mAttrs={(0,0)(fillxwrap) gr=TOP CENTER_VERTICAL sim={adjust=pan} layoutInDisplayCutoutMode=always ty=NAVIGATION_BAR_PANEL fmt=TRANSLUCENT
+    isVisible=false
+  Window #5 Window{f77c7ad u0 Superposición #1: 1240 x 1080, 320 dpi}:
+    mDisplayId=0 rootTaskId=77 mSession=Session{c23035a 3651:1000} mClient=android.view.ViewRootImpl$W@1ed2f56
+    mAttrs={(0,0)(620x540) gr=TOP LEFT CENTER sim={adjust=pan} ty=DISPLAY_OVERLAY alpha=0.8
+    isVisible=true
+  Window #6 Window{bdb708e u0 SecondaryHomeHandle0}:
+    mDisplayId=0 rootTaskId=77 mSession=Session{c894475 3853:u0a10157} mClient=android.os.BinderProxy@59ea790
+    mAttrs={(0,0)(0x0) sim={adjust=pan} ty=NAVIGATION_BAR_PANEL fmt=TRANSLUCENT
+    isVisible=false
+  Window #7 Window{60583a3 u0 EdgeBackGestureHandler0}:
+    mDisplayId=0 rootTaskId=77 mSession=Session{c894475 3853:u0a10157} mClient=android.os.BinderProxy@9400d5d
+    mAttrs={(0,0)(210x536) sim={adjust=pan} ty=NAVIGATION_BAR_PANEL fmt=TRANSLUCENT
+    isVisible=false
+  Window #8 Window{a684170 u0 NavigationBar0}:
+    mDisplayId=0 rootTaskId=77 mSession=Session{c894475 3853:u0a10157} mClient=android.os.BinderProxy@7e74122
+    mAttrs={(0,0)(fillx96) gr=BOTTOM CENTER_VERTICAL sim={adjust=pan} layoutInDisplayCutoutMode=always ty=NAVIGATION_BAR fmt=TRANSLUCENT
+    isVisible=true
+  Window #9 Window{d86ceea u0 NotificationShade}:
+    mDisplayId=0 rootTaskId=77 mSession=Session{c894475 3853:u0a10157} mClient=android.os.BinderProxy@c9d2f8c
+    mAttrs={(0,0)(fillxfill) gr=TOP CENTER_VERTICAL sim={adjust=pan} layoutInDisplayCutoutMode=always ty=2040 fmt=TRANSLUCENT
+    isVisible=false
+  Window #10 Window{9a7e424 u0 StatusBar}:
+    mDisplayId=0 rootTaskId=77 mSession=Session{c894475 3853:u0a10157} mClient=android.os.BinderProxy@27aefb6
+    mAttrs={(0,0)(fillx48) gr=TOP CENTER_VERTICAL sim={adjust=pan} layoutInDisplayCutoutMode=always ty=STATUS_BAR fmt=TRANSLUCENT
+    isVisible=true
+  Window #11 Window{6edb61c u0 ShellDropTarget}:
+    mDisplayId=0 rootTaskId=77 mSession=Session{c894475 3853:u0a10157} mClient=android.os.BinderProxy@a8338f
+    mAttrs={(0,0)(fillxfill) sim={adjust=pan} layoutInDisplayCutoutMode=always ty=APPLICATION_OVERLAY fmt=TRANSLUCENT
+    isVisible=false
+  Window #12 Window{f88635d u0 InputMethod}:
+    mDisplayId=0 rootTaskId=77 mSession=Session{6019d6e 4556:u0a10134} mClient=android.os.BinderProxy@4b23934
+    mAttrs={(0,0)(fillxfill) gr=BOTTOM CENTER_VERTICAL sim={adjust=pan} ty=INPUT_METHOD fmt=TRANSPARENT wanim=0x1030056 receive insets ignoring z-order
+    isVisible=false
+  Window #13 Window{f7ea4c9 u0 dev.nxnative.android.peanuts/dev.nxnative.android.peanuts.Launch}:
+    mDisplayId=0 rootTaskId=81 mSession=Session{735d1cc 10891:u0a10180} mClient=android.os.BinderProxy@df42cd0
+    mAttrs={(0,0)(fillxfill) sim={adjust=pan} ty=BASE_APPLICATION wanim=0x10302fd
+    isVisible=true
+  Window #14 Window{4e0e95d u0 com.bisel.launcher.pruebas/com.bisel.launcher.PrincipalActivity}:
+    mDisplayId=0 rootTaskId=77 mSession=Session{8ab0aa5 7681:u0a10174} mClient=android.os.BinderProxy@9a11734
+    mAttrs={(0,0)(fillxfill) sim={adjust=pan forwardNavigation} layoutInDisplayCutoutMode=always ty=BASE_APPLICATION fmt=TRANSLUCENT
+    isVisible=false
+  Window #15 Window{abac8dc u0 com.android.systemui.wallpapers.ImageWallpaper}:
+    mDisplayId=0 rootTaskId=77 mSession=Session{c894475 3853:u0a10157} mClient=android.os.BinderProxy@d86d94f
+    mAttrs={(0,0)(1920x2133) gr=TOP START CENTER layoutInDisplayCutoutMode=always ty=WALLPAPER fmt=RGBX_8888 wanim=0x103030d
+    isVisible=false
