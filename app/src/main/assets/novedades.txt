@@ -1,1 +1,2 @@
-Eden Nightly vuelve a abrir los juegos que le manda Bisel. Desde mediados de diciembre pide un dato más de cada juego y, como no lo recibía, decía que no había ningún juego ejecutable.
+Buscar el manual de un juego ya funciona sin RomM ni cuenta: Bisel mira también en Internet Archive. Sobre todo tiene consolas clásicas y portátiles, y casi siempre en inglés.
+En Manual y guías hay un botón nuevo, Buscar guías, que abre GameFAQs en el navegador con el nombre del juego.

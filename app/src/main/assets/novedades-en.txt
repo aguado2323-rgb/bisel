@@ -1,1 +1,2 @@
-Eden Nightly opens the games Bisel sends it again. Since mid-December it asks for one more detail about each game and, as it was not getting it, it said there was no bootable game.
+Finding a game's manual now works without RomM or an account: Bisel also looks on the Internet Archive. It mostly has classic and handheld consoles.
+Manual and guides has a new button, Find guides, which opens GameFAQs in the browser with the game's name.
