@@ -2,8 +2,12 @@
 # Que se lea no basta: uiautomator ve el texto aunque no se dibuje. Se mira también que la foto salga clara, como la página.
 rm -rf /tmp/guias; mkdir -p /tmp/guias; python3 - <<'PY'
 v='<meta name=viewport content="width=device-width"><style>body{background:#fff;color:#000}</style>'
-open('/tmp/guias/lista.html','w').write(v+'<title>Guides - GameFAQs</title><h1>Guides</h1><p><a href="guia.html">Guide and Walkthrough</a></p>')
+open('/tmp/guias/lista.html','w').write(v+'<title>Guides - GameFAQs</title><h1>Guides</h1><p><a href="guia.html">Guide and Walkthrough</a></p><p><a href="lenta.html">Lenta</a></p><p><a href="vacia.html">Hueca</a></p>')
 open('/tmp/guias/guia.html','w').write(v+'<title>Walkthrough - GameFAQs</title><button>BOOKMARK</button><div id=faqtext><pre>'+'CASE 1: press the witness on every statement.\n'*200+'</pre></div>')
+# Una página que tiene título y no enseña nada hasta pasados unos segundos, y otra que nunca enseña nada.
+t='<title>Game Search - GameFAQs</title>'
+open('/tmp/guias/lenta.html','w').write(v+t+'<div id=x style="visibility:hidden"><h1>Llega tarde</h1></div><script>setTimeout(()=>x.style.visibility="",15000)</script>')
+open('/tmp/guias/vacia.html','w').write(v+t+'<div></div>')
 PY
 (cd /tmp/guias && exec timeout 1500 python3 -m http.server 8097 </dev/null >/dev/null 2>&1 &)
 adb shell settings put global overlay_display_devices "1240x1080/320"; sleep 4
@@ -30,6 +34,8 @@ adb shell settings put global falso_relleno 1; adb shell pm grant $P android.per
 jugar_uno; adb shell input -d $D tap 1200 540; sleep 2; [ "$(sobre 'Panel de Bisel')" = 1 ] && anota 'El panel, encima: BIEN' || anota 'El panel, encima: MAL'
 buscar 'Con el panel encima' w2
 toca 'Leer solo el texto'; sleep 2; sale 'Se lee el texto' 'CASE 1'; foto w3-texto 1; toca 'Volver'; sleep 2; clara 'Y se vuelve a la página' w4-vuelta
+toca 'Volver'; sleep 2; toca 'Lenta'; sleep 1; sale 'Con título y sin nada, sigue cargando' 'Cargando la página'; foto w5-lenta 1; sleep 12; sale 'Al llegar, se enseña' 'Llega tarde'; clara 'Y se ve' w6-llega
+toca 'Volver'; sleep 2; toca 'Hueca'; sleep 33; sale 'La que no trae nada se puede repetir' 'Reintentar'; foto w7-vacia 1
 adb logcat -d | grep -iE 'BiselWeb|chromium|cr_|WebView' | grep -v 'hay() false' | cut -c1-260 | tail -80 > $S/web-$PARTE.txt
 adb shell settings delete global falso_relleno; adb shell settings put global overlay_display_devices none; pkill -f 'http.server 8097'
 fallos 1; anota "Cierres: $(grep -c 'Process: com.bisel' $S/fallos-$PARTE-1.txt)"

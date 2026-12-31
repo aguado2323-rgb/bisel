@@ -1,1 +1,2 @@
 Arreglado: el botón transparente de Bisel sobre la pantalla de abajo podía no salir con algunos emuladores. Ahora sale cuando cualquier app tapa el panel del juego, como mucho unos diez segundos después.
+Arreglado: al buscar una guía mientras juegas, la página podía quedarse en negro sin decir nada. Ahora pone que está cargando hasta que hay algo que ver y, si no llega nada, puedes reintentarlo.

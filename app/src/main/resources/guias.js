@@ -90,5 +90,12 @@ if (!window.bisel) window.bisel = (function () {
     quitados.forEach(function (f) { f(); });
     return t;
   }
-  return { mover: mover, saltar: saltar, pulsar: pulsar, texto: texto, hay: function () { return !!cuerpo(); } };
+  // Hay algo pintado en lo que se ve. Una página puede tener ya su título y seguir vacía.
+  function seVe() {
+    return [].slice.call(document.body ? document.body.querySelectorAll('*') : []).some(function (e) {
+      var propio = /^(IMG|SVG|CANVAS|VIDEO|IFRAME|INPUT|BUTTON)$/i.test(e.tagName) || [].slice.call(e.childNodes).some(function (n) { return n.nodeType === 3 && n.data.trim(); });
+      return propio && !/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(e.tagName) && caja(e) && (!e.checkVisibility || e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }));
+    });
+  }
+  return { seVe: seVe, trae: function () { return !!document.body && document.body.innerText.trim() !== ''; }, mover: mover, saltar: saltar, pulsar: pulsar, texto: texto, hay: function () { return !!cuerpo(); } };
 })();

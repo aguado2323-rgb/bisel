@@ -35,5 +35,10 @@ const mira = (que, bien) => { console.log((bien ? 'BIEN ' : 'MAL ') + que); if (
   await p.setViewportSize({ width: 1204, height: 590 }); await p.setContent('<h1>Guides</h1><p><a href="#a">Uno</a></p><p><a href="#b">Dos</a></p>');
   await haz("bisel.mover('ABAJO')"); const uno = await elegido(); await haz("bisel.mover('ABAJO')");
   mira('en una pantalla ancha, abajo elige el primero y luego el segundo', uno === 'Uno' && await elegido() === 'Dos');
+  const seVe = async h => { await p.setContent(h); return haz('bisel.seVe()'); };
+  mira('una página con texto se ve', await seVe('<p>Hola</p>'));
+  mira('vacía, escondida, transparente o solo con guiones, no', !await seVe('<div></div>') && !await seVe('<div style="visibility:hidden"><p>Hola</p></div>') && !await seVe('<div style="opacity:0"><p>Hola</p></div>') && !await seVe('<style>a{}</style><script>var a</script>'));
+  mira('lo que queda más abajo no se ve, pero está', !await seVe('<div style="height:3000px"></div><p>Hola</p>') && await haz('bisel.trae()'));
+  mira('un marco ajeno cuenta', await seVe('<iframe style="width:300px;height:60px"></iframe>'));
   await b.close(); process.exit(mal ? 1 : 0);
 })();

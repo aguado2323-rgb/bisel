@@ -1,1 +1,2 @@
 Fixed: Bisel's see-through button on the bottom screen could fail to appear with some emulators. It now shows up when any app covers the game panel, within about ten seconds.
+Fixed: when you looked for a guide while playing, the page could stay black with no explanation. It now says it is loading until there is something to see and, if nothing arrives, you can retry.
