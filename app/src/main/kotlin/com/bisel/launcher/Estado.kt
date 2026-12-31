@@ -3295,8 +3295,9 @@ object Teclado {
     fun tecla(modo: Int, i: Int): String = if (i >= 40) pie[i - 40] else when (modo) { 1 -> letras[i].uppercase(); 2 -> signos.getOrElse(i) { "." }; else -> letras[i] }
 }
 
-/** Un pase compartido por ambas actividades. No retiene las vistas ni los reproductores. */
+/** Un pase compartido por ambas actividades: la de abajo dice que está lista y la de arriba arranca las dos. */
 class PaseBienvenida {
     val inferiorLista = kotlinx.coroutines.CompletableDeferred<Unit>()
-    val inicioDoble = kotlinx.coroutines.CompletableDeferred<Boolean>()
+    /** Pone en marcha la de abajo. Se suelta al quitar el vídeo. */
+    var inferior: (() -> Unit)? = null
 }

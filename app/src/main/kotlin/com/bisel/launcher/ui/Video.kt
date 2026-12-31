@@ -66,7 +66,6 @@ fun Video(
             // Si Android tarda en abrir la secundaria, mostrar la animación completa arriba.
             val lista = withTimeoutOrNull(ESPERA) { pase.inferiorLista.await() } != null
             traza { "dos=$lista espera=${SystemClock.uptimeMillis() - llega}" }
-            if (!lista) pase.inicioDoble.complete(false)
             usarDoble = lista
         }
         return
@@ -84,14 +83,14 @@ fun Video(
     }
     var preparada by remember { mutableStateOf(false) }
     if (!principal && preparada) LaunchedEffect(pase) {
+        pase.inferior = { runCatching { caja[0]?.start() } }
         pase.inferiorLista.complete(Unit)
-        if (pase.inicioDoble.await()) runCatching { caja[0]?.start() }
     }
     // Cuándo empezó de verdad cada una: la hora de ahora menos lo que lleva visto.
     if (Log.isLoggable(TRAZA, Log.DEBUG)) LaunchedEffect(Unit) {
         while (true) { delay(500); runCatching { caja[0]?.takeIf { it.isPlaying }?.let { traza { "${if (principal) "arriba" else "abajo"} empezo=${SystemClock.uptimeMillis() - it.currentPosition} va=${it.currentPosition}" } } } }
     }
-    DisposableEffect(Unit) { onDispose { caja[0]?.release(); caja[0] = null } }
+    DisposableEffect(Unit) { onDispose { if (!principal) pase.inferior = null; caja[0]?.release(); caja[0] = null } }
     Box(Modifier.fillMaxSize().background(Color.Black).toque("Saltar") { alAcabar() }) {
         AndroidView(
             factory = { contexto ->
@@ -115,8 +114,9 @@ fun Video(
                                     setOnPreparedListener {
                                         if (principal) {
                                             limite = (it.duration + 2_000L).coerceIn(15_000L, 60_000L)
+                                            // Las dos, preparadas de antes, en la misma vuelta: pasando el aviso se irían unos fotogramas.
                                             it.start()
-                                            pase.inicioDoble.complete(usarDoble == true)
+                                            if (usarDoble == true) pase.inferior?.invoke()
                                             conFirma = suena
                                         } else preparada = true
                                     }
